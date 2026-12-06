@@ -171,3 +171,36 @@ test("flare is largest near 3⅜″ pin–PAP and grows with differential", () =
   assert.ok(mig(0.05, 3.375) > mig(0.05, 1.5) && mig(0.05, 3.375) > mig(0.05, 6), "3⅜″ maximum");
   assert.ok(mig(0.02, 4.5) < mig(0.035, 4.5) && mig(0.035, 4.5) < mig(0.05, 4.5), "differential order");
 });
+
+// ------------------------------------------------------------------ USBC specs & mark tolerance
+test("USBC balance limits depend on weight (ESM: >10 lb 3/3/3, 8–10 lb 2/¾/¾, <8 lb ¾)", () => {
+  assert.deepEqual(L.balanceLimits(15), { top: 3, side: 3, finger: 3 });
+  assert.deepEqual(L.balanceLimits(9), { top: 2, side: 0.75, finger: 0.75 });
+  assert.deepEqual(L.balanceLimits(7), { top: 0.75, side: 0.75, finger: 0.75 });
+  const { l, frame } = layoutFor();
+  const d = D.drilledProperties({ layout: l, frame, rgLow: 2.5, differential: 0.04, weightLb: 9, topWeightOz: 2.5, densityGcc: 1.0 });
+  assert.ok(d.warnings.some(w => w.code.startsWith("balance-")), "9 lb ball with 2½ oz top weight exceeds the ¾ oz side/finger limit");
+});
+
+test("true axes: marks may be off by up to 1″ (pin) / 1.5″ (PSA)", () => {
+  const m = L.createBallMarks({ coreType: "asymmetric", radius: R, pinToCg: 3, cgAngleDeg: 30 });
+  const f0 = L.trueAxes({ pin: m.pin, psaMark: m.psa, baseRef: m.psa, radius: R });
+  near(L.arc(f0.low, m.pin, R), 0, 1e-9, "no error → pin");
+  near(L.arc(f0.high, m.psa, R), 0, 1e-9, "no error → PSA");
+  for (const deg of [0, 90, 200]) {
+    const f = L.trueAxes({ pin: m.pin, psaMark: m.psa, baseRef: m.psa, radius: R, pinErr: 1, pinErrDeg: deg, psaErr: 1.5, psaErrDeg: deg });
+    near(L.arc(f.low, m.pin, R), 1, 1e-9, `pin error ${deg}°`);
+    near(L.vec.dot(f.low, f.high), 0, 1e-12, "axes stay orthogonal");
+    assert.ok(L.arc(f.high, m.psa, R) <= 1.5 + 1 + 1e-6, "high axis near the mark");
+  }
+});
+
+test("mark tolerance sweep: PIN–PAP spreads by about ±1″ and flare varies", () => {
+  const m = L.createBallMarks({ coreType: "asymmetric", radius: R, pinToCg: 3, cgAngleDeg: 30 });
+  const l = L.calculateDualAngleLayout({ handedness: "right", drillAngleDeg: 50, pinPapInches: 4.5, valAngleDeg: 45, papHorizontalInches: 5, papVerticalInches: 0.5, coreType: "asymmetric", radius: R, ...m });
+  const t = D.markTolerance({ layout: l, rgLow: 2.49, differential: 0.05, intermediateDifferential: 0.016, weightLb: 15, topWeightOz: 2.5, densityGcc: 1.0, pin: l.pin, psaMark: l.mb, baseRef: l.mb });
+  assert.equal(t.cases, 25 * 25);
+  assert.ok(t.pinPap.max - t.pinPap.min > 1.8 && t.pinPap.max - t.pinPap.min < 2.8, `PIN–PAP range ${t.pinPap.min}–${t.pinPap.max}`);
+  for (const k of ["pinPap", "rgPap", "diff", "migration"]) assert.ok(t[k].min <= t[k].nominal && t[k].nominal <= t[k].max, k);
+  assert.ok(t.migration.max / t.migration.min > 1.5, "flare is sensitive to the true axis position");
+});

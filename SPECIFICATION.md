@@ -23,6 +23,7 @@ Verification against primary sources (MoRich, USBC) and against rigid-body physi
 | `js/app.js` | UI, 3D view (canvas, orthographic, trackball), 2D layout map, physics, drilled-spec and lane panels |
 | `tests/*.test.js` | `node --test tests/*.test.js` |
 | `docs/VERIFICATION.md` | Verification report (Japanese) |
+| `docs/BALL-SPECS.md` | USBC ball, drilling and balance specifications and how each is handled (Japanese) |
 | `docs/FIELD-IMPROVEMENTS.md` | Field problems, new primary sources, drilled-RG and friction models, calibration and validation (Japanese) |
 
 ## Coordinate Model
@@ -38,10 +39,12 @@ Verification against primary sources (MoRich, USBC) and against rigid-body physi
 |---|---|---|
 | PIN | One end of the low-RG axis (within 1 in of the pin) | USBC, MoRich |
 | PSA | High-RG axis. Orthogonal to the low-RG axis, so it lies **90° = ¼ circumference (6¾ in) from the PIN** | USBC; MoRich table 90° row |
-| MB mark | Marker on the pin–PSA great circle. Its distance is configurable; default = PSA | USBC (PSA within 1.5 in of its marker) |
+| MB mark | Marker on the pin–PSA great circle. Its distance is configurable; default = PSA. The true high-RG axis may lie anywhere within 1.5 in of it | USBC ESM |
 | CG | Static-imbalance mark. Entered as pin-out distance plus (asymmetric only) its angle from the pin→PSA line | USBC (CG must be marked) |
 
 Symmetric cores have **no PSA before drilling** (MoRich). Their baseline is pin→CG. MoRich assumes a pin-out of at least 1½ in, and the app warns below that.
+
+**Mark tolerance.** The layout is constructed from the marks, as a driller does. Inertia, drilled specs, flare and the lane simulation use the *true* axes, `L.trueAxes({pin, psaMark, baseRef, radius, pinErr, pinErrDeg, psaErr, psaErrDeg})`. Measured offsets can be entered; the default is 0. `DrillPhysics.markTolerance()` sweeps the true axes over the USBC discs (625 cases) and reports min/max of the true PIN–PAP, PSA–PAP, pin buffer, RG about the PAP, drilled differentials and flare per revolution. All specifications and how the app uses them are listed in [`docs/BALL-SPECS.md`](docs/BALL-SPECS.md).
 
 The 3D core is a visual model. It is oriented from the principal-axis frame: core axis = PIN (low), and the wing plane is perpendicular to the PSA (high).
 

@@ -29,19 +29,43 @@
   /** Industry layout scales (Pro Sect etc.) assume a 27 in circumference. */
   const DEFAULT_CIRCUMFERENCE = 27.0;
   /** USBC Equipment Specifications Manual: diameter 8.500"–8.595" at manufacture. */
+  /**
+   * USBC Equipment Specifications and Certifications Manual (ball sections).
+   * Physical specs apply at manufacture; RG, differential, COF and Ra apply to
+   * balls of 13.00 lb or more.
+   */
   const USBC = {
+    weightMaxLb: 16.0,             // no minimum
     diameterMin: 8.5,
     diameterMax: 8.595,
-    rgMin: 2.447,          // any single ball, any axis (13 lb+)
+    roundnessMaxTIR: 0.010,        // total indicator runout
+    physicalSpecMinWeightLb: 13.0, // RG / differential / COF / Ra apply from 13.00 lb
+    rgMin: 2.447,                  // any single ball, any axis
     rgMax: 2.813,
-    rgAvgMin: 2.46,        // average within a weight class
+    rgAvgMin: 2.46,                // average within a weight class
     rgAvgMax: 2.8,
     differentialMax: 0.06,
-    psaMarkRequiredIntDiff: 0.010,  // PSA mark required at ≥ 0.010", forbidden ≤ 0.003"
-    psaMarkForbiddenIntDiff: 0.003,
-    pinToLowRgAxisMax: 1.0, // low RG axis within 1" radius of the pin
-    psaToMarkMax: 1.5       // PSA within 1.5" radius of the marking
+    cofMax: 0.32,
+    raMaxMicroIn: 65,
+    topWeightMaxOz: 5,             // undrilled, balls of 10.00 lb and more
+    densityMaxGcc: 3.80,           // any component
+    psaMarkRequiredIntDiff: 0.010, // PSA mark required at ≥ 0.010"
+    psaMarkOptionalIntDiff: 0.004, // optional 0.004"–0.009"
+    psaMarkForbiddenIntDiff: 0.003,// must not be marked 0.000"–0.003"
+    pinToLowRgAxisMax: 1.0,        // low-RG axis within a 1" radius of the pin centre (pancake cores excepted)
+    psaToMarkMax: 1.5,             // high-RG axis within a 1.5" radius of the PSA mark
+    gripExemptMaxLb: 12            // balls of 12 lb or less are exempt from the gripping-hole rule
   };
+  /**
+   * USBC balance limits (difference between halves of the drilled ball), by weight.
+   * > 10 lb: top/bottom 3 oz, side 3 oz, thumb/finger 3 oz.
+   * 8–10 lb: 2 oz, ¾ oz, ¾ oz.  < 8 lb: ¾ oz each.
+   */
+  function balanceLimits(weightLb) {
+    if (weightLb > 10) return { top: 3, side: 3, finger: 3 };
+    if (weightLb >= 8) return { top: 2, side: 0.75, finger: 0.75 };
+    return { top: 0.75, side: 0.75, finger: 0.75 };
+  }
   /** MoRich effective ranges. */
   const MORICH = {
     drillMin: 10, drillMax: 90,
@@ -315,6 +339,28 @@
     return { low, mid, high };
   }
 
+  /**
+   * True principal axes when the marks are off (USBC allows the low-RG axis up to
+   * 1" from the pin centre and the high-RG axis up to 1.5" from the PSA mark).
+   *  pinErr / pinErrDeg: distance (in) and direction of the true low-RG axis from
+   *    the pin mark, the angle measured at the pin from the baseline (pin→PSA
+   *    mark, or pin→CG for symmetric balls), counter-clockwise seen from outside.
+   *  psaErr / psaErrDeg: the same for the true high-RG axis from the PSA mark,
+   *    measured at the mark from the mark→pin line. The high axis is then
+   *    orthogonalised to the true low axis (it is 90° from it by definition).
+   * Returns a principal frame {low, mid, high}.
+   */
+  function trueAxes({ pin, psaMark, baseRef, radius: R, pinErr = 0, pinErrDeg = 0, psaErr = 0, psaErrDeg = 0 }) {
+    let low = normalize(pin);
+    if (pinErr > 0 && baseRef) low = step(low, rotate(tangentToward(low, baseRef), low, pinErrDeg * DEG), pinErr, R);
+    let hint = null;
+    if (psaMark) {
+      hint = normalize(psaMark);
+      if (psaErr > 0) hint = step(hint, rotate(tangentToward(hint, pin), hint, psaErrDeg * DEG), psaErr, R);
+    } else if (baseRef) hint = baseRef;
+    return principalFrame(low, hint);
+  }
+
   function applyInertia(v, F, M) {
     return add(add(scale(F.low, M.low * dot(F.low, v)), scale(F.mid, M.mid * dot(F.mid, v))), scale(F.high, M.high * dot(F.high, v)));
   }
@@ -416,7 +462,7 @@
 
   return {
     // constants
-    DEFAULT_CIRCUMFERENCE, USBC, MORICH, DEG,
+    DEFAULT_CIRCUMFERENCE, USBC, MORICH, DEG, balanceLimits, trueAxes,
     // vectors & sphere
     vec: { add, sub, scale, dot, cross, norm, normalize, rotate, angleBetween, slerp, clamp },
     radiusFromCircumference, tangentToward, step, arc, signedAngle, greatArc, greatCirclePath, angleArc,

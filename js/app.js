@@ -15,6 +15,7 @@
     pinToCg: 3,
     cgAngle: 30,
     pinToMb: 6.75,
+    pinErr: 0, pinErrDir: 0, psaErr: 0, psaErrDir: 0,
     handedness: "right",
     papOver: 5,
     papUp: 0.5,
@@ -48,6 +49,15 @@
           sub: () => "PIN点でPIN→PSA線から測った角度（外側から見て反時計回り＋）" }),
       F({ key: "pinToMb", label: "PIN–MBマーク距離", kind: "in", min: 1, max: 6.75, step: 1 / 16, asym: true,
           sub: () => "MBマークはPIN–PSA線上。PSAは物理的にPINから90°（¼周）" })
+    ],
+    marks: [
+      F({ key: "pinErr", label: "実際の低RG軸のずれ（PINマークから）", kind: "in", min: 0, max: 1.5, step: 1 / 16, band: [0, 1], bandLabel: "USBC許容",
+          sub: () => "USBC: 低RG軸はPIN中心から半径1″以内（パンケーキ型コアは例外）" }),
+      F({ key: "pinErrDir", label: "ずれの向き（基準線から）", kind: "deg", min: -180, max: 180, step: 5,
+          sub: () => "PIN点で基準線（PIN→PSA／PIN→CG）から測った角度。外側から見て反時計回り＋" }),
+      F({ key: "psaErr", label: "実際の高RG軸のずれ（PSAマークから）", kind: "in", min: 0, max: 2, step: 1 / 16, band: [0, 1.5], bandLabel: "USBC許容", asym: true,
+          sub: () => "USBC: 高RG軸はPSAマーク中心から半径1.5″以内" }),
+      F({ key: "psaErrDir", label: "ずれの向き（マーク→PIN線から）", kind: "deg", min: -180, max: 180, step: 5, asym: true })
     ],
     bowler: [
       F({ key: "papOver", label: "PAP 横（利き手側）", kind: "in", min: 0, max: 7, step: 1 / 16, band: [3.5, 6.5] }),
@@ -216,9 +226,13 @@
       pin: marks.pin, cg, psa: marks.psa, mb: marks.mb
     });
     const M = L.principalMoments({ rgLow: state.rgLow, differential: state.diff, intermediateDifferential: asym ? state.intDiff : 0 });
-    const Fr = L.principalFrame(marks.pin, asym ? marks.psa : [1, 0, 0]);
+    // The layout is built from the marks; the inertia uses the TRUE axes, which
+    // USBC lets sit up to 1" (pin) / 1.5" (PSA) away from the marks.
+    const markRefs = { pin: marks.pin, psaMark: asym ? layout.mb : null, baseRef: asym ? layout.mb : layout.cg };
+    const Fr = L.trueAxes({ ...markRefs, radius: R, pinErr: state.pinErr, pinErrDeg: state.pinErrDir,
+      psaErr: asym ? state.psaErr : 0, psaErrDeg: state.psaErrDir });
     const spin = L.spinDynamics(layout.pap, Fr, M, R);
-    const curve = L.flareCurve(marks.pin, layout.papTangentAtPin, Fr, M, R, 90);
+    const curve = L.flareCurve(Fr.low, L.tangentToward(Fr.low, layout.pap), Fr, M, R, 90);
     const maxMig = curve.reduce((a, b) => (b.migrationPerRev > a.migrationPerRev ? b : a));
     const grip = {
       spanMiddle: state.spanMiddle, spanRing: state.spanRing, bridge: state.bridge,
@@ -229,7 +243,7 @@
       weightLb: state.weightLb, topWeightOz: state.topWeight, densityGcc: state.density, grip
     });
     const rpmDrilled = D.revRateForRg(state.rpm, drill.before.rgPap, drill.after.rgPap);
-    return { R, marks, layout, M, Fr, spin, curve, maxMig, polhode: null, drill, rpmDrilled };
+    return { R, marks, layout, M, Fr, spin, curve, maxMig, polhode: null, drill, rpmDrilled, markRefs, grip };
   }
 
   // ================================================================= lane simulation (debounced)
@@ -252,7 +266,18 @@
     $("#laneStatus").textContent = "計算中…";
     simTimer = setTimeout(runSim, 140);
   }
+  let tol = null;
+  function runTolerance() {
+    const m = model, asym = state.coreType === "asymmetric";
+    tol = D.markTolerance({
+      layout: m.layout, rgLow: state.rgLow, differential: state.diff, intermediateDifferential: asym ? state.intDiff : 0,
+      weightLb: state.weightLb, topWeightOz: state.topWeight, densityGcc: state.density, grip: m.grip,
+      holesPrecomputed: m.drill.holesPrecomputed, ...m.markRefs
+    });
+    updateTolerancePanel();
+  }
   function runSim() {
+    try { runTolerance(); } catch (err) { console.error(err); }
     const t0 = performance.now();
     const inp = simInputs();
     try {
@@ -273,13 +298,23 @@
     const U = L.USBC;
     const dia = state.circumference / Math.PI;
     if (dia < U.diameterMin - 1e-6 || dia > U.diameterMax + 1e-6) out.push({ level: "warn", text: `直径 ${dia.toFixed(3)}″ がUSBC規格 8.500″–8.595″ の外です` });
+    if (state.weightLb > U.weightMaxLb) out.push({ level: "warn", text: `重量 ${state.weightLb} lb がUSBC上限 16.00 lb を超えています` });
     const rgHigh = state.rgLow + state.diff;
-    if (state.rgLow < U.rgMin || rgHigh > U.rgMax) out.push({ level: "warn", text: `RG（${state.rgLow.toFixed(3)}″–${rgHigh.toFixed(3)}″）がUSBC規格 2.447″–2.813″ の外です` });
-    if (state.diff > U.differentialMax + 1e-9) out.push({ level: "warn", text: `ディファレンシャル ${state.diff.toFixed(3)}″ がUSBC上限 0.060″ を超えています` });
+    if (state.weightLb >= U.physicalSpecMinWeightLb) {
+      if (state.rgLow < U.rgMin || rgHigh > U.rgMax) out.push({ level: "warn", text: `RG（${state.rgLow.toFixed(3)}″–${rgHigh.toFixed(3)}″）がUSBC規格 2.447″–2.813″ の外です` });
+      if (state.diff > U.differentialMax + 1e-9) out.push({ level: "warn", text: `ディファレンシャル ${state.diff.toFixed(3)}″ がUSBC上限 0.060″ を超えています` });
+    } else {
+      out.push({ level: "info", text: `${state.weightLb} lb：RG・ディファレンシャル・摩擦係数のUSBC規格は13 lb以上のボールに適用されます` });
+    }
+    if (state.weightLb <= U.gripExemptMaxLb) out.push({ level: "info", text: "12 lb以下のボールはグリップ穴の規定（指・親指で必ず使用）の対象外です" });
     if (state.coreType === "asymmetric") {
       if (state.intDiff <= U.psaMarkForbiddenIntDiff) out.push({ level: "info", text: "中間ディファレンシャル ≤ 0.003″ はUSBC上PSAマークを付けられません（実質対称コア）。対称コアとして扱うのが妥当です" });
+      else if (state.intDiff < U.psaMarkRequiredIntDiff) out.push({ level: "info", text: "中間ディファレンシャル 0.004″–0.009″：PSAマークは任意です（付いていないボールもあります）" });
       if (state.intDiff > state.diff) out.push({ level: "warn", text: "中間ディファレンシャルがトータルディファレンシャルを超えています" });
+      if (state.psaErr > U.psaToMarkMax + 1e-9) out.push({ level: "warn", text: `高RG軸とPSAマークのずれ ${L.formatInches(state.psaErr)} がUSBC許容 1.5″ を超えています` });
     }
+    if (state.pinErr > U.pinToLowRgAxisMax + 1e-9) out.push({ level: "warn", text: `低RG軸とPINのずれ ${L.formatInches(state.pinErr)} がUSBC許容 1″ を超えています（パンケーキ型コアを除く）` });
+    if (state.pinErr > 0 || state.psaErr > 0) out.push({ level: "info", text: "マークのずれを入力中：作図はマーク基準、RG・フレア・レーン計算は実際の軸で行っています" });
     return out;
   }
 
@@ -631,10 +666,15 @@
         i0 = i;
       }
     }
+    if (layers.rings) {
+      // USBC mark tolerance zones: true low-RG axis within 1" of the pin, high-RG within 1.5" of the PSA mark.
+      strokeSurface(holeRing(lay.pin, L.USBC.pinToLowRgAxisMax, 48), "rgba(255,84,104,.7)", 1.2, { dash: [3, 3] });
+      if (lay.psa && lay.mb) strokeSurface(holeRing(lay.mb, L.USBC.psaToMarkMax, 48), "rgba(185,140,255,.7)", 1.2, { dash: [3, 3] });
+    }
     if (layers.holes) {
       for (const hl of model.drill.holes) drawHole(hl);
       const dr = model.drill;
-      mark(dr.frame.low, C.pin, "PIN′", "ring", 6);
+      mark(dr.frame.low, C.pin, "PIN′", "ring", 6); // true low-RG axis after drilling (incl. mark error)
       if (lay.psa && dr.psaShift != null) mark(dr.frame.high, C.psa, "PSA′", "ring", 6);
     }
 
@@ -842,17 +882,40 @@
       row("回転数（推定）", state.rpm, model.rpmDrilled, 0, "")
     ].join("") +
       `<tr><td>PINの移動 / PSAの移動</td><td colspan="3">${fi(d.pinShift)} / ${d.psaShift == null ? "—" : fi(d.psaShift)}</td></tr>`;
-    const lim = state.weightLb > 10 ? D.USBC_DRILL.balanceMaxOz : 0.75, span = Math.max(lim * 1.5, 4);
+    const LIM = d.balanceLimits, span = 4.5;
     const pct = v => 50 + Math.max(-50, Math.min(50, v / span * 50));
     const names = { top: "トップ", side: "サイド（PAP側＋）", finger: "フィンガー（＋）" };
     $("#weights").innerHTML = ["top", "side", "finger"].map(k => {
-      const v = d.staticWeights[k], v0 = d.staticBefore[k], bad = Math.abs(v) > lim + 1e-9;
+      const lim = LIM[k], v = d.staticWeights[k], v0 = d.staticBefore[k], bad = Math.abs(v) > lim + 1e-9;
       const l = Math.min(pct(0), pct(v)), w = Math.abs(pct(v) - pct(0));
       return `<div class="wrow"><span class="k">${names[k]}</span>
         <div class="wbar" title="ドリル前 ${v0.toFixed(2)} oz → ドリル後 ${v.toFixed(2)} oz"><span class="lim" style="left:${pct(-lim)}%"></span><span class="lim" style="left:${pct(lim)}%"></span><span class="zero"></span>
           <span class="fill${bad ? " bad" : ""}" style="left:${l}%;width:${w}%"></span><span class="pre" style="left:calc(${pct(v0)}% - 1px)"></span></div>
-        <span class="v" style="${bad ? "color:var(--bad)" : ""}">${sgn(v, 2)} oz</span></div>`;
+        <span class="v" style="${bad ? "color:var(--bad)" : ""}" title="上限 ±${lim} oz">${sgn(v, 2)} oz</span></div>`;
     }).join("") + `<div class="wrow"><span class="k">穴で除去した質量</span><span></span><span class="v">${d.removed.toFixed(2)} oz</span></div>`;
+  }
+
+  // ----------------------------------------------------------------- mark tolerance
+  function updateTolerancePanel() {
+    const box = $("#tolTable");
+    if (!tol) { box.innerHTML = ""; return; }
+    const rows = [
+      ["実際のPIN–PAP", "pinPap", v => fi(v)],
+      ...(tol.psaPap ? [["実際のPSA–PAP", "psaPap", v => fi(v)]] : []),
+      ["ピンバッファ（実PIN–VAL）", "pinBuffer", v => fi(v)],
+      ["PAP軸まわりRG（ドリル後）", "rgPap", v => v.toFixed(4) + "″"],
+      ["トータルDiff（ドリル後）", "diff", v => v.toFixed(4) + "″"],
+      ...(tol.psaPap ? [["中間Diff（ドリル後）", "intDiff", v => v.toFixed(4) + "″"]] : []),
+      ["1回転あたりの軸移動（フレア）", "migration", v => v.toFixed(3) + "″"]
+    ];
+    box.innerHTML = `<tr><th></th><th>公称</th><th>最小</th><th>最大</th></tr>` + rows.map(([label, k, f]) => {
+      const t = tol[k];
+      const span = t.nominal ? (t.max - t.min) / Math.abs(t.nominal) : 0;
+      return `<tr><td>${label}</td><td>${f(t.nominal)}</td><td>${f(t.min)}</td><td>${f(t.max)}</td></tr>`;
+    }).join("");
+    const m = tol.migration, rel = m.nominal ? [(m.min / m.nominal - 1) * 100, (m.max / m.nominal - 1) * 100] : [0, 0];
+    $("#tolNote").textContent = `PINは半径${fi(tol.pinRadius)}${tol.psaRadius ? `、PSAは半径${fi(tol.psaRadius)}` : ""}の範囲で実際の軸を振った${tol.cases}通りの計算。フレア量は公称に対して ${rel[0].toFixed(0)}%〜+${rel[1].toFixed(0)}% 変わり得ます。` +
+      (tol.worstFlare && tol.worstFlare.pinErr ? `最大フレアになるのは、実際の低RG軸がPINから基準線に対し ${tol.worstFlare.pinErrDeg}° 方向へ ${fi(tol.worstFlare.pinErr)} ずれている場合です。` : "");
   }
 
   // ----------------------------------------------------------------- lane
@@ -983,6 +1046,7 @@
 
   // ================================================================= URL hash
   const HASH_KEYS = { coreType: "c", circumference: "C", pinToCg: "po", cgAngle: "ca", pinToMb: "mb", handedness: "h", papOver: "x", papUp: "y", drill: "d", pinPap: "p", val: "v", rgLow: "rg", diff: "df", intDiff: "id",
+    pinErr: "pe", pinErrDir: "pd", psaErr: "se", psaErrDir: "sd",
     weightLb: "w", topWeight: "tw", spanMiddle: "sm", spanRing: "sr", bridge: "br", fingerDia: "fd", fingerDepth: "fh", thumbDia: "td", thumbDepth: "th", density: "rho",
     speed: "sp", rpm: "rpm", axisRot: "ar", axisTilt: "at", launch: "la", release: "rb", patLen: "pl", patVol: "pv", house: "hs", muDry: "mu", cover: "cv" };
   function toHash() {
@@ -1031,6 +1095,7 @@
   buildFields($("#bowlerFields"), FIELDS.bowler);
   buildFields($("#layoutFields"), FIELDS.layout);
   buildFields($("#physicsFields"), FIELDS.physics);
+  buildFields($("#markFields"), FIELDS.marks);
   buildFields($("#gripFields"), FIELDS.grip);
   buildFields($("#gripMoreFields"), FIELDS.gripMore);
   buildFields($("#laneFields"), FIELDS.lane);

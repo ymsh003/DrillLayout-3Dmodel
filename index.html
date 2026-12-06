@@ -339,6 +339,10 @@
             <div class="sub"><span id="coreNote"></span></div>
           </div>
           <div id="ballFields"></div>
+          <details class="more"><summary>マークの製造精度（実際の軸とのずれ）</summary><div>
+            <p class="note">USBCはマークを「近く」に付けることしか求めていません。低RG軸はPIN中心から半径1″以内、高RG軸はPSAマークから半径1.5″以内です。測定器（スピナー）で実測したずれがあれば入力してください。作図はマーク基準のまま、RG・フレア・レーン計算だけが実際の軸に従います。</p>
+            <div id="markFields"></div>
+          </div></details>
         </div>
       </section>
 
@@ -426,7 +430,7 @@
         <div class="toolgroup" role="group" aria-label="表示レイヤー" id="layers">
           <button type="button" data-layer="core" aria-pressed="true">コア</button>
           <button type="button" data-layer="construction" aria-pressed="true">作図線</button>
-          <button type="button" data-layer="rings" aria-pressed="true">PIN距離リング</button>
+          <button type="button" data-layer="rings" aria-pressed="true">リング/許容域</button>
           <button type="button" data-layer="polhode" aria-pressed="false">慣性軌跡</button>
           <button type="button" data-layer="holes" aria-pressed="true">穴</button>
           <button type="button" data-layer="track" aria-pressed="true">オイルリング</button>
@@ -436,7 +440,7 @@
       </div>
       <div class="overlay bl">
         <div class="legend" id="legend">
-          <span><i style="background:var(--c-pin)"></i>PIN（低RG軸＝赤破線）</span>
+          <span><i style="background:var(--c-pin)"></i>PIN（低RG軸＝赤破線、点線円＝USBC許容1″）</span>
           <span><i style="background:var(--c-cg)"></i>CG</span>
           <span><i style="background:var(--c-psa)"></i>PSA / MB（高RG軸＝紫点線）</span>
           <span><i style="background:var(--c-pap)"></i>PAP</span>
@@ -465,7 +469,14 @@
         <div class="body">
           <table class="data cmp" id="drillTable"></table>
           <div class="weights" id="weights"></div>
-          <p class="note">静的重量はUSBC規格（10 lb超: 各 ±3 oz 以内）。白い縦線はドリル前。サイドは＋がPAP側（ポジティブ）、フィンガーは＋が指穴側。</p>
+          <p class="note">静的重量は「グリップ中心で分けた半球どうしの重さの差」（USBC）。上限は10 lb超で各3 oz、8–10 lbでトップ2 oz・サイド/フィンガー¾ oz、8 lb未満は各¾ oz。白い縦線はドリル前。サイドは＋がPAP側（ポジティブ）、フィンガーは＋が指穴側。</p>
+        </div>
+      </section>
+      <section class="card" id="cardTolerance">
+        <header><h2>マーク精度の影響（USBC許容範囲）</h2><span class="hint">PIN ±1″・PSA ±1.5″</span></header>
+        <div class="body">
+          <table class="data cmp" id="tolTable"></table>
+          <p class="note" id="tolNote"></p>
         </div>
       </section>
       <section class="card" id="cardLaneResult">
@@ -509,7 +520,7 @@
           </details>
         </div>
       </section>
-      <p class="note">定義と検証は <a href="docs/VERIFICATION.md">docs/VERIFICATION.md</a>、ドリル後スペックと摩擦モデルの根拠は <a href="docs/FIELD-IMPROVEMENTS.md">docs/FIELD-IMPROVEMENTS.md</a> を参照してください。</p>
+      <p class="note">定義と検証は <a href="docs/VERIFICATION.md">docs/VERIFICATION.md</a>、ドリル後スペックと摩擦モデルの根拠は <a href="docs/FIELD-IMPROVEMENTS.md">docs/FIELD-IMPROVEMENTS.md</a>、ボールの規格一覧は <a href="docs/BALL-SPECS.md">docs/BALL-SPECS.md</a> を参照してください。</p>
     </aside>
   </div>
   <div class="toast" id="toast" role="status"></div>

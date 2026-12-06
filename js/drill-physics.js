@@ -92,10 +92,19 @@
 
   // ------------------------------------------------------------- hole layout
   /** Point on the sphere at grip coordinates (right, up) — inverse of measureInGrip. */
+  /**
+   * Point of the grip layout: walk `up` along the grip centerline (GC → fingers),
+   * then `right` along the great circle perpendicular to the centerline at that
+   * point. Holes in one row are then exactly `bridge` apart where they sit
+   * (walking sideways first and then "up" toward the pole would narrow the bridge).
+   */
   function gripPoint(frame, right, up, R) {
-    const foot = L.step(frame.center, frame.right, right, R);
-    const t = L.tangentToward(foot, frame.up);
-    return L.step(foot, t, up, R);
+    const row = L.step(frame.center, frame.up, up, R);
+    if (Math.abs(right) < 1e-12) return row;
+    const along = normalize(sub(frame.up, scale(row, dot(frame.up, row)))); // centerline direction at the row
+    let lateral = normalize(cross(along, row));
+    if (dot(lateral, frame.right) < 0) lateral = scale(lateral, -1);
+    return L.step(row, lateral, right, R);
   }
 
   /**
@@ -166,6 +175,12 @@
    *  grip          hole geometry (DEFAULT_GRIP)
    *  extraHoles    optional additional holes [{name, center, axis, dia, depth}]
    */
+  function computeHoles(o) {
+    const R = o.layout.radius;
+    return [...gripHoles(o.layout, o.grip || DEFAULT_GRIP), ...(o.extraHoles || [])].map(h => ({
+      ...h, props: holeMassProps(h, R, o.densityGcc)
+    }));
+  }
   function drilledProperties(o) {
     const lay = o.layout, R = lay.radius, F = o.frame;
     const M0 = o.weightLb * OZ_PER_LB;
@@ -178,9 +193,7 @@
     let S = lay.cg ? scale(lay.cg, (o.topWeightOz || 0) * R) : [0, 0, 0];
     const S0 = S.slice();
 
-    const holes = [...gripHoles(lay, o.grip || DEFAULT_GRIP), ...(o.extraHoles || [])].map(h => ({
-      ...h, props: holeMassProps(h, R, o.densityGcc)
-    }));
+    const holes = o.holesPrecomputed || computeHoles(o);
     let M = M0;
     for (const h of holes) {
       M -= h.props.mass;
@@ -212,13 +225,13 @@
     const staticBefore = { top: w0(axes.top), side: w0(axes.side), finger: w0(axes.finger) };
 
     const warnings = [];
-    const limit = o.weightLb > 10 ? USBC_DRILL.balanceMaxOz : 0.75;
+    const limits = L.balanceLimits(o.weightLb);
     const names = { top: "トップウェイト", side: "サイドウェイト", finger: "フィンガー/サムウェイト" };
     for (const k of Object.keys(staticWeights)) {
-      if (Math.abs(staticWeights[k]) > limit + 1e-9)
-        warnings.push({ level: "warn", code: "balance-" + k, text: `ドリル後の${names[k]} ${staticWeights[k].toFixed(2)} oz がUSBC上限 ±${limit} oz を超えます（バランスホールは2020年8月から禁止）` });
+      if (Math.abs(staticWeights[k]) > limits[k] + 1e-9)
+        warnings.push({ level: "warn", code: "balance-" + k, text: `ドリル後の${names[k]} ${staticWeights[k].toFixed(2)} oz がUSBC上限 ±${limits[k]} oz（${o.weightLb} lb）を超えます（バランスホールは禁止）` });
     }
-    if ((o.topWeightOz || 0) > USBC_DRILL.undrilledTopWeightMaxOz)
+    if (o.weightLb >= 10 && (o.topWeightOz || 0) > USBC_DRILL.undrilledTopWeightMaxOz)
       warnings.push({ level: "warn", code: "topweight", text: `ドリル前トップウェイト ${o.topWeightOz} oz がUSBC上限 5 oz を超えています` });
     if (holes.length > USBC_DRILL.gripHolesMax)
       warnings.push({ level: "warn", code: "holeCount", text: "グリップ穴はUSBCで5個までです" });
@@ -239,7 +252,7 @@
     return {
       massBefore: M0, massAfter: M, removed: M0 - M,
       holes: holes.map(h => ({ name: h.name, label: h.label, center: h.center, axis: h.axis, dia: h.dia, depth: h.depth, volume: h.props.volume, mass: h.props.mass })),
-      inertia: Icg, inertiaBefore: I0, cgOffset: c,
+      inertia: Icg, inertiaBefore: I0, cgOffset: c, balanceLimits: limits, holesPrecomputed: holes,
       frame: { low, mid, high },
       before, after,
       pinShift: L.arc(low, lay.pin, R),
@@ -255,5 +268,48 @@
    */
   function revRateForRg(rpmRef, rgRef, rg) { return rpmRef * rgRef / rg; }
 
-  return { USBC_DRILL, DEFAULT_GRIP, OZ_PER_LB, G_PER_OZ, CC_PER_IN3, eigSym3, gripPoint, gripHoles, holeMassProps, drilledProperties, revRateForRg, pointInertia };
+  /**
+   * Effect of USBC mark tolerances. The driller lays out from the marks, but the
+   * true low-RG axis may lie anywhere within `pinRadius` (USBC 1") of the pin and
+   * the true high-RG axis within `psaRadius` (USBC 1.5") of the PSA mark. This
+   * sweeps the true axes over those discs (rings at full and half radius, `n`
+   * directions each) and returns min / max of the quantities that set ball motion.
+   *  o: drilledProperties inputs + { pin, psaMark, baseRef } marks (ball frame).
+   */
+  function markTolerance(o, { pinRadius = L.USBC.pinToLowRgAxisMax, psaRadius = L.USBC.psaToMarkMax, n = 12 } = {}) {
+    const lay = o.layout, R = lay.radius;
+    const holes = o.holesPrecomputed || computeHoles(o);
+    const asym = !!o.psaMark;
+    const pinCases = [[0, 0]], psaCases = [[0, 0]];
+    for (const f of [0.5, 1]) for (let i = 0; i < n; i++) {
+      pinCases.push([pinRadius * f, i * 360 / n]);
+      if (asym) psaCases.push([psaRadius * f, i * 360 / n]);
+    }
+    const keys = ["pinPap", "psaPap", "rgPap", "diff", "intDiff", "migration", "pinBuffer"];
+    const acc = Object.fromEntries(keys.map(k => [k, { min: Infinity, max: -Infinity, nominal: null }]));
+    let worstPin = null;
+    for (const [pe, pd] of pinCases) for (const [se, sd] of psaCases) {
+      const frame = L.trueAxes({ pin: o.pin, psaMark: o.psaMark, baseRef: o.baseRef, radius: R, pinErr: pe, pinErrDeg: pd, psaErr: se, psaErrDeg: sd });
+      const d = drilledProperties({ ...o, frame, holesPrecomputed: holes });
+      const mom = L.principalMoments({ rgLow: d.after.low, differential: d.after.diff, intermediateDifferential: d.after.intDiff });
+      const sp = L.spinDynamics(lay.pap, d.frame, mom, R);
+      // Pin buffer against the true axis: distance of the true pin from the VAL great circle.
+      const buf = Math.abs(Math.asin(Math.max(-1, Math.min(1, dot(d.frame.low, lay.valAxis.normal))))) * R;
+      const v = {
+        pinPap: L.arc(d.frame.low, lay.pap, R), psaPap: asym ? L.arc(d.frame.high, lay.pap, R) : null,
+        rgPap: d.after.rgPap, diff: d.after.diff, intDiff: d.after.intDiff, migration: sp.migrationPerRev, pinBuffer: buf
+      };
+      for (const k of keys) {
+        if (v[k] == null) continue;
+        const a = acc[k];
+        if (pe === 0 && se === 0) a.nominal = v[k];
+        if (v[k] < a.min) a.min = v[k];
+        if (v[k] > a.max) { a.max = v[k]; if (k === "migration") worstPin = { pinErr: pe, pinErrDeg: pd, psaErr: se, psaErrDeg: sd }; }
+      }
+    }
+    for (const k of keys) if (acc[k].nominal == null) delete acc[k];
+    return { ...acc, cases: pinCases.length * psaCases.length, pinRadius, psaRadius: asym ? psaRadius : null, worstFlare: worstPin };
+  }
+
+  return { USBC_DRILL, DEFAULT_GRIP, computeHoles, markTolerance, OZ_PER_LB, G_PER_OZ, CC_PER_IN3, eigSym3, gripPoint, gripHoles, holeMassProps, drilledProperties, revRateForRg, pointInertia };
 });
