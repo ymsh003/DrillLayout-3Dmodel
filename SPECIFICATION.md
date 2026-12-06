@@ -2,262 +2,106 @@
 
 ## Purpose
 
-This program visualizes bowling ball layout geometry and prepares the grip center point for downstream drilling-hole modeling.
-
-The main target is Dual Angle Layout:
+Visualize bowling-ball layout geometry with the MoRich **DUAL ANGLE LAYOUT TECHNIQUE™** and compute the grip center (`GC`) for a downstream drilling-hole model.
 
 ```text
-Drill Angle x PIN-PAP x VAL Angle
+Drilling Angle × PIN–PAP distance × VAL Angle
 ```
 
-The layout result is the grip center, abbreviated as `GC`. When this program is connected to a drilling model that already uses a point named `C`, `C` should be supplied from the calculated `GC`.
+The downstream drilling model's center point `C` is set to the calculated `GC`.
 
-## Current Deliverables
+Verification against primary sources (MoRich, USBC) and against rigid-body physics is in [`docs/VERIFICATION.md`](docs/VERIFICATION.md).
 
-- `index.html`
-  - Standalone browser application.
-  - No build step required.
-  - Uses a canvas-based 3D-style projection.
-- `SPECIFICATION.md`
-  - This document.
+## Deliverables
+
+| File | Role |
+|---|---|
+| `index.html` | Standalone app (no build step; open the file directly) |
+| `js/layout-core.js` | Pure geometry and physics (no DOM). Works as a browser global `DrillLayout` or as a CommonJS module |
+| `js/app.js` | UI, 3D view (canvas, orthographic, trackball), 2D layout map, physics panel |
+| `tests/layout-core.test.js` | `node --test tests/*.test.js` |
+| `docs/VERIFICATION.md` | Verification report (Japanese) |
 
 ## Coordinate Model
 
-The ball is modeled as a sphere.
+- The ball is a sphere. Radius `R = C / 2π`, where the circumference `C` defaults to **27.00 in** (diameter 8.594 in). Layout scales such as the Pro Sect and the MoRich tables assume this. USBC allows a diameter of 8.500–8.595 in.
+- All distances are surface arc lengths in inches. Points are unit vectors from the ball center.
+- **Ball frame:** PIN = `+Z`. The pin→PSA baseline (asymmetric) or pin→CG baseline (symmetric) leaves the pin toward `+X`.
+- Angles on the surface are measured in the tangent plane, **viewed from outside the ball**.
 
-- Radius: `4.25 in`
-- Diameter: `8.5 in`
-- Surface distances are treated as arc distances on the sphere.
-- All displayed layout points are projected to the ball surface.
+## Ball References
 
-The following vector utilities are used internally:
+| Mark | Definition | Source |
+|---|---|---|
+| PIN | One end of the low-RG axis (within 1 in of the pin) | USBC, MoRich |
+| PSA | High-RG axis. Orthogonal to the low-RG axis, so it lies **90° = ¼ circumference (6¾ in) from the PIN** | USBC; MoRich table 90° row |
+| MB mark | Marker on the pin–PSA great circle. Its distance is configurable; default = PSA | USBC (PSA within 1.5 in of its marker) |
+| CG | Static-imbalance mark. Entered as pin-out distance plus (asymmetric only) its angle from the pin→PSA line | USBC (CG must be marked) |
 
-- normalize
-- add / subtract
-- dot / cross
-- rotate around an axis
-- spherical interpolation
-- stepping along the sphere by an inch value
+Symmetric cores have **no PSA before drilling** (MoRich). Their baseline is pin→CG. MoRich assumes a pin-out of at least 1½ in, and the app warns below that.
 
-## Fixed Ball References
+The 3D core is a visual model. It is oriented from the principal-axis frame: core axis = PIN (low), and the wing plane is perpendicular to the PSA (high).
 
-### PIN
+## Dual Angle Construction (reverse, as performed by a driller)
 
-`PIN` is a fixed surface mark. It is not moved by the layout.
+`s = +1` for right-handed bowlers, `−1` for left-handed. The left-handed construction is the exact mirror image.
 
-The ball, core, PIN, CG, MB, PAP, and layout lines rotate together when the user drags the model. This is a view change, not a change in the manufactured relationship between PIN and core.
+1. **Baseline:** tangent at PIN toward the PSA (asymmetric) or the CG (symmetric).
+2. **Drilling angle** (vertex PIN): pin→PAP tangent = baseline rotated by `s × drill` (counter-clockwise from outside for RH). MoRich effective range: 10°–90°.
+3. **PAP:** walk `pinPap` inches along the pin→PAP great circle.
+4. **VAL angle** (vertex PAP): VAL up-ray = PAP→PIN tangent rotated by `−s × val`. MoRich effective range: 20°–~70°.
+5. **GC:** from PAP, walk `papVertical` *down* the VAL to the midline foot. Then walk `papHorizontal` along the midline (the great circle ⟂ VAL) toward the grip: direction `s · n`, where `n = PAP × VALup`.
+6. **Grip frame at GC:** `up` = pole of the midline (the VAL and the grip centerline both pass through it). `right = up × outward`.
 
-### Core Models
+The angle sum (drill + VAL) should be 30°–160° (MoRich).
 
-Two example core types are provided:
+### PAP notation
 
-- Symmetric: Centripetal core
-- Asymmetric: Morph-Wing core
+`5 → × ½ ↑` means: from GC, 5 in along the midline toward the bowler's dominant side, then ½ in up along the perpendicular great circle (toward the fingers). In inputs, horizontal > 0 means toward the dominant side and vertical > 0 means up. Any point's grip coordinates are measured the same way (`measureInGrip`).
 
-The core model is visual only, but its orientation defines the relationship between PIN, MB, and the surface layout references.
+## Integration Contract
 
-### CG
-
-`CG` is drawn as a surface mark derived from the ball geometric center toward the estimated total center-of-gravity direction.
-
-The model intentionally avoids projecting CG from an internal point parallel to the PIN axis, because practical `PIN-CG` distances can commonly be around `2-4 in`. This is better represented as an angular difference between the PIN direction and the CG direction.
-
-### MB / vMB
-
-For asymmetric cores:
-
-- `MB` is drawn as a surface mark representing the mass-bias direction.
-
-For symmetric cores:
-
-- A virtual mass bias, `vMB`, is used.
-- `vMB` is placed on the surface extension from `PIN` toward `CG`.
-- The current rule places `vMB` `6 1/2 in` from `PIN` along the sphere.
-
-## Handedness And Signed Angles
-
-The program supports right-handed and left-handed layouts.
-
-For all angular parameters:
-
-- Positive angle: opens toward the bowler's handed side.
-- Negative angle: opens opposite the bowler's handed side.
-
-Supported range:
-
-```text
--120 degrees to +120 degrees
+```js
+const L = require("./js/layout-core.js");      // or window.DrillLayout
+const R = L.radiusFromCircumference(27);
+const marks = L.createBallMarks({ coreType: "asymmetric", radius: R, pinToCg: 3, cgAngleDeg: 30 });
+const out = L.calculateDualAngleLayout({
+  handedness: "right",            // "right" | "left"
+  drillAngleDeg: 50,
+  pinPapInches: 4.5,
+  valAngleDeg: 45,
+  papHorizontalInches: 5,
+  papVerticalInches: 0.5,
+  coreType: "asymmetric",         // "symmetric" | "asymmetric"
+  radius: R,
+  pin: marks.pin, cg: marks.cg, psa: marks.psa, mb: marks.mb
+});
+// out.pin, out.cg, out.mb, out.psa, out.virtualMb (always null), out.pap,
+// out.valAxis {up, normal}, out.midlineFoot, out.gripCenter, out.gripFrame,
+// out.derived {pinToPap, pinToGc, psaToPap, cgToPap, pinBuffer, pinInGrip, …,
+//              drillAngleMeasured, valAngleMeasured}, out.warnings[]
+const C = L.vec.scale(out.gripCenter, R);      // drilling model: C = GC (inches, ball frame)
 ```
 
-This applies to:
+## Physics Module
 
-- Drill Angle
-- VAL Angle
-
-## Dual Angle Step 1: PIN-MB Reference Line
-
-The first construction line is the `PIN-MB` line.
-
-For asymmetric cores:
-
-```text
-PIN -> MB
-```
-
-For symmetric cores:
-
-```text
-PIN -> vMB
-```
-
-This line is drawn on the ball surface.
-
-## Dual Angle Step 2: Drill Angle Line
-
-The drill angle line starts at `PIN`.
-
-It is created by rotating the tangent direction of the `PIN-MB` line around the surface normal at `PIN`.
-
-Input:
-
-```text
-Drill Angle: -120 degrees to +120 degrees
-```
-
-Output:
-
-```text
-PIN -> Drill Angle Line
-```
-
-## Dual Angle Step 3: PAP
-
-`PAP` is placed on the drill angle line.
-
-Input:
-
-```text
-PIN-PAP: 0 in to 6 1/2 in
-```
-
-The distance is measured as a surface arc from `PIN`.
-
-Output:
-
-```text
-PAP = point on Drill Angle Line at PIN-PAP distance
-```
-
-## Dual Angle Step 4: VAL Angle Line
-
-The VAL angle line starts at `PAP`.
-
-The base direction is the line from `PAP` back toward `PIN`. The final VAL direction is made by rotating that base direction by the signed VAL angle.
-
-Input:
-
-```text
-VAL Angle: -120 degrees to +120 degrees
-```
-
-The VAL line is extended in both directions through `PAP`, because it becomes the basis for reverse-calculating the grip center.
-
-## PAP Notation And Grip Center Reverse Calculation
-
-The bowler's PAP is commonly specified relative to the grip center.
-
-Example:
-
-```text
-5 -> x 1 up
-```
-
-Meaning:
-
-```text
-From GC, PAP is 5 in to the right and 1 in up.
-```
-
-To reverse-calculate `GC` from the already constructed `PAP`:
-
-```text
-From PAP, move 1 in down along the VAL axis.
-From that intermediate point, move 5 in left along the line perpendicular to the VAL axis.
-The resulting point is GC.
-```
-
-Inputs:
-
-```text
-PAP horizontal: -7 in to +7 in
-PAP vertical: -3 in to +3 in
-```
-
-Both values use `1/16 in` increments.
-
-Output:
-
-```text
-GC
-```
-
-When connecting this program to a drilling-hole model, the drilling model's center point `C` should be set equal to this calculated `GC`.
+- `principalMoments({rgLow, differential, intermediateDifferential})`. USBC definitions: total diff = high − low; intermediate diff = high − intermediate.
+- `spinDynamics(pap, frame, moments, R)`: angle between ω and L, RG about the PAP axis, and torque-free spin-axis drift per revolution. For a symmetric core the drift is `π R sin2θ ΔI/I⊥`, which peaks at θ = 45° (PIN–PAP 3⅜ in).
+- `polhode(...)`: RK4 integration of the torque-free Euler equations (body-frame path of the spin axis).
+- This is the inertial component only. Lane friction and the effect of drilled holes on RG are out of scope.
 
 ## Inch Display
 
-All practical inch values are displayed as mixed fractions rounded to `1/16 in`.
+Mixed fractions rounded to 1/16 in (`4 1/2″`, `2 13/16″`). Inputs accept `4 1/2`, `4-1/2`, `4.5`, `4½` and `-3/8`.
 
-Examples:
+## UI Summary
 
-```text
-4.5 -> 4 1/2 in
-6.5 -> 6 1/2 in
-2.8125 -> 2 13/16 in
-```
+- Inputs in 4 steps: Ball → Bowler/PAP → Dual Angle → Inertia. Each field has a slider and a text input (fractions accepted, ↑↓ keys step, Shift for ×10). The recommended range is shaded on the slider track.
+- 3D view: trackball drag, wheel zoom, view presets (Grip / PIN / PAP / Core side), spin about the PAP axis. Layers: core, construction, pin-distance rings (3⅜ in, 6¾ in), inertial path, back side, labels. Back-side items are drawn faint and dashed.
+- Results: PIN position in grip coordinates, PIN–GC, PSA/CG–PAP, pin buffer, self-check values, warnings, a 2D azimuthal-equidistant layout map centered on GC (fingers up), and the flare-physics chart.
+- State is kept in the URL hash (share link). The result can be copied as JSON.
 
-## Suggested Integration Contract
+## Limitations
 
-The layout module should export a function equivalent to:
-
-```js
-calculateDualAngleLayout({
-  handedness,
-  drillAngleDeg,
-  pinPapInches,
-  valAngleDeg,
-  papHorizontalInches,
-  papVerticalInches,
-  coreType,
-  pin,
-  cg,
-  mb
-})
-```
-
-Expected output:
-
-```js
-{
-  pin,
-  cg,
-  mb,
-  virtualMb,
-  pap,
-  valAxis,
-  gripCenter
-}
-```
-
-The downstream drilling model should use:
-
-```js
-C = gripCenter
-```
-
-## Current Limitations
-
-- The core geometry is a visual approximation.
-- CG and MB are educational approximations, not manufacturer-certified values.
-- The model currently focuses on surface layout construction.
-- Actual hole diameter, pitch, span, bridge, thumb/finger hole geometry, and material removal effects should be handled in the downstream drilling model after `GC` is known.
-
+- The core geometry is a visual approximation. Marks are entered, not derived from a manufacturer database.
+- Hole geometry (span, pitch, bridge, hole sizes) and mass removal belong to the downstream drilling model.
