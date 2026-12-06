@@ -38,9 +38,10 @@
     .app {
       display: grid;
       grid-template-columns: 300px 1fr;
-      min-height: 100vh;
+      height: 100vh;
     }
     aside {
+      overflow-y: auto;
       padding: 18px;
       background: var(--panel);
       border-right: 1px solid var(--line);
@@ -85,6 +86,38 @@
     }
     input[type="range"], select {
       width: 100%;
+    }
+    input[type="number"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 7px 8px;
+      background: #202732;
+      color: var(--text);
+      font: inherit;
+    }
+    .hidden { display: none; }
+    .result {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      color: var(--muted);
+      margin: 8px 0 0;
+    }
+    .result b { color: var(--text); font-weight: 600; }
+    .warn {
+      color: #ffb347;
+      font-size: 12px;
+      margin: 8px 0 0;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      padding: 0 5px;
+      border-radius: 4px;
+      background: #3a2f1a;
+      color: #ffb347;
+      margin-left: 4px;
     }
     select {
       border: 1px solid var(--line);
@@ -135,7 +168,7 @@
       display: inline-block;
     }
     @media (max-width: 760px) {
-      .app { grid-template-columns: 1fr; }
+      .app { grid-template-columns: 1fr; height: auto; }
       aside { border-right: 0; border-bottom: 1px solid var(--line); }
     }
   </style>
@@ -154,7 +187,34 @@
         <input id="alpha" type="range" min="15" max="70" value="34">
       </fieldset>
       <fieldset>
-        <legend>重心モデル</legend>
+        <legend>ボール仕様の入力方法</legend>
+        <label>CG/MBの決め方 <span id="specModeLabel">実測値</span></label>
+        <select id="specMode">
+          <option value="measured" selected>実測値を入力する</option>
+          <option value="estimate">偏心・重量比から推定する</option>
+        </select>
+      </fieldset>
+      <fieldset id="measuredFields">
+        <legend>実測値</legend>
+        <label>PIN-CG距離 (in) <span id="measPinCgLabel">2 1/2 in</span></label>
+        <input id="measPinCg" type="number" min="0" max="6.5" step="0.0625" value="2.5">
+        <div class="asym-only">
+          <label>PIN-MB距離 (in) <span id="measPinMbLabel">5 1/2 in</span></label>
+          <input id="measPinMb" type="number" min="0.5" max="8" step="0.0625" value="5.5">
+          <label>CG-MB距離 (in) <span id="measCgMbLabel">3 1/2 in</span></label>
+          <input id="measCgMb" type="number" min="0" max="12" step="0.0625" value="3.5">
+          <label>CGの位置 <span class="tag">仮</span></label>
+          <select id="measCgSide">
+            <option value="right" selected>PIN→MB線の右側（PINから見て）</option>
+            <option value="left">PIN→MB線の左側（PINから見て）</option>
+          </select>
+        </div>
+        <div class="result"><span>PIN位置の区分</span><b id="pinClassLabel">-</b></div>
+        <div class="result asym-only"><span>PINでのMB線-CG線の角度</span><b id="cgMbAngleLabel">-</b></div>
+        <div class="warn hidden" id="measWarn"></div>
+      </fieldset>
+      <fieldset id="estimateFields">
+        <legend>重心モデル（推定）</legend>
         <label>コア横偏心 <span id="eccXLabel">0.42 in</span></label>
         <input id="eccX" type="range" min="-0.9" max="0.9" step="0.05" value="0.42">
         <label>コア縦偏心 <span id="eccYLabel">0.18 in</span></label>
@@ -162,6 +222,13 @@
         <label>コア重量比 <span id="coreMassLabel">24%</span></label>
         <input id="coreMass" type="range" min="10" max="40" step="1" value="24">
         <label>PIN-CG距離 <span id="pinCgLabel">0.00 in</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>レイアウト結果</legend>
+        <div class="result"><span>PIN-CG（表示上）</span><b id="resPinCg">-</b></div>
+        <div class="result"><span>PIN-MB（表示上）</span><b id="resPinMb">-</b></div>
+        <div class="result"><span>ピンバッファ（PIN〜VAL線）</span><b id="resPinBuffer">-</b></div>
+        <div class="result"><span>PIN-GC</span><b id="resPinGc">-</b></div>
       </fieldset>
       <fieldset>
         <legend>Dual Angle Step 1</legend>
@@ -210,10 +277,10 @@
         VAL角はPAPを起点に、PIN-PAP線から開いた次の作図線として描きます。
       </p>
       <p class="note">
-        GCは、GCから見たPAPの左右・上下指定をPAPから逆方向へたどって描きます。
+        GCは、GCから見たPAPの左右・上下指定をPAPから逆方向へたどって描きます。左右は利き手側をプラス（右利きは→、左利きは←）とします。
       </p>
       <p class="note">
-        角度の符号は、各基準線から利き手方向をプラス、逆方向をマイナスとして扱います。
+        角度は球の外側から見て、右利きではドリルアングルがPIN-MB線から反時計回り、VAL角がPAP-PIN線から時計回りをプラスとします。左利きはすべて鏡像になり、同じ数値なら右利きと同じ距離関係になります。
       </p>
       <p class="note">
         画面をドラッグすると、PINだけではなくボール全体が回転します。
@@ -244,6 +311,7 @@
     </main>
   </div>
 
+  <script src="layout.js"></script>
   <script>
     const canvas = document.getElementById("view");
     const ctx = canvas.getContext("2d");
@@ -258,6 +326,11 @@
     const valAngle = document.getElementById("valAngle");
     const papRight = document.getElementById("papRight");
     const papUp = document.getElementById("papUp");
+    const specMode = document.getElementById("specMode");
+    const measPinCg = document.getElementById("measPinCg");
+    const measPinMb = document.getElementById("measPinMb");
+    const measCgMb = document.getElementById("measCgMb");
+    const measCgSide = document.getElementById("measCgSide");
     const labels = {
       core: document.getElementById("coreLabel"),
       alpha: document.getElementById("alphaLabel"),
@@ -274,7 +347,6 @@
       papNotation: document.getElementById("papNotationLabel")
     };
 
-    const R = 4.25;
     const COLORS = {
       coreRound: "#ffd166",
       coreCylinder: "#d6a552",
@@ -295,40 +367,11 @@
     let roll = 1.3447;
     let dragging = false;
     let last = [0, 0];
-    const FIXED_PIN_DIRECTION = normalize([1.15, .82, 3.2]);
-
-    function normalize(p) {
-      const length = Math.hypot(p[0], p[1], p[2]) || 1;
-      return [p[0] / length, p[1] / length, p[2] / length];
-    }
-
-    function multiply(p, amount) {
-      return [p[0] * amount, p[1] * amount, p[2] * amount];
-    }
-
-    function subtract(a, b) {
-      return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-    }
-
-    function add(a, b) {
-      return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-    }
-
-    function cross(a, b) {
-      return [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0]
-      ];
-    }
-
-    function dot(a, b) {
-      return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    }
-
-    function clamp(value, min, max) {
-      return Math.max(min, Math.min(max, value));
-    }
+    const {
+      R, surfaceDistance, slerpDirection, rotateAroundAxis, stepOnSphere,
+      formatInches, formatDegrees, formatDirectionalInches
+    } = DrillLayout;
+    const { normalize, multiply, subtract, add, cross, dot, clamp } = DrillLayout.vec;
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -362,200 +405,51 @@
       };
     }
 
-    function pinPoint() {
-      return multiply(FIXED_PIN_DIRECTION, R);
+    // ---- Geometry comes from layout.js (pure, testable). ----
+    // `current` is recomputed once per draw from the slider values; the
+    // helpers below are thin accessors kept so the drawing code stays readable.
+    let current = null;
+
+    function readInputs() {
+      return {
+        coreType: coreKind.value,
+        eccX: Number(eccX.value),
+        eccY: Number(eccY.value),
+        coreMass: Number(coreMass.value),
+        handedness: handedness.value,
+        drillAngleDeg: Number(drillAngle.value),
+        pinPapInches: Number(pinPap.value),
+        valAngleDeg: Number(valAngle.value),
+        papHorizontalInches: Number(papRight.value),
+        papVerticalInches: Number(papUp.value),
+        specMode: specMode.value,
+        measuredPinCg: measPinCg.value,
+        measuredPinMb: measPinMb.value,
+        measuredCgMb: measCgMb.value,
+        measuredCgSide: measCgSide.value
+      };
     }
 
-    function fixedPinBasis() {
-      const helper = Math.abs(FIXED_PIN_DIRECTION[1]) < .9 ? [0, 1, 0] : [1, 0, 0];
-      const a = normalize(cross(FIXED_PIN_DIRECTION, helper));
-      const b = normalize(cross(FIXED_PIN_DIRECTION, a));
-      return [a, b];
+    function recompute() {
+      current = DrillLayout.calculateFullLayout(readInputs());
+      return current;
     }
 
-    function coreOrigin() {
-      const [a, b] = fixedPinBasis();
-      return add(multiply(a, Number(eccX.value)), multiply(b, Number(eccY.value)));
-    }
-
-    function coreAxis() {
-      return normalize(subtract(pinPoint(), coreOrigin()));
-    }
-
-    function ballCgPoint() {
-      const magnitude = .08 + Number(coreMass.value) * .008 + Math.hypot(Number(eccX.value), Number(eccY.value)) * .05;
-      return multiply(cgDirection(), magnitude);
-    }
-
-    function targetPinCgDistance() {
-      const massTerm = (Number(coreMass.value) - 24) * .035;
-      const eccTerm = (Math.hypot(Number(eccX.value), Number(eccY.value)) - .45) * .85;
-      return clamp(2.8 + massTerm + eccTerm, 2.0, 4.0);
-    }
-
-    function angularDistance(a, b) {
-      const na = normalize(a);
-      const nb = normalize(b);
-      return Math.acos(Math.max(-1, Math.min(1, dot(na, nb))));
-    }
-
-    function tangentToward(from, to) {
-      const tangent = subtract(normalize(to), multiply(normalize(from), dot(normalize(from), normalize(to))));
-      return normalize(tangent);
-    }
-
-    function slerpDirection(from, to, fraction) {
-      const a = normalize(from);
-      const b = normalize(to);
-      const angle = angularDistance(a, b);
-      if (angle < .0001) return a;
-      const s = Math.sin(angle);
-      return normalize(add(
-        multiply(a, Math.sin((1 - fraction) * angle) / s),
-        multiply(b, Math.sin(fraction * angle) / s)
-      ));
-    }
-
-    function cgDirection() {
-      const pin = normalize(pinPoint());
-      const targetAngle = targetPinCgDistance() / R;
-      if (coreKind.value === "morph") {
-        const mb = normalize(massBiasSurfacePoint());
-        const pinMbDistance = Math.max(.01, surfaceDistance(pin, mb));
-        const alongFraction = clamp(targetPinCgDistance() / pinMbDistance, .12, .82);
-        let direction = slerpDirection(pin, mb, alongFraction);
-        const lineNormal = normalize(cross(pin, mb));
-        const sideAngle = clamp(Number(eccY.value) * .16, -.14, .14);
-        direction = normalize(add(multiply(direction, Math.cos(sideAngle)), multiply(lineNormal, Math.sin(sideAngle))));
-        return direction;
-      }
-
-      const origin = coreOrigin();
-      let tangent = subtract(origin, multiply(pin, dot(origin, pin)));
-      if (Math.hypot(tangent[0], tangent[1], tangent[2]) < .001) {
-        tangent = fixedPinBasis()[0];
-      }
-      tangent = normalize(tangent);
-      return normalize(add(multiply(pin, Math.cos(targetAngle)), multiply(tangent, Math.sin(targetAngle))));
-    }
-
-    function cgSurfacePoint() {
-      return multiply(cgDirection(), R);
-    }
-
-    function massBiasPoint() {
-      if (coreKind.value !== "morph") return null;
-      const [axis, a, b] = cylinderBasis();
-      return add(
-        coreOrigin(),
-        add(multiply(axis, .16), add(multiply(a, 1.34), multiply(b, -.42)))
-      );
-    }
-
-    function massBiasSurfacePoint() {
-      const mb = massBiasPoint();
-      return mb ? multiply(normalize(mb), R) : null;
-    }
-
-    function rotateAroundAxis(point, axis, angle) {
-      const u = normalize(axis);
-      const c = Math.cos(angle);
-      const s = Math.sin(angle);
-      return add(add(multiply(point, c), multiply(cross(u, point), s)), multiply(u, dot(u, point) * (1 - c)));
-    }
-
-    function stepOnSphere(from, tangent, inches) {
-      const angle = inches / R;
-      return multiply(normalize(add(
-        multiply(normalize(from), Math.cos(angle)),
-        multiply(normalize(tangent), Math.sin(angle))
-      )), R);
-    }
-
-    function formatInches(value) {
-      const sign = Number(value) < 0 ? "-" : "";
-      const rounded = Math.round(Math.abs(Number(value)) * 16);
-      const whole = Math.floor(rounded / 16);
-      let numerator = rounded % 16;
-      if (numerator === 0) return `${sign}${whole} in`;
-      let denominator = 16;
-      const gcd = (a, b) => b ? gcd(b, a % b) : a;
-      const divisor = gcd(numerator, denominator);
-      numerator /= divisor;
-      denominator /= divisor;
-      return whole ? `${sign}${whole} ${numerator}/${denominator} in` : `${sign}${numerator}/${denominator} in`;
-    }
-
-    function formatDegrees(value) {
-      const number = Number(value);
-      return `${number > 0 ? "+" : ""}${number}°`;
-    }
-
-    function formatDirectionalInches(value, positiveSymbol, negativeSymbol) {
-      const number = Number(value);
-      if (Math.abs(number) < .0001) return `0 ${positiveSymbol}`;
-      return `${formatInches(Math.abs(number)).replace(" in", "")} ${number > 0 ? positiveSymbol : negativeSymbol}`;
-    }
-
-    function virtualMassBiasSurfacePoint() {
-      const pin = pinPoint();
-      const cg = cgSurfacePoint();
-      return stepOnSphere(pin, tangentToward(pin, cg), 6.5);
-    }
-
-    function layoutMbSurfacePoint() {
-      return coreKind.value === "morph" ? massBiasSurfacePoint() : virtualMassBiasSurfacePoint();
-    }
-
-    function drillAngleTangent() {
-      const pin = pinPoint();
-      const mb = layoutMbSurfacePoint();
-      const base = tangentToward(pin, mb);
-      const sign = handedness.value === "right" ? 1 : -1;
-      return rotateAroundAxis(base, normalize(pin), sign * Number(drillAngle.value) * Math.PI / 180);
-    }
-
-    function drillAngleEndPoint() {
-      return stepOnSphere(pinPoint(), drillAngleTangent(), 6.5);
-    }
-
-    function papPoint() {
-      return stepOnSphere(pinPoint(), drillAngleTangent(), Number(pinPap.value));
-    }
-
-    function valAngleTangent() {
-      const pap = papPoint();
-      const base = tangentToward(pap, pinPoint());
-      const sign = handedness.value === "right" ? 1 : -1;
-      return rotateAroundAxis(base, normalize(pap), -sign * Number(valAngle.value) * Math.PI / 180);
-    }
-
-    function valAngleEndPoint() {
-      return stepOnSphere(papPoint(), valAngleTangent(), 5.5);
-    }
-
-    function valAngleBackPoint() {
-      return stepOnSphere(papPoint(), multiply(valAngleTangent(), -1), 5.5);
-    }
-
-    function valPlaneNormal() {
-      return normalize(cross(papPoint(), valAngleTangent()));
-    }
-
-    function gcDownPoint() {
-      return stepOnSphere(papPoint(), multiply(valAngleTangent(), -1), Number(papUp.value));
-    }
-
-    function gripCenterPoint() {
-      return stepOnSphere(gcDownPoint(), valPlaneNormal(), Number(papRight.value));
-    }
-
-    function surfaceDistance(a, b) {
-      const na = normalize(a);
-      const nb = normalize(b);
-      const angle = Math.acos(Math.max(-1, Math.min(1, dot(na, nb))));
-      return R * angle;
-    }
+    function pinPoint() { return current.pin; }
+    function coreOrigin() { return current.coreOrigin; }
+    function coreAxis() { return current.coreAxis; }
+    function ballCgPoint() { return current.ballCg; }
+    function cgSurfacePoint() { return current.cg; }
+    function massBiasPoint() { return current.massBias; }
+    function massBiasSurfacePoint() { return current.mb; }
+    function virtualMassBiasSurfacePoint() { return current.virtualMb; }
+    function layoutMbSurfacePoint() { return current.layoutMb; }
+    function drillAngleEndPoint() { return current.drillEnd; }
+    function papPoint() { return current.pap; }
+    function valAngleEndPoint() { return current.valAxis.end; }
+    function valAngleBackPoint() { return current.valAxis.start; }
+    function gcDownPoint() { return current.gcDown; }
+    function gripCenterPoint() { return current.gripCenter; }
 
     function sphereGradient(cx, cy, r, a) {
       const g = ctx.createRadialGradient(cx - r * .35, cy - r * .38, r * .15, cx, cy, r);
@@ -750,11 +644,7 @@
     }
 
     function cylinderBasis() {
-      const axis = coreAxis();
-      const helper = Math.abs(axis[1]) < .9 ? [0, 1, 0] : [1, 0, 0];
-      const a = normalize(cross(axis, helper));
-      const b = normalize(cross(axis, a));
-      return [axis, a, b];
+      return current.coreBasis;
     }
 
     function cylinderPoint(axis, a, b, z, radius, theta) {
@@ -1000,9 +890,8 @@
       const pin = pinPoint();
       const end = drillAngleEndPoint();
       const pap = papPoint();
-      const tangent = tangentToward(pin, layoutMbSurfacePoint());
-      const side = handedness.value === "right" ? 1 : -1;
-      const totalAngle = side * Number(drillAngle.value) * Math.PI / 180;
+      const tangent = current.drillBase;
+      const totalAngle = current.drillAngleRad;
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, R * scale - 1, 0, Math.PI * 2);
@@ -1069,9 +958,8 @@
       const pap = papPoint();
       const end = valAngleEndPoint();
       const back = valAngleBackPoint();
-      const base = tangentToward(pap, pinPoint());
-      const side = handedness.value === "right" ? 1 : -1;
-      const totalAngle = -side * Number(valAngle.value) * Math.PI / 180;
+      const base = current.valBase;
+      const totalAngle = current.valAngleRad;
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, R * scale - 1, 0, Math.PI * 2);
@@ -1205,6 +1093,7 @@
     }
 
     function draw() {
+      recompute();
       resize();
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
@@ -1234,17 +1123,56 @@
       labels.eccX.textContent = formatInches(eccX.value);
       labels.eccY.textContent = formatInches(eccY.value);
       labels.coreMass.textContent = `${coreMass.value}%`;
-      labels.pinCg.textContent = formatInches(surfaceDistance(pinPoint(), cgSurfacePoint()));
+      labels.pinCg.textContent = formatInches(current.pinCgDistance);
       labels.handedness.textContent = handedness.value === "right" ? "右利き" : "左利き";
       labels.drillAngle.textContent = formatDegrees(drillAngle.value);
       labels.pinPap.textContent = formatInches(pinPap.value);
       labels.valAngle.textContent = formatDegrees(valAngle.value);
-      labels.papRight.textContent = formatDirectionalInches(papRight.value, "→", "←");
+      // PAP horizontal is measured toward the bowler's handed side (right for right-handers, left for left-handers).
+      const handedArrow = handedness.value === "left" ? "←" : "→";
+      const oppositeArrow = handedness.value === "left" ? "→" : "←";
+      labels.papRight.textContent = formatDirectionalInches(papRight.value, handedArrow, oppositeArrow);
       labels.papUp.textContent = formatDirectionalInches(papUp.value, "↑", "↓");
       labels.papNotation.textContent = `${labels.papRight.textContent} × ${labels.papUp.textContent}`;
+      updateSpecPanel();
     }
 
-    [coreKind, alpha, eccX, eccY, coreMass, handedness, drillAngle, pinPap, valAngle, papRight, papUp].forEach(el => el.addEventListener("input", draw));
+    function updateSpecPanel() {
+      const measured = specMode.value === "measured";
+      const asym = coreKind.value === "morph";
+      const setText = (id, text) => { document.getElementById(id).textContent = text; };
+      setText("specModeLabel", measured ? "実測値" : "推定");
+      document.getElementById("measuredFields").classList.toggle("hidden", !measured);
+      document.getElementById("estimateFields").classList.toggle("hidden", measured);
+      document.querySelectorAll(".asym-only").forEach(el => el.classList.toggle("hidden", !asym));
+
+      const pinCg = current.pinCgDistance;
+      setText("measPinCgLabel", formatInches(pinCg));
+      setText("measPinMbLabel", asym && current.pinMbDistance !== null ? formatInches(current.pinMbDistance) : "-");
+      setText("measCgMbLabel", asym ? formatInches(surfaceDistance(current.cg, current.mb)) : "-");
+      setText("pinClassLabel",
+        pinCg <= 1 ? "ピンイン（1 in以内）" : pinCg <= 3 ? "ショートピン" : pinCg <= 5 ? "ミドルピン" : "ロングピン");
+
+      const angle = current.measuredCgMbAngle;
+      setText("cgMbAngleLabel", angle && !angle.degenerate ? `${Math.round(angle.angle * 180 / Math.PI)}°` : "-");
+      const warn = document.getElementById("measWarn");
+      const bad = measured && asym && angle && !angle.ok;
+      warn.textContent = bad
+        ? "PIN-CG・PIN-MB・CG-MBの3つの距離が三角形になりません。測り直してください（表示は最も近い角度で描いています）。"
+        : "";
+      warn.classList.toggle("hidden", !bad);
+
+      setText("resPinCg", formatInches(current.pinCgDistance));
+      setText("resPinMb", asym ? formatInches(current.pinMbDistance) : "-（対称: vMB 6 1/2 in）");
+      setText("resPinBuffer", formatInches(current.pinBufferDistance));
+      setText("resPinGc", formatInches(current.pinGcDistance));
+    }
+
+    [coreKind, alpha, eccX, eccY, coreMass, handedness, drillAngle, pinPap, valAngle, papRight, papUp,
+      specMode, measPinCg, measPinMb, measCgMb, measCgSide].forEach(el => {
+      el.addEventListener("input", draw);
+      el.addEventListener("change", draw);
+    });
     canvas.addEventListener("pointerdown", event => {
       dragging = true;
       last = [event.clientX, event.clientY];
