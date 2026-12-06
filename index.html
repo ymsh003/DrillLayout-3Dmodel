@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DrillLayout 3D — 顧客・メジャー・レイアウト管理</title>
+  <title>DrillLayout 3D — Dual Angle レイアウト</title>
   <style>
     :root {
       color-scheme: dark;
@@ -281,113 +281,38 @@
     .toast.show { opacity: 1; transform: translateX(-50%); }
 
 
-    /* ------------------------------------------------------------ modes & management */
-    .modes { display: flex; gap: 2px; padding: 3px; background: #0f151d; border: 1px solid var(--line-2); border-radius: 9px; }
-    .modes button { border: 0; background: transparent; color: var(--muted); padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; white-space: nowrap; }
-    .modes button[aria-pressed=true] { background: #1d3550; color: var(--text); }
-    .ctx { display: flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 9px; background: #10222f; border: 1px solid #1f4a66; min-width: 0; }
-    .ctx-who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; font-size: 12px; }
-    .btn.icon { padding: 6px 8px; }
-    body.has-ctx .notation { display: none; }
-    body.has-ctx .actions { margin-left: auto; }
+    /* ------------------------------------------------------------ customer / arsenal (same components as the designer) */
+    .field.txt input, .field.txt select, .field.txt textarea, select.val, .catrow select {
+      width: 100%; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line-2); background: #0f151d; font-size: 12px; }
+    .field.txt textarea { resize: vertical; font: 12px/1.45 var(--font); }
+    .field .val.wide { width: 150px; text-align: left; font-family: var(--font); }
+    select.val { width: 150px; }
+    .btnrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .btn.bad { border-color: #6a2a2a; color: #ffb4b4; }
     .btn[disabled] { opacity: .45; cursor: not-allowed; }
-    .muted { color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .warn { color: var(--warn); } .ok { color: var(--ok); }
-    body.mode-mgr .inputs, body.mode-mgr .view, body.mode-mgr .results, body.mode-mgr .notation, body.mode-mgr .actions, body.mode-mgr .ctx { display: none !important; }
-    body.mode-mgr .app { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "top" "mgr"; height: 100vh; }
-    .mgr { grid-area: mgr; min-height: 0; overflow: hidden; }
-    .mgr[hidden] { display: none; }
-    .mgr-page { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: 100%; min-height: 0; }
-    .mgr-list { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); }
-    .mgr-list-head { display: grid; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }
-    .mgr-list input[type=search], .mgr input:not([type]), .mgr input[type=text], .mgr input[type=number], .mgr input[type=tel], .mgr input[type=email], .mgr input[type=date], .mgr select, .mgr textarea, .dlg input:not([type=radio]):not([type=checkbox]):not([type=file]), .dlg select, .dlg textarea {
-      padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line-2); background: #0f151d; min-width: 0; }
-    .mgr .invalid { border-color: var(--bad) !important; }
-    .list { list-style: none; margin: 0; padding: 6px; overflow-y: auto; flex: 1; min-height: 0; }
-    .list li button { width: 100%; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: 0 8px; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid transparent; background: transparent; cursor: pointer; }
-    .list li button:hover { background: var(--panel-2); }
-    .list li button[aria-pressed=true] { background: #15283a; border-color: #1f4a66; }
-    .list li button span:not(.badge) { color: var(--faint); font-size: 11px; grid-column: 1; }
-    .list li button .badge { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
-    .list li.empty { color: var(--faint); padding: 16px 10px; font-size: 12px; }
-    .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #1b2633; border: 1px solid var(--line-2); font-size: 11px; color: var(--muted); white-space: nowrap; }
-    .badge.s-drilled { background: #10301d; border-color: #1f5032; color: #b6f3c9; }
-    .badge.s-planned { background: #10263a; border-color: #1f4a66; color: #a9d8ff; }
-    .badge.s-retired { color: var(--faint); }
-    .mgr-foot { padding: 10px 12px; border-top: 1px solid var(--line); display: grid; gap: 6px; font-size: 11px; }
-    .mgr-foot .row { display: flex; gap: 6px; }
-    .mgr-main { overflow-y: auto; padding: 16px 20px 40px; min-height: 0; }
-    .detail-head { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 10px; }
-    .detail-head h2 { margin: 0; font-size: 18px; }
-    .detail-head .actions { margin-left: auto; }
-    .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 14px; overflow-x: auto; }
-    .tabs button { border: 0; background: transparent; color: var(--muted); padding: 8px 14px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
-    .tabs button[aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); }
-    .panel { background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; }
-    .panel h3 { margin: 0 0 10px; font-size: 13px; }
-    .panel.danger { border-color: #4a2626; }
-    .form { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 14px; }
-    .ff { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
-    .ff.wide { grid-column: 1 / -1; }
-    .ff .in { display: flex; align-items: center; gap: 6px; }
-    .ff .in > * { flex: 1; }
-    .ff .in i { flex: 0 0 auto; font-style: normal; color: var(--faint); font-size: 11px; }
-    .ff textarea { resize: vertical; font: inherit; }
-    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .row.end { justify-content: flex-end; }
-    .inline { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
-    .history, .pattern { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-    .pattern { margin-bottom: 6px; }
-    .chipbtn { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; cursor: pointer; font-size: 12px; color: var(--muted); }
-    .chipbtn[aria-pressed=true] { background: #1d3550; color: var(--text); border-color: #1f5f86; }
-    .measure-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; align-items: start; }
-    .grip-svg { width: 100%; height: auto; }
-    .grip-svg .hole { fill: #05080c; stroke: #8a98aa; }
-    .grip-svg .dim { stroke: var(--accent); }
-    .grip-svg .ref { stroke: var(--faint); stroke-dasharray: 3 3; }
-    .grip-svg text { fill: var(--muted); font-size: 11px; }
-    .grip-svg text.small { font-size: 9px; fill: var(--faint); }
-    .items { display: grid; gap: 10px; }
-    .item { background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
-    .item.status-retired { opacity: .6; }
-    .item header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .item .spacer { flex: 1; }
-    .item .res { margin: 6px 0; font-size: 12px; }
-    .item details summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-bottom: 8px; }
-    .item details .btn.bad { margin-top: 10px; }
-    .link { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font-size: 12px; }
-    .lane-svg { width: 100%; height: auto; display: block; margin: 6px 0 10px; border-radius: 8px; }
-    table.cand tr.best td { background: #10261a; }
-    table.cand td.acts { white-space: nowrap; }
-    .weights-tbl input { width: 90px; text-align: right; }
-    ul.plain { margin: 0 0 10px; padding-left: 18px; font-size: 12px; }
-    .welcome { max-width: 720px; }
-    .welcome h2 { font-size: 18px; margin: 8px 0 12px; }
-    .welcome ol { color: var(--muted); padding-left: 20px; display: grid; gap: 6px; }
-    .welcome b { color: var(--text); }
-    dialog { background: var(--panel-2); color: var(--text); border: 1px solid var(--line-2); border-radius: 12px; padding: 0; width: min(520px, 92vw); }
-    dialog::backdrop { background: rgba(0,0,0,.55); }
-    .dlg { display: grid; gap: 10px; padding: 16px; }
-    .dlg h3 { margin: 0; }
+    table.data.pick tr[data-iid] { cursor: pointer; }
+    table.data.pick tr[data-iid]:hover td { background: rgba(76,194,255,.06); }
+    table.data.pick tr.cur td { background: #15283a; }
+    table.data.cmp tr.best td { background: #10261a; }
+    table.data .lnk { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font: inherit; }
+    table.data.tight { font-size: 11px; }
+    table.data.tight th { font-size: 10px; white-space: nowrap; }
+    table.data.cmp.tight td:not(:first-child) { padding-left: 6px; }
+    table.data.tight td:first-child .dot { margin-right: 4px; }
+    #candOut table.data.tight td:first-child { white-space: nowrap; }
+    .lane-svg { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); }
+    .msg { font-size: 11px; color: var(--warn); }
     .print-sheet { display: none; }
-    @media (max-width: 900px) {
-      .mgr-page { grid-template-columns: 1fr; height: auto; }
-      body.mode-mgr .app { height: auto; min-height: 100vh; }
-      .mgr { overflow: visible; }
-      .mgr-list { max-height: 45vh; border-right: 0; border-bottom: 1px solid var(--line); }
-      .measure-grid { grid-template-columns: 1fr; }
-    }
     @media print {
-      body.printing .app, body.printing .toast, body.printing dialog { display: none !important; }
+      body.printing .app, body.printing .toast { display: none !important; }
       body.printing { background: #fff; color: #000; }
-      body.printing .print-sheet { display: block; color: #000; font: 11pt/1.45 var(--font); padding: 0; }
+      body.printing .print-sheet { display: block; color: #000; font: 11pt/1.45 var(--font); }
       .print-sheet h1 { font-size: 16pt; margin: 0 0 4pt; } .print-sheet h2 { font-size: 12pt; margin: 10pt 0 4pt; border-bottom: 1px solid #000; }
       .print-sheet table { border-collapse: collapse; width: 100%; } .print-sheet th, .print-sheet td { border: 1px solid #999; padding: 2pt 5pt; text-align: left; font-size: 10pt; }
       .print-sheet th { width: 42%; font-weight: 500; background: #f2f2f2; }
-      .print-sheet .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; }
-      .print-sheet .grip-svg .hole { fill: #fff; stroke: #000; } .print-sheet .grip-svg text { fill: #000; } .print-sheet .grip-svg .dim { stroke: #000; }
-      .print-sheet .note { color: #333; } .print-sheet .sign { margin-top: 24pt; }
+      .print-sheet .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; } .print-sheet .sign { margin-top: 24pt; }
     }
 
     /* ------------------------------------------------------------ responsive */
@@ -422,13 +347,7 @@
   <div class="app">
     <!-- ================================================================ top -->
     <header class="topbar">
-      <div class="brand"><b>DrillLayout 3D</b><span>プロショップ</span></div>
-      <nav class="modes" aria-label="画面の切り替え">
-        <button type="button" data-mode="customers" aria-pressed="false">顧客・メジャー</button>
-        <button type="button" data-mode="balls" aria-pressed="false">ボール</button>
-        <button type="button" data-mode="design" aria-pressed="true">レイアウト設計</button>
-      </nav>
-      <div class="ctx" id="ctxBar" hidden></div>
+      <div class="brand"><b>DrillLayout 3D</b><span>Dual Angle レイアウト作図</span></div>
       <div class="notation" aria-live="polite">
         <span class="chip hand" id="chipHand">右投げ</span>
         <span class="chip" id="chipLayout" title="ドリリングアングル × PIN–PAP × VALアングル">50° × 4 1/2″ × 45°</span>
@@ -441,14 +360,17 @@
       </div>
     </header>
 
-    <!-- ================================================================ management -->
-    <section class="mgr" id="mgr" hidden aria-label="顧客・ボール管理"></section>
-
     <!-- ================================================================ inputs -->
     <aside class="inputs" aria-label="入力">
+      <section class="card" id="cardCustomer">
+        <header><span class="step">0</span><h2>お客様 / メジャーシート</h2><span class="hint" id="hintCustomer">未選択</span><span class="caret">▾</span></header>
+        <div class="body" id="customerBody"></div>
+      </section>
+
       <section class="card" id="cardBall">
         <header><span class="step">1</span><h2>ボール</h2><span class="hint" id="hintBall"></span><span class="caret">▾</span></header>
         <div class="body">
+          <div id="catalogBox"></div>
           <div class="field">
             <div class="row"><label>コアタイプ</label></div>
             <div class="seg" role="group" aria-label="コアタイプ" data-bind="coreType">
@@ -616,6 +538,14 @@
           </details>
         </div>
       </section>
+      <section class="card" id="cardArsenal">
+        <header><h2>アーセナル</h2><span class="hint" id="hintArsenal">お客様を選ぶと表示</span></header>
+        <div class="body" id="arsenalBody"></div>
+      </section>
+      <section class="card" id="cardCandidates">
+        <header><h2>レイアウト候補の比較</h2><span class="hint">現在のボール・お客様で計算</span></header>
+        <div class="body" id="candBody"></div>
+      </section>
       <section class="card">
         <header><h2>レイアウト図（GC中心・指穴が上）</h2></header>
         <div class="body">
@@ -639,11 +569,10 @@
           </details>
         </div>
       </section>
-      <p class="note">顧客管理の使い方は <a href="docs/PROSHOP-GUIDE.md">docs/PROSHOP-GUIDE.md</a>、定義と検証は <a href="docs/VERIFICATION.md">docs/VERIFICATION.md</a>、ドリル後スペックと摩擦モデルの根拠は <a href="docs/FIELD-IMPROVEMENTS.md">docs/FIELD-IMPROVEMENTS.md</a>、ボールの規格一覧は <a href="docs/BALL-SPECS.md">docs/BALL-SPECS.md</a> を参照してください。</p>
+      <p class="note">お客様・アーセナル管理の使い方は <a href="docs/PROSHOP-GUIDE.md">docs/PROSHOP-GUIDE.md</a>、定義と検証は <a href="docs/VERIFICATION.md">docs/VERIFICATION.md</a>、ドリル後スペックと摩擦モデルの根拠は <a href="docs/FIELD-IMPROVEMENTS.md">docs/FIELD-IMPROVEMENTS.md</a>、ボールの規格一覧は <a href="docs/BALL-SPECS.md">docs/BALL-SPECS.md</a> を参照してください。</p>
     </aside>
   </div>
   <div class="toast" id="toast" role="status"></div>
-  <dialog id="dlg"></dialog>
   <div id="printSheet" class="print-sheet"></div>
 
   <script src="js/layout-core.js"></script>

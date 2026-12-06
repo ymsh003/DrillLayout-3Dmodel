@@ -1191,7 +1191,7 @@
   }, { passive: false });
   canvas.addEventListener("dblclick", () => setView("grip"));
   window.addEventListener("keydown", e => {
-    if (e.target.matches("input, textarea, select") || document.body.classList.contains("mode-mgr")) return;
+    if (e.target.matches("input, textarea, select")) return;
     const map = { g: "grip", p: "pin", a: "pap", s: "side" };
     if (map[e.key]) setView(map[e.key]);
   });

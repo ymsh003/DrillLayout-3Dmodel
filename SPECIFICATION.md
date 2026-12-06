@@ -28,7 +28,7 @@ Verification against primary sources (MoRich, USBC) and against rigid-body physi
 | `js/evaluate.js` | One-call pipeline (layout → true axes → drilled specs → rev-rate adjustment → lane simulation → optional mark tolerance) and the shared designer defaults (`Evaluate`) |
 | `js/store.js` | Pro-shop data store: customers, measurement sheets, ball catalog (with per-weight specs), arsenal. Browser localStorage only, plus JSON export/import (`ProStore`) |
 | `js/app.js` | Layout designer: UI, 3D view (canvas, orthographic, trackball), 2D layout map, physics, drilled-spec and lane panels. Exposes `window.DesignerAPI` |
-| `js/manager.js` | Management screens: customers, measurement sheets, arsenal, ball catalog, arsenal comparison, layout candidates, drill sheet printing, designer context bar |
+| `js/manager.js` | Customer / measurement-sheet card, ball-catalog picker, arsenal and layout-candidate result cards, drill sheet printing (inside the designer's layout) |
 | `tests/*.test.js` | `node --test tests/*.test.js` |
 | `docs/VERIFICATION.md` | Verification report (Japanese) |
 | `docs/BALL-SPECS.md` | USBC ball, drilling and balance specifications and how each is handled (Japanese) |
@@ -151,18 +151,26 @@ Mixed fractions rounded to 1/16 in (`4 1/2″`, `2 13/16″`). Inputs accept `4 
 - Step 5 (grip holes and weight) and step 6 (delivery, lane and friction) inputs feed the drilled-spec card and the lane card. The lane card compares the out-of-box shot with the drilled shot: phase-coloured path, breakpoint, entry angle, and the friction coefficient actually applied. The 3D view adds holes, PIN′/PSA′ and the oil rings.
 - State is kept in the URL hash (share link). The result can be copied as JSON.
 
-## Management Screens (`js/manager.js`, `js/store.js`)
+## Customer and Arsenal Management (`js/manager.js`, `js/store.js`)
 
-- Top-level modes: 顧客・メジャー (customers), ボール (ball catalog), レイアウト設計 (the designer above).
-- **Customer**: personal fields (name, kana, member number, phone, email, notes) and a bowler profile in designer units (handedness, PAP, speed, rev rate, axis rotation/tilt, launch angle, release board, style, average).
-- **Measurement sheet**: spans, bridge, hole diameters and depths for the thumb, middle and ring fingers, inserts, and forward/lateral pitches. 再測定 copies the current sheet into a new dated entry, and the tab shows the changes from the previous sheet. Pitches are recorded only; the mass model drills at zero pitch.
-- **Ball catalog**: core type, RG, differential and intermediate differential, cover, box finish, and a μ_dry guide. Per-weight RG/differential override the base values for an arsenal item of that weight. A ball in use cannot be deleted.
-- **Arsenal item**: one physical ball with its weight, serial, pin-to-CG, CG angle, pin-to-MB, top weight, measured axis errors, Dual Angle layout, surface, status (planned / drilled / retired), drill date and stored result summary.
-- **Arsenal comparison**: every planned or drilled ball is simulated with the same bowler profile on a chosen pattern. Balls are ordered by total hook. Neighbours less than 1.5 boards and 3 ft of breakpoint apart are flagged as overlapping; a step over 4 boards is a gap. The midpoint of the largest gap becomes the target for the candidate search.
-- **Layout candidates**: the current layout plus six Dual Angle presets, and any added rows, each evaluated with drilled specs and the lane simulation. With a target, the score is |hook − target| + |breakpoint − target| / 4 ft. Each warning (USBC limit, pin buffer) adds 10 and a gutter adds 20. 採用 writes the layout to the arsenal item.
-- **Designer context**: 設計で開く loads customer + current sheet + ball (weight-specific specs) + item into the designer. The context bar then offers メジャー反映 and アーセナルに保存. Saving can also update the bowler profile, or record the designer's grip as a new measurement sheet.
-- **Print**: a measurement sheet and a drill sheet (ball, layout, grip, predicted drilled specs and motion, sign-off line).
-- **Privacy**: data is stored under the localStorage key `drilllayout.prostore.v1` and is never sent anywhere. The backup JSON contains personal information.
+The designer layout is unchanged. Management is added as cards in the same style, and cards 1–6 remain the only place where numbers are edited.
+
+- **Input card 0 "お客様 / メジャーシート"**: search, select or create a customer.
+  - Personal fields: name, kana, member number, phone, email, style, average and notes.
+  - Bowler profile: load into or save from cards 2 and 6 (handedness, PAP, speed, rev rate, axis rotation and tilt, launch angle, release board).
+  - Measurement sheets: a dated history. Load a sheet into card 5, update it from card 5, or add a re-measure. Fit, inserts, pitches and cut notes are stored with the sheet. Pitches are recorded only; the mass model drills at zero pitch.
+  - Backup: JSON export and import (merge, or replace).
+  - Selecting a customer applies the profile and the current sheet. A note appears when the designer differs from the saved values.
+- **Input card 1 "ボール"**: catalog picker. It loads the core type, RG, differentials (per-weight values when stored) and μ_dry, and can register or overwrite a catalog entry from the current specs.
+- **Result card "アーセナル"**:
+  - Lists the customer's balls by status. Clicking a row loads ball, item and layout into cards 1–6.
+  - 設計の値を保存 writes the designer values and a result summary back. An item also records status, drill date, serial, surface and notes.
+  - Drill sheet printing.
+  - Arsenal comparison: every planned or drilled ball is simulated on the card 6 lane and ordered by total hook. A gap under 1.5 boards with under 3 ft of breakpoint difference is an overlap; a gap over 4 boards is a hole. The midpoint of the largest hole becomes the candidate target.
+- **Result card "レイアウト候補の比較"**: the current layout, six Dual Angle presets and any added rows, each evaluated with the current design (`js/evaluate.js`).
+  - With a target, the score is |hook − target| + |breakpoint − target| / 4 ft. Each warning adds 10 and a gutter adds 20.
+  - 適用 writes the layout into card 3.
+- **Privacy**: data is stored under the localStorage key `drilllayout.prostore.v1` and is never sent anywhere. Deletions use a two-step button instead of browser dialogs.
 
 ## Limitations
 
