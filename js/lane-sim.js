@@ -144,13 +144,21 @@
   }
 
   // --------------------------------------------------------------- initial conditions
-  /** World-frame unit vector of the bowler's PAP at release. */
+  /**
+   * World-frame unit vector of the bowler's PAP at release (both hands).
+   * Spin sense: a RH hook needs ω pointing left (forward roll) and back toward the
+   * bowler (side roll that hooks left); RH side spin is counter-clockwise from
+   * above, so ω points up. Seen fingers-up from outside the grip (the drilling
+   * convention), "PAP on the right" maps to the world left at release, with the
+   * fingers under the ball. So the PAP is the head of ω (right-hand rule):
+   *   RH: PAP = ω̂ = (−sinφ cosτ,  cosφ cosτ, sinτ),   ω = +w PAP
+   *   LH: mirror image, PAP = −ω̂ = (−sinφ cosτ, −cosφ cosτ, sinτ),   ω = −w PAP
+   * φ = axis rotation, τ = axis tilt (the PAP end tilts up).
+   */
   function papWorld(shot, hand) {
     const s = hand === "left" ? -1 : 1;
     const phi = shot.axisRotation * L.DEG, tau = shot.axisTilt * L.DEG;
-    // PAP sits on the dominant side (−y for RH), rotated toward the pins by the axis
-    // rotation and tilted up by the axis tilt.
-    return [Math.sin(phi) * Math.cos(tau), -s * Math.cos(phi) * Math.cos(tau), Math.sin(tau)];
+    return [-Math.sin(phi) * Math.cos(tau), s * Math.cos(phi) * Math.cos(tau), Math.sin(tau)];
   }
 
   /**
@@ -179,17 +187,28 @@
     const ell = cov.trackWidth * IN / -Math.log(Math.max(1e-6, 1 - cov.transfer));
     let ballOil = 0; // film seen at the contact patch (lane units)
 
-    // Orientation: body PAP → world PAP; body GC rotated as far "up" as possible.
+    // Orientation at release. The PAP entered by the driller is found in the field
+    // as the point 6¾″ (90°) from the initial oil track, i.e. the pole of the track
+    // taken as a great circle. The contact point at release is that track point,
+    // which lies 90° from the PAP toward the grip. So the body PAP maps to the
+    // horizontal axis direction (tilt 0), and the body point 90° from the PAP toward
+    // the GC maps to the contact point (−z): the fingers are under the ball at
+    // release. The true spin axis pw is tilted by the axis tilt, so it sits
+    // `tilt` degrees from the measured PAP, away from the contact point (the PAP end
+    // tilts up). The track is the contact circle 90° + tilt about it, i.e. a small
+    // circle about the opposite end, and its point nearest the grip stays 6¾″ from the
+    // PAP.
     const pw = papWorld(shot, hand);
+    const ph = papWorld({ ...shot, axisTilt: 0 }, hand);
     const Bf = frame2(b.pap, b.gc || [0, 0, 1], [1, 0, 0]);
-    const Wf = frame2(pw, [0, 0, 1], [-1, 0, 0]);
+    const Wf = frame2(ph, [0, 0, -1], [-1, 0, 0]);
     // Q = Σ Wf_i ⊗ Bf_i
     const Qm = [0, 1, 2].map(r => [0, 1, 2].map(c => Wf[0][r] * Bf[0][c] + Wf[1][r] * Bf[1][c] + Wf[2][r] * Bf[2][c]));
     let q = mToQ(Qm);
 
-    // Spin: for RH the PAP is the −ω end; for LH the +ω end (forward roll needs ω_y > 0).
+    // Spin: RH PAP = +ω end, LH PAP = −ω end (forward roll needs ω_y > 0).
     const w0 = shot.rpm * 2 * Math.PI / 60;
-    const omega0 = scale(pw, -s * w0);
+    const omega0 = scale(pw, s * w0);
     const Qi = qToM(q);
     const Iw0 = Qi.map((_, r) => [0, 1, 2].map(c => dot(Qi[r], mv(Ib, Qi[c])))); // Q Ib Qᵀ
     let Lw = mv(Iw0, omega0);
@@ -230,7 +249,7 @@
     const record = (d) => {
       const Q = qToM(st.q);
       const omega = d.omega, wmag = norm(omega);
-      const papW = wmag > 1e-9 ? scale(omega, -s / wmag) : [0, -s, 0]; // PAP end in world
+      const papW = wmag > 1e-9 ? scale(omega, s / wmag) : [0, s, 0]; // PAP end in world
       const speed = Math.hypot(st.v[0], st.v[1]);
       const ke = 0.5 * M * dot(st.v, st.v) + 0.5 * dot(omega, st.L);
       const cw = mv(Q, cb);
@@ -243,7 +262,7 @@
         slipRatio: Math.hypot(d.u[0], d.u[1]) / Math.max(1e-6, speed),
         mu: d.mu, laneOil: d.uLane, ballOil,
         latAcc: s * d.F[1] / M, // toward the hook side (+y for RH, −y for LH) → positive
-        axisRotation: Math.atan2(papW[0], Math.hypot(papW[1], 0)) / L.DEG,
+        axisRotation: Math.atan2(-papW[0], Math.abs(papW[1])) / L.DEG,
         axisTilt: Math.asin(Math.max(-1, Math.min(1, papW[2]))) / L.DEG,
         energy: ke + M * G * cw[2]
       });

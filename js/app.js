@@ -619,8 +619,17 @@
     }
 
     if (layers.track && sim && sim.drilled.track.length > 2) {
-      // Contact points over the whole shot = the oil rings (flare) on the coverstock.
-      strokeSurface(sim.drilled.track, css("--c-ring"), 1.4, { alpha: .75, backAlpha: .18 });
+      // Contact points over the whole shot = the track and flare rings. Real balls show
+      // oil lines only where the ball picked up oil, so the part rolled on the oiled lane
+      // is drawn strong and the dry back end faint.
+      const T = sim.drilled.track, Sm = sim.drilled.samples;
+      let i0 = 0;
+      for (let i = 1; i <= T.length; i++) {
+        if (i < T.length && (Sm[i].laneOil > 0) === (Sm[i0].laneOil > 0)) continue;
+        const oiled = Sm[i0].laneOil > 0;
+        strokeSurface(T.slice(Math.max(0, i0 - 1), i), css("--c-ring"), oiled ? 1.5 : 1, { alpha: oiled ? .85 : .25, backAlpha: .16, dash: oiled ? null : [3, 4] });
+        i0 = i;
+      }
     }
     if (layers.holes) {
       for (const hl of model.drill.holes) drawHole(hl);

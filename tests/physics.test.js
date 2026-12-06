@@ -132,3 +132,42 @@ test("flare exposes dry coverstock: higher differential → more hook (oil-ring 
   assert.ok(withRings > 2, `oil-ring model: +${withRings} boards`);
   assert.ok(withRings > 3 * Math.abs(without), `rings ${withRings} vs none ${without}`);
 });
+
+// ------------------------------------------------------------------ track & flare location
+// Field conventions: the PAP is measured 6¾″ from the initial oil track; for a RH 3/4
+// roller the track runs outside (to the non-dominant side of) the holes, and with the
+// bowtie above the fingers the rings flare away from the holes, not into them.
+function trackRun(hand = "right", diff = 0.035, pinPap = 4.5) {
+  const { l, frame } = layoutFor("symmetric", hand, [50, pinPap, 45]);
+  const d = D.drilledProperties({ layout: l, frame, rgLow: 2.5, differential: diff, weightLb: 15, topWeightOz: 0, densityGcc: 1.0 });
+  const r = S.simulateShot({ ball: { radiusIn: R, massOz: d.massAfter, inertia: d.inertia, cgOffsetIn: [0, 0, 0], pap: l.pap, gc: l.gripCenter },
+    shot: { speedMph: 17, rpm: 350, axisRotation: 45, axisTilt: 10 }, handedness: hand, dt: 5e-4, sampleEvery: 2 });
+  return { l, r };
+}
+test("initial track lies 6¾″ from the PAP, on the far side of the grip", () => {
+  for (const hand of ["right", "left"]) {
+    const { l, r } = trackRun(hand);
+    const first = r.track.slice(0, 40); // first revolution or so
+    const dmin = Math.min(...first.map(u => L.arc(u, l.pap, R)));
+    near(dmin, Math.PI * R / 2, 0.1, `${hand}: PAP→track`);
+    const G = l.gripFrame, s = hand === "left" ? -1 : 1;
+    const side = L.vec.dot(r.track[0], G.right) * s; // contact point at release
+    assert.ok(side < 0, `${hand}: track is on the non-dominant side of GC`);
+  }
+});
+test("flare rings move away from the grip (no flaring into the holes)", () => {
+  const { l, r } = trackRun();
+  const oiled = r.samples.map((p, i) => [p, r.track[i]]).filter(([p]) => p.laneOil > 0);
+  const near0 = Math.min(...oiled.slice(0, 40).map(([, u]) => L.arc(u, l.gripCenter, R)));
+  const near1 = Math.min(...oiled.slice(-40).map(([, u]) => L.arc(u, l.gripCenter, R)));
+  assert.ok(near1 > near0 + 1, `GC→track ${near0} → ${near1}`);
+  for (const h of D.gripHoles(l)) {
+    const dist = Math.min(...oiled.map(([, u]) => L.arc(u, h.center, R)));
+    assert.ok(dist > h.dia / 2, `${h.name}: closest ring ${dist}`);
+  }
+});
+test("flare is largest near 3⅜″ pin–PAP and grows with differential", () => {
+  const mig = (diff, pp) => { const { r } = trackRun("right", diff, pp); const A = r.axisPath; return L.arc(A[0], A[A.length - 1], R); };
+  assert.ok(mig(0.05, 3.375) > mig(0.05, 1.5) && mig(0.05, 3.375) > mig(0.05, 6), "3⅜″ maximum");
+  assert.ok(mig(0.02, 4.5) < mig(0.035, 4.5) && mig(0.035, 4.5) < mig(0.05, 4.5), "differential order");
+});
