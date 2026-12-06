@@ -145,31 +145,46 @@ Mixed fractions rounded to 1/16 in (`4 1/2″`, `2 13/16″`). Inputs accept `4 
 
 ## UI Summary
 
-- Inputs in 4 steps: Ball → Bowler/PAP → Dual Angle → Inertia. Each field has a slider and a text input (fractions accepted, ↑↓ keys step, Shift for ×10). The recommended range is shaded on the slider track.
-- 3D view: trackball drag, wheel zoom, view presets (Grip / PIN / PAP / Core side), spin about the PAP axis. Layers: core, construction, pin-distance rings (3⅜ in, 6¾ in), inertial path, back side, labels. Back-side items are drawn faint and dashed.
-- Results: PIN position in grip coordinates, PIN–GC, PSA/CG–PAP, pin buffer, self-check values, warnings, a 2D azimuthal-equidistant layout map centered on GC (fingers up), and the flare-physics chart.
-- Step 5 (grip holes and weight) and step 6 (delivery, lane and friction) inputs feed the drilled-spec card and the lane card. The lane card compares the out-of-box shot with the drilled shot: phase-coloured path, breakpoint, entry angle, and the friction coefficient actually applied. The 3D view adds holes, PIN′/PSA′ and the oil rings.
+The UI keeps the format of the first version of the app.
+
+- **Left `aside`**: input groups as `fieldset` + `legend`. Each value is a label with its value on the right and a slider below; the value can be edited directly (fractions accepted, ↑↓ steps, Shift ×10). Selects are used for core shape, handedness and pattern shape, as in the first version, and the first version's shell-transparency slider is kept. The groups are:
+  - お客様 / メジャーシート
+  - 固定された基準: ball catalog, core shape, shell transparency, circumference, PIN–CG, CG angle, PIN–MB, mark tolerances
+  - 重心・慣性モデル
+  - Dual Angle: handedness, drill angle, PIN–PAP, VAL angle, PAP left/right and up/down, angle-sum meter, presets
+  - グリップ穴・重量
+  - 投球・レーンと摩擦
+- **`main`**: header (title, layout notation, share/JSON/reset), then the 3D viewport (view presets, spin, layers), then the legend bar, then results laid out as the same `fieldset` panels:
+  - grip center
+  - drilled specs
+  - lane simulation
+  - arsenal
+  - layout candidates
+  - mark tolerance
+  - 2D layout map
+  - checks
+  - flare physics
 - State is kept in the URL hash (share link). The result can be copied as JSON.
 
 ## Customer and Arsenal Management (`js/manager.js`, `js/store.js`)
 
-The designer layout is unchanged. Management is added as cards in the same style, and cards 1–6 remain the only place where numbers are edited.
+Management is added inside the same layout and components. The existing input fields remain the only place where numbers are edited.
 
-- **Input card 0 "お客様 / メジャーシート"**: search, select or create a customer.
+- **Fieldset "お客様 / メジャーシート"**: search, select or create a customer.
   - Personal fields: name, kana, member number, phone, email, style, average and notes.
-  - Bowler profile: load into or save from cards 2 and 6 (handedness, PAP, speed, rev rate, axis rotation and tilt, launch angle, release board).
-  - Measurement sheets: a dated history. Load a sheet into card 5, update it from card 5, or add a re-measure. Fit, inserts, pitches and cut notes are stored with the sheet. Pitches are recorded only; the mass model drills at zero pitch.
+  - Bowler profile: load into or save from the Dual Angle and lane fieldsets (handedness, PAP, speed, rev rate, axis rotation and tilt, launch angle, release board).
+  - Measurement sheets: a dated history. Load a sheet into the grip fieldset, update it from there, or add a re-measure. Fit, inserts, pitches and cut notes are stored with the sheet. Pitches are recorded only; the mass model drills at zero pitch.
   - Backup: JSON export and import (merge, or replace).
   - Selecting a customer applies the profile and the current sheet. A note appears when the designer differs from the saved values.
-- **Input card 1 "ボール"**: catalog picker. It loads the core type, RG, differentials (per-weight values when stored) and μ_dry, and can register or overwrite a catalog entry from the current specs.
-- **Result card "アーセナル"**:
-  - Lists the customer's balls by status. Clicking a row loads ball, item and layout into cards 1–6.
+- **Fieldset "固定された基準"**: catalog picker. It loads the core type, RG, differentials (per-weight values when stored) and μ_dry, and can register or overwrite a catalog entry from the current specs.
+- **Result "アーセナル"**:
+  - Lists the customer's balls by status. Clicking a row loads ball, item and layout into the inputs.
   - 設計の値を保存 writes the designer values and a result summary back. An item also records status, drill date, serial, surface and notes.
   - Drill sheet printing.
-  - Arsenal comparison: every planned or drilled ball is simulated on the card 6 lane and ordered by total hook. A gap under 1.5 boards with under 3 ft of breakpoint difference is an overlap; a gap over 4 boards is a hole. The midpoint of the largest hole becomes the candidate target.
-- **Result card "レイアウト候補の比較"**: the current layout, six Dual Angle presets and any added rows, each evaluated with the current design (`js/evaluate.js`).
+  - Arsenal comparison: every planned or drilled ball is simulated on the lane set in the inputs and ordered by total hook. A gap under 1.5 boards with under 3 ft of breakpoint difference is an overlap; a gap over 4 boards is a hole. The midpoint of the largest hole becomes the candidate target.
+- **Result "レイアウト候補の比較"**: the current layout, six Dual Angle presets and any added rows, each evaluated with the current design (`js/evaluate.js`).
   - With a target, the score is |hook − target| + |breakpoint − target| / 4 ft. Each warning adds 10 and a gutter adds 20.
-  - 適用 writes the layout into card 3.
+  - 適用 writes the layout into the Dual Angle inputs.
 - **Privacy**: data is stored under the localStorage key `drilllayout.prostore.v1` and is never sent anywhere. Deletions use a two-step button instead of browser dialogs.
 
 ## Limitations

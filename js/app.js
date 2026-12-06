@@ -38,15 +38,15 @@
       F({ key: "psaErrDir", label: "ずれの向き（マーク→PIN線から）", kind: "deg", min: -180, max: 180, step: 5, asym: true })
     ],
     bowler: [
-      F({ key: "papOver", label: "PAP 横（利き手側）", kind: "in", min: 0, max: 7, step: 1 / 16, band: [3.5, 6.5] }),
-      F({ key: "papUp", label: "PAP 縦（↑指穴側 / ↓親指側）", kind: "in", min: -3, max: 3, step: 1 / 16, signed: true })
+      F({ key: "papOver", label: "PAP左右（利き手側 →）", kind: "in", min: 0, max: 7, step: 1 / 16, band: [3.5, 6.5] }),
+      F({ key: "papUp", label: "PAP上下（↑指穴側 / ↓親指側）", kind: "in", min: -3, max: 3, step: 1 / 16, signed: true })
     ],
     layout: [
-      F({ key: "drill", label: "ドリリングアングル", kind: "deg", min: 0, max: 120, step: 1, band: [10, 90],
+      F({ key: "drill", label: "ドリルアングル", kind: "deg", min: 0, max: 120, step: 1, band: [10, 90],
           sub: () => state.coreType === "asymmetric" ? "PIN点で PIN→PSA線 と PIN→PAP線 のなす角" : "PIN点で PIN→CG線 と PIN→PAP線 のなす角" }),
-      F({ key: "pinPap", label: "PIN–PAP 距離", kind: "in", min: 0, max: 6.75, step: 1 / 16,
+      F({ key: "pinPap", label: "PIN–PAP距離", kind: "in", min: 0, max: 6.75, step: 1 / 16,
           sub: () => "フレア量を決める。3 3/8″で慣性的な軸移動が最大" }),
-      F({ key: "val", label: "VALアングル", kind: "deg", min: 0, max: 120, step: 1, band: [20, 70],
+      F({ key: "val", label: "VAL角", kind: "deg", min: 0, max: 120, step: 1, band: [20, 70],
           sub: () => "PAP点で PIN–PAP線 と VAL（上向き）のなす角" })
     ],
     physics: [
@@ -171,6 +171,7 @@
       wrap.style.display = f.asym && state.coreType !== "asymmetric" ? "none" : "";
     }
     $("#chkCover").checked = state.cover;
+    document.querySelectorAll("select[data-bind]").forEach(sel => { sel.value = state[sel.dataset.bind]; });
     document.querySelectorAll(".seg[data-bind]").forEach(seg => {
       seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(state[seg.dataset.bind] === b.dataset.value)));
     });
@@ -547,12 +548,13 @@
     if (state.coreType === "asymmetric") axisLine(model.Fr.high, css("--c-psa"), [2, 4]);
   }
 
+  let shellAlpha = 0.34;
   function drawShell() {
-    const r = model.R * K;
+    const r = model.R * K, k = shellAlpha / 0.34;
     const g = ctx.createRadialGradient(CX - r * .35, CY - r * .4, r * .1, CX, CY, r);
-    g.addColorStop(0, "rgba(170,210,240,.30)");
-    g.addColorStop(.5, "rgba(70,120,165,.20)");
-    g.addColorStop(1, "rgba(20,35,52,.42)");
+    g.addColorStop(0, `rgba(170,210,240,${Math.min(1, .30 * k).toFixed(3)})`);
+    g.addColorStop(.5, `rgba(70,120,165,${Math.min(1, .20 * k).toFixed(3)})`);
+    g.addColorStop(1, `rgba(20,35,52,${Math.min(1, .42 * k).toFixed(3)})`);
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(CX, CY, r, 0, 7); ctx.fill();
     ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1.2; ctx.stroke();
@@ -1118,6 +1120,10 @@
     b.addEventListener("click", () => { Object.assign(state, { drill: p.drill, pinPap: p.pinPap, val: p.val }); update(); });
     presetBox.appendChild(b);
   }
+  document.querySelectorAll("select[data-bind]").forEach(sel => sel.addEventListener("change", () => set(sel.dataset.bind, sel.value)));
+  // Shell transparency (view only, as in the first version of the app).
+  const alphaEl = $("#alpha");
+  if (alphaEl) alphaEl.addEventListener("input", () => { shellAlpha = +alphaEl.value / 100; $("#alphaLabel").textContent = `${alphaEl.value}%`; requestDraw(); });
   document.querySelectorAll(".seg[data-bind]").forEach(seg => seg.addEventListener("click", e => {
     const b = e.target.closest("button"); if (b) set(seg.dataset.bind, b.dataset.value);
   }));
