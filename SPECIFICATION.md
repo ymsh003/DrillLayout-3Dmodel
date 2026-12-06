@@ -22,6 +22,10 @@ The layout result is the grip center, abbreviated as `GC`. When this program is 
   - All layout geometry as pure functions (no DOM access). Loaded by `index.html` as a classic script (`window.DrillLayout`) and by Node tests via `require`.
 - `tests/layout.test.js`
   - Geometry tests. Run with `npm test` (Node 18+ built-in test runner, no dependencies).
+- `holes.js`
+  - Hole layout (thumb / middle / ring) built on the calculated `GC`. Pure functions, loaded after `layout.js` (`window.DrillHoles`).
+- `tests/holes.test.js`
+  - Hole layout tests (run by `npm test`).
 - `SPECIFICATION.md`
   - This document.
 
@@ -273,10 +277,57 @@ The downstream drilling model should use:
 C = gripCenter
 ```
 
+## Hole Layout From GC (first version)
+
+`holes.js` places the thumb, middle and ring finger holes from the `GC` calculated above:
+
+```js
+DrillHoles.calculateHoleLayout(DrillLayout.calculateFullLayout(inputs), {
+  spanMiddle, spanRing, bridge, thumbDiameter, fingerDiameter,
+  pitch: { thumbForward, thumbLateral, middleForward, middleLateral, ringForward, ringLateral }
+})
+```
+
+### Grip frame at GC
+
+- `up`: parallel to the VAL "up" direction, toward the finger holes.
+- `hand`: perpendicular to `up`, toward the bowler's handed side (the PAP side).
+- Grip coordinates `(x, y)` mean: walk `x` in along `hand` from GC, then `y` in along `up`. All distances are surface arcs.
+
+### Construction
+
+1. The thumb hole center is on the vertical axis through GC, below GC.
+2. Each finger hole is placed so that its span (thumb inside edge to finger inside edge, surface arc) equals the input.
+3. The finger holes sit left and right of the vertical axis so that the bridge (edge to edge, surface arc) equals the input.
+4. The thumb depth is solved so that GC stays at the bridge center (the midpoint of the two finger hole centers). When the middle and ring spans differ, the finger holes sit at different heights and GC is their midpoint.
+
+### Pitch
+
+- Pitch is entered in inches: how far the hole axis misses the ball center. Angle = `asin(pitch / 4.25)`, so 1/4 in is about 3.4 degrees.
+- Forward (+) tilts the hole toward the palm (fingers toward the thumb, thumb toward the fingers). Reverse (-) tilts away.
+- Lateral (+) tilts toward the bowler's handed side.
+
+### Checks
+
+- `pinNearHole`: PIN within 1 in of a hole edge (Storm drilling instructions suggest shifting the grip center).
+- `pinInsideHole`: PIN inside a hole.
+- `thumbTooClose`: thumb and finger hole edges closer than 1/2 in.
+
+### Assumptions to confirm
+
+These are working definitions, not confirmed by the project owner yet:
+
+- GC is the center of the bridge.
+- Span is measured inside edge to inside edge for both fingertip and conventional grips (no grip style option yet).
+- The ring finger is on the PAP side for both hands.
+- Lateral pitch sign uses the handed side, not "toward / away from the palm".
+- One finger hole diameter for both fingers; no thumb offset ("cut and placement"), oval thumb, inserts or slugs.
+- The `thumbTooClose` threshold of 1/2 in is a placeholder.
+
 ## Current Limitations
 
 - The core geometry is a visual approximation.
 - CG and MB are educational approximations, not manufacturer-certified values.
 - The model currently focuses on surface layout construction.
-- Actual hole diameter, pitch, span, bridge, thumb/finger hole geometry, and material removal effects should be handled in the downstream drilling model after `GC` is known.
+- Hole positions and pitch directions are modeled; hole depth, material removal and their effect on static weights are not.
 
