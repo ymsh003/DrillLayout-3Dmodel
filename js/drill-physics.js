@@ -1,0 +1,259 @@
+/*
+ * Drilled-ball mass properties.
+ *
+ * Starting from the undrilled principal moments (published RG / differentials)
+ * and the undrilled static imbalance (top weight toward the CG mark), subtract
+ * the material removed by the gripping holes and return the drilled inertia
+ * tensor, RGs, principal-axis (PIN / PSA) migration and USBC static weights.
+ *
+ * Units: inches, ounces (mass), oz·in (first moment), oz·in² (inertia).
+ * Depends on layout-core.js (window.DrillLayout or require).
+ *
+ * Primary references (see docs/FIELD-IMPROVEMENTS.md):
+ *  - USBC Bowling Technology Study, Sec. III "The Impact of Balance Holes"
+ *    (1¼" × 3" hole: RG +0.009–0.011, differential +0.005–0.021; gripping holes ≤ 0.003)
+ *  - USBC Drilling Specification Changes (2018/2020): holes ≤ 1-9/16" dia, ≤ 4-1/2" deep, ≤ 5 gripping holes
+ *  - USBC Equipment Specifications Manual, "Balance": ≤ 3 oz top / side / thumb-finger (> 10 lb)
+ *  - USBC Equipment Specifications Manual, "Determining the Grip Center": span measured
+ *    from the front edge of each finger hole to the front edge of the thumb hole
+ *  - USBC Bowling Technology Study, Sec. II: rev rate follows "the same rotation energy"
+ */
+(function (root, factory) {
+  const core = (typeof module === "object" && module.exports) ? require("./layout-core.js") : root.DrillLayout;
+  const api = factory(core);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.DrillPhysics = api;
+})(typeof self !== "undefined" ? self : this, function (L) {
+  "use strict";
+  const { add, sub, scale, dot, cross, norm, normalize } = L.vec;
+
+  const OZ_PER_LB = 16;
+  const G_PER_OZ = 28.349523125;
+  const CC_PER_IN3 = 16.387064;
+
+  const USBC_DRILL = {
+    holeDiaMax: 1.5625,      // 1-9/16"
+    holeDepthMax: 4.5,       // 4-1/2"
+    gripHolesMax: 5,
+    ventDiaMax: 0.25,
+    balanceMaxOz: 3,         // balls > 10.00 lb
+    undrilledTopWeightMaxOz: 5
+  };
+
+  const DEFAULT_GRIP = {
+    spanMiddle: 4.375,   // fingertip span, front edge to front edge (in)
+    spanRing: 4.5,
+    fingerDia: 27 / 32,
+    fingerDepth: 1.625,
+    thumbDia: 1.0,
+    thumbDepth: 2.5,
+    bridge: 0.25
+  };
+
+  // ------------------------------------------------------------- 3x3 helpers
+  const zero3 = () => [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const madd = (A, B, k = 1) => A.map((r, i) => r.map((v, j) => v + k * B[i][j]));
+  const mvec = (A, v) => [dot(A[0], v), dot(A[1], v), dot(A[2], v)];
+  const outer = (a, b) => a.map(x => b.map(y => x * y));
+  const eye = k => [[k, 0, 0], [0, k, 0], [0, 0, k]];
+  /** Inertia contribution of point mass m at p about the origin. */
+  const pointInertia = (p, m) => madd(eye(m * dot(p, p)), outer(p, p), -m);
+
+  /** Jacobi eigen-decomposition of a symmetric 3x3. Returns ascending {values, vectors}. */
+  function eigSym3(Ain) {
+    const A = Ain.map(r => r.slice());
+    let V = eye(1);
+    for (let sweep = 0; sweep < 60; sweep++) {
+      const off = A[0][1] ** 2 + A[0][2] ** 2 + A[1][2] ** 2;
+      if (off < 1e-22 * (A[0][0] ** 2 + A[1][1] ** 2 + A[2][2] ** 2 + 1e-300)) break;
+      for (const [p, q] of [[0, 1], [0, 2], [1, 2]]) {
+        if (Math.abs(A[p][q]) < 1e-300) continue;
+        const theta = (A[q][q] - A[p][p]) / (2 * A[p][q]);
+        const t = Math.sign(theta || 1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+        const c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        for (let k = 0; k < 3; k++) { // A = Jᵀ A J
+          const akp = A[k][p], akq = A[k][q];
+          A[k][p] = c * akp - s * akq; A[k][q] = s * akp + c * akq;
+        }
+        for (let k = 0; k < 3; k++) {
+          const apk = A[p][k], aqk = A[q][k];
+          A[p][k] = c * apk - s * aqk; A[q][k] = s * apk + c * aqk;
+        }
+        for (let k = 0; k < 3; k++) {
+          const vkp = V[k][p], vkq = V[k][q];
+          V[k][p] = c * vkp - s * vkq; V[k][q] = s * vkp + c * vkq;
+        }
+      }
+    }
+    const pairs = [0, 1, 2].map(i => ({ value: A[i][i], vector: normalize([V[0][i], V[1][i], V[2][i]]) }));
+    pairs.sort((a, b) => a.value - b.value);
+    return { values: pairs.map(p => p.value), vectors: pairs.map(p => p.vector) };
+  }
+
+  // ------------------------------------------------------------- hole layout
+  /** Point on the sphere at grip coordinates (right, up) — inverse of measureInGrip. */
+  function gripPoint(frame, right, up, R) {
+    const foot = L.step(frame.center, frame.right, right, R);
+    const t = L.tangentToward(foot, frame.up);
+    return L.step(foot, t, up, R);
+  }
+
+  /**
+   * Gripping holes for a conventional/fingertip grip, zero pitch (axes radial).
+   * Finger holes: middle finger on the non-dominant side, ring finger on the
+   * dominant side (seen from outside, fingers up). GC is midway between the
+   * front edges, using the average of the two spans (USBC).
+   */
+  function gripHoles(layout, g = DEFAULT_GRIP) {
+    const R = layout.radius, F = layout.gripFrame;
+    const s = layout.handedness === "left" ? -1 : 1;
+    const spanAvg = (g.spanMiddle + g.spanRing) / 2;
+    const thumbEdge = -spanAvg / 2;
+    const dx = g.bridge / 2 + g.fingerDia / 2;
+    const defs = [
+      { name: "thumb", label: "親指", right: 0, up: thumbEdge - g.thumbDia / 2, dia: g.thumbDia, depth: g.thumbDepth },
+      { name: "middle", label: "中指", right: -s * dx, up: thumbEdge + g.spanMiddle + g.fingerDia / 2, dia: g.fingerDia, depth: g.fingerDepth },
+      { name: "ring", label: "薬指", right: s * dx, up: thumbEdge + g.spanRing + g.fingerDia / 2, dia: g.fingerDia, depth: g.fingerDepth }
+    ];
+    return defs.map(d => {
+      const center = gripPoint(F, d.right, d.up, R);
+      return { ...d, center, axis: scale(center, -1) };
+    });
+  }
+
+  /**
+   * Mass properties of a cylindrical hole (diameter, depth measured along the
+   * axis from the surface at the hole center), clipped to the sphere.
+   * Midpoint quadrature in cylindrical coordinates.
+   */
+  function holeMassProps(hole, R, densityGcc, n = { r: 8, t: 32, z: 32 }) {
+    const rho = densityGcc * CC_PER_IN3 / G_PER_OZ; // oz / in³
+    const c = scale(hole.center, R);
+    const a = normalize(hole.axis);
+    const helper = Math.abs(a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+    const e1 = normalize(cross(a, helper)), e2 = cross(a, e1);
+    const rad = hole.dia / 2;
+    const dr = rad / n.r, dt = 2 * Math.PI / n.t, dz = hole.depth / n.z;
+    let m = 0, S = [0, 0, 0], J = zero3(), V = 0;
+    for (let i = 0; i < n.r; i++) {
+      const r = (i + 0.5) * dr;
+      for (let j = 0; j < n.t; j++) {
+        const th = (j + 0.5) * dt;
+        const radial = add(scale(e1, r * Math.cos(th)), scale(e2, r * Math.sin(th)));
+        for (let k = 0; k < n.z; k++) {
+          const p = add(add(c, scale(a, (k + 0.5) * dz)), radial);
+          if (norm(p) > R) continue; // outside the ball: nothing to remove
+          const dV = r * dr * dt * dz;
+          const dm = rho * dV;
+          V += dV; m += dm;
+          S = add(S, scale(p, dm));
+          J = madd(J, pointInertia(p, dm));
+        }
+      }
+    }
+    return { volume: V, mass: m, first: S, inertia: J };
+  }
+
+  // ------------------------------------------------------------- drilled ball
+  /**
+   * @param {object} o
+   *  layout        result of calculateDualAngleLayout
+   *  frame         principal frame {low, mid, high} (ball frame) of the undrilled ball
+   *  rgLow, differential, intermediateDifferential   (in) undrilled specs
+   *  weightLb      undrilled weight
+   *  topWeightOz   undrilled static weight, acting toward the CG mark
+   *  densityGcc    density of the material removed by the holes (g/cm³)
+   *  grip          hole geometry (DEFAULT_GRIP)
+   *  extraHoles    optional additional holes [{name, center, axis, dia, depth}]
+   */
+  function drilledProperties(o) {
+    const lay = o.layout, R = lay.radius, F = o.frame;
+    const M0 = o.weightLb * OZ_PER_LB;
+    const mom = L.principalMoments({ rgLow: o.rgLow, differential: o.differential, intermediateDifferential: o.intermediateDifferential || 0 });
+    let I = zero3();
+    for (const [axis, k2] of [[F.low, mom.low], [F.mid, mom.mid], [F.high, mom.high]]) I = madd(I, outer(axis, axis), M0 * k2);
+    const I0 = I.map(r => r.slice());
+
+    // Undrilled static moment: a scale reading of W oz ↔ torque W·R (oz·in).
+    let S = lay.cg ? scale(lay.cg, (o.topWeightOz || 0) * R) : [0, 0, 0];
+    const S0 = S.slice();
+
+    const holes = [...gripHoles(lay, o.grip || DEFAULT_GRIP), ...(o.extraHoles || [])].map(h => ({
+      ...h, props: holeMassProps(h, R, o.densityGcc)
+    }));
+    let M = M0;
+    for (const h of holes) {
+      M -= h.props.mass;
+      S = sub(S, h.props.first);
+      I = madd(I, h.props.inertia, -1);
+    }
+    const c = scale(S, 1 / M); // CG offset from the geometric center (in)
+    // Parallel-axis shift to the drilled CG (the swing measures about the CG).
+    const Icg = madd(I, pointInertia(c, M), -1);
+    const eig = eigSym3(Icg);
+    const rg = eig.values.map(v => Math.sqrt(v / M));
+    // Orient eigenvectors to the nearest undrilled marks.
+    const orient = (v, ref) => (dot(v, ref) >= 0 ? v : scale(v, -1));
+    const low = orient(eig.vectors[0], lay.pin);
+    const highRef = lay.psa || lay.pap;
+    const high = orient(eig.vectors[2], highRef);
+    const mid = eig.vectors[1];
+
+    const rgAbout = u => Math.sqrt(dot(u, mvec(Icg, u)) / M);
+    const rgAbout0 = u => Math.sqrt(dot(u, mvec(I0, u)) / M0);
+
+    // Static weights (USBC "Balance"), positive toward: grip side / PAP side / fingers.
+    const s = lay.handedness === "left" ? -1 : 1;
+    const GF = lay.gripFrame;
+    const w = u => dot(S, u) / R;
+    const w0 = u => dot(S0, u) / R;
+    const axes = { top: GF.outward, side: scale(GF.right, s), finger: GF.up };
+    const staticWeights = { top: w(axes.top), side: w(axes.side), finger: w(axes.finger) };
+    const staticBefore = { top: w0(axes.top), side: w0(axes.side), finger: w0(axes.finger) };
+
+    const warnings = [];
+    const limit = o.weightLb > 10 ? USBC_DRILL.balanceMaxOz : 0.75;
+    const names = { top: "トップウェイト", side: "サイドウェイト", finger: "フィンガー/サムウェイト" };
+    for (const k of Object.keys(staticWeights)) {
+      if (Math.abs(staticWeights[k]) > limit + 1e-9)
+        warnings.push({ level: "warn", code: "balance-" + k, text: `ドリル後の${names[k]} ${staticWeights[k].toFixed(2)} oz がUSBC上限 ±${limit} oz を超えます（バランスホールは2020年8月から禁止）` });
+    }
+    if ((o.topWeightOz || 0) > USBC_DRILL.undrilledTopWeightMaxOz)
+      warnings.push({ level: "warn", code: "topweight", text: `ドリル前トップウェイト ${o.topWeightOz} oz がUSBC上限 5 oz を超えています` });
+    if (holes.length > USBC_DRILL.gripHolesMax)
+      warnings.push({ level: "warn", code: "holeCount", text: "グリップ穴はUSBCで5個までです" });
+    for (const h of holes) {
+      if (h.dia > USBC_DRILL.holeDiaMax + 1e-9) warnings.push({ level: "warn", code: "holeDia", text: `${h.label || h.name}の径 ${L.formatInches(h.dia)} がUSBC上限 1-9/16″ を超えます` });
+      if (h.depth > USBC_DRILL.holeDepthMax + 1e-9) warnings.push({ level: "warn", code: "holeDepth", text: `${h.label || h.name}の深さ ${L.formatInches(h.depth)} がUSBC上限 4-1/2″ を超えます` });
+    }
+    // Overlapping holes (surface distance between centers < sum of radii + 1/8" wall)
+    for (let i = 0; i < holes.length; i++) for (let j = i + 1; j < holes.length; j++) {
+      const d = L.arc(holes[i].center, holes[j].center, R);
+      if (d < (holes[i].dia + holes[j].dia) / 2 + 0.125)
+        warnings.push({ level: "warn", code: "holeOverlap", text: `${holes[i].label}と${holes[j].label}の穴の間隔が1/8″未満です` });
+    }
+
+    const before = { low: mom.rg.low, mid: mom.rg.mid, high: mom.rg.high, diff: o.differential, intDiff: o.intermediateDifferential || 0, rgPap: rgAbout0(lay.pap) };
+    const after = { low: rg[0], mid: rg[1], high: rg[2], diff: rg[2] - rg[0], intDiff: rg[2] - rg[1], rgPap: rgAbout(lay.pap) };
+
+    return {
+      massBefore: M0, massAfter: M, removed: M0 - M,
+      holes: holes.map(h => ({ name: h.name, label: h.label, center: h.center, axis: h.axis, dia: h.dia, depth: h.depth, volume: h.props.volume, mass: h.props.mass })),
+      inertia: Icg, inertiaBefore: I0, cgOffset: c,
+      frame: { low, mid, high },
+      before, after,
+      pinShift: L.arc(low, lay.pin, R),
+      psaShift: lay.psa ? L.arc(high, lay.psa, R) : null,
+      staticWeights, staticBefore,
+      warnings
+    };
+  }
+
+  /**
+   * USBC Bowling Technology Study: rev rate follows constant rotational energy,
+   * E = ½ I ω² → ω ∝ 1 / RG (same ball weight).
+   */
+  function revRateForRg(rpmRef, rgRef, rg) { return rpmRef * rgRef / rg; }
+
+  return { USBC_DRILL, DEFAULT_GRIP, OZ_PER_LB, G_PER_OZ, CC_PER_IN3, eigSym3, gripPoint, gripHoles, holeMassProps, drilledProperties, revRateForRg, pointInertia };
+});

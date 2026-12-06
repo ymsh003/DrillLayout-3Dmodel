@@ -1,0 +1,134 @@
+/* Drilled mass properties (drill-physics.js) and lane simulation (lane-sim.js)
+ * checked against USBC primary-source numbers and analytic mechanics. */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const L = require("../js/layout-core.js");
+const D = require("../js/drill-physics.js");
+const S = require("../js/lane-sim.js");
+
+const R = L.radiusFromCircumference(27);
+const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a} vs ${b} (±${tol})`);
+
+function layoutFor(core = "symmetric", hand = "right", lay = [50, 4.5, 45]) {
+  const m = L.createBallMarks({ coreType: core, radius: R, pinToCg: 3, cgAngleDeg: 30 });
+  const l = L.calculateDualAngleLayout({ handedness: hand, drillAngleDeg: lay[0], pinPapInches: lay[1], valAngleDeg: lay[2],
+    papHorizontalInches: 5, papVerticalInches: 0.375, coreType: core, radius: R, ...m });
+  const frame = L.principalFrame(l.pin, core === "asymmetric" ? l.psa : [1, 0, 0]);
+  return { l, frame };
+}
+const NO_GRIP = { ...D.DEFAULT_GRIP, fingerDepth: 1e-4, thumbDepth: 1e-4, fingerDia: 0.01, thumbDia: 0.01 };
+
+test("USBC balance-hole study: 1¼″ × 3″ hole adds ≈0.009–0.011 to that axis's RG", () => {
+  const { l, frame } = layoutFor();
+  const axis = frame.mid; // removing mass close to an axis raises the RG about that axis
+  const hole = { name: "x", label: "x", center: frame.mid, axis: L.vec.scale(frame.mid, -1), dia: 1.25, depth: 3 };
+  const d = D.drilledProperties({ layout: l, frame, rgLow: 2.5, differential: 0, weightLb: 15, topWeightOz: 0, densityGcc: 1.0, grip: NO_GRIP, extraHoles: [hole] });
+  const rgAbout = u => Math.sqrt(L.vec.dot(u, d.inertia.map(r => L.vec.dot(r, u))) / d.massAfter);
+  const gain = rgAbout(axis) - 2.5;
+  assert.ok(gain >= 0.008 && gain <= 0.012, `RG gain ${gain}`);
+});
+
+test("USBC: gripping holes change the differential by ≤ 0.003", () => {
+  for (const core of ["symmetric", "asymmetric"]) {
+    const { l, frame } = layoutFor(core);
+    const d = D.drilledProperties({ layout: l, frame, rgLow: 2.49, differential: 0.05, intermediateDifferential: core === "asymmetric" ? 0.016 : 0, weightLb: 15, topWeightOz: 2.5, densityGcc: 1.0 });
+    assert.ok(Math.abs(d.after.diff - d.before.diff) <= 0.003 + 1e-9, `${core}: Δdiff ${d.after.diff - d.before.diff}`);
+    assert.ok(d.removed > 1.5 && d.removed < 4, `removed ${d.removed} oz`);
+    assert.ok(d.pinShift < 0.5, `pin shift ${d.pinShift}`);
+    assert.equal(d.holes.length, 3);
+  }
+});
+
+test("static weights: holes remove top weight; USBC limits raise warnings", () => {
+  const { l, frame } = layoutFor();
+  const d = D.drilledProperties({ layout: l, frame, rgLow: 2.5, differential: 0.04, weightLb: 15, topWeightOz: 3, densityGcc: 1.0 });
+  assert.ok(d.staticWeights.top < d.staticBefore.top, "holes reduce top weight");
+  const big = D.drilledProperties({ layout: l, frame, rgLow: 2.5, differential: 0.04, weightLb: 15, topWeightOz: 6, densityGcc: 1.0,
+    grip: { ...D.DEFAULT_GRIP, thumbDia: 1.7, thumbDepth: 4.75 } });
+  const codes = big.warnings.map(w => w.code);
+  for (const c of ["topweight", "holeDia", "holeDepth"]) assert.ok(codes.includes(c), c);
+});
+
+test("LH layout mirrors RH: same drilled specs and static weights", () => {
+  const a = layoutFor("symmetric", "right"), b = layoutFor("symmetric", "left");
+  const o = { rgLow: 2.5, differential: 0.05, weightLb: 15, topWeightOz: 2, densityGcc: 1.0 };
+  const da = D.drilledProperties({ ...o, ...a, layout: a.l }), db = D.drilledProperties({ ...o, ...b, layout: b.l });
+  near(da.after.diff, db.after.diff, 1e-6, "diff");
+  for (const k of ["top", "side", "finger"]) near(da.staticWeights[k], db.staticWeights[k], 1e-3, k);
+});
+
+test("USBC Bowling Technology Study: equal rotational energy, 2.46 vs 2.62 RG ≈ 19 rpm at 300 rpm", () => {
+  const diff = D.revRateForRg(300, 2.46, 2.46) - D.revRateForRg(300, 2.46, 2.62);
+  assert.ok(diff > 17 && diff < 20, `${diff}`);
+});
+
+// ------------------------------------------------------------------ lane
+const M = 15 * 16;
+const uniformBall = rg => ({ radiusIn: R, massOz: M, inertia: [[M * rg * rg, 0, 0], [0, M * rg * rg, 0], [0, 0, M * rg * rg]], pap: [0, 0, 1], gc: [1, 0, 0] });
+
+test("analytic skid→roll: no spin, uniform μ → final speed 5/7·v0 at d = 12v0²/(49μg)", () => {
+  const rg = Math.sqrt(0.4) * R; // solid sphere
+  const mu = 0.1, v0 = 17 * S.units.MPH;
+  const r = S.simulateShot({ ball: uniformBall(rg), shot: { speedMph: 17, rpm: 0, launchAngle: 0, releaseBoard: 20 },
+    pattern: { volume: 0, muDry: mu }, cover: { enabled: false }, noDrag: true, dt: 2e-4 });
+  const last = r.samples[r.samples.length - 1];
+  near(last.speedMph, 17 * 5 / 7, 0.02, "final speed");
+  const dRoll = 12 * v0 * v0 / (49 * mu * S.units.G) / S.units.FT;
+  near(r.events.rollStart, dRoll, 0.03 * dRoll, "roll start");
+});
+
+test("μ = 0: straight line at constant speed", () => {
+  const r = S.simulateShot({ ball: uniformBall(2.5), shot: { speedMph: 16, rpm: 300, launchAngle: 0, releaseBoard: 20 },
+    pattern: { volume: 0, muDry: 0, muLub: 0 }, noDrag: true });
+  const last = r.samples[r.samples.length - 1];
+  near(last.board, 20, 1e-6, "board");
+  near(last.speedMph, 16, 1e-6, "speed");
+});
+
+test("energy never increases (friction and drag only dissipate)", () => {
+  const { l, frame } = layoutFor();
+  const d = D.drilledProperties({ layout: l, frame, rgLow: 2.5, differential: 0.05, weightLb: 15, topWeightOz: 2, densityGcc: 1.0 });
+  const r = S.simulateShot({ ball: { radiusIn: R, massOz: d.massAfter, inertia: d.inertia, cgOffsetIn: d.cgOffset, pap: l.pap, gc: l.gripCenter } });
+  const E = r.samples.map(s => s.energy);
+  for (let i = 1; i < E.length; i++) assert.ok(E[i] <= E[i - 1] * (1 + 1e-6), `step ${i}`);
+});
+
+test("LH shot mirrors RH shot (boards from the dominant gutter)", () => {
+  const ball = { ...uniformBall(2.5), inertia: [[M * 2.53 ** 2, 0, 0], [0, M * 2.55 ** 2, 0], [0, 0, M * 2.5 ** 2]], pap: L.vec.normalize([0, 1, 1]) };
+  const a = S.simulateShot({ ball, handedness: "right" }).events, b = S.simulateShot({ ball: { ...ball, gc: [-1, 0, 0] }, handedness: "left" }).events;
+  near(a.atPins.board, b.atPins.board, 0.05, "board");
+  near(a.atPins.entryAngle, b.atPins.entryAngle, 0.05, "entry");
+});
+
+// USBC "Center of Gravity placement on a symmetrical bowling ball" (Harry test)
+const harry = x => x <= 23 ? -0.3071 * x + 14.993 : x <= 41 ? 0.0165 * x * x - 0.988 * x + 22.095 : 0.7819 * x - 23.702;
+function harryShot(extra = {}) {
+  const lo = 2.518, hi = 2.565, mid = hi - 0.009, Mh = 237.5;
+  const th = Math.acos(Math.sqrt((hi * hi - 2.554 ** 2) / (hi * hi - lo * lo)));
+  return S.simulateShot({ ball: { radiusIn: R, massOz: Mh, inertia: [[Mh * mid * mid, 0, 0], [0, Mh * hi * hi, 0], [0, 0, Mh * lo * lo]], pap: [0, Math.sin(th), Math.cos(th)], gc: [1, 0, 0] },
+    shot: { speedMph: 17, rpm: 375, axisRotation: 45, axisTilt: 5, launchAngle: 1.465, releaseBoard: 14.993 / S.BOARD }, ...extra });
+}
+
+test("calibration: reproduces the USBC Harry-test path and speed loss", () => {
+  const r = harryShot();
+  const at = x => r.samples.find(p => p.x >= x);
+  let e = 0, n = 0;
+  for (let x = 11; x <= 59; x += 2) { e += (at(x).y - harry(x)) ** 2; n++; }
+  const rms = Math.sqrt(e / n);
+  assert.ok(rms < 2.0, `path RMS ${rms} in`);
+  near(r.events.speedLoss13to49, 1.90, 0.3, "Δv 13–49 ft");
+  near(r.events.speedLoss13to60, 2.69, 0.2, "Δv 13–60 ft");
+});
+
+test("flare exposes dry coverstock: higher differential → more hook (oil-ring model)", () => {
+  const run = (diff, cover) => {
+    const { l, frame } = layoutFor();
+    const d = D.drilledProperties({ layout: l, frame, rgLow: 2.6, differential: diff, weightLb: 15, topWeightOz: 0, densityGcc: 1.0 });
+    return S.simulateShot({ ball: { radiusIn: R, massOz: d.massAfter, inertia: d.inertia, cgOffsetIn: [0, 0, 0], pap: l.pap, gc: l.gripCenter },
+      shot: { speedMph: 17, rpm: 340 }, cover: { enabled: cover } }).events.atPins.board;
+  };
+  const withRings = run(0.06, true) - run(0.0, true);
+  const without = run(0.06, false) - run(0.0, false);
+  assert.ok(withRings > 2, `oil-ring model: +${withRings} boards`);
+  assert.ok(withRings > 3 * Math.abs(without), `rings ${withRings} vs none ${without}`);
+});
