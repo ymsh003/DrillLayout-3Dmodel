@@ -26,6 +26,8 @@
       --val: #ff7eb6;
       --gc: #ffe66d;
       --rod: #f8e71c;
+      --thumb: #ff9f43;
+      --finger: #4be3a5;
       --aside-w: 340px;
     }
     * { box-sizing: border-box; }
@@ -208,6 +210,9 @@
     }
     .stat-value small { font-size: 12px; font-weight: 400; color: var(--muted); }
 
+    .sub-legend { margin: 12px 0 0; color: var(--text); font-size: 12px; font-weight: 600; }
+    .warn { margin-top: 8px; padding: 6px 8px; border-radius: 6px; background: rgba(255,90,90,.12); color: #ff9a8f; font-size: 12px; }
+    .stat.hole .stat-value { font-size: 15px; }
     .legend {
       display: flex;
       flex-wrap: wrap;
@@ -266,6 +271,7 @@
       <div class="view-tools">
         <button type="button" id="viewLayout">レイアウト正面</button>
         <button type="button" id="viewPin">PIN正面</button>
+        <button type="button" id="viewGrip">グリップ正面</button>
       </div>
     </div>
 
@@ -277,6 +283,8 @@
       <span class="key"><i class="dot" style="background: var(--mb)"></i>MB / vMB</span>
       <span class="key"><i class="dot" style="background: var(--pap)"></i>PAP</span>
       <span class="key"><i class="dot" style="background: var(--gc)"></i>GC</span>
+      <span class="key"><i class="dot" style="background: var(--thumb)"></i>サム穴</span>
+      <span class="key"><i class="dot" style="background: var(--finger)"></i>指穴</span>
       <span class="key"><i class="swatch" style="background: var(--layout)"></i>PIN-MB基準線</span>
       <span class="key"><i class="swatch" style="background: var(--drill)"></i>ドリルアングル線</span>
       <span class="key"><i class="swatch" style="background: var(--val)"></i>VAL角線</span>
@@ -339,6 +347,91 @@
       </fieldset>
 
       <fieldset>
+        <legend>ホール設計 <small>GC基準・仮の定義</small></legend>
+        <div class="ctrl" data-for="spanMiddle" data-kind="inch">
+          <div class="ctrl-row">
+            <label for="spanMiddleNum">中指スパン</label>
+            <span class="field"><input id="spanMiddleNum" class="num" inputmode="decimal" autocomplete="off"><span class="unit">in</span></span>
+          </div>
+          <input id="spanMiddle" type="range" min="2.5" max="6" step="0.0625" value="4.5" aria-label="中指スパン">
+        </div>
+        <div class="ctrl" data-for="spanRing" data-kind="inch">
+          <div class="ctrl-row">
+            <label for="spanRingNum">薬指スパン</label>
+            <span class="field"><input id="spanRingNum" class="num" inputmode="decimal" autocomplete="off"><span class="unit">in</span></span>
+          </div>
+          <input id="spanRing" type="range" min="2.5" max="6" step="0.0625" value="4.5" aria-label="薬指スパン">
+        </div>
+        <div class="ctrl" data-for="bridge" data-kind="inch">
+          <div class="ctrl-row">
+            <label for="bridgeNum">ブリッジ</label>
+            <span class="field"><input id="bridgeNum" class="num" inputmode="decimal" autocomplete="off"><span class="unit">in</span></span>
+          </div>
+          <input id="bridge" type="range" min="0.125" max="1" step="0.0625" value="0.25" aria-label="ブリッジ">
+        </div>
+        <div class="ctrl" data-for="thumbDia" data-kind="inch">
+          <div class="ctrl-row">
+            <label for="thumbDiaNum">サム径</label>
+            <span class="field"><input id="thumbDiaNum" class="num" inputmode="decimal" autocomplete="off"><span class="unit">in</span></span>
+          </div>
+          <input id="thumbDia" type="range" min="0.75" max="1.25" step="0.0625" value="1" aria-label="サム径">
+        </div>
+        <div class="ctrl" data-for="fingerDia" data-kind="inch">
+          <div class="ctrl-row">
+            <label for="fingerDiaNum">フィンガー径</label>
+            <span class="field"><input id="fingerDiaNum" class="num" inputmode="decimal" autocomplete="off"><span class="unit">in</span></span>
+          </div>
+          <input id="fingerDia" type="range" min="0.5" max="1" step="0.0625" value="0.875" aria-label="フィンガー径">
+        </div>
+        <p class="hint">スパンはサム穴の内縁から指穴の内縁まで、ブリッジは指穴の縁どうしの球面距離です。GCをブリッジの中心とし、サムはGCを通る縦軸上に置きます。</p>
+        <div class="sub-legend">ピッチ（F＝フォワード：手のひら側 / R＝リバース、左右は利き手側が＋）</div>
+        <div class="ctrl" data-for="thumbFwd" data-kind="dir" data-pos="F" data-neg="R">
+          <div class="ctrl-row">
+            <label for="thumbFwdNum">サム 前後</label>
+            <span class="field"><input id="thumbFwdNum" class="num" inputmode="decimal" autocomplete="off"><span class="unit">in F</span></span>
+          </div>
+          <input id="thumbFwd" type="range" min="-1" max="1" step="0.0625" value="0" aria-label="サム 前後">
+        </div>
+        <div class="ctrl" data-for="thumbLat" data-kind="dir" data-handed="true">
+          <div class="ctrl-row">
+            <label for="thumbLatNum">サム 左右</label>
+            <span class="field"><input id="thumbLatNum" class="num" inputmode="decimal" autocomplete="off"><span class="unit">in →</span></span>
+          </div>
+          <input id="thumbLat" type="range" min="-1" max="1" step="0.0625" value="0" aria-label="サム 左右">
+        </div>
+        <div class="ctrl" data-for="middleFwd" data-kind="dir" data-pos="F" data-neg="R">
+          <div class="ctrl-row">
+            <label for="middleFwdNum">中指 前後</label>
+            <span class="field"><input id="middleFwdNum" class="num" inputmode="decimal" autocomplete="off"><span class="unit">in F</span></span>
+          </div>
+          <input id="middleFwd" type="range" min="-1" max="1" step="0.0625" value="0" aria-label="中指 前後">
+        </div>
+        <div class="ctrl" data-for="middleLat" data-kind="dir" data-handed="true">
+          <div class="ctrl-row">
+            <label for="middleLatNum">中指 左右</label>
+            <span class="field"><input id="middleLatNum" class="num" inputmode="decimal" autocomplete="off"><span class="unit">in →</span></span>
+          </div>
+          <input id="middleLat" type="range" min="-1" max="1" step="0.0625" value="0" aria-label="中指 左右">
+        </div>
+        <div class="ctrl" data-for="ringFwd" data-kind="dir" data-pos="F" data-neg="R">
+          <div class="ctrl-row">
+            <label for="ringFwdNum">薬指 前後</label>
+            <span class="field"><input id="ringFwdNum" class="num" inputmode="decimal" autocomplete="off"><span class="unit">in F</span></span>
+          </div>
+          <input id="ringFwd" type="range" min="-1" max="1" step="0.0625" value="0" aria-label="薬指 前後">
+        </div>
+        <div class="ctrl" data-for="ringLat" data-kind="dir" data-handed="true">
+          <div class="ctrl-row">
+            <label for="ringLatNum">薬指 左右</label>
+            <span class="field"><input id="ringLatNum" class="num" inputmode="decimal" autocomplete="off"><span class="unit">in →</span></span>
+          </div>
+          <input id="ringLat" type="range" min="-1" max="1" step="0.0625" value="0" aria-label="薬指 左右">
+        </div>
+        <p class="hint">ピッチ(in)は穴の軸が球の中心から外れる距離です（角度 ≈ asin(ピッチ ÷ 4.25)）。1/4 in ≈ 3.4°。</p>
+        <div id="holeWarnings"></div>
+      </fieldset>
+
+      <fieldset>
         <legend>ボールとコア</legend>
         <label class="select-label" for="coreKind">コア形状</label>
         <select id="coreKind">
@@ -395,6 +488,7 @@
   </div>
 
   <script src="layout.js"></script>
+  <script src="holes.js"></script>
   <script>
     const canvas = document.getElementById("view");
     const ctx = canvas.getContext("2d");
@@ -424,7 +518,9 @@
       val: "#ff7eb6",
       gc: "#ffe66d",
       angle: "#ffb347",
-      rod: "#f8e71c"
+      rod: "#f8e71c",
+      thumb: "#ff9f43",
+      finger: "#4be3a5"
     };
     const BACK_ALPHA = .38;
 
@@ -824,6 +920,13 @@
       view = frontView(center, gripCenterPoint());
     }
 
+    // Looks at the grip with the finger holes up and the thumb down.
+    function viewGripFront() {
+      if (!holeLayout) recomputeHoles();
+      const gc = gripCenterPoint();
+      view = frontView(add(normalize(gc), normalize(holeLayout.holes.thumb.center)), gc);
+    }
+
     function rotate(p) {
       return [dot(view[0], p), dot(view[1], p), dot(view[2], p)];
     }
@@ -991,6 +1094,7 @@
       } else {
         drawMarker(virtualMassBiasSurfacePoint(), pass, cx, cy, scale, { radius: 10, fill: "rgba(185,134,255,.8)", text: "vMB", fontSize: 8 });
       }
+      drawHolesOnSurface(pass, cx, cy, scale);
       drawMarker(gc, pass, cx, cy, scale, { radius: 12, fill: COLORS.gc, text: "GC" });
       drawMarker(pap, pass, cx, cy, scale, { radius: 11, fill: COLORS.pap, text: "PAP", fontSize: 8 });
       drawMarker(pin, pass, cx, cy, scale, { radius: 10, pin: true });
@@ -1005,6 +1109,120 @@
       ctx.strokeStyle = "rgba(255,255,255,.3)";
       ctx.lineWidth = 1.5;
       ctx.stroke();
+    }
+
+    // ---- Hole layout (holes.js) ----
+    const HOLE_INPUT_IDS = ["spanMiddle", "spanRing", "bridge", "thumbDia", "fingerDia",
+      "thumbFwd", "thumbLat", "middleFwd", "middleLat", "ringFwd", "ringLat"];
+    const holeInputs = Object.fromEntries(HOLE_INPUT_IDS.map(id => [id, document.getElementById(id)]));
+    const HOLE_WARNINGS = {
+      pinNearHole: "PINが穴の縁から1 in以内です。GCをずらすことを検討してください。",
+      pinInsideHole: "PINが穴の中に入っています。",
+      thumbTooClose: "サム穴と指穴の間隔が1/2 in未満です。"
+    };
+    let holeLayout = null;
+
+    function recomputeHoles() {
+      const v = id => Number(holeInputs[id].value);
+      holeLayout = DrillHoles.calculateHoleLayout(current, {
+        spanMiddle: v("spanMiddle"), spanRing: v("spanRing"), bridge: v("bridge"),
+        thumbDiameter: v("thumbDia"), fingerDiameter: v("fingerDia"),
+        pitch: {
+          thumbForward: v("thumbFwd"), thumbLateral: v("thumbLat"),
+          middleForward: v("middleFwd"), middleLateral: v("middleLat"),
+          ringForward: v("ringFwd"), ringLateral: v("ringLat")
+        }
+      });
+      return holeLayout;
+    }
+
+    function surfaceCirclePoints(center, radiusInches, steps = 48) {
+      const n = normalize(center);
+      const [t0] = DrillLayout.perpendicularBasis(n);
+      const points = [];
+      for (let i = 0; i <= steps; i += 1) {
+        points.push(stepOnSphere(center, rotateAroundAxis(t0, n, i / steps * Math.PI * 2), radiusInches));
+      }
+      return points;
+    }
+
+    function holeColor(key) {
+      return key === "thumb" ? COLORS.thumb : COLORS.finger;
+    }
+
+    function drawHolesOnSurface(pass, cx, cy, scale) {
+      if (!holeLayout) return;
+      const { holes, frame } = holeLayout;
+      strokeSurface(arcPoints(frame.gc, holes.thumb.center, 36), pass, cx, cy, scale,
+        { color: "rgba(255,159,67,.6)", width: 1.6, dash: [2, 4] });
+      Object.entries(holes).forEach(([key, hole]) => {
+        const outline = surfaceCirclePoints(hole.center, hole.diameter / 2);
+        if (pass === "front" && project(hole.center, cx, cy, scale).z >= 0) {
+          const pts = outline.map(p => project(p, cx, cy, scale));
+          ctx.save();
+          ctx.fillStyle = key === "thumb" ? "rgba(255,159,67,.30)" : "rgba(75,227,165,.28)";
+          ctx.beginPath();
+          pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        strokeSurface(outline, pass, cx, cy, scale, { color: holeColor(key), width: 2.4 });
+        drawMarker(hole.center, pass, cx, cy, scale, {
+          radius: 7, fill: holeColor(key), text: key === "thumb" ? "T" : key === "middle" ? "M" : "R", fontSize: 8
+        });
+      });
+    }
+
+    // Hole axes go into the ball, so they are drawn with the core (inside the shell).
+    function drawHoleAxes(cx, cy, scale) {
+      if (!holeLayout) return;
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 2;
+      Object.entries(holeLayout.holes).forEach(([key, hole]) => {
+        const a = project(hole.center, cx, cy, scale);
+        const b = project(add(hole.center, multiply(hole.axis, 2.5)), cx, cy, scale);
+        ctx.strokeStyle = key === "thumb" ? "rgba(255,159,67,.7)" : "rgba(75,227,165,.7)";
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function holeResultsHtml(inch) {
+      if (!holeLayout) return "";
+      const r = holeLayout;
+      const deg = x => `${Math.abs(DrillHoles.pitchDegrees(x)).toFixed(1)}°`;
+      const pitchText = (fwdId, latId) => {
+        const f = Number(holeInputs[fwdId].value);
+        const l = Number(holeInputs[latId].value);
+        const [pos, neg] = handedArrows();
+        const fs = Math.abs(f) < 1e-4 ? "0" : `${f > 0 ? "F" : "R"}${deg(f)}`;
+        const ls = Math.abs(l) < 1e-4 ? "0" : `${l > 0 ? pos : neg}${deg(l)}`;
+        return `${fs} / ${ls}`;
+      };
+      const rows = [
+        ["GC → サム", inch(r.thumbDrop), COLORS.thumb],
+        ["PAP → サム", inch(r.papTo.thumb), COLORS.thumb],
+        ["PAP → 薬指", inch(r.papTo.ring), COLORS.finger],
+        ["PIN → 穴の縁", inch(r.pinToNearestHoleEdge), COLORS.pinRing],
+        ["ピッチ サム", pitchText("thumbFwd", "thumbLat"), COLORS.thumb],
+        ["ピッチ 中指", pitchText("middleFwd", "middleLat"), COLORS.finger],
+        ["ピッチ 薬指", pitchText("ringFwd", "ringLat"), COLORS.finger]
+      ];
+      return rows.map(([label, value, color]) => `
+          <div class="stat hole">
+            <div class="stat-label"><i class="dot" style="background:${color}"></i>${label}</div>
+            <div class="stat-value">${value}</div>
+          </div>`).join("");
+    }
+
+    function updateHoleWarnings() {
+      document.getElementById("holeWarnings").innerHTML = (holeLayout ? holeLayout.warnings : [])
+        .map(w => `<div class="warn">⚠ ${HOLE_WARNINGS[w] || w}</div>`).join("");
     }
 
     // ---- Results panel ----
@@ -1039,12 +1257,14 @@
           <div class="stat">
             <div class="stat-label"><i class="dot" style="background:${COLORS.pap}"></i>PAP位置</div>
             <div class="stat-value">${papText}</div>
-          </div>`;
+          </div>` + holeResultsHtml(inch);
+      updateHoleWarnings();
     }
 
     // ---- Main draw ----
     function draw() {
       recompute();
+      recomputeHoles();
       resize();
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
@@ -1059,6 +1279,7 @@
       drawCore(cx, cy, scale);
       drawCgProjection(cx, cy, scale);
       drawMassBiasProjection(cx, cy, scale);
+      drawHoleAxes(cx, cy, scale);
       drawOuterShell(cx, cy, R * scale);
       drawSurfaceLayer("front", cx, cy, scale);
 
@@ -1177,6 +1398,7 @@
     canvas.addEventListener("pointercancel", endDrag);
 
     document.getElementById("viewLayout").addEventListener("click", () => { viewLayoutFront(); requestDraw(); });
+    document.getElementById("viewGrip").addEventListener("click", () => { viewGripFront(); requestDraw(); });
     document.getElementById("viewPin").addEventListener("click", () => { viewPinFront(); requestDraw(); });
 
     window.addEventListener("resize", requestDraw);
