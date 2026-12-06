@@ -18,6 +18,10 @@ The layout result is the grip center, abbreviated as `GC`. When this program is 
   - Standalone browser application.
   - No build step required.
   - Uses a canvas-based 3D-style projection.
+- `layout.js`
+  - All layout geometry as pure functions (no DOM access). Loaded by `index.html` as a classic script (`window.DrillLayout`) and by Node tests via `require`.
+- `tests/layout.test.js`
+  - Geometry tests. Run with `npm test` (Node 18+ built-in test runner, no dependencies).
 - `SPECIFICATION.md`
   - This document.
 
@@ -78,10 +82,16 @@ For symmetric cores:
 
 The program supports right-handed and left-handed layouts.
 
-For all angular parameters:
+Every rotation below is described **as seen from outside the ball, looking at the surface point the rotation is centred on**, for a **right-handed** bowler. A left-handed layout is the exact mirror image: every rotation direction and the GC side are reversed, so the same numbers give the same distances (PIN-PAP, PIN-GC, MB-GC) for both hands.
 
-- Positive angle: opens toward the bowler's handed side.
-- Negative angle: opens opposite the bowler's handed side.
+| Parameter | Centre | Rotated from | Positive value (right-handed) |
+| --- | --- | --- | --- |
+| Drill Angle | PIN | PIN -> MB line | counter-clockwise, giving PIN -> PAP |
+| VAL Angle | PAP | PAP -> PIN line | clockwise, giving the VAL "up" axis |
+
+Note that the drill angle and the VAL angle therefore rotate in **opposite** directions for the same sign. This matches the usual Dual Angle construction, where both angles are reported as positive numbers for a standard layout (e.g. `45 x 4 1/2 x 45`).
+
+A negative value rotates the other way.
 
 Supported range:
 
@@ -116,7 +126,7 @@ This line is drawn on the ball surface.
 
 The drill angle line starts at `PIN`.
 
-It is created by rotating the tangent direction of the `PIN-MB` line around the surface normal at `PIN`.
+It is created by rotating the tangent direction of the `PIN-MB` line around the surface normal at `PIN` by the drill angle (counter-clockwise for a positive right-handed value; clockwise for left-handed).
 
 Input:
 
@@ -152,7 +162,9 @@ PAP = point on Drill Angle Line at PIN-PAP distance
 
 The VAL angle line starts at `PAP`.
 
-The base direction is the line from `PAP` back toward `PIN`. The final VAL direction is made by rotating that base direction by the signed VAL angle.
+The base direction is the line from `PAP` back toward `PIN`. The final VAL direction ("up") is made by rotating that base direction around the surface normal at `PAP` by the VAL angle (clockwise for a positive right-handed value; counter-clockwise for left-handed).
+
+The base direction is taken as the tangent of the drill angle line at `PAP`, pointing back toward `PIN`. This stays defined when `PIN-PAP = 0` (PAP on the PIN): the VAL base is then the reverse of the drill angle line direction, so GC moves continuously as PIN-PAP approaches zero.
 
 Input:
 
@@ -175,16 +187,21 @@ Example:
 Meaning:
 
 ```text
-From GC, PAP is 5 in to the right and 1 in up.
+From GC, PAP is 5 in toward the bowler's handed side and 1 in up.
+(Right-handed: 5 in to the right. Left-handed: 5 in to the left.)
 ```
 
 To reverse-calculate `GC` from the already constructed `PAP`:
 
 ```text
 From PAP, move 1 in down along the VAL axis.
-From that intermediate point, move 5 in left along the line perpendicular to the VAL axis.
+From that intermediate point, move 5 in toward the non-handed side
+(left for right-handers, right for left-handers) along the great circle
+perpendicular to the VAL axis.
 The resulting point is GC.
 ```
+
+"Right" here is the viewer's right when looking at the surface from outside with the VAL "up" axis pointing up. The UI shows the horizontal arrow toward the bowler's handed side (`→` for right-handers, `←` for left-handers).
 
 Inputs:
 
@@ -217,7 +234,7 @@ Examples:
 
 ## Suggested Integration Contract
 
-The layout module should export a function equivalent to:
+`layout.js` exports `DrillLayout.calculateDualAngleLayout` (layout only) and `DrillLayout.calculateFullLayout` (ball model + layout from flat UI inputs). The layout function is equivalent to:
 
 ```js
 calculateDualAngleLayout({
@@ -227,10 +244,9 @@ calculateDualAngleLayout({
   valAngleDeg,
   papHorizontalInches,
   papVerticalInches,
-  coreType,
   pin,
-  cg,
-  mb
+  mb,          // asymmetric: MB surface point
+  virtualMb    // symmetric: vMB surface point (or pass layoutMb directly)
 })
 ```
 
@@ -239,12 +255,15 @@ Expected output:
 ```js
 {
   pin,
-  cg,
-  mb,
-  virtualMb,
+  layoutMb,
+  drillTangent,
   pap,
-  valAxis,
-  gripCenter
+  valAxis,        // { origin, tangent, normal, start, end }
+  gcDown,
+  gripCenter,
+  pinPapDistance,
+  pinGcDistance,
+  papGcDistance
 }
 ```
 
@@ -262,6 +281,20 @@ C = gripCenter
 - Actual hole diameter, pitch, span, bridge, thumb/finger hole geometry, and material removal effects should be handled in the downstream drilling model after `GC` is known.
 
 
+## Measured Ball Specs (実測値モード)
+
+The default input mode is measured values. The estimate sliders (eccentricity / core weight ratio) remain available as "偏心・重量比から推定する".
+
+- `PIN-CG`: 0 in to 6 1/2 in. 0-1 in is shown as pin-in. CG is placed at this surface distance from PIN.
+  - Symmetric: direction is the core offset direction from PIN (same as the estimate model).
+  - Asymmetric: direction is derived from the triangle below.
+- `PIN-MB` (asymmetric only): MB is placed at this distance from PIN along the model's PIN->MB direction.
+- `CG-MB` (asymmetric only): with PIN-CG and PIN-MB, fixes the angle at PIN between PIN->MB and PIN->CG via the spherical law of cosines. If the three distances cannot form a triangle, a warning is shown and the nearest valid angle is drawn.
+- CG side (left/right of PIN->MB as seen from PIN): the sign convention is provisional.
+
+## Pin Buffer
+
+Displayed as a result: the shortest surface distance from PIN to the VAL great circle (Storm VLS / Pin Buffer definition).
 ## Measured Ball Specs (実測値モード)
 
 The default input mode is measured values. The estimate sliders (eccentricity / core weight ratio) remain available as "偏心・重量比から推定する".
