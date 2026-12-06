@@ -1,0 +1,112 @@
+/*
+ * One-call evaluation of a (bowler, grip, ball, layout) combination, without UI.
+ * Used by the layout designer and by the arsenal / layout-candidate comparisons.
+ *
+ * evaluate(state, {lane, tolerance}) → layout, drilled specs, flare, lane events.
+ * `state` uses the designer's keys (DEFAULTS below); missing keys take defaults.
+ */
+(function (root, factory) {
+  const isNode = typeof module === "object" && module.exports;
+  const deps = isNode
+    ? [require("./layout-core.js"), require("./drill-physics.js"), require("./lane-sim.js")]
+    : [root.DrillLayout, root.DrillPhysics, root.LaneSim];
+  const api = factory(...deps);
+  if (isNode) module.exports = api;
+  else root.Evaluate = api;
+})(typeof self !== "undefined" ? self : this, function (L, D, LS) {
+  "use strict";
+
+  const DEFAULTS = {
+    coreType: "asymmetric", circumference: 27, pinToCg: 3, cgAngle: 30, pinToMb: 6.75,
+    pinErr: 0, pinErrDir: 0, psaErr: 0, psaErrDir: 0,
+    handedness: "right", papOver: 5, papUp: 0.5,
+    drill: 50, pinPap: 4.5, val: 45,
+    rgLow: 2.49, diff: 0.05, intDiff: 0.016,
+    weightLb: 15, topWeight: 2.5,
+    spanMiddle: 4.375, spanRing: 4.5, bridge: 0.25,
+    fingerDia: 0.844, fingerDepth: 1.625, ringDia: 0.844, ringDepth: 1.625, thumbDia: 1.0, thumbDepth: 2.5, density: 1.0,
+    speed: 17, rpm: 350, axisRot: 45, axisTilt: 10, launch: 1.5, release: 15,
+    patLen: 53, patVol: 1, house: "flat", muDry: 0.28, cover: true
+  };
+
+  /** Geometry + drilled mass properties (fast, ~10 ms). */
+  function core(stIn) {
+    const st = { ...DEFAULTS, ...stIn };
+    const R = L.radiusFromCircumference(st.circumference);
+    const asym = st.coreType === "asymmetric";
+    const marks = L.createBallMarks({ coreType: st.coreType, radius: R, pinToCg: st.pinToCg, cgAngleDeg: st.cgAngle, pinToMb: st.pinToMb });
+    let cg = marks.cg;
+    if (!asym && st.pinToCg < 0.05) cg = L.step(marks.pin, [1, 0, 0], 0.05, R);
+    const layout = L.calculateDualAngleLayout({
+      handedness: st.handedness, drillAngleDeg: st.drill, pinPapInches: st.pinPap, valAngleDeg: st.val,
+      papHorizontalInches: st.papOver, papVerticalInches: st.papUp, coreType: st.coreType, radius: R,
+      pin: marks.pin, cg, psa: marks.psa, mb: marks.mb
+    });
+    const M = L.principalMoments({ rgLow: st.rgLow, differential: st.diff, intermediateDifferential: asym ? st.intDiff : 0 });
+    const markRefs = { pin: marks.pin, psaMark: asym ? layout.mb : null, baseRef: asym ? layout.mb : layout.cg };
+    const Fr = L.trueAxes({ ...markRefs, radius: R, pinErr: st.pinErr, pinErrDeg: st.pinErrDir, psaErr: asym ? st.psaErr : 0, psaErrDeg: st.psaErrDir });
+    const grip = { spanMiddle: st.spanMiddle, spanRing: st.spanRing, bridge: st.bridge, fingerDia: st.fingerDia, fingerDepth: st.fingerDepth,
+      ringDia: st.ringDia, ringDepth: st.ringDepth, thumbDia: st.thumbDia, thumbDepth: st.thumbDepth };
+    const drill = D.drilledProperties({ layout, frame: Fr, rgLow: st.rgLow, differential: st.diff, intermediateDifferential: asym ? st.intDiff : 0,
+      weightLb: st.weightLb, topWeightOz: st.topWeight, densityGcc: st.density, grip });
+    const rpmDrilled = D.revRateForRg(st.rpm, drill.before.rgPap, drill.after.rgPap);
+    const momAfter = L.principalMoments({ rgLow: drill.after.low, differential: drill.after.diff, intermediateDifferential: drill.after.intDiff });
+    const flare = L.spinDynamics(layout.pap, drill.frame, momAfter, R);
+    return { st, R, asym, marks, layout, M, Fr, markRefs, grip, drill, rpmDrilled, flare };
+  }
+
+  function laneInputs(c) {
+    const { st, layout: lay, drill: d, R } = c;
+    const shot = { speedMph: st.speed, axisRotation: st.axisRot, axisTilt: st.axisTilt, launchAngle: st.launch, releaseBoard: st.release };
+    const pattern = { length: st.patLen, volume: st.patVol, house: st.house === "house", muDry: st.muDry };
+    const common = { handedness: st.handedness, pattern, cover: { enabled: st.cover !== false }, dt: 5e-4, sampleEvery: 4 };
+    const c0 = lay.cg ? L.vec.scale(lay.cg, st.topWeight * R / d.massBefore) : [0, 0, 0];
+    return {
+      box: { ...common, shot: { ...shot, rpm: st.rpm }, ball: { radiusIn: R, massOz: d.massBefore, inertia: d.inertiaBefore, cgOffsetIn: c0, pap: lay.pap, gc: lay.gripCenter } },
+      drilled: { ...common, shot: { ...shot, rpm: c.rpmDrilled }, ball: { radiusIn: R, massOz: d.massAfter, inertia: d.inertia, cgOffsetIn: d.cgOffset, pap: lay.pap, gc: lay.gripCenter } }
+    };
+  }
+
+  /**
+   * Full evaluation. opts.lane: run the drilled-ball lane simulation (≈0.1 s);
+   * opts.box: also the out-of-box ball; opts.tolerance: USBC mark-tolerance sweep (≈0.06 s).
+   */
+  function evaluate(state, opts = {}) {
+    const c = core(state);
+    const out = { ...c, warnings: [...c.layout.warnings, ...c.drill.warnings] };
+    if (opts.lane !== false) {
+      const inp = laneInputs(c);
+      out.sim = { drilled: LS.simulateShot(inp.drilled), box: opts.box ? LS.simulateShot(inp.box) : null, pattern: inp.drilled.pattern };
+    }
+    if (opts.tolerance) {
+      out.tolerance = D.markTolerance({
+        layout: c.layout, rgLow: c.st.rgLow, differential: c.st.diff, intermediateDifferential: c.asym ? c.st.intDiff : 0,
+        weightLb: c.st.weightLb, topWeightOz: c.st.topWeight, densityGcc: c.st.density, grip: c.grip,
+        holesPrecomputed: c.drill.holesPrecomputed, ...c.markRefs
+      });
+    }
+    return out;
+  }
+
+  /** Compact numbers worth storing with an arsenal item or showing in a comparison. */
+  function summary(ev) {
+    const d = ev.drill, e = ev.sim ? ev.sim.drilled.events : null;
+    const r = (v, n) => (v == null || !Number.isFinite(v) ? null : +v.toFixed(n));
+    return {
+      rgLow: r(d.after.low, 4), diff: r(d.after.diff, 4), intDiff: r(d.after.intDiff, 4), rgPap: r(d.after.rgPap, 4),
+      flarePerRev: r(ev.flare.migrationPerRev, 3), rpm: r(ev.rpmDrilled, 0),
+      top: r(d.staticWeights.top, 2), side: r(d.staticWeights.side, 2), finger: r(d.staticWeights.finger, 2),
+      breakpointFt: e && e.breakpoint ? r(e.breakpoint.x, 1) : null,
+      breakpointBoard: e && e.breakpoint ? r(e.breakpoint.board, 1) : null,
+      pinsBoard: e && e.atPins ? r(e.atPins.board, 1) : null,
+      entryAngle: e && e.atPins ? r(e.atPins.entryAngle, 2) : null,
+      hookBoards: e ? r(e.totalHookBoards, 1) : null,
+      skidToHookFt: e && e.fit ? e.fit.firstTransition : null,
+      hookToRollFt: e && e.fit ? e.fit.secondTransition : null,
+      gutter: e && e.gutter ? r(e.gutter.x, 1) : null,
+      ok: ev.warnings.filter(w => w.level === "warn").length === 0
+    };
+  }
+
+  return { DEFAULTS, core, laneInputs, evaluate, summary };
+});

@@ -118,11 +118,12 @@
     const s = layout.handedness === "left" ? -1 : 1;
     const spanAvg = (g.spanMiddle + g.spanRing) / 2;
     const thumbEdge = -spanAvg / 2;
-    const dx = g.bridge / 2 + g.fingerDia / 2;
+    const ringDia = g.ringDia || g.fingerDia, ringDepth = g.ringDepth || g.fingerDepth;
+    const dx1 = g.bridge / 2 + g.fingerDia / 2, dx2 = g.bridge / 2 + ringDia / 2;
     const defs = [
       { name: "thumb", label: "親指", right: 0, up: thumbEdge - g.thumbDia / 2, dia: g.thumbDia, depth: g.thumbDepth },
-      { name: "middle", label: "中指", right: -s * dx, up: thumbEdge + g.spanMiddle + g.fingerDia / 2, dia: g.fingerDia, depth: g.fingerDepth },
-      { name: "ring", label: "薬指", right: s * dx, up: thumbEdge + g.spanRing + g.fingerDia / 2, dia: g.fingerDia, depth: g.fingerDepth }
+      { name: "middle", label: "中指", right: -s * dx1, up: thumbEdge + g.spanMiddle + g.fingerDia / 2, dia: g.fingerDia, depth: g.fingerDepth },
+      { name: "ring", label: "薬指", right: s * dx2, up: thumbEdge + g.spanRing + ringDia / 2, dia: ringDia, depth: ringDepth }
     ];
     return defs.map(d => {
       const center = gripPoint(F, d.right, d.up, R);

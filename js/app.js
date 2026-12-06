@@ -9,30 +9,8 @@
   const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
   // ================================================================= state
-  const DEFAULTS = {
-    coreType: "asymmetric",
-    circumference: 27,
-    pinToCg: 3,
-    cgAngle: 30,
-    pinToMb: 6.75,
-    pinErr: 0, pinErrDir: 0, psaErr: 0, psaErrDir: 0,
-    handedness: "right",
-    papOver: 5,
-    papUp: 0.5,
-    drill: 50,
-    pinPap: 4.5,
-    val: 45,
-    rgLow: 2.49,
-    diff: 0.05,
-    intDiff: 0.016,
-    // grip & weight
-    weightLb: 15, topWeight: 2.5,
-    spanMiddle: 4.375, spanRing: 4.5, bridge: 0.25,
-    fingerDia: 0.844, fingerDepth: 1.625, thumbDia: 1.0, thumbDepth: 2.5, density: 1.0,
-    // delivery & lane
-    speed: 17, rpm: 350, axisRot: 45, axisTilt: 10, launch: 1.5, release: 15,
-    patLen: 53, patVol: 1, house: "flat", muDry: 0.28, cover: true
-  };
+  // Shared with the management screens (js/evaluate.js), so both use one definition.
+  const DEFAULTS = { ...window.Evaluate.DEFAULTS };
   const state = { ...DEFAULTS };
   const layers = { core: true, construction: true, rings: true, polhode: false, holes: true, track: true, back: true, labels: true };
   let model = null; // computed result
@@ -85,8 +63,10 @@
       F({ key: "bridge", label: "ブリッジ", kind: "in", min: 0.125, max: 0.75, step: 1 / 16 })
     ],
     gripMore: [
-      F({ key: "fingerDia", label: "指穴径", kind: "num", min: 0.5, max: 1.25, step: 1 / 64, digits: 3, unit: "in" }),
-      F({ key: "fingerDepth", label: "指穴深さ", kind: "in", min: 0.5, max: 3, step: 1 / 16 }),
+      F({ key: "fingerDia", label: "中指穴径", kind: "num", min: 0.5, max: 1.25, step: 1 / 64, digits: 3, unit: "in" }),
+      F({ key: "fingerDepth", label: "中指穴深さ", kind: "in", min: 0.5, max: 3, step: 1 / 16 }),
+      F({ key: "ringDia", label: "薬指穴径", kind: "num", min: 0.5, max: 1.25, step: 1 / 64, digits: 3, unit: "in" }),
+      F({ key: "ringDepth", label: "薬指穴深さ", kind: "in", min: 0.5, max: 3, step: 1 / 16 }),
       F({ key: "thumbDia", label: "親指穴径", kind: "num", min: 0.75, max: 1.75, step: 1 / 64, digits: 3, unit: "in", band: [0.75, 1.5625] }),
       F({ key: "thumbDepth", label: "親指穴深さ", kind: "in", min: 1, max: 5, step: 1 / 16, band: [1, 4.5] }),
       F({ key: "density", label: "穴部分の材質密度", kind: "num", min: 0.8, max: 2.0, step: 0.05, digits: 2, unitLabel: "g/cm³",
@@ -236,7 +216,8 @@
     const maxMig = curve.reduce((a, b) => (b.migrationPerRev > a.migrationPerRev ? b : a));
     const grip = {
       spanMiddle: state.spanMiddle, spanRing: state.spanRing, bridge: state.bridge,
-      fingerDia: state.fingerDia, fingerDepth: state.fingerDepth, thumbDia: state.thumbDia, thumbDepth: state.thumbDepth
+      fingerDia: state.fingerDia, fingerDepth: state.fingerDepth, ringDia: state.ringDia, ringDepth: state.ringDepth,
+      thumbDia: state.thumbDia, thumbDepth: state.thumbDepth
     };
     const drill = D.drilledProperties({
       layout, frame: Fr, rgLow: state.rgLow, differential: state.diff, intermediateDifferential: asym ? state.intDiff : 0,
@@ -291,6 +272,7 @@
     drawLane();
     updateLaneTable();
     requestDraw();
+    emit("sim");
   }
 
   function physicsWarnings() {
@@ -1047,7 +1029,7 @@
   // ================================================================= URL hash
   const HASH_KEYS = { coreType: "c", circumference: "C", pinToCg: "po", cgAngle: "ca", pinToMb: "mb", handedness: "h", papOver: "x", papUp: "y", drill: "d", pinPap: "p", val: "v", rgLow: "rg", diff: "df", intDiff: "id",
     pinErr: "pe", pinErrDir: "pd", psaErr: "se", psaErrDir: "sd",
-    weightLb: "w", topWeight: "tw", spanMiddle: "sm", spanRing: "sr", bridge: "br", fingerDia: "fd", fingerDepth: "fh", thumbDia: "td", thumbDepth: "th", density: "rho",
+    weightLb: "w", topWeight: "tw", spanMiddle: "sm", spanRing: "sr", bridge: "br", fingerDia: "fd", fingerDepth: "fh", ringDia: "rd", ringDepth: "rh", thumbDia: "td", thumbDepth: "th", density: "rho",
     speed: "sp", rpm: "rpm", axisRot: "ar", axisTilt: "at", launch: "la", release: "rb", patLen: "pl", patVol: "pv", house: "hs", muDry: "mu", cover: "cv" };
   function toHash() {
     const p = new URLSearchParams();
@@ -1079,7 +1061,27 @@
     else requestDraw();
     clearTimeout(hashTimer);
     hashTimer = setTimeout(() => history.replaceState(null, "", "#" + toHash()), 250);
+    emit("model");
   }
+
+  // ================================================================= API for the management screens
+  const apiListeners = new Set();
+  function emit(kind) { apiListeners.forEach(f => { try { f(kind); } catch (e) { console.error(e); } }); }
+  window.DesignerAPI = {
+    DEFAULTS,
+    getState: () => ({ ...state }),
+    /** Merge values into the designer (unknown keys are ignored) and recompute. */
+    apply(partial) {
+      for (const [k, v] of Object.entries(partial || {})) if (k in DEFAULTS && v != null && v !== "") state[k] = v;
+      update();
+    },
+    getModel: () => model,
+    getSim: () => sim,
+    getTolerance: () => tol,
+    warnings: () => (model ? [...model.layout.warnings, ...physicsWarnings(), ...model.drill.warnings] : []),
+    onUpdate(f) { apiListeners.add(f); return () => apiListeners.delete(f); },
+    redraw() { requestDraw(); drawMap(); drawLane(); }
+  };
 
   function toast(msg) {
     const t = $("#toast"); t.textContent = msg; t.classList.add("show");
@@ -1189,7 +1191,7 @@
   }, { passive: false });
   canvas.addEventListener("dblclick", () => setView("grip"));
   window.addEventListener("keydown", e => {
-    if (e.target.matches("input")) return;
+    if (e.target.matches("input, textarea, select") || document.body.classList.contains("mode-mgr")) return;
     const map = { g: "grip", p: "pin", a: "pap", s: "side" };
     if (map[e.key]) setView(map[e.key]);
   });
