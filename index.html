@@ -30,6 +30,12 @@
       --c-val: #ff7eb6;
       --c-arc: #ffb347;
       --c-pol: #9be15d;
+      --c-hole: #05080c;
+      --c-ring: #ff9f43;
+      --c-skid: #4ea8ff;
+      --c-hook: #ffb347;
+      --c-roll: #4ade80;
+      --c-box: #8a98aa;
 
       --radius: 10px;
       --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
@@ -129,7 +135,14 @@
       font-family: var(--mono); font-size: 12px;
     }
     .field .val.invalid { border-color: var(--bad); }
-    .field .unit { color: var(--faint); font-size: 11px; width: 14px; }
+    .field .unit { color: var(--faint); font-size: 11px; min-width: 14px; white-space: nowrap; }
+    .field.check .row { gap: 10px; }
+    .sw { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; cursor: pointer; }
+    .sw input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+    details.more > summary { cursor: pointer; color: var(--muted); font-size: 12px; list-style: none; }
+    details.more > summary::before { content: "▸ "; color: var(--faint); }
+    details.more[open] > summary::before { content: "▾ "; }
+    details.more > div { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
     .field .sub { color: var(--faint); font-size: 11px; display: flex; justify-content: space-between; gap: 10px; }
     .field .sub .s { flex: 1; min-width: 0; }
     .field .sub .r { white-space: nowrap; }
@@ -230,6 +243,24 @@
     table.data td:first-child { color: var(--muted); }
     table.data td:last-child { text-align: right; font-family: var(--mono); }
     table.data tr:last-child td { border-bottom: 0; }
+    table.data.cmp td:not(:first-child) { text-align: right; font-family: var(--mono); padding-left: 8px; white-space: nowrap; }
+    table.data.cmp th { font-weight: 500; color: var(--faint); font-size: 11px; text-align: right; padding: 0 0 4px 8px; }
+    table.data.cmp th:first-child { text-align: left; padding-left: 0; }
+    table.data td.up { color: #ffb38a; } table.data td.down { color: #8fd1ff; }
+    .weights { display: grid; gap: 8px; }
+    .wrow { display: grid; grid-template-columns: 112px 1fr 64px; align-items: center; gap: 8px; font-size: 12px; }
+    .wrow .k { color: var(--muted); }
+    .wrow .v { font-family: var(--mono); text-align: right; }
+    .wbar { position: relative; height: 10px; border-radius: 5px; background: #263244; }
+    .wbar .lim { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--faint); }
+    .wbar .zero { position: absolute; top: -2px; bottom: -2px; left: 50%; width: 1px; background: var(--muted); }
+    .wbar .fill { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: var(--ok); }
+    .wbar .fill.bad { background: var(--bad); }
+    .wbar .pre { position: absolute; top: -4px; width: 2px; height: 18px; background: rgba(231,237,244,.55); }
+    #lane { width: 100%; height: 250px; display: block; border-radius: 8px; background: #0d1218; border: 1px solid var(--line); }
+    .lane-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 11px; }
+    .lane-legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: 2px; }
+    .status { color: var(--faint); font-size: 11px; margin-left: auto; }
     .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
     #map2d { width: 100%; aspect-ratio: 1 / 1; display: block; border-radius: 8px; background: #0d1218; border: 1px solid var(--line); }
     #flare { width: 100%; height: 150px; display: block; }
@@ -345,7 +376,34 @@
         <header><span class="step">4</span><h2>慣性モデル</h2><span class="hint">任意</span><span class="caret">▾</span></header>
         <div class="body">
           <div id="physicsFields"></div>
-          <p class="note">USBC仕様: RG 2.447″–2.813″（重量クラス平均 2.460″–2.800″）、トータルディファレンシャル ≤ 0.060″。中間ディファレンシャル ≥ 0.010″ のボールはPSAマーク必須。</p>
+          <p class="note">箱・メーカー表示の<b>ドリル前</b>スペックを入力します。USBC仕様: RG 2.447″–2.813″（重量クラス平均 2.460″–2.800″）、トータルディファレンシャル ≤ 0.060″。中間ディファレンシャル ≥ 0.010″ のボールはPSAマーク必須。</p>
+        </div>
+      </section>
+
+      <section class="card" id="cardGrip">
+        <header><span class="step">5</span><h2>グリップ穴・重量</h2><span class="hint" id="hintGrip"></span><span class="caret">▾</span></header>
+        <div class="body">
+          <div id="gripFields"></div>
+          <details class="more"><summary>穴の詳細（径・深さ・密度）</summary><div id="gripMoreFields"></div></details>
+          <p class="note">穴はGCを基準にピッチ0（球心向き）で配置し、コア・カバーの慣性テンソルから穴の質量・1次モーメント・慣性を差し引いてドリル後のRG・ディファレンシャル・静的重量を計算します。</p>
+        </div>
+      </section>
+
+      <section class="card" id="cardLane">
+        <header><span class="step">6</span><h2>投球・レーンと摩擦</h2><span class="hint" id="hintLane"></span><span class="caret">▾</span></header>
+        <div class="body">
+          <div class="presets" id="lanePresets"><span class="lbl">オイルパターン</span></div>
+          <div id="laneFields"></div>
+          <div class="presets" id="surfacePresets"><span class="lbl">カバー表面の目安（μ_dry）</span></div>
+          <div class="field">
+            <div class="row"><label>パターン形状</label></div>
+            <div class="seg" role="group" aria-label="パターン形状" data-bind="house">
+              <button type="button" data-value="flat">フラット</button>
+              <button type="button" data-value="house">ハウス（外側が薄い）</button>
+            </div>
+          </div>
+          <label class="sw"><input type="checkbox" id="chkCover" checked> フレアで乾いたカバー面が出る効果（オイルリング）を考慮</label>
+          <details class="more"><summary>投球の詳細</summary><div id="laneMoreFields"></div></details>
         </div>
       </section>
     </aside>
@@ -370,6 +428,8 @@
           <button type="button" data-layer="construction" aria-pressed="true">作図線</button>
           <button type="button" data-layer="rings" aria-pressed="true">PIN距離リング</button>
           <button type="button" data-layer="polhode" aria-pressed="false">慣性軌跡</button>
+          <button type="button" data-layer="holes" aria-pressed="true">穴</button>
+          <button type="button" data-layer="track" aria-pressed="true">オイルリング</button>
           <button type="button" data-layer="back" aria-pressed="true">裏側</button>
           <button type="button" data-layer="labels" aria-pressed="true">ラベル</button>
         </div>
@@ -385,6 +445,7 @@
           <span><i class="ln" style="background:var(--c-drill)"></i>PIN–PAP線</span>
           <span><i class="ln" style="background:var(--c-val)"></i>VAL</span>
           <span><i class="ln" style="background:var(--c-gc)"></i>ミッドライン/中心線</span>
+          <span><i class="ln" style="background:var(--c-ring)"></i>オイルリング（シミュレーション）</span>
         </div>
         <span class="hintline">ドラッグ: 回転 / ホイール: ズーム / ダブルクリック: グリップ正面</span>
       </div>
@@ -399,11 +460,37 @@
           <table class="data" id="resultTable"></table>
         </div>
       </section>
+      <section class="card" id="cardDrilled">
+        <header><h2>ドリル後スペック</h2><span class="hint">穴あけによるRG・重量の変化</span></header>
+        <div class="body">
+          <table class="data cmp" id="drillTable"></table>
+          <div class="weights" id="weights"></div>
+          <p class="note">静的重量はUSBC規格（10 lb超: 各 ±3 oz 以内）。白い縦線はドリル前。サイドは＋がPAP側（ポジティブ）、フィンガーは＋が指穴側。</p>
+        </div>
+      </section>
+      <section class="card" id="cardLaneResult">
+        <header><h2>レーン上の挙動（摩擦シミュレーション）</h2><span class="status" id="laneStatus"></span></header>
+        <div class="body">
+          <div class="lane-legend">
+            <span><i style="background:var(--c-skid)"></i>スキッド</span>
+            <span><i style="background:var(--c-hook)"></i>フック</span>
+            <span><i style="background:var(--c-roll)"></i>ロール</span>
+            <span><i style="background:repeating-linear-gradient(90deg,var(--c-box) 0 4px,transparent 4px 7px)"></i>箱出しスペック（穴なし）</span>
+          </div>
+          <canvas id="lane" aria-label="レーン上のボールの軌跡と摩擦係数"></canvas>
+          <table class="data cmp" id="laneTable"></table>
+          <details class="explain">
+            <summary>モデルと根拠</summary>
+            <p>剛体（慣性テンソル＋CGオフセット）が、オイル量に応じて摩擦係数が変わるレーン上を滑り・転がる運動方程式を解いています。μ = μ_lub + (μ_dry − μ_lub)·exp(−oil/u0)。カバー表面に付いたオイル（オイルリング）も追跡し、フレアで乾いた面が接地すると摩擦が上がります（USBC: “a flaring ball allows a dry area of the coverstock to be in contact with the oiled lane”）。</p>
+            <p>パラメータはUSBC Ball Motion Studyの実測（17 mph・375 rpm・53 ft）に合わせて較正しています。下段のグラフは実際に作用した摩擦係数です。詳細は docs/FIELD-IMPROVEMENTS.md。</p>
+          </details>
+        </div>
+      </section>
       <section class="card">
         <header><h2>レイアウト図（GC中心・指穴が上）</h2></header>
         <div class="body">
           <canvas id="map2d" aria-label="グリップセンターを中心とした平面レイアウト図"></canvas>
-          <p class="note">正距方位図法（GCからの球面距離を保存）。グリッドは1″間隔。</p>
+          <p class="note">正距方位図法（GCからの球面距離を保存）。グリッドは1″間隔。黒丸はグリップ穴、PIN′/PSA′はドリル後の主軸位置。</p>
         </div>
       </section>
       <section class="card">
@@ -422,12 +509,14 @@
           </details>
         </div>
       </section>
-      <p class="note">定義と検証は <a href="docs/VERIFICATION.md">docs/VERIFICATION.md</a> を参照してください。</p>
+      <p class="note">定義と検証は <a href="docs/VERIFICATION.md">docs/VERIFICATION.md</a>、ドリル後スペックと摩擦モデルの根拠は <a href="docs/FIELD-IMPROVEMENTS.md">docs/FIELD-IMPROVEMENTS.md</a> を参照してください。</p>
     </aside>
   </div>
   <div class="toast" id="toast" role="status"></div>
 
   <script src="js/layout-core.js"></script>
+  <script src="js/drill-physics.js"></script>
+  <script src="js/lane-sim.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

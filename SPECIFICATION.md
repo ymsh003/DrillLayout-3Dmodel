@@ -18,9 +18,12 @@ Verification against primary sources (MoRich, USBC) and against rigid-body physi
 |---|---|
 | `index.html` | Standalone app (no build step; open the file directly) |
 | `js/layout-core.js` | Pure geometry and physics (no DOM). Works as a browser global `DrillLayout` or as a CommonJS module |
-| `js/app.js` | UI, 3D view (canvas, orthographic, trackball), 2D layout map, physics panel |
-| `tests/layout-core.test.js` | `node --test tests/*.test.js` |
+| `js/drill-physics.js` | Drilled mass properties: gripping holes → RG / differential / PIN′ / PSA′ / static weights, USBC hole and balance checks (`DrillPhysics`) |
+| `js/lane-sim.js` | Rigid-body lane simulation with oil-dependent friction and the coverstock oil-ring (flare) model (`LaneSim`) |
+| `js/app.js` | UI, 3D view (canvas, orthographic, trackball), 2D layout map, physics, drilled-spec and lane panels |
+| `tests/*.test.js` | `node --test tests/*.test.js` |
 | `docs/VERIFICATION.md` | Verification report (Japanese) |
+| `docs/FIELD-IMPROVEMENTS.md` | Field problems, new primary sources, drilled-RG and friction models, calibration and validation (Japanese) |
 
 ## Coordinate Model
 
@@ -88,7 +91,41 @@ const C = L.vec.scale(out.gripCenter, R);      // drilling model: C = GC (inches
 - `principalMoments({rgLow, differential, intermediateDifferential})`. USBC definitions: total diff = high − low; intermediate diff = high − intermediate.
 - `spinDynamics(pap, frame, moments, R)`: angle between ω and L, RG about the PAP axis, and torque-free spin-axis drift per revolution. For a symmetric core the drift is `π R sin2θ ΔI/I⊥`, which peaks at θ = 45° (PIN–PAP 3⅜ in).
 - `polhode(...)`: RK4 integration of the torque-free Euler equations (body-frame path of the spin axis).
-- This is the inertial component only. Lane friction and the effect of drilled holes on RG are out of scope.
+- This is the inertial component only. Drilled holes and lane friction are handled by the modules below.
+
+## Drilled Ball (`js/drill-physics.js`)
+
+```js
+const D = require("./js/drill-physics.js");
+const d = D.drilledProperties({
+  layout: out, frame: L.principalFrame(out.pin, out.psa),
+  rgLow: 2.49, differential: 0.05, intermediateDifferential: 0.016,
+  weightLb: 15, topWeightOz: 2.5, densityGcc: 1.0,
+  grip: { spanMiddle: 4.375, spanRing: 4.5, bridge: 0.25, fingerDia: 0.844, fingerDepth: 1.625, thumbDia: 1, thumbDepth: 2.5 }
+});
+// d.before / d.after {low, mid, high, diff, intDiff, rgPap}, d.frame {low=PIN′, high=PSA′},
+// d.staticWeights {top, side (+ = PAP side), finger (+ = fingers)} oz, d.inertia (oz·in², about CG),
+// d.cgOffset (in), d.holes, d.warnings
+D.revRateForRg(rpm, d.before.rgPap, d.after.rgPap); // USBC: equal rotational energy
+```
+
+Holes are radial (zero pitch), placed from GC with the USBC span convention. They are cut out of the undrilled inertia tensor and static moment. The default density of 1.0 g/cm³ reproduces the USBC balance-hole data.
+
+## Lane Simulation (`js/lane-sim.js`)
+
+```js
+const S = require("./js/lane-sim.js");
+const r = S.simulateShot({
+  ball: { radiusIn: R, massOz: d.massAfter, inertia: d.inertia, cgOffsetIn: d.cgOffset, pap: out.pap, gc: out.gripCenter },
+  shot: { speedMph: 17, rpm: 350, axisRotation: 45, axisTilt: 10, launchAngle: 1.5, releaseBoard: 15 },
+  pattern: { length: 53, volume: 1, house: false, muDry: 0.28 },
+  handedness: "right", cover: { enabled: true }
+});
+// r.samples[] {x ft, board, speedMph, rpm, mu, laneOil, ballOil, …}, r.track (body-frame contact points = oil rings),
+// r.events {fit (skid/hook/roll transitions), breakpoint, atPins {board, entryAngle}, speedLoss13to60, …}
+```
+
+The friction is μ(u) = μ_lub + (μ_dry − μ_lub)·exp(−u/u0), where u = lane oil + κ·(coverstock film). The model is calibrated to the USBC Harry test; see `docs/FIELD-IMPROVEMENTS.md` for validation and known gaps.
 
 ## Inch Display
 
@@ -99,9 +136,11 @@ Mixed fractions rounded to 1/16 in (`4 1/2″`, `2 13/16″`). Inputs accept `4 
 - Inputs in 4 steps: Ball → Bowler/PAP → Dual Angle → Inertia. Each field has a slider and a text input (fractions accepted, ↑↓ keys step, Shift for ×10). The recommended range is shaded on the slider track.
 - 3D view: trackball drag, wheel zoom, view presets (Grip / PIN / PAP / Core side), spin about the PAP axis. Layers: core, construction, pin-distance rings (3⅜ in, 6¾ in), inertial path, back side, labels. Back-side items are drawn faint and dashed.
 - Results: PIN position in grip coordinates, PIN–GC, PSA/CG–PAP, pin buffer, self-check values, warnings, a 2D azimuthal-equidistant layout map centered on GC (fingers up), and the flare-physics chart.
+- Step 5 (grip holes and weight) and step 6 (delivery, lane and friction) inputs feed the drilled-spec card and the lane card. The lane card compares the out-of-box shot with the drilled shot: phase-coloured path, breakpoint, entry angle, and the friction coefficient actually applied. The 3D view adds holes, PIN′/PSA′ and the oil rings.
 - State is kept in the URL hash (share link). The result can be copied as JSON.
 
 ## Limitations
 
 - The core geometry is a visual approximation. Marks are entered, not derived from a manufacturer database.
-- Hole geometry (span, pitch, bridge, hole sizes) and mass removal belong to the downstream drilling model.
+- Drilled-spec holes have zero pitch and a uniform density. Absolute drilled RG is about ±0.01 in (it does not model the manufacturer's core geometry).
+- The lane simulation does not model oil depletion (transition). Its board sensitivities agree with USBC data to about 1.5×, and it does not reproduce the effect of differential on entry angle.

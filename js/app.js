@@ -2,6 +2,8 @@
 (function () {
   "use strict";
   const L = window.DrillLayout;
+  const D = window.DrillPhysics;
+  const LS = window.LaneSim;
   const { add, sub, scale, dot, cross, normalize, rotate } = L.vec;
   const $ = sel => document.querySelector(sel);
   const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -21,10 +23,17 @@
     val: 45,
     rgLow: 2.49,
     diff: 0.05,
-    intDiff: 0.016
+    intDiff: 0.016,
+    // grip & weight
+    weightLb: 15, topWeight: 2.5,
+    spanMiddle: 4.375, spanRing: 4.5, bridge: 0.25,
+    fingerDia: 0.844, fingerDepth: 1.625, thumbDia: 1.0, thumbDepth: 2.5, density: 1.0,
+    // delivery & lane
+    speed: 17, rpm: 350, axisRot: 45, axisTilt: 10, launch: 1.5, release: 15,
+    patLen: 53, patVol: 1, house: "flat", muDry: 0.28, cover: true
   };
   const state = { ...DEFAULTS };
-  const layers = { core: true, construction: true, rings: true, polhode: false, back: true, labels: true };
+  const layers = { core: true, construction: true, rings: true, polhode: false, holes: true, track: true, back: true, labels: true };
   let model = null; // computed result
 
   // ================================================================= field definitions
@@ -56,8 +65,52 @@
       F({ key: "rgLow", label: "RG（低RG軸 = PIN軸）", kind: "num", min: 2.40, max: 2.85, step: 0.001, digits: 3, unit: "in", band: [2.46, 2.80] }),
       F({ key: "diff", label: "トータルディファレンシャル", kind: "num", min: 0, max: 0.08, step: 0.001, digits: 3, unit: "in", band: [0, 0.06] }),
       F({ key: "intDiff", label: "中間ディファレンシャル", kind: "num", min: 0, max: 0.03, step: 0.001, digits: 3, unit: "in", asym: true })
+    ],
+    grip: [
+      F({ key: "weightLb", label: "ボール重量", kind: "num", min: 10, max: 16, step: 1, digits: 0, unitLabel: "lb" }),
+      F({ key: "topWeight", label: "トップウェイト（ドリル前）", kind: "num", min: 0, max: 6, step: 0.125, digits: 2, unitLabel: "oz", band: [0, 5],
+          sub: () => "箱表示の値。CGマーク方向の静的重量（USBC上限 5 oz）" }),
+      F({ key: "spanMiddle", label: "スパン（中指）", kind: "in", min: 3, max: 5.5, step: 1 / 16, sub: () => "親指穴前縁 → 指穴前縁" }),
+      F({ key: "spanRing", label: "スパン（薬指）", kind: "in", min: 3, max: 5.5, step: 1 / 16 }),
+      F({ key: "bridge", label: "ブリッジ", kind: "in", min: 0.125, max: 0.75, step: 1 / 16 })
+    ],
+    gripMore: [
+      F({ key: "fingerDia", label: "指穴径", kind: "num", min: 0.5, max: 1.25, step: 1 / 64, digits: 3, unit: "in" }),
+      F({ key: "fingerDepth", label: "指穴深さ", kind: "in", min: 0.5, max: 3, step: 1 / 16 }),
+      F({ key: "thumbDia", label: "親指穴径", kind: "num", min: 0.75, max: 1.75, step: 1 / 64, digits: 3, unit: "in", band: [0.75, 1.5625] }),
+      F({ key: "thumbDepth", label: "親指穴深さ", kind: "in", min: 1, max: 5, step: 1 / 16, band: [1, 4.5] }),
+      F({ key: "density", label: "穴部分の材質密度", kind: "num", min: 0.8, max: 2.0, step: 0.05, digits: 2, unitLabel: "g/cm³",
+          sub: () => "既定 1.0：USBCバランスホール実測（RG +0.009–0.011″）に較正" })
+    ],
+    lane: [
+      F({ key: "speed", label: "球速（リリース）", kind: "num", min: 10, max: 24, step: 0.1, digits: 1, unitLabel: "mph" }),
+      F({ key: "rpm", label: "回転数（箱出しスペックで）", kind: "num", min: 100, max: 650, step: 5, digits: 0, unitLabel: "rpm",
+          sub: () => "ドリル後はPAP軸RGに応じて自動補正（USBC: 回転エネルギー一定）" }),
+      F({ key: "axisRot", label: "アクシスローテーション", kind: "deg", min: 0, max: 90, step: 1 }),
+      F({ key: "patLen", label: "オイル長", kind: "num", min: 30, max: 56, step: 1, digits: 0, unitLabel: "ft" }),
+      F({ key: "muDry", label: "カバー摩擦係数 μ_dry", kind: "num", min: 0.10, max: 0.32, step: 0.005, digits: 3,
+          sub: () => "乾いたレーンでのボール–レーン摩擦。USBC上限: ボール 0.320" })
+    ],
+    laneMore: [
+      F({ key: "axisTilt", label: "アクシスティルト", kind: "deg", min: 0, max: 45, step: 1 }),
+      F({ key: "launch", label: "投射角（外向き）", kind: "num", min: -2, max: 6, step: 0.1, digits: 1, unitLabel: "°" }),
+      F({ key: "release", label: "リリース位置（利き手側から）", kind: "num", min: 3, max: 36, step: 0.5, digits: 1, unitLabel: "枚目" }),
+      F({ key: "patVol", label: "オイル量（USBC研究パターン比）", kind: "num", min: 0.3, max: 2, step: 0.05, digits: 2, unitLabel: "×" })
     ]
   };
+  const LANE_PRESETS = [
+    { label: "ハウス 40ft", patLen: 40, patVol: 1, house: "house" },
+    { label: "USBC研究 53ft", patLen: 53, patVol: 1, house: "flat" },
+    { label: "スポーツ 45ft", patLen: 45, patVol: 1.2, house: "flat" },
+    { label: "ショート 35ft", patLen: 35, patVol: 0.8, house: "flat" }
+  ];
+  // Illustrative only: USBC (2008) ranks coverstock friction/roughness first, but
+  // publishes no grit→COF table. These are presets, not measured values.
+  const SURFACE_PRESETS = [
+    { label: "ポリッシュ 0.20", muDry: 0.20 },
+    { label: "箱出し 0.25", muDry: 0.25 },
+    { label: "サンディング 0.30", muDry: 0.30 }
+  ];
   const PRESETS = [
     { drill: 10, pinPap: 4, val: 20, label: "10° × 4″ × 20°" },
     { drill: 50, pinPap: 5, val: 45, label: "50° × 5″ × 45°" },
@@ -82,13 +135,13 @@
       wrap.className = "field";
       if (f.asym) wrap.dataset.asym = "1";
       const id = "f_" + f.key;
-      const unit = f.kind === "in" ? "″" : f.kind === "deg" ? "°" : (f.unit === "in" ? "″" : "");
+      const unit = f.kind === "in" ? "″" : f.kind === "deg" ? "°" : (f.unit === "in" ? "″" : (f.unitLabel || ""));
       wrap.innerHTML = `
         <div class="row"><label for="${id}">${f.label}</label>
           <input class="val" id="${id}" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="${f.label}">
           <span class="unit">${unit}</span></div>
         <input type="range" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${f.label} スライダー" tabindex="-1">
-        <div class="sub"><span class="s"></span><span class="r">${f.band ? `推奨 ${fmtField(f, f.band[0])}–${fmtField(f, f.band[1])}${unit}` : ""}</span></div>`;
+        <div class="sub"><span class="s"></span><span class="r">${f.band ? `${f.bandLabel || "推奨"} ${fmtField(f, f.band[0])}–${fmtField(f, f.band[1])}${unit}` : ""}</span></div>`;
       container.appendChild(wrap);
       const text = wrap.querySelector(".val");
       const range = wrap.querySelector("input[type=range]");
@@ -127,6 +180,7 @@
       wrap.querySelector(".r").classList.toggle("warn", !!outside);
       wrap.style.display = f.asym && state.coreType !== "asymmetric" ? "none" : "";
     }
+    $("#chkCover").checked = state.cover;
     document.querySelectorAll(".seg[data-bind]").forEach(seg => {
       seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(state[seg.dataset.bind] === b.dataset.value)));
     });
@@ -166,7 +220,52 @@
     const spin = L.spinDynamics(layout.pap, Fr, M, R);
     const curve = L.flareCurve(marks.pin, layout.papTangentAtPin, Fr, M, R, 90);
     const maxMig = curve.reduce((a, b) => (b.migrationPerRev > a.migrationPerRev ? b : a));
-    return { R, marks, layout, M, Fr, spin, curve, maxMig, polhode: null };
+    const grip = {
+      spanMiddle: state.spanMiddle, spanRing: state.spanRing, bridge: state.bridge,
+      fingerDia: state.fingerDia, fingerDepth: state.fingerDepth, thumbDia: state.thumbDia, thumbDepth: state.thumbDepth
+    };
+    const drill = D.drilledProperties({
+      layout, frame: Fr, rgLow: state.rgLow, differential: state.diff, intermediateDifferential: asym ? state.intDiff : 0,
+      weightLb: state.weightLb, topWeightOz: state.topWeight, densityGcc: state.density, grip
+    });
+    const rpmDrilled = D.revRateForRg(state.rpm, drill.before.rgPap, drill.after.rgPap);
+    return { R, marks, layout, M, Fr, spin, curve, maxMig, polhode: null, drill, rpmDrilled };
+  }
+
+  // ================================================================= lane simulation (debounced)
+  let sim = null, simTimer = 0;
+  function simInputs() {
+    const m = model, lay = m.layout, d = m.drill;
+    const shot = { speedMph: state.speed, axisRotation: state.axisRot, axisTilt: state.axisTilt, launchAngle: state.launch, releaseBoard: state.release };
+    const pattern = { length: state.patLen, volume: state.patVol, house: state.house === "house", muDry: state.muDry };
+    const common = { handedness: state.handedness, pattern, cover: { enabled: state.cover }, dt: 5e-4, sampleEvery: 4 };
+    const c0 = lay.cg ? scale(lay.cg, state.topWeight * m.R / d.massBefore) : [0, 0, 0];
+    return {
+      box: { ...common, shot: { ...shot, rpm: state.rpm },
+        ball: { radiusIn: m.R, massOz: d.massBefore, inertia: d.inertiaBefore, cgOffsetIn: c0, pap: lay.pap, gc: lay.gripCenter } },
+      drilled: { ...common, shot: { ...shot, rpm: m.rpmDrilled },
+        ball: { radiusIn: m.R, massOz: d.massAfter, inertia: d.inertia, cgOffsetIn: d.cgOffset, pap: lay.pap, gc: lay.gripCenter } }
+    };
+  }
+  function scheduleSim() {
+    clearTimeout(simTimer);
+    $("#laneStatus").textContent = "計算中…";
+    simTimer = setTimeout(runSim, 140);
+  }
+  function runSim() {
+    const t0 = performance.now();
+    const inp = simInputs();
+    try {
+      sim = { box: LS.simulateShot(inp.box), drilled: LS.simulateShot(inp.drilled), pattern: inp.box.pattern };
+      $("#laneStatus").textContent = `${Math.round(performance.now() - t0)} ms`;
+    } catch (err) {
+      sim = null;
+      $("#laneStatus").textContent = "計算エラー";
+      console.error(err);
+    }
+    drawLane();
+    updateLaneTable();
+    requestDraw();
   }
 
   function physicsWarnings() {
@@ -519,7 +618,17 @@
       strokeSurface(model.polhode, C.pol, 1.6, { alpha: .9 });
     }
 
-    // CG direction from center (static imbalance direction)
+    if (layers.track && sim && sim.drilled.track.length > 2) {
+      // Contact points over the whole shot = the oil rings (flare) on the coverstock.
+      strokeSurface(sim.drilled.track, css("--c-ring"), 1.4, { alpha: .75, backAlpha: .18 });
+    }
+    if (layers.holes) {
+      for (const hl of model.drill.holes) drawHole(hl);
+      const dr = model.drill;
+      mark(dr.frame.low, C.pin, "PIN′", "ring", 6);
+      if (lay.psa && dr.psaShift != null) mark(dr.frame.high, C.psa, "PSA′", "ring", 6);
+    }
+
     // marks — back to front ordering is handled by alpha
     mark(lay.midlineFoot, C.gc, null, "ring", 6);
     mark(lay.cg, C.cg, "CG", "dot", 7);
@@ -530,6 +639,23 @@
     mark(lay.pin, C.pin, "PIN", "pin", 7);
     flushLabels();
 
+  }
+
+  function holeRing(center, rad, n = 40) {
+    const e1 = normalize(cross(center, Math.abs(center[2]) < .9 ? [0, 0, 1] : [1, 0, 0])), e2 = cross(center, e1);
+    const pts = [];
+    for (let i = 0; i <= n; i++) { const t = i / n * 2 * Math.PI; pts.push(L.step(center, add(scale(e1, Math.cos(t)), scale(e2, Math.sin(t))), rad, model.R)); }
+    return pts;
+  }
+  function drawHole(hl) {
+    const ring = holeRing(hl.center, hl.dia / 2);
+    const pts = ring.map(PS);
+    const front = pts.every(p => p.z >= 0);
+    if (front) {
+      ctx.save(); ctx.fillStyle = css("--c-hole"); ctx.globalAlpha = .9;
+      ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.fill(); ctx.restore();
+    }
+    strokeSurface(ring, "rgba(231,237,244,.8)", 1.3, { backAlpha: .25 });
   }
 
   // ================================================================= 2D map
@@ -585,6 +711,20 @@
         mctx.strokeText(label, p.x + dx, p.y + dy); mctx.fillStyle = color; mctx.fillText(label, p.x + dx, p.y + dy);
       }
     };
+    // gripping holes
+    for (const hl of model.drill.holes) {
+      const pts = holeRing(hl.center, hl.dia / 2, 32).map(toXY);
+      mctx.fillStyle = "rgba(5,8,12,.85)"; mctx.strokeStyle = "rgba(231,237,244,.7)"; mctx.lineWidth = 1.2;
+      mctx.beginPath(); pts.forEach((p, i) => (i ? mctx.lineTo(p.x, p.y) : mctx.moveTo(p.x, p.y))); mctx.closePath(); mctx.fill(); mctx.stroke();
+    }
+    const ringAt = (u, color, label) => {
+      const p = toXY(u);
+      if (p.x < -20 || p.x > w + 20 || p.y < -20 || p.y > h + 20) return;
+      mctx.strokeStyle = color; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(p.x, p.y, 4, 0, 7); mctx.stroke();
+      mctx.font = "10px " + css("--font"); mctx.fillStyle = color; mctx.fillText(label, p.x + 6, p.y + 12);
+    };
+    ringAt(model.drill.frame.low, C.pin, "PIN′");
+    if (lay.psa) ringAt(model.drill.frame.high, C.psa, "PSA′");
     dotAt(lay.cg, C.cg, "CG");
     if (lay.psa) dotAt(lay.psa, C.psa, "PSA");
     dotAt(lay.pap, C.pap, "PAP", 6);
@@ -656,7 +796,7 @@
     $("#resultTable").innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
 
     // warnings
-    const ws = [...lay.warnings, ...physicsWarnings()];
+    const ws = [...lay.warnings, ...physicsWarnings(), ...model.drill.warnings];
     $("#warnings").innerHTML = ws.length
       ? ws.map(w => `<li class="${w.level}">${w.text}</li>`).join("")
       : `<li class="ok">MoRichの有効範囲・USBC規格の範囲内です</li>`;
@@ -670,6 +810,142 @@
       ["この方向での最大（PIN–PAP）", `${mx.migrationPerRev.toFixed(3)}″ @ ${fi(mx.pinPap)}`]
     ].map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
     drawFlare();
+    updateDrillPanel();
+  }
+
+  // ----------------------------------------------------------------- drilled specs
+  const sgn = (v, n = 3) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(n);
+  function updateDrillPanel() {
+    const d = model.drill, b = d.before, a = d.after, asym = state.coreType === "asymmetric";
+    $("#hintGrip").textContent = `${state.weightLb} lb / スパン ${fi(state.spanMiddle)}・${fi(state.spanRing)}`;
+    $("#hintLane").textContent = `${state.speed.toFixed(1)} mph・${state.rpm} rpm・${state.patLen} ft`;
+    const row = (k, x, y, n = 3, unit = "″") => {
+      const dv = y - x, cls = Math.abs(dv) < 0.5 * 10 ** -n ? "" : dv > 0 ? "up" : "down";
+      return `<tr><td>${k}</td><td>${x.toFixed(n)}${unit}</td><td>${y.toFixed(n)}${unit}</td><td class="${cls}">${sgn(dv, n)}</td></tr>`;
+    };
+    $("#drillTable").innerHTML = `<tr><th></th><th>ドリル前</th><th>ドリル後</th><th>変化</th></tr>` + [
+      row("RG 低（PIN軸）", b.low, a.low),
+      row("RG 高（PSA軸）", b.high, a.high),
+      row("トータルDiff", b.diff, a.diff),
+      asym ? row("中間Diff", b.intDiff, a.intDiff) : "",
+      row("PAP軸まわりRG", b.rgPap, a.rgPap),
+      row("重量", d.massBefore, d.massAfter, 2, " oz"),
+      row("回転数（推定）", state.rpm, model.rpmDrilled, 0, "")
+    ].join("") +
+      `<tr><td>PINの移動 / PSAの移動</td><td colspan="3">${fi(d.pinShift)} / ${d.psaShift == null ? "—" : fi(d.psaShift)}</td></tr>`;
+    const lim = state.weightLb > 10 ? D.USBC_DRILL.balanceMaxOz : 0.75, span = Math.max(lim * 1.5, 4);
+    const pct = v => 50 + Math.max(-50, Math.min(50, v / span * 50));
+    const names = { top: "トップ", side: "サイド（PAP側＋）", finger: "フィンガー（＋）" };
+    $("#weights").innerHTML = ["top", "side", "finger"].map(k => {
+      const v = d.staticWeights[k], v0 = d.staticBefore[k], bad = Math.abs(v) > lim + 1e-9;
+      const l = Math.min(pct(0), pct(v)), w = Math.abs(pct(v) - pct(0));
+      return `<div class="wrow"><span class="k">${names[k]}</span>
+        <div class="wbar" title="ドリル前 ${v0.toFixed(2)} oz → ドリル後 ${v.toFixed(2)} oz"><span class="lim" style="left:${pct(-lim)}%"></span><span class="lim" style="left:${pct(lim)}%"></span><span class="zero"></span>
+          <span class="fill${bad ? " bad" : ""}" style="left:${l}%;width:${w}%"></span><span class="pre" style="left:calc(${pct(v0)}% - 1px)"></span></div>
+        <span class="v" style="${bad ? "color:var(--bad)" : ""}">${sgn(v, 2)} oz</span></div>`;
+    }).join("") + `<div class="wrow"><span class="k">穴で除去した質量</span><span></span><span class="v">${d.removed.toFixed(2)} oz</span></div>`;
+  }
+
+  // ----------------------------------------------------------------- lane
+  const laneCanvas = $("#lane");
+  const lctx = laneCanvas.getContext("2d");
+  function drawLane() {
+    const r = laneCanvas.getBoundingClientRect();
+    if (!r.width) return;
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    laneCanvas.width = Math.round(r.width * dpr); laneCanvas.height = Math.round(r.height * dpr);
+    lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = r.width, h = r.height;
+    lctx.clearRect(0, 0, w, h);
+    const padL = 30, padR = 10, laneTop = 16, laneH = h * 0.58, muTop = laneTop + laneH + 34, muH = h - muTop - 8;
+    const X = ft => padL + ft / 60 * (w - padL - padR);
+    const Yb = bd => laneTop + laneH - bd / 39 * laneH; // board from dominant gutter (bottom)
+    const pat = sim ? sim.pattern : { length: state.patLen, volume: state.patVol, house: state.house === "house" };
+    const P = { ...LS.DEFAULT_PATTERN, ...pat };
+    const hand = state.handedness;
+    // lane & oil
+    lctx.fillStyle = "#2a2116"; lctx.fillRect(X(0), laneTop, X(60) - X(0), laneH);
+    const nx = 60, ny = 13;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+      const ft = i + 0.5, bd = (j + 0.5) * 39 / ny;
+      const yin = (hand === "left" ? 39 - bd : bd) * LS.BOARD;
+      const u = LS.oilAt(ft, yin, P);
+      if (u <= 0) continue;
+      lctx.fillStyle = `rgba(76,194,255,${Math.min(0.55, u / 40)})`;
+      lctx.fillRect(X(i), Yb((j + 1) * 39 / ny), X(i + 1) - X(i) + 0.5, laneH / ny + 0.5);
+    }
+    lctx.strokeStyle = "rgba(255,255,255,.08)"; lctx.lineWidth = 1;
+    for (let bd = 5; bd < 39; bd += 5) { lctx.beginPath(); lctx.moveTo(X(0), Yb(bd)); lctx.lineTo(X(60), Yb(bd)); lctx.stroke(); }
+    // arrows at 15 ft (boards 5, 10, …, 35)
+    lctx.fillStyle = "rgba(231,237,244,.5)";
+    for (let bd = 5; bd <= 35; bd += 5) { const x = X(15), y = Yb(bd); lctx.beginPath(); lctx.moveTo(x + 4, y); lctx.lineTo(x - 3, y - 3); lctx.lineTo(x - 3, y + 3); lctx.fill(); }
+    lctx.strokeStyle = "rgba(231,237,244,.35)"; lctx.strokeRect(X(0), laneTop, X(60) - X(0), laneH);
+    // axis labels
+    lctx.font = "10px " + css("--font"); lctx.fillStyle = "#8a98aa"; lctx.textAlign = "center";
+    for (let ft = 0; ft <= 60; ft += 10) lctx.fillText(`${ft}`, X(ft), laneTop + laneH + 12);
+    lctx.textAlign = "right"; lctx.fillText("(ft)", w - 2, laneTop + laneH + 24);
+    for (const bd of [5, 20, 35]) lctx.fillText(`${bd}`, padL - 4, Yb(bd) + 3);
+    lctx.textAlign = "left"; lctx.fillText(`板目（利き手側ガター=0）・オイル長 ${P.length} ft`, padL, 11);
+    if (!sim) return;
+    // paths
+    const path = (S, color, width, dash, from = 0, to = 60) => {
+      lctx.save(); lctx.strokeStyle = color; lctx.lineWidth = width; lctx.setLineDash(dash || []); lctx.lineCap = "round";
+      lctx.beginPath(); let started = false;
+      for (const p of S) { if (p.x < from - 0.3 || p.x > to + 0.3) continue; const x = X(p.x), y = Yb(p.board); started ? lctx.lineTo(x, y) : (lctx.moveTo(x, y), started = true); }
+      lctx.stroke(); lctx.restore();
+    };
+    path(sim.box.samples, css("--c-box"), 1.6, [5, 4]);
+    const ev = sim.drilled.events, f = ev.fit;
+    const t1 = f ? f.firstTransition : 60, t2 = f ? f.secondTransition : 60;
+    path(sim.drilled.samples, css("--c-skid"), 2.6, null, 0, t1);
+    path(sim.drilled.samples, css("--c-hook"), 2.6, null, t1, t2);
+    path(sim.drilled.samples, css("--c-roll"), 2.6, null, t2, 60);
+    const bp = ev.breakpoint;
+    if (bp) {
+      lctx.fillStyle = css("--c-hook"); lctx.beginPath(); lctx.arc(X(bp.x), Yb(bp.board), 4, 0, 7); lctx.fill();
+      lctx.font = "600 10px " + css("--font"); lctx.textAlign = "center";
+      lctx.fillText(`BP ${bp.x.toFixed(0)}ft・${bp.board.toFixed(1)}枚`, X(bp.x), Math.max(laneTop + 10, Yb(bp.board) + 14 > laneTop + laneH ? Yb(bp.board) - 8 : Yb(bp.board) + 14));
+    }
+    if (ev.gutter) { lctx.fillStyle = css("--bad"); lctx.textAlign = "left"; lctx.fillText(`ガター（${ev.gutter.x.toFixed(0)} ft）`, X(Math.min(50, ev.gutter.x)), laneTop + 12); }
+    // μ actually acting along the path
+    const muMax = 0.32;
+    const Ym = mu => muTop + muH - mu / muMax * muH;
+    lctx.strokeStyle = "rgba(255,255,255,.08)"; lctx.strokeRect(X(0), muTop, X(60) - X(0), muH);
+    lctx.fillStyle = "#8a98aa"; lctx.textAlign = "right"; lctx.font = "10px " + css("--font");
+    lctx.fillText("0.3", padL - 4, Ym(0.3) + 3); lctx.fillText("0", padL - 4, Ym(0) + 3);
+    lctx.textAlign = "left"; lctx.fillText("作用した摩擦係数 μ", padL, muTop - 4);
+    const muPath = (S, color, dash) => {
+      lctx.save(); lctx.strokeStyle = color; lctx.lineWidth = 1.6; lctx.setLineDash(dash || []);
+      lctx.beginPath(); S.forEach((p, i) => (i ? lctx.lineTo(X(p.x), Ym(p.mu)) : lctx.moveTo(X(p.x), Ym(p.mu)))); lctx.stroke(); lctx.restore();
+    };
+    muPath(sim.box.samples, css("--c-box"), [5, 4]);
+    muPath(sim.drilled.samples, css("--c-hook"));
+    for (const S of [sim.drilled.samples]) {
+      const dry = S.find(p => p.laneOil <= 0);
+      if (dry) { lctx.strokeStyle = "rgba(76,194,255,.4)"; lctx.setLineDash([2, 3]); lctx.beginPath(); lctx.moveTo(X(dry.x), muTop); lctx.lineTo(X(dry.x), muTop + muH); lctx.stroke(); lctx.setLineDash([]); }
+    }
+  }
+  function updateLaneTable() {
+    const t = $("#laneTable");
+    if (!sim) { t.innerHTML = ""; return; }
+    const a = sim.box.events, b = sim.drilled.events;
+    const fmt = (v, n, u = "") => (v == null || !Number.isFinite(v) ? "—" : v.toFixed(n) + u);
+    const row = (k, f, n, u) => {
+      const x = f(a), y = f(b);
+      const dv = x != null && y != null ? y - x : null;
+      return `<tr><td>${k}</td><td>${fmt(x, n, u)}</td><td>${fmt(y, n, u)}</td><td class="${dv == null || Math.abs(dv) < 10 ** -n ? "" : dv > 0 ? "up" : "down"}">${dv == null ? "—" : sgn(dv, n)}</td></tr>`;
+    };
+    t.innerHTML = `<tr><th></th><th>箱出し</th><th>ドリル後</th><th>差</th></tr>` + [
+      row("ブレイクポイント距離", e => e.breakpoint && e.breakpoint.x, 1, " ft"),
+      row("ブレイクポイント板目", e => e.breakpoint && e.breakpoint.board, 1, ""),
+      row("ピン到達板目（17.5=ポケット）", e => e.atPins && e.atPins.board, 1, ""),
+      row("進入角", e => e.atPins && e.atPins.entryAngle, 2, "°"),
+      row("トータルフック量", e => e.totalHookBoards, 1, " 枚"),
+      row("スキッド→フック", e => e.fit && e.fit.firstTransition, 0, " ft"),
+      row("フック→ロール", e => e.fit && e.fit.secondTransition, 0, " ft"),
+      row("リリース回転数", e => e.launchRpm, 0, ""),
+      row("速度低下 13–60 ft", e => e.speedLoss13to60, 2, " mph")
+    ].join("");
   }
 
   function drawFlare() {
@@ -697,7 +973,9 @@
   }
 
   // ================================================================= URL hash
-  const HASH_KEYS = { coreType: "c", circumference: "C", pinToCg: "po", cgAngle: "ca", pinToMb: "mb", handedness: "h", papOver: "x", papUp: "y", drill: "d", pinPap: "p", val: "v", rgLow: "rg", diff: "df", intDiff: "id" };
+  const HASH_KEYS = { coreType: "c", circumference: "C", pinToCg: "po", cgAngle: "ca", pinToMb: "mb", handedness: "h", papOver: "x", papUp: "y", drill: "d", pinPap: "p", val: "v", rgLow: "rg", diff: "df", intDiff: "id",
+    weightLb: "w", topWeight: "tw", spanMiddle: "sm", spanRing: "sr", bridge: "br", fingerDia: "fd", fingerDepth: "fh", thumbDia: "td", thumbDepth: "th", density: "rho",
+    speed: "sp", rpm: "rpm", axisRot: "ar", axisTilt: "at", launch: "la", release: "rb", patLen: "pl", patVol: "pv", house: "hs", muDry: "mu", cover: "cv" };
   function toHash() {
     const p = new URLSearchParams();
     for (const [k, h] of Object.entries(HASH_KEYS)) if (state[k] !== DEFAULTS[k]) p.set(h, state[k]);
@@ -711,6 +989,8 @@
       if (typeof DEFAULTS[k] === "number") { const v = parseFloat(raw); if (Number.isFinite(v)) state[k] = v; }
       else if (k === "coreType" && ["symmetric", "asymmetric"].includes(raw)) state[k] = raw;
       else if (k === "handedness" && ["right", "left"].includes(raw)) state[k] = raw;
+      else if (k === "house" && ["flat", "house"].includes(raw)) state[k] = raw;
+      else if (k === "cover") state[k] = raw !== "false";
     }
   }
 
@@ -721,6 +1001,7 @@
     syncFields();
     updatePanels();
     drawMap();
+    scheduleSim();
     if (currentView !== "free" && !anim) setView(currentView, false);
     else requestDraw();
     clearTimeout(hashTimer);
@@ -741,6 +1022,19 @@
   buildFields($("#bowlerFields"), FIELDS.bowler);
   buildFields($("#layoutFields"), FIELDS.layout);
   buildFields($("#physicsFields"), FIELDS.physics);
+  buildFields($("#gripFields"), FIELDS.grip);
+  buildFields($("#gripMoreFields"), FIELDS.gripMore);
+  buildFields($("#laneFields"), FIELDS.lane);
+  buildFields($("#laneMoreFields"), FIELDS.laneMore);
+  for (const [box, list] of [["#lanePresets", LANE_PRESETS], ["#surfacePresets", SURFACE_PRESETS]]) {
+    for (const p of list) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = p.label;
+      b.addEventListener("click", () => { const { label, ...v } = p; Object.assign(state, v); update(); });
+      $(box).appendChild(b);
+    }
+  }
+  $("#chkCover").addEventListener("change", e => set("cover", e.target.checked));
   const presetBox = $("#presets");
   for (const p of PRESETS) {
     const b = document.createElement("button");
@@ -781,7 +1075,15 @@
       gripFrame: { up: lay.gripFrame.up, right: lay.gripFrame.right },
       pinInGrip: d.pinInGrip, pinToGc: d.pinToGc, pinBuffer: d.pinBuffer,
       psaToPap: d.psaToPap, cgToPap: d.cgToPap,
-      warnings: [...lay.warnings, ...physicsWarnings()].map(w => w.text)
+      drilled: {
+        before: model.drill.before, after: model.drill.after,
+        staticWeightsOz: model.drill.staticWeights, removedOz: +model.drill.removed.toFixed(3),
+        pinAfter: v(model.drill.frame.low), highAxisAfter: v(model.drill.frame.high),
+        holes: model.drill.holes.map(h => ({ name: h.name, center: v(h.center), dia: h.dia, depth: h.depth, massOz: +h.mass.toFixed(3) })),
+        rpmAdjusted: +model.rpmDrilled.toFixed(1)
+      },
+      lane: sim ? { box: sim.box.events, drilled: sim.drilled.events } : null,
+      warnings: [...lay.warnings, ...physicsWarnings(), ...model.drill.warnings].map(w => w.text)
     };
     copy(JSON.stringify(out, null, 2), "結果JSONをコピーしました（C = gripCenter）");
   });
@@ -819,6 +1121,7 @@
   });
   new ResizeObserver(() => { requestDraw(); drawMap(); }).observe(canvas);
   new ResizeObserver(() => drawMap()).observe(map);
+  new ResizeObserver(() => drawLane()).observe($("#lane"));
   window.addEventListener("hashchange", () => { fromHash(); update(); });
 
   fromHash();

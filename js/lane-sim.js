@@ -19,8 +19,8 @@
  * References: USBC Equipment Specifications Manual (lane 60 ft × 41½ in,
  * lane COF ≤ 0.290, ball COF ≤ 0.320, non-high-performance on-lane dry COF ≤ 0.125);
  * USBC "Center of Gravity placement on a symmetrical bowling ball" (Harry test:
- * 17 mph, 375 rpm, 53 ft flat pattern; velocity decrease 13'–49' ≈ 1.9 mph →
- * effective on-oil friction ≈ 0.05).
+ * 17 mph, 375 rpm, 53 ft flat pattern, used to calibrate μ(oil) and the
+ * coverstock oil-ring model — docs/FIELD-IMPROVEMENTS.md §4).
  */
 (function (root, factory) {
   const core = (typeof module === "object" && module.exports) ? require("./layout-core.js") : root.DrillLayout;
