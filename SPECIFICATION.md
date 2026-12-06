@@ -261,3 +261,18 @@ C = gripCenter
 - The model currently focuses on surface layout construction.
 - Actual hole diameter, pitch, span, bridge, thumb/finger hole geometry, and material removal effects should be handled in the downstream drilling model after `GC` is known.
 
+
+## Measured Ball Specs (実測値モード)
+
+The default input mode is measured values. The estimate sliders (eccentricity / core weight ratio) remain available as "偏心・重量比から推定する".
+
+- `PIN-CG`: 0 in to 6 1/2 in. 0-1 in is shown as pin-in. CG is placed at this surface distance from PIN.
+  - Symmetric: direction is the core offset direction from PIN (same as the estimate model).
+  - Asymmetric: direction is derived from the triangle below.
+- `PIN-MB` (asymmetric only): MB is placed at this distance from PIN along the model's PIN->MB direction.
+- `CG-MB` (asymmetric only): with PIN-CG and PIN-MB, fixes the angle at PIN between PIN->MB and PIN->CG via the spherical law of cosines. If the three distances cannot form a triangle, a warning is shown and the nearest valid angle is drawn.
+- CG side (left/right of PIN->MB as seen from PIN): the sign convention is provisional.
+
+## Pin Buffer
+
+Displayed as a result: the shortest surface distance from PIN to the VAL great circle (Storm VLS / Pin Buffer definition).
