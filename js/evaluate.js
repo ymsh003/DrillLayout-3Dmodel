@@ -18,6 +18,8 @@
 
   const DEFAULTS = {
     coreType: "asymmetric", circumference: 27, pinToCg: 3, cgAngle: 30, pinToMb: 6.75,
+    // CG direction entered as an angle, or as the measured CG–MB distance + side (bench measurement)
+    cgInput: "angle", cgToMb: 4.25, cgSide: 1,
     pinErr: 0, pinErrDir: 0, psaErr: 0, psaErrDir: 0,
     handedness: "right", papOver: 5, papUp: 0.5,
     drill: 50, pinPap: 4.5, val: 45,
@@ -25,16 +27,28 @@
     weightLb: 15, topWeight: 2.5,
     spanMiddle: 4.375, spanRing: 4.5, bridge: 0.25,
     fingerDia: 0.844, fingerDepth: 1.625, ringDia: 0.844, ringDepth: 1.625, thumbDia: 1.0, thumbDepth: 2.5, density: 1.0,
+    // pitch (in): + forward = toward the palm, + lateral = toward the handed side
+    thumbPitchFwd: 0, thumbPitchLat: 0, middlePitchFwd: 0, middlePitchLat: 0, ringPitchFwd: 0, ringPitchLat: 0,
     speed: 17, rpm: 350, axisRot: 45, axisTilt: 10, launch: 1.5, release: 15,
     patLen: 53, patVol: 1, house: "flat", muDry: 0.28, cover: true
   };
+
+  const PITCH_KEYS = ["thumbPitchFwd", "thumbPitchLat", "middlePitchFwd", "middlePitchLat", "ringPitchFwd", "ringPitchLat"];
+
+  /** CG angle actually used: entered directly, or derived from the measured CG–MB distance. */
+  function effectiveCgAngle(st, R) {
+    if (st.coreType !== "asymmetric" || st.cgInput !== "measured") return st.cgAngle;
+    const a = L.cgAngleFromDistances(st.pinToCg, st.pinToMb, st.cgToMb, R);
+    return Number.isFinite(a) ? (st.cgSide < 0 ? -a : a) : st.cgAngle;
+  }
 
   /** Geometry + drilled mass properties (fast, ~10 ms). */
   function core(stIn) {
     const st = { ...DEFAULTS, ...stIn };
     const R = L.radiusFromCircumference(st.circumference);
     const asym = st.coreType === "asymmetric";
-    const marks = L.createBallMarks({ coreType: st.coreType, radius: R, pinToCg: st.pinToCg, cgAngleDeg: st.cgAngle, pinToMb: st.pinToMb });
+    const cgAngle = effectiveCgAngle(st, R);
+    const marks = L.createBallMarks({ coreType: st.coreType, radius: R, pinToCg: st.pinToCg, cgAngleDeg: cgAngle, pinToMb: st.pinToMb });
     let cg = marks.cg;
     if (!asym && st.pinToCg < 0.05) cg = L.step(marks.pin, [1, 0, 0], 0.05, R);
     const layout = L.calculateDualAngleLayout({
@@ -47,12 +61,15 @@
     const Fr = L.trueAxes({ ...markRefs, radius: R, pinErr: st.pinErr, pinErrDeg: st.pinErrDir, psaErr: asym ? st.psaErr : 0, psaErrDeg: st.psaErrDir });
     const grip = { spanMiddle: st.spanMiddle, spanRing: st.spanRing, bridge: st.bridge, fingerDia: st.fingerDia, fingerDepth: st.fingerDepth,
       ringDia: st.ringDia, ringDepth: st.ringDepth, thumbDia: st.thumbDia, thumbDepth: st.thumbDepth };
+    for (const k of PITCH_KEYS) grip[k] = st[k];
     const drill = D.drilledProperties({ layout, frame: Fr, rgLow: st.rgLow, differential: st.diff, intermediateDifferential: asym ? st.intDiff : 0,
       weightLb: st.weightLb, topWeightOz: st.topWeight, densityGcc: st.density, grip });
     const rpmDrilled = D.revRateForRg(st.rpm, drill.before.rgPap, drill.after.rgPap);
     const momAfter = L.principalMoments({ rgLow: drill.after.low, differential: drill.after.diff, intermediateDifferential: drill.after.intDiff });
     const flare = L.spinDynamics(layout.pap, drill.frame, momAfter, R);
-    return { st, R, asym, marks, layout, M, Fr, markRefs, grip, drill, rpmDrilled, flare };
+    const cgTriangle = asym ? { cgAngle, cgToMb: L.cgToMbDistance(st.pinToCg, st.pinToMb, cgAngle, R),
+      valid: st.cgInput !== "measured" || Number.isFinite(L.cgAngleFromDistances(st.pinToCg, st.pinToMb, st.cgToMb, R)) } : null;
+    return { st, R, asym, cgAngle, cgTriangle, marks, layout, M, Fr, markRefs, grip, drill, rpmDrilled, flare };
   }
 
   function laneInputs(c) {
@@ -108,5 +125,5 @@
     };
   }
 
-  return { DEFAULTS, core, laneInputs, evaluate, summary };
+  return { DEFAULTS, PITCH_KEYS, effectiveCgAngle, core, laneInputs, evaluate, summary };
 });

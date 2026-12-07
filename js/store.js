@@ -26,7 +26,7 @@
     speed: 17, rpm: 350, axisRot: 45, axisTilt: 10, launch: 1.5, release: 15,
     style: "tweener", average: null
   };
-  /** Measurement sheet defaults (inches). Pitches: + = forward / toward the palm. */
+  /** Measurement sheet defaults (inches). Pitches: forward + = toward the palm, lateral + = toward the handed side. */
   const MEASURE_DEFAULTS = {
     fit: "fingertip",
     spanMiddle: 4.375, spanRing: 4.5, bridge: 0.25,
@@ -192,13 +192,16 @@
     if (measure) {
       Object.assign(st, { spanMiddle: measure.spanMiddle, spanRing: measure.spanRing, bridge: measure.bridge,
         fingerDia: measure.fingerDia, fingerDepth: measure.fingerDepth, ringDia: measure.ringDia, ringDepth: measure.ringDepth,
-        thumbDia: measure.thumbDia, thumbDepth: measure.thumbDepth });
+        thumbDia: measure.thumbDia, thumbDepth: measure.thumbDepth,
+        thumbPitchFwd: +measure.thumbPitchFwd || 0, thumbPitchLat: +measure.thumbPitchLat || 0,
+        middlePitchFwd: +measure.middlePitchFwd || 0, middlePitchLat: +measure.middlePitchLat || 0,
+        ringPitchFwd: +measure.ringPitchFwd || 0, ringPitchLat: +measure.ringPitchLat || 0 });
     }
     if (ball) {
       Object.assign(st, { coreType: ball.coreType, ...ballSpec(ball, item && item.weightLb), muDry: ball.muDry });
     }
     if (item) {
-      Object.assign(st, { weightLb: item.weightLb, pinToCg: item.pinToCg, cgAngle: item.cgAngle, pinToMb: item.pinToMb, topWeight: item.topWeight,
+      Object.assign(st, { weightLb: item.weightLb, pinToCg: item.pinToCg, cgAngle: item.cgAngle, cgInput: "angle", pinToMb: item.pinToMb, topWeight: item.topWeight,
         pinErr: item.pinErr, pinErrDir: item.pinErrDir, psaErr: item.psaErr, psaErrDir: item.psaErrDir,
         drill: item.drill, pinPap: item.pinPap, val: item.val });
       if (item.muDry != null) st.muDry = item.muDry;

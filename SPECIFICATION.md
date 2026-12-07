@@ -57,6 +57,8 @@ Symmetric cores have **no PSA before drilling** (MoRich). Their baseline is pin�
 
 The 3D core is a visual model. It is oriented from the principal-axis frame: core axis = PIN (low), and the wing plane is perpendicular to the PSA (high).
 
+Bench measurements can be entered as three distances: `L.cgAngleFromDistances(pinToCg, pinToMb, cgToMb, R)` gives the CG angle at the PIN from the PIN→MB line (spherical law of cosines; NaN if the three distances do not form a triangle), and `L.cgToMbDistance` is the inverse. The side (left/right of the PIN→MB line with MB up) gives the sign.
+
 ## Dual Angle Construction (reverse, as performed by a driller)
 
 `s = +1` for right-handed bowlers, `−1` for left-handed. The left-handed construction is the exact mirror image.
@@ -121,7 +123,7 @@ const d = D.drilledProperties({
 D.revRateForRg(rpm, d.before.rgPap, d.after.rgPap); // USBC: equal rotational energy
 ```
 
-Holes are radial (zero pitch), placed from GC with the USBC span convention. They are cut out of the undrilled inertia tensor and static moment. The default density of 1.0 g/cm³ reproduces the USBC balance-hole data.
+Holes are placed from GC with the USBC span convention. Pitch is optional (`grip.thumbPitchFwd`, `thumbPitchLat`, `middlePitchFwd`, … in inches): the axis is tilted by asin(pitch / R), forward (+) toward the palm (thumb: toward GC, fingers: toward the thumb), lateral (+) toward the handed side. Without pitch the axes are radial. They are cut out of the undrilled inertia tensor and static moment. The default density of 1.0 g/cm³ reproduces the USBC balance-hole data.
 
 ## Lane Simulation (`js/lane-sim.js`)
 
@@ -145,25 +147,18 @@ Mixed fractions rounded to 1/16 in (`4 1/2″`, `2 13/16″`). Inputs accept `4 
 
 ## UI Summary
 
-The UI keeps the format of the first version of the app.
+The UI follows the version handed over at the start of the project (branch `claude/project-thread-iwxm3u`: numeric inputs, results strip, hole layout with pitch).
 
-- **Left `aside`**: input groups as `fieldset` + `legend`. Each value is a label with its value on the right and a slider below; the value can be edited directly (fractions accepted, ↑↓ steps, Shift ×10). Selects are used for core shape, handedness and pattern shape, as in the first version, and the first version's shell-transparency slider is kept. The groups are:
+- **Left `aside`**: input groups as `fieldset` + `legend`. Each control is a label with a numeric box and unit on the right and a slider below (fractions accepted, ↑↓ steps, Shift ×10). Explanations are in the label tooltip and the hint under each group. The groups are:
   - お客様 / メジャーシート
-  - 固定された基準: ball catalog, core shape, shell transparency, circumference, PIN–CG, CG angle, PIN–MB, mark tolerances
-  - 重心・慣性モデル
-  - Dual Angle: handedness, drill angle, PIN–PAP, VAL angle, PAP left/right and up/down, angle-sum meter, presets
-  - グリップ穴・重量
+  - レイアウト (Dual Angle): handedness, drill angle, PIN–PAP, VAL angle, angle-sum meter, presets
+  - PAP位置: left/right (handed side +), up/down
+  - ホール設計: spans, bridge, hole diameters, pitch (thumb / middle / ring, forward and lateral), depths and density
+  - ボールとコア: ball catalog, core shape, shell transparency, weight, top weight, circumference, PIN–CG, PIN–MB, CG direction (angle, or measured CG–MB distance + side, from the `rck6h6` branch), mark tolerances, 3D layers
+  - 重心モデル: RG, differential, intermediate differential (maker values, undrilled)
   - 投球・レーンと摩擦
-- **`main`**: header (title, layout notation, share/JSON/reset), then the 3D viewport (view presets, spin, layers), then the legend bar, then results laid out as the same `fieldset` panels:
-  - grip center
-  - drilled specs
-  - lane simulation
-  - arsenal
-  - layout candidates
-  - mark tolerance
-  - 2D layout map
-  - checks
-  - flare physics
+- **`main`**: a full-height stage, as in the first version: header (title, layout notation, share/JSON/reset), the 3D viewport (view buttons bottom right: spin, layout / PIN / PAP / grip front), the results strip (distances PIN→PAP … PIN→hole edge, pin buffer, pitches, drilled RG/diff, flare, static weights, breakpoint, hook, entry angle) and the legend bar.
+- **Below the stage** (scroll): the same `fieldset` panels for arsenal, layout candidates, drilled specs, lane simulation, 2D layout map (with pitch direction), grip center table, checks, mark tolerance and flare physics.
 - State is kept in the URL hash (share link). The result can be copied as JSON.
 
 ## Customer and Arsenal Management (`js/manager.js`, `js/store.js`)

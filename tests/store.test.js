@@ -80,3 +80,27 @@ test("evaluate(): layout candidates separate (lower pin-PAP near 3⅜″ flares 
   const near = E.core({ drill: 45, pinPap: 3.375, val: 45 }), far = E.core({ drill: 45, pinPap: 6, val: 45 });
   assert.ok(near.flare.migrationPerRev > far.flare.migrationPerRev * 1.5);
 });
+
+test("measured CG–MB distance gives the CG angle (spherical triangle) and round-trips", () => {
+  const L = require("../js/layout-core.js");
+  const R = 27 / (2 * Math.PI);
+  const d = L.cgToMbDistance(3, 6.75, 30, R);
+  assert.ok(Math.abs(L.cgAngleFromDistances(3, 6.75, d, R) - 30) < 1e-6);
+  assert.ok(Number.isNaN(L.cgAngleFromDistances(3, 6.75, 3.5, R)), "3 + 3.5 < 6.75 is not a triangle");
+  const c = E.core({ cgInput: "measured", cgToMb: d, cgSide: -1 });
+  assert.ok(Math.abs(c.cgAngle + 30) < 1e-6, "side −1 = right of the PIN→MB line");
+  assert.ok(Math.abs(c.layout.derived.pinToCg - 3) < 1e-6);
+});
+
+test("hole pitch tilts the hole axes and changes the drilled specs slightly", () => {
+  const a = E.core({}), b = E.core({ thumbPitchFwd: 0.25, thumbPitchLat: -0.125, middlePitchFwd: 0.125 });
+  const th = c => c.drill.holes.find(h => h.name === "thumb");
+  const radial = h => -h.axis.reduce((s, v, i) => s + v * h.center[i], 0);
+  assert.ok(radial(th(a)) > 0.999999, "zero pitch: radial axis");
+  const ang = Math.acos(radial(th(b))) * 180 / Math.PI;
+  const R = 27 / (2 * Math.PI);
+  const expect = Math.atan(Math.hypot(Math.tan(Math.asin(0.25 / R)), Math.tan(Math.asin(0.125 / R)))) * 180 / Math.PI;
+  assert.ok(Math.abs(ang - expect) < 0.01, `thumb axis tilt ${ang} vs ${expect}`);
+  assert.notEqual(a.drill.after.diff.toFixed(6), b.drill.after.diff.toFixed(6));
+  assert.ok(Math.abs(a.drill.after.diff - b.drill.after.diff) < 0.002, "pitch is a small effect");
+});

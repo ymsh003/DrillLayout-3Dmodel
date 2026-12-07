@@ -108,7 +108,8 @@
   }
 
   /**
-   * Gripping holes for a conventional/fingertip grip, zero pitch (axes radial).
+   * Gripping holes for a conventional/fingertip grip. Pitches are optional
+   * (g.thumbPitchFwd, g.middlePitchLat, ...); without them the axes are radial.
    * Finger holes: middle finger on the non-dominant side, ring finger on the
    * dominant side (seen from outside, fingers up). GC is midway between the
    * front edges, using the average of the two spans (USBC).
@@ -125,9 +126,22 @@
       { name: "middle", label: "中指", right: -s * dx1, up: thumbEdge + g.spanMiddle + g.fingerDia / 2, dia: g.fingerDia, depth: g.fingerDepth },
       { name: "ring", label: "薬指", right: s * dx2, up: thumbEdge + g.spanRing + ringDia / 2, dia: ringDia, depth: ringDepth }
     ];
-    return defs.map(d => {
-      const center = gripPoint(F, d.right, d.up, R);
-      return { ...d, center, axis: scale(center, -1) };
+    const pts = defs.map(d => gripPoint(F, d.right, d.up, R));
+    const tangent = (at, v) => { const t = sub(v, scale(at, dot(v, at))); const n = Math.hypot(...t); return n > 1e-12 ? scale(t, 1 / n) : [0, 0, 0]; };
+    const pitchRad = inch => Math.asin(Math.max(-1, Math.min(1, (+inch || 0) / R)));
+    return defs.map((d, i) => {
+      const center = pts[i];
+      // Pitch (in) = how far the hole axis misses the ball center; angle = asin(pitch / R).
+      // Forward (+) tilts toward the palm (thumb: toward GC, fingers: toward the thumb);
+      // lateral (+) tilts toward the bowler's handed side.
+      const fwd = pitchRad(g[d.name + "PitchFwd"]), lat = pitchRad(g[d.name + "PitchLat"]);
+      let axis = scale(center, -1);
+      if (fwd || lat) {
+        const palm = tangent(center, sub(i === 0 ? F.center : pts[0], center));
+        const hand = tangent(center, scale(F.right, s));
+        axis = normalize(add(axis, add(scale(palm, Math.tan(fwd)), scale(hand, Math.tan(lat)))));
+      }
+      return { ...d, center, axis, pitchFwd: +g[d.name + "PitchFwd"] || 0, pitchLat: +g[d.name + "PitchLat"] || 0 };
     });
   }
 

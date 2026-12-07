@@ -18,29 +18,6 @@
   // ================================================================= field definitions
   const F = (o) => o;
   const FIELDS = {
-    ball: [
-      F({ key: "circumference", label: "円周", kind: "num", min: 26.70, max: 27.00, step: 0.01, digits: 2, unit: "in",
-          sub: () => `直径 ${(state.circumference / Math.PI).toFixed(3)}″（USBC 8.500″–8.595″）`, band: [26.704, 27.002] }),
-      F({ key: "pinToCg", label: "PIN–CG（ピンアウト）", kind: "in", min: 0, max: 6.75, step: 1 / 16, band: [1.5, 6.75],
-          sub: () => state.coreType === "symmetric" && state.pinToCg < 1.5 ? `<span class="warn">MoRichは1½″以上を前提</span>` : "PINからCGマークまでの球面距離" }),
-      F({ key: "cgAngle", label: "CGの向き（PSA線から）", kind: "deg", min: -180, max: 180, step: 1, asym: true,
-          sub: () => "PIN点でPIN→PSA線から測った角度（外側から見て反時計回り＋）" }),
-      F({ key: "pinToMb", label: "PIN–MBマーク距離", kind: "in", min: 1, max: 6.75, step: 1 / 16, asym: true,
-          sub: () => "MBマークはPIN–PSA線上。PSAは物理的にPINから90°（¼周）" })
-    ],
-    marks: [
-      F({ key: "pinErr", label: "実際の低RG軸のずれ（PINマークから）", kind: "in", min: 0, max: 1.5, step: 1 / 16, band: [0, 1], bandLabel: "USBC許容",
-          sub: () => "USBC: 低RG軸はPIN中心から半径1″以内（パンケーキ型コアは例外）" }),
-      F({ key: "pinErrDir", label: "ずれの向き（基準線から）", kind: "deg", min: -180, max: 180, step: 5,
-          sub: () => "PIN点で基準線（PIN→PSA／PIN→CG）から測った角度。外側から見て反時計回り＋" }),
-      F({ key: "psaErr", label: "実際の高RG軸のずれ（PSAマークから）", kind: "in", min: 0, max: 2, step: 1 / 16, band: [0, 1.5], bandLabel: "USBC許容", asym: true,
-          sub: () => "USBC: 高RG軸はPSAマーク中心から半径1.5″以内" }),
-      F({ key: "psaErrDir", label: "ずれの向き（マーク→PIN線から）", kind: "deg", min: -180, max: 180, step: 5, asym: true })
-    ],
-    bowler: [
-      F({ key: "papOver", label: "PAP左右（利き手側 →）", kind: "in", min: 0, max: 7, step: 1 / 16, band: [3.5, 6.5] }),
-      F({ key: "papUp", label: "PAP上下（↑指穴側 / ↓親指側）", kind: "in", min: -3, max: 3, step: 1 / 16, signed: true })
-    ],
     layout: [
       F({ key: "drill", label: "ドリルアングル", kind: "deg", min: 0, max: 120, step: 1, band: [10, 90],
           sub: () => state.coreType === "asymmetric" ? "PIN点で PIN→PSA線 と PIN→PAP線 のなす角" : "PIN点で PIN→CG線 と PIN→PAP線 のなす角" }),
@@ -49,28 +26,64 @@
       F({ key: "val", label: "VAL角", kind: "deg", min: 0, max: 120, step: 1, band: [20, 70],
           sub: () => "PAP点で PIN–PAP線 と VAL（上向き）のなす角" })
     ],
-    physics: [
-      F({ key: "rgLow", label: "RG（低RG軸 = PIN軸）", kind: "num", min: 2.40, max: 2.85, step: 0.001, digits: 3, unit: "in", band: [2.46, 2.80] }),
-      F({ key: "diff", label: "トータルディファレンシャル", kind: "num", min: 0, max: 0.08, step: 0.001, digits: 3, unit: "in", band: [0, 0.06] }),
-      F({ key: "intDiff", label: "中間ディファレンシャル", kind: "num", min: 0, max: 0.03, step: 0.001, digits: 3, unit: "in", asym: true })
+    bowler: [
+      F({ key: "papOver", label: "左右（利き手側＋）", kind: "in", min: 0, max: 7, step: 1 / 16, band: [3.5, 6.5], dir: "hand" }),
+      F({ key: "papUp", label: "上下（指穴側＋）", kind: "in", min: -3, max: 3, step: 1 / 16, signed: true, dir: ["↑", "↓"] })
     ],
     grip: [
-      F({ key: "weightLb", label: "ボール重量", kind: "num", min: 10, max: 16, step: 1, digits: 0, unitLabel: "lb" }),
-      F({ key: "topWeight", label: "トップウェイト（ドリル前）", kind: "num", min: 0, max: 6, step: 0.125, digits: 2, unitLabel: "oz", band: [0, 5],
-          sub: () => "箱表示の値。CGマーク方向の静的重量（USBC上限 5 oz）" }),
-      F({ key: "spanMiddle", label: "スパン（中指）", kind: "in", min: 3, max: 5.5, step: 1 / 16, sub: () => "親指穴前縁 → 指穴前縁" }),
-      F({ key: "spanRing", label: "スパン（薬指）", kind: "in", min: 3, max: 5.5, step: 1 / 16 }),
-      F({ key: "bridge", label: "ブリッジ", kind: "in", min: 0.125, max: 0.75, step: 1 / 16 })
+      F({ key: "spanMiddle", label: "中指スパン", kind: "in", min: 3, max: 5.5, step: 1 / 16, sub: () => "親指穴の縁 → 指穴の縁" }),
+      F({ key: "spanRing", label: "薬指スパン", kind: "in", min: 3, max: 5.5, step: 1 / 16 }),
+      F({ key: "bridge", label: "ブリッジ", kind: "in", min: 0.125, max: 0.75, step: 1 / 16 }),
+      F({ key: "thumbDia", label: "サム径", kind: "num", min: 0.75, max: 1.75, step: 1 / 64, digits: 3, unit: "in", band: [0.75, 1.5625], bandLabel: "USBC上限" }),
+      F({ key: "fingerDia", label: "中指径", kind: "num", min: 0.5, max: 1.25, step: 1 / 64, digits: 3, unit: "in" }),
+      F({ key: "ringDia", label: "薬指径", kind: "num", min: 0.5, max: 1.25, step: 1 / 64, digits: 3, unit: "in" })
+    ],
+    pitch: [
+      F({ key: "thumbPitchFwd", label: "サム 前後", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"] }),
+      F({ key: "thumbPitchLat", label: "サム 左右", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand" }),
+      F({ key: "middlePitchFwd", label: "中指 前後", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"] }),
+      F({ key: "middlePitchLat", label: "中指 左右", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand" }),
+      F({ key: "ringPitchFwd", label: "薬指 前後", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"] }),
+      F({ key: "ringPitchLat", label: "薬指 左右", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand" })
     ],
     gripMore: [
-      F({ key: "fingerDia", label: "中指穴径", kind: "num", min: 0.5, max: 1.25, step: 1 / 64, digits: 3, unit: "in" }),
-      F({ key: "fingerDepth", label: "中指穴深さ", kind: "in", min: 0.5, max: 3, step: 1 / 16 }),
-      F({ key: "ringDia", label: "薬指穴径", kind: "num", min: 0.5, max: 1.25, step: 1 / 64, digits: 3, unit: "in" }),
-      F({ key: "ringDepth", label: "薬指穴深さ", kind: "in", min: 0.5, max: 3, step: 1 / 16 }),
-      F({ key: "thumbDia", label: "親指穴径", kind: "num", min: 0.75, max: 1.75, step: 1 / 64, digits: 3, unit: "in", band: [0.75, 1.5625] }),
-      F({ key: "thumbDepth", label: "親指穴深さ", kind: "in", min: 1, max: 5, step: 1 / 16, band: [1, 4.5] }),
+      F({ key: "thumbDepth", label: "サム深さ", kind: "in", min: 1, max: 5, step: 1 / 16, band: [1, 4.5], bandLabel: "USBC上限" }),
+      F({ key: "fingerDepth", label: "中指深さ", kind: "in", min: 0.5, max: 3, step: 1 / 16 }),
+      F({ key: "ringDepth", label: "薬指深さ", kind: "in", min: 0.5, max: 3, step: 1 / 16 }),
       F({ key: "density", label: "穴部分の材質密度", kind: "num", min: 0.8, max: 2.0, step: 0.05, digits: 2, unitLabel: "g/cm³",
-          sub: () => "既定 1.0：USBCバランスホール実測（RG +0.009–0.011″）に較正" })
+          note: () => "既定 1.0：USBCバランスホール実測（RG +0.009–0.011″）に較正" })
+    ],
+    ball: [
+      F({ key: "weightLb", label: "ボール重量", kind: "num", min: 10, max: 16, step: 1, digits: 0, unitLabel: "lb" }),
+      F({ key: "topWeight", label: "トップウェイト", kind: "num", min: 0, max: 6, step: 0.125, digits: 2, unitLabel: "oz", band: [0, 5], bandLabel: "USBC上限",
+          sub: () => "箱表示の値（ドリル前）。CGマーク方向の静的重量" }),
+      F({ key: "circumference", label: "円周", kind: "num", min: 26.70, max: 27.00, step: 0.01, digits: 2, unit: "in", band: [26.704, 27.002], bandLabel: "USBC",
+          note: () => `直径 ${(state.circumference / Math.PI).toFixed(3)}″（USBC 8.500″–8.595″）` }),
+      F({ key: "pinToCg", label: "PIN–CG（ピンアウト）", kind: "in", min: 0, max: 6.75, step: 1 / 16, band: [1.5, 6.75],
+          note: () => state.coreType === "symmetric" && state.pinToCg < 1.5 ? `<span class="warn">MoRichは1½″以上を前提</span>` : "",
+          sub: () => "PINからCGマークまでの球面距離" }),
+      F({ key: "pinToMb", label: "PIN–MB距離", kind: "in", min: 1, max: 6.75, step: 1 / 16, asym: true,
+          sub: () => "MBマークはPIN–PSA線上。PSAは物理的にPINから90°（¼周）" })
+    ],
+    cg: [
+      F({ key: "cgAngle", label: "CGの向き（PIN→MB線から）", kind: "deg", min: -180, max: 180, step: 1, asym: true, mode: "angle",
+          sub: () => "PIN点でPIN→MB（PSA）線から測った角度（外側から見て反時計回り＋）" }),
+      F({ key: "cgToMb", label: "CG–MB距離（実測）", kind: "in", min: 0.25, max: 9, step: 1 / 16, asym: true, mode: "measured",
+          sub: () => "CGマークからMBマークまでの球面距離" })
+    ],
+    marks: [
+      F({ key: "pinErr", label: "低RG軸のずれ（PINから）", kind: "in", min: 0, max: 1.5, step: 1 / 16, band: [0, 1], bandLabel: "USBC許容",
+          sub: () => "USBC: 低RG軸はPIN中心から半径1″以内（パンケーキ型コアは例外）" }),
+      F({ key: "pinErrDir", label: "ずれの向き（基準線から）", kind: "deg", min: -180, max: 180, step: 5,
+          sub: () => "PIN点で基準線（PIN→PSA／PIN→CG）から測った角度。外側から見て反時計回り＋" }),
+      F({ key: "psaErr", label: "高RG軸のずれ（PSAから）", kind: "in", min: 0, max: 2, step: 1 / 16, band: [0, 1.5], bandLabel: "USBC許容", asym: true,
+          sub: () => "USBC: 高RG軸はPSAマーク中心から半径1.5″以内" }),
+      F({ key: "psaErrDir", label: "ずれの向き（マーク→PIN線から）", kind: "deg", min: -180, max: 180, step: 5, asym: true })
+    ],
+    physics: [
+      F({ key: "rgLow", label: "RG（低RG軸 = PIN軸）", kind: "num", min: 2.40, max: 2.85, step: 0.001, digits: 3, unit: "in", band: [2.46, 2.80] }),
+      F({ key: "diff", label: "トータルディファレンシャル", kind: "num", min: 0, max: 0.08, step: 0.001, digits: 3, unit: "in", band: [0, 0.06], bandLabel: "USBC上限" }),
+      F({ key: "intDiff", label: "中間ディファレンシャル", kind: "num", min: 0, max: 0.03, step: 0.001, digits: 3, unit: "in", asym: true })
     ],
     lane: [
       F({ key: "speed", label: "球速（リリース）", kind: "num", min: 10, max: 24, step: 0.1, digits: 1, unitLabel: "mph" }),
@@ -119,27 +132,28 @@
     const v = parseFloat(String(text).replace(/[°″"]/g, "").replace(/[−–]/g, "-"));
     return Number.isFinite(v) ? v : NaN;
   }
+  const unitOf = f => f.kind === "in" || f.unit === "in" ? "in" : f.kind === "deg" ? "°" : (f.unitLabel || "");
+  function dirMark(f) {
+    if (!f.dir) return "";
+    if (f.dir === "hand") return state.handedness === "left" ? " ←" : " →";
+    return " " + f.dir[0];
+  }
   function buildFields(container, list) {
     for (const f of list) {
       const wrap = document.createElement("div");
-      wrap.className = "field";
+      wrap.className = "ctrl";
       if (f.asym) wrap.dataset.asym = "1";
+      if (f.mode) wrap.dataset.mode = f.mode;
       const id = "f_" + f.key;
-      const unit = f.kind === "in" ? "″" : f.kind === "deg" ? "°" : (f.unit === "in" ? "″" : (f.unitLabel || ""));
+      const tip = f.sub ? f.sub().replace(/<[^>]+>/g, "") : "";
       wrap.innerHTML = `
-        <div class="row"><label for="${id}">${f.label}</label>
-          <input class="val" id="${id}" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="${f.label}">
-          <span class="unit">${unit}</span></div>
-        <input type="range" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${f.label} スライダー" tabindex="-1">
-        <div class="sub"><span class="s"></span><span class="r">${f.band ? `${f.bandLabel || "推奨"} ${fmtField(f, f.band[0])}–${fmtField(f, f.band[1])}${unit}` : ""}</span></div>`;
+        <div class="ctrl-row"><label for="${id}"${tip ? ` title="${tip}"` : ""}>${f.label}</label>
+          <span class="fieldbox"><input class="num" id="${id}" inputmode="decimal" autocomplete="off" spellcheck="false"><span class="unit"></span></span></div>
+        <input type="range" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${f.label}" tabindex="-1">
+        <div class="ctrl-note"></div>`;
       container.appendChild(wrap);
-      const text = wrap.querySelector(".val");
+      const text = wrap.querySelector(".num");
       const range = wrap.querySelector("input[type=range]");
-      if (f.band) {
-        const pct = v => `${((v - f.min) / (f.max - f.min)) * 100}%`;
-        range.style.setProperty("--band-lo", pct(Math.max(f.min, f.band[0])));
-        range.style.setProperty("--band-hi", pct(Math.min(f.max, f.band[1])));
-      }
       range.addEventListener("input", () => { set(f.key, +range.value); });
       const commit = () => {
         const v = parseField(f, text.value);
@@ -157,75 +171,53 @@
           set(f.key, Math.min(f.max, Math.max(f.min, +(state[f.key] + k).toFixed(6))));
         }
       });
-      fieldEls[f.key] = { f, wrap, text, range, sub: wrap.querySelector(".s") };
+      fieldEls[f.key] = { f, wrap, text, range, unit: wrap.querySelector(".unit"), note: wrap.querySelector(".ctrl-note"), label: wrap.querySelector("label") };
     }
   }
   function syncFields() {
-    for (const { f, wrap, text, range, sub } of Object.values(fieldEls)) {
+    const asym = state.coreType === "asymmetric";
+    const measured = asym && state.cgInput === "measured";
+    for (const { f, wrap, text, range, unit, note, label } of Object.values(fieldEls)) {
       const v = state[f.key];
       if (document.activeElement !== text) { text.value = fmtField(f, v); text.classList.remove("invalid"); }
       range.value = v;
-      sub.innerHTML = f.sub ? f.sub() : "";
+      unit.textContent = unitOf(f) + dirMark(f);
       const outside = f.band && (v < f.band[0] - 1e-9 || v > f.band[1] + 1e-9);
-      wrap.querySelector(".r").classList.toggle("warn", !!outside);
-      wrap.style.display = f.asym && state.coreType !== "asymmetric" ? "none" : "";
+      text.classList.toggle("out", !!outside);
+      const n = f.note ? f.note() : "";
+      note.innerHTML = outside ? `<span class="warn">${f.bandLabel || "推奨"} ${fmtField(f, f.band[0])}–${fmtField(f, f.band[1])}${unitOf(f)} の範囲外</span>${n ? "　" + n : ""}` : n;
+      if (f.sub) label.title = f.sub().replace(/<[^>]+>/g, "");
+      const hide = (f.asym && !asym) || (f.mode === "angle" && measured) || (f.mode === "measured" && !measured);
+      wrap.style.display = hide ? "none" : "";
     }
-    $("#chkCover").checked = state.cover;
-    document.querySelectorAll("select[data-bind]").forEach(sel => { sel.value = state[sel.dataset.bind]; });
-    document.querySelectorAll(".seg[data-bind]").forEach(seg => {
-      seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(state[seg.dataset.bind] === b.dataset.value)));
+    document.querySelectorAll("[data-asym]:not(.ctrl)").forEach(el => {
+      el.style.display = !asym || (el.dataset.measured && !measured) ? "none" : "";
     });
+    $("#chkCover").checked = state.cover;
+    document.querySelectorAll("select[data-bind]").forEach(sel => { sel.value = String(state[sel.dataset.bind]); });
   }
 
   function set(key, value) {
     if (state[key] === value) return;
+    // switching to measured input: start from the CG–MB distance of the current angle
+    if (key === "cgInput" && value === "measured" && model && model.cgTriangle) {
+      state.cgToMb = Math.round(model.cgTriangle.cgToMb * 16) / 16;
+      state.cgSide = model.cgAngle < 0 ? -1 : 1;
+    }
     state[key] = value;
     update();
   }
 
   // ================================================================= compute
   function compute() {
-    const R = L.radiusFromCircumference(state.circumference);
-    const asym = state.coreType === "asymmetric";
-    const marks = L.createBallMarks({
-      coreType: state.coreType, radius: R,
-      pinToCg: state.pinToCg, cgAngleDeg: state.cgAngle, pinToMb: state.pinToMb
-    });
-    // Symmetric ball with zero pin-out has no baseline: keep a tiny pin-out so the
-    // geometry stays defined, and warn.
-    let cg = marks.cg;
-    if (!asym && state.pinToCg < 0.05) cg = L.step(marks.pin, [1, 0, 0], 0.05, R);
-    const layout = L.calculateDualAngleLayout({
-      handedness: state.handedness,
-      drillAngleDeg: state.drill,
-      pinPapInches: state.pinPap,
-      valAngleDeg: state.val,
-      papHorizontalInches: state.papOver,
-      papVerticalInches: state.papUp,
-      coreType: state.coreType,
-      radius: R,
-      pin: marks.pin, cg, psa: marks.psa, mb: marks.mb
-    });
-    const M = L.principalMoments({ rgLow: state.rgLow, differential: state.diff, intermediateDifferential: asym ? state.intDiff : 0 });
-    // The layout is built from the marks; the inertia uses the TRUE axes, which
-    // USBC lets sit up to 1" (pin) / 1.5" (PSA) away from the marks.
-    const markRefs = { pin: marks.pin, psaMark: asym ? layout.mb : null, baseRef: asym ? layout.mb : layout.cg };
-    const Fr = L.trueAxes({ ...markRefs, radius: R, pinErr: state.pinErr, pinErrDeg: state.pinErrDir,
-      psaErr: asym ? state.psaErr : 0, psaErrDeg: state.psaErrDir });
+    // Geometry + drilled specs come from the shared evaluator (js/evaluate.js), so the
+    // designer, the arsenal comparison and the layout candidates use one calculation.
+    const c = window.Evaluate.core(state);
+    const { R, layout, M, Fr } = c;
     const spin = L.spinDynamics(layout.pap, Fr, M, R);
     const curve = L.flareCurve(Fr.low, L.tangentToward(Fr.low, layout.pap), Fr, M, R, 90);
     const maxMig = curve.reduce((a, b) => (b.migrationPerRev > a.migrationPerRev ? b : a));
-    const grip = {
-      spanMiddle: state.spanMiddle, spanRing: state.spanRing, bridge: state.bridge,
-      fingerDia: state.fingerDia, fingerDepth: state.fingerDepth, ringDia: state.ringDia, ringDepth: state.ringDepth,
-      thumbDia: state.thumbDia, thumbDepth: state.thumbDepth
-    };
-    const drill = D.drilledProperties({
-      layout, frame: Fr, rgLow: state.rgLow, differential: state.diff, intermediateDifferential: asym ? state.intDiff : 0,
-      weightLb: state.weightLb, topWeightOz: state.topWeight, densityGcc: state.density, grip
-    });
-    const rpmDrilled = D.revRateForRg(state.rpm, drill.before.rgPap, drill.after.rgPap);
-    return { R, marks, layout, M, Fr, spin, curve, maxMig, polhode: null, drill, rpmDrilled, markRefs, grip };
+    return { ...c, spin, curve, maxMig, polhode: null };
   }
 
   // ================================================================= lane simulation (debounced)
@@ -272,6 +264,7 @@
     }
     drawLane();
     updateLaneTable();
+    renderStrip();
     requestDraw();
     emit("sim");
   }
@@ -353,9 +346,10 @@
     if (name === "pin") return frameFrom(lay.pin, lay.gripFrame.up);
     if (name === "pap") return frameFrom(lay.pap, lay.valAxis.up);
     if (name === "side") return frameFrom(model.Fr.mid, model.Fr.low);
+    if (name === "layout") return frameFrom(add(add(lay.pin, lay.pap), scale(lay.gripCenter, 1.4)), lay.gripFrame.up);
     return cam;
   }
-  let currentView = "grip";
+  let currentView = "layout";
   function setView(name, animate = true) {
     currentView = name;
     document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === name)));
@@ -749,6 +743,14 @@
       const pts = holeRing(hl.center, hl.dia / 2, 32).map(toXY);
       mctx.fillStyle = "rgba(5,8,12,.85)"; mctx.strokeStyle = "rgba(231,237,244,.7)"; mctx.lineWidth = 1.2;
       mctx.beginPath(); pts.forEach((p, i) => (i ? mctx.lineTo(p.x, p.y) : mctx.moveTo(p.x, p.y))); mctx.closePath(); mctx.fill(); mctx.stroke();
+      // pitch: where the hole axis heads (tangential part of the axis, drawn ×2 for visibility)
+      const t = add(hl.axis, scale(hl.center, dot(hl.axis, scale(hl.center, -1)) ));
+      const tl = Math.hypot(...t);
+      if (tl > 1e-4) {
+        const c0 = toXY(hl.center), c1 = toXY(L.step(hl.center, scale(t, 1 / tl), Math.min(1.2, 2 * hl.depth * tl), model.R));
+        mctx.strokeStyle = "#ffb347"; mctx.lineWidth = 2;
+        mctx.beginPath(); mctx.moveTo(c0.x, c0.y); mctx.lineTo(c1.x, c1.y); mctx.stroke();
+      }
     }
     const ringAt = (u, color, label) => {
       const p = toXY(u);
@@ -784,6 +786,47 @@
     const ax = g.over >= 0 ? (s > 0 ? "→" : "←") : (s > 0 ? "←" : "→");
     return `${fi(Math.abs(g.over))} ${ax} × ${fi(Math.abs(g.up))} ${g.up >= 0 ? "↑" : "↓"}`;
   }
+  // Results strip under the 3D view (first version): distances first, then the physics.
+  function renderStrip() {
+    const lay = model.layout, d = lay.derived, R = model.R, asym = state.coreType === "asymmetric";
+    const dist = (a, b) => L.vec.angleBetween(a, b) * R;
+    const holes = model.drill.holes, H = n => holes.find(h => h.name === n);
+    const thumb = H("thumb"), ring = H("ring");
+    const pinEdge = Math.min(...holes.map(h => dist(lay.pin, h.center) - h.dia / 2));
+    const cell = (color, label, value, cls = "") =>
+      `<div class="stat ${cls}"><div class="stat-label">${color ? `<i class="dot" style="background:${color}"></i>` : ""}${label}</div><div class="stat-value">${value}</div></div>`;
+    const inch = v => `${fi(v).replace("″", "")} <small>in</small>`;
+    const pitch = (f, l) => `${L.formatInches(f, { unit: false, plus: true })} / ${L.formatInches(l, { unit: false, plus: true })}`;
+    const dd = model.drill, a = dd.after, e = sim && sim.drilled ? sim.drilled.events : null;
+    const lim = dd.balanceLimits, sw = dd.staticWeights;
+    const bal = k => Math.abs(sw[k]) > lim[k] + 1e-9 ? "bad" : "";
+    const sgn2 = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2);
+    const cells = [
+      cell("var(--c-pap)", "PIN → PAP", inch(d.pinToPap)),
+      cell("var(--c-cg)", "PIN → CG", inch(d.pinToCg)),
+      asym ? cell("var(--c-psa)", "PIN → MB", inch(state.pinToMb)) : "",
+      asym ? cell("var(--c-psa)", "CG → MB", inch(model.cgTriangle.cgToMb), model.cgTriangle.valid ? "" : "bad") : "",
+      cell("var(--c-gc)", "PIN → GC", inch(d.pinToGc)),
+      cell("var(--c-gc)", "PAP → GC", inch(d.papToGc)),
+      cell("var(--c-cg)", "CG → GC", inch(dist(lay.cg, lay.gripCenter))),
+      asym && lay.mb ? cell("var(--c-psa)", "MB → GC", inch(dist(lay.mb, lay.gripCenter))) : "",
+      cell("var(--c-pap)", "PAP位置", gripText(d.papInGrip), "sm"),
+      cell("var(--c-val)", "ピンバッファ", inch(d.pinBuffer), d.pinBuffer < 1 ? "warn" : ""),
+      cell("var(--thumb)", "GC → サム", inch(dist(lay.gripCenter, thumb.center))),
+      cell("var(--thumb)", "PAP → サム", inch(dist(lay.pap, thumb.center))),
+      cell("var(--finger)", "PAP → 薬指", inch(dist(lay.pap, ring.center))),
+      cell("var(--c-pin)", "PIN → 穴の縁", inch(pinEdge), pinEdge < 0 ? "bad" : pinEdge < 1 ? "warn" : ""),
+      cell("var(--thumb)", "ピッチ サム", pitch(state.thumbPitchFwd, state.thumbPitchLat), "sm"),
+      cell("var(--finger)", "ピッチ 中指", pitch(state.middlePitchFwd, state.middlePitchLat), "sm"),
+      cell("var(--finger)", "ピッチ 薬指", pitch(state.ringPitchFwd, state.ringPitchLat), "sm"),
+      cell("", "ドリル後 RG / Diff", `${a.low.toFixed(3)} / ${a.diff.toFixed(3)}`, "sm"),
+      cell("", "フレア / 1回転", `${model.flare.migrationPerRev.toFixed(3)} <small>in</small>`),
+      cell("", "トップ / サイド", `${sgn2(sw.top)} / ${sgn2(sw.side)} <small>oz</small>`, "sm " + (bal("top") || bal("side") || bal("finger"))),
+      cell("", "ブレイクポイント", e && e.breakpoint ? `${e.breakpoint.x.toFixed(1)} <small>ft</small> · ${e.breakpoint.board.toFixed(1)} <small>枚</small>` : "—", "sm"),
+      cell("", "曲がり幅 / 入射角", e ? `${e.totalHookBoards.toFixed(1)} <small>枚</small> / ${e.atPins ? e.atPins.entryAngle.toFixed(1) + "°" : "—"}` : "—", "sm")
+    ];
+    $("#results").innerHTML = cells.join("");
+  }
   function updatePanels() {
     const lay = model.layout, d = lay.derived, asym = state.coreType === "asymmetric";
     const s = state.handedness === "left" ? -1 : 1;
@@ -793,6 +836,10 @@
     $("#hintBall").textContent = `${asym ? "非対称" : "対称"} / ピンアウト ${fi(state.pinToCg)}`;
     $("#hintBowler").textContent = `${s > 0 ? "右" : "左"} / ${fi(state.papOver)} × ${L.formatInches(state.papUp, { plus: true })}`;
     $("#hintLayout").textContent = `${state.drill}° × ${fi(state.pinPap)} × ${state.val}°`;
+    const tri = model.cgTriangle;
+    $("#cgNote").innerHTML = !asym ? "" : state.cgInput === "measured"
+      ? (tri.valid ? `3つの実測距離から、CGの向きは PIN→MB線から ${Math.abs(model.cgAngle).toFixed(1)}°（${model.cgAngle >= 0 ? "左" : "右"}側）と求まりました。` : `<span class="warn">PIN–CG・PIN–MB・CG–MB の3つの距離が三角形になりません。実測値を確認してください（角度入力の値で計算中）。</span>`)
+      : `この角度のとき CG–MB は ${fi(tri.cgToMb)} です。ボールに書かれた実測値（PIN–CG・PIN–MB・CG–MB）で入力するときは「実測値で入力」を選びます。`;
     $("#coreNote").textContent = asym
       ? "基準線は PIN→PSA（MoRich）。PSA = 高RG軸、PINから90°。"
       : "基準線は PIN→CG（MoRich）。ドリル前の対称コアにPSAは存在しません。";
@@ -806,15 +853,7 @@
     meter.querySelector(".sub").lastElementChild.textContent = "遅い 240°";
     $("#sumValue").style.color = sum < 30 || sum > 160 ? css("--warn") : "";
 
-    // KPI
-    const refLabel = asym ? "PSA–PAP" : "CG–PAP";
-    const refVal = asym ? d.psaToPap : d.cgToPap;
-    $("#kpi").innerHTML = `
-      <div class="wide"><dt><span class="dot" style="background:var(--c-pin)"></span>PIN位置（GC基準）</dt><dd>${gripText(d.pinInGrip)}</dd></div>
-      <div><dt>PIN–GC</dt><dd>${fi(d.pinToGc)}</dd></div>
-      <div><dt>${refLabel}</dt><dd>${fi(refVal)}</dd></div>
-      <div><dt>ピンバッファ（PIN–VAL）</dt><dd>${fi(d.pinBuffer)}</dd></div>
-      <div><dt>2角の和</dt><dd>${sum}°</dd></div>`;
+    renderStrip();
     const P = lay.gripCenter.map(v => (v * model.R).toFixed(3));
     const rows = [
       ["PIN–PAP（検算）", fi(d.pinToPap)],
@@ -850,7 +889,7 @@
   const sgn = (v, n = 3) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(n);
   function updateDrillPanel() {
     const d = model.drill, b = d.before, a = d.after, asym = state.coreType === "asymmetric";
-    $("#hintGrip").textContent = `${state.weightLb} lb / スパン ${fi(state.spanMiddle)}・${fi(state.spanRing)}`;
+    $("#hintGrip").textContent = `スパン ${fi(state.spanMiddle)}・${fi(state.spanRing)}`;
     $("#hintLane").textContent = `${state.speed.toFixed(1)} mph・${state.rpm} rpm・${state.patLen} ft`;
     const row = (k, x, y, n = 3, unit = "″") => {
       const dv = y - x, cls = Math.abs(dv) < 0.5 * 10 ** -n ? "" : dv > 0 ? "up" : "down";
@@ -1029,7 +1068,8 @@
   }
 
   // ================================================================= URL hash
-  const HASH_KEYS = { coreType: "c", circumference: "C", pinToCg: "po", cgAngle: "ca", pinToMb: "mb", handedness: "h", papOver: "x", papUp: "y", drill: "d", pinPap: "p", val: "v", rgLow: "rg", diff: "df", intDiff: "id",
+  const HASH_KEYS = { coreType: "c", circumference: "C", pinToCg: "po", cgAngle: "ca", pinToMb: "mb", cgInput: "ci", cgToMb: "cm", cgSide: "cs",
+    thumbPitchFwd: "tpf", thumbPitchLat: "tpl", middlePitchFwd: "mpf", middlePitchLat: "mpl", ringPitchFwd: "rpf", ringPitchLat: "rpl", handedness: "h", papOver: "x", papUp: "y", drill: "d", pinPap: "p", val: "v", rgLow: "rg", diff: "df", intDiff: "id",
     pinErr: "pe", pinErrDir: "pd", psaErr: "se", psaErrDir: "sd",
     weightLb: "w", topWeight: "tw", spanMiddle: "sm", spanRing: "sr", bridge: "br", fingerDia: "fd", fingerDepth: "fh", ringDia: "rd", ringDepth: "rh", thumbDia: "td", thumbDepth: "th", density: "rho",
     speed: "sp", rpm: "rpm", axisRot: "ar", axisTilt: "at", launch: "la", release: "rb", patLen: "pl", patVol: "pv", house: "hs", muDry: "mu", cover: "cv" };
@@ -1047,6 +1087,7 @@
       else if (k === "coreType" && ["symmetric", "asymmetric"].includes(raw)) state[k] = raw;
       else if (k === "handedness" && ["right", "left"].includes(raw)) state[k] = raw;
       else if (k === "house" && ["flat", "house"].includes(raw)) state[k] = raw;
+      else if (k === "cgInput" && ["angle", "measured"].includes(raw)) state[k] = raw;
       else if (k === "cover") state[k] = raw !== "false";
     }
   }
@@ -1071,7 +1112,8 @@
   function emit(kind) { apiListeners.forEach(f => { try { f(kind); } catch (e) { console.error(e); } }); }
   window.DesignerAPI = {
     DEFAULTS,
-    getState: () => ({ ...state }),
+    // cgAngle is the angle actually used (also when the CG is entered as a measured CG–MB distance)
+    getState: () => ({ ...state, cgAngle: model ? +model.cgAngle.toFixed(2) : state.cgAngle }),
     /** Merge values into the designer (unknown keys are ignored) and recompute. */
     apply(partial) {
       for (const [k, v] of Object.entries(partial || {})) if (k in DEFAULTS && v != null && v !== "") state[k] = v;
@@ -1095,13 +1137,15 @@
   }
 
   // ================================================================= init & events
-  buildFields($("#ballFields"), FIELDS.ball);
-  buildFields($("#bowlerFields"), FIELDS.bowler);
   buildFields($("#layoutFields"), FIELDS.layout);
-  buildFields($("#physicsFields"), FIELDS.physics);
-  buildFields($("#markFields"), FIELDS.marks);
+  buildFields($("#bowlerFields"), FIELDS.bowler);
   buildFields($("#gripFields"), FIELDS.grip);
+  buildFields($("#pitchFields"), FIELDS.pitch);
   buildFields($("#gripMoreFields"), FIELDS.gripMore);
+  buildFields($("#ballFields"), FIELDS.ball);
+  buildFields($("#cgFields"), FIELDS.cg);
+  buildFields($("#markFields"), FIELDS.marks);
+  buildFields($("#physicsFields"), FIELDS.physics);
   buildFields($("#laneFields"), FIELDS.lane);
   buildFields($("#laneMoreFields"), FIELDS.laneMore);
   for (const [box, list] of [["#lanePresets", LANE_PRESETS], ["#surfacePresets", SURFACE_PRESETS]]) {
@@ -1120,18 +1164,13 @@
     b.addEventListener("click", () => { Object.assign(state, { drill: p.drill, pinPap: p.pinPap, val: p.val }); update(); });
     presetBox.appendChild(b);
   }
-  document.querySelectorAll("select[data-bind]").forEach(sel => sel.addEventListener("change", () => set(sel.dataset.bind, sel.value)));
+  document.querySelectorAll("select[data-bind]").forEach(sel => sel.addEventListener("change", () => set(sel.dataset.bind, sel.dataset.num ? +sel.value : sel.value)));
   // Shell transparency (view only, as in the first version of the app).
   const alphaEl = $("#alpha");
-  if (alphaEl) alphaEl.addEventListener("input", () => { shellAlpha = +alphaEl.value / 100; $("#alphaLabel").textContent = `${alphaEl.value}%`; requestDraw(); });
-  document.querySelectorAll(".seg[data-bind]").forEach(seg => seg.addEventListener("click", e => {
-    const b = e.target.closest("button"); if (b) set(seg.dataset.bind, b.dataset.value);
-  }));
-  document.querySelectorAll(".card > header").forEach(h => h.addEventListener("click", () => {
-    const card = h.parentElement;
-    if (!card.querySelector(".body")) return;
-    card.classList.toggle("collapsed");
-  }));
+  const alphaNum = $("#alphaNum");
+  const setAlpha = v => { v = Math.min(70, Math.max(15, Math.round(v))); shellAlpha = v / 100; alphaEl.value = v; alphaNum.value = v; requestDraw(); };
+  alphaEl.addEventListener("input", () => setAlpha(+alphaEl.value));
+  alphaNum.addEventListener("change", () => { const v = parseFloat(alphaNum.value); if (Number.isFinite(v)) setAlpha(v); else alphaNum.value = alphaEl.value; });
   document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
   document.querySelectorAll("[data-layer]").forEach(b => b.addEventListener("click", () => {
     const k = b.dataset.layer; layers[k] = !layers[k]; b.setAttribute("aria-pressed", String(layers[k])); requestDraw();
@@ -1143,7 +1182,7 @@
     if (spinOn) { currentView = "free"; document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", "false")); }
     requestDraw();
   });
-  $("#btnReset").addEventListener("click", () => { Object.assign(state, DEFAULTS); zoom = 1; currentView = "grip"; update(); });
+  $("#btnReset").addEventListener("click", () => { Object.assign(state, DEFAULTS); zoom = 1; currentView = "layout"; update(); });
   $("#btnShare").addEventListener("click", () => copy(location.href.split("#")[0] + "#" + toHash(), "共有URLをコピーしました"));
   $("#btnJson").addEventListener("click", () => {
     const lay = model.layout, R = model.R, d = lay.derived;
@@ -1208,5 +1247,5 @@
 
   fromHash();
   update();
-  setView("grip", false);
+  setView("layout", false);
 })();

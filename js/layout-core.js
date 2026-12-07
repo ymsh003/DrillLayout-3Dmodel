@@ -115,6 +115,26 @@
   // ------------------------------------------------------- sphere primitives
   function radiusFromCircumference(c) { return c / (2 * Math.PI); }
 
+  /**
+   * Angle at the PIN between PIN→MB and PIN→CG (degrees, 0–180) from the three
+   * measured surface distances (spherical law of cosines). Lets a driller enter
+   * a ball the way it is measured on the bench: PIN–CG, PIN–MB and CG–MB.
+   * Returns NaN when the three distances cannot form a triangle.
+   */
+  function cgAngleFromDistances(pinToCg, pinToMb, cgToMb, R) {
+    const a = pinToCg / R, b = pinToMb / R, c = cgToMb / R;
+    if (Math.sin(a) < 1e-9 || Math.sin(b) < 1e-9) return NaN;
+    const cosC = (Math.cos(c) - Math.cos(a) * Math.cos(b)) / (Math.sin(a) * Math.sin(b));
+    if (cosC > 1 + 1e-6 || cosC < -1 - 1e-6) return NaN;
+    return Math.acos(Math.max(-1, Math.min(1, cosC))) * 180 / Math.PI;
+  }
+  /** Inverse: CG–MB surface distance for a CG angle. */
+  function cgToMbDistance(pinToCg, pinToMb, cgAngleDeg, R) {
+    const a = pinToCg / R, b = pinToMb / R, C = cgAngleDeg * Math.PI / 180;
+    const cosc = Math.cos(a) * Math.cos(b) + Math.sin(a) * Math.sin(b) * Math.cos(C);
+    return Math.acos(Math.max(-1, Math.min(1, cosc))) * R;
+  }
+
   /** Unit tangent at `from` pointing along the great circle toward `to`. */
   function tangentToward(from, to) {
     const t = sub(to, scale(from, dot(from, to)));
@@ -465,7 +485,7 @@
     DEFAULT_CIRCUMFERENCE, USBC, MORICH, DEG, balanceLimits, trueAxes,
     // vectors & sphere
     vec: { add, sub, scale, dot, cross, norm, normalize, rotate, angleBetween, slerp, clamp },
-    radiusFromCircumference, tangentToward, step, arc, signedAngle, greatArc, greatCirclePath, angleArc,
+    radiusFromCircumference, cgAngleFromDistances, cgToMbDistance, tangentToward, step, arc, signedAngle, greatArc, greatCirclePath, angleArc,
     // layout
     createBallMarks, calculateDualAngleLayout, measureInGrip, constructFromGrip,
     // physics
