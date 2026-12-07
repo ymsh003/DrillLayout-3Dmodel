@@ -526,9 +526,43 @@
       ctx.fill(); ctx.stroke();
     }
   }
+  // Outer shape traced from the maker's 360° core images (js/data/core-shapes.js):
+  // slices from the PIN end down, each a radius per angle; angle 0 = the widest
+  // direction, drawn along the intermediate axis. Visual only.
+  let coreShapeKey = null;
+  const CORE_HALF = 1.32, CORE_ZC = -0.12; // in, matches the size of the generic cores
+  function panelsHull(panels, B, h) {
+    const S = h.s, NS = S.length, NA = S[0].length, hh = (h.hh || 1) * CORE_HALF;
+    const z = i => CORE_ZC + hh * (1 - 2 * (i + 0.5) / NS);
+    const pt = (i, k) => { const t = 2 * Math.PI * k / NA, r = S[i][k] * CORE_HALF; return cpt(B, z(i), Math.cos(t) * r, Math.sin(t) * r); };
+    const col = i => { const [r, g, b] = h.c[i]; return f => `rgba(${Math.round(r * (.55 + .5 * f))},${Math.round(g * (.55 + .5 * f))},${Math.round(b * (.55 + .5 * f))},.86)`; };
+    const live = S.map(r => Math.max(...r) > 0.02);
+    for (let i = 0; i < NS - 1; i++) {
+      if (!live[i] || !live[i + 1]) continue;
+      for (let k = 0; k < NA; k++) { const n = (k + 1) % NA; panels.push({ pts: [pt(i, k), pt(i, n), pt(i + 1, n), pt(i + 1, k)], color: col(i) }); }
+    }
+    const first = live.indexOf(true), last = live.lastIndexOf(true);
+    if (first >= 0) {
+      panels.push({ pts: Array.from({ length: NA }, (_, k) => pt(first, k)), color: col(first) });
+      panels.push({ pts: Array.from({ length: NA }, (_, k) => pt(last, NA - 1 - k)), color: col(last) });
+    }
+    return { top: z(first) + hh / NS, bottom: z(last) - hh / NS };
+  }
   function drawCore() {
     const B = coreBasis();
     const panels = [];
+    const hull = coreShapeKey && window.CORE_SHAPES.cores[coreShapeKey];
+    if (hull) {
+      const ext = panelsHull(panels, B, hull);
+      drawPanels(panels);
+      const a0 = P(cpt(B, ext.bottom, 0, 0)), a1 = P(cpt(B, ext.top + .45, 0, 0));
+      ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.34)"; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(a1.x, a1.y); ctx.stroke(); ctx.restore();
+      const r0 = P(cpt(B, ext.top, 0, 0)), r1 = PS(model.layout.pin);
+      ctx.save(); ctx.strokeStyle = "#f8e71c"; ctx.lineWidth = 5; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(r0.x, r0.y); ctx.lineTo(r1.x, r1.y); ctx.stroke(); ctx.restore();
+      return;
+    }
     const tone = (r, g, b, a) => f => `rgba(${Math.round(r * (.7 + .45 * f))},${Math.round(g * (.7 + .45 * f))},${Math.round(b * (.7 + .45 * f))},${a})`;
     if (state.coreType === "symmetric") {
       panelsLathe(panels, B, [[-1.18, .50], [-1.08, .66], [-.80, .66], [-.68, .55]], tone(190, 40, 44, .9));
@@ -1136,7 +1170,10 @@
     getTolerance: () => tol,
     warnings: () => (model ? [...model.layout.warnings, ...physicsWarnings(), ...model.drill.warnings] : []),
     onUpdate(f) { apiListeners.add(f); return () => apiListeners.delete(f); },
-    redraw() { requestDraw(); drawMap(); drawLane(); }
+    redraw() { requestDraw(); drawMap(); drawLane(); },
+    /** Core outer shape of the selected ball (key of window.CORE_SHAPES.cores), or null for the generic shape. */
+    setCoreShape(key) { const k = key && window.CORE_SHAPES && window.CORE_SHAPES.cores[key] ? key : null; if (k !== coreShapeKey) { coreShapeKey = k; requestDraw(); } },
+    getCoreShape: () => coreShapeKey
   };
 
   function toast(msg) {

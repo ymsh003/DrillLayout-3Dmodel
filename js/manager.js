@@ -318,6 +318,7 @@
           <div class="bc-grid">
             <span>コア</span><b>${LABEL.core[st.coreType]}${cur.core ? `・${esc(cur.core)}` : ""}</b>
             <span>カバー</span><b>${coverLine(cur)}</b>
+            <span>3Dのコア</span><b>${coreShapeOf(cur) ? `${esc(window.CORE_SHAPES.cores[coreShapeOf(cur)].label)}（公式360°画像から算出）` : (window.CORE_SHAPES && window.CORE_SHAPES.excludedBalls[cur.key] ? "標準形状（公式画像はコアが外殻の断面と重なって写っていて、外形を分けられない）" : "標準形状（このボールのコア画像なし）")}</b>
             <span>${st.weightLb} lb</span><b>${spec ? `RG ${spec.rgLow.toFixed(3)}・Diff ${spec.diff.toFixed(3)}${cur.coreType === "asymmetric" ? `・中間 ${spec.intDiff.toFixed(3)}` : ""}${spec.exact ? "" : `（${spec.weight} lb の値）`}` : `<span class="warn">メーカー値なし → 下の「RG・Diff」に箱の値を入れてください</span>`}</b>
             <span>USBC</span><b>${usbc ? `公認（${esc(usbc.approvedDate)}）` : "—"}</b>
             ${cur.source === "maker" && cur.sourceUrl ? `<span>出典</span><b><a href="${esc(cur.sourceUrl)}" target="_blank" rel="noopener">${esc(cur.sourceLabel || "メーカー公式")}</a></b>` : ""}
@@ -365,7 +366,9 @@
       ui.ballRef = null; renderCatalog(); renderArsenal(); toast("削除しました");
     });
   }
+  const coreShapeOf = b => (b && window.CORE_SHAPES ? window.CORE_SHAPES.balls[b.key || BC.keyOf(b.brand, b.name)] || null : null);
   function applyBall(b, weight) {
+    API.setCoreShape(coreShapeOf(b));
     if (!b) return;
     const st = API.getState(), w = weight ?? st.weightLb, s = S.ballSpec(b, w);
     ui.specWeight = w;
@@ -475,6 +478,7 @@
     const it = store.item(id); if (!it) return;
     ui.itemId = id; ui.ballRef = it.ballKey ? (CAT.get(it.ballKey) ? { ballKey: it.ballKey } : { ballKey: it.ballKey, ball: it.ball }) : it.ballId ? { ballId: it.ballId } : null; ui.cands = null; ui.catBrand = "";
     const ctx = store.itemContext(it);
+    API.setCoreShape(coreShapeOf(ctx.ball));
     ui.measureId = ctx.measure ? ctx.measure.id : null;
     ui.specWeight = it.weightLb;
     const cur = API.getState();
