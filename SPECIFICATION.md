@@ -147,18 +147,11 @@ Mixed fractions rounded to 1/16 in (`4 1/2″`, `2 13/16″`). Inputs accept `4 
 
 ## UI Summary
 
-The UI follows the version handed over at the start of the project (branch `claude/project-thread-iwxm3u`: numeric inputs, results strip, hole layout with pitch).
+The UI keeps the look of the first version (commit `534f65e`): the same palette and CSS, a 300 px `aside` of `fieldset`s whose rows are "name … value" labels with a slider below, and a `main` of header (same title), the 3D view without overlay buttons, and the legend bar. The 3D view uses the first version's shell gradient, grid, core shapes, PIN rod, dashed CG/MB projections and markers (filled circles with the name inside; PIN as a red ring with a white center), and opens with the PIN at the top as in the first version.
 
-- **Left `aside`**: input groups as `fieldset` + `legend`. Each control is a label with a numeric box and unit on the right and a slider below (fractions accepted, ↑↓ steps, Shift ×10). Explanations are in the label tooltip and the hint under each group. The groups are:
-  - お客様 / メジャーシート
-  - レイアウト (Dual Angle): handedness, drill angle, PIN–PAP, VAL angle, angle-sum meter, presets
-  - PAP位置: left/right (handed side +), up/down
-  - ホール設計: spans, bridge, hole diameters, pitch (thumb / middle / ring, forward and lateral), depths and density
-  - ボールとコア: ball catalog, core shape, shell transparency, weight, top weight, circumference, PIN–CG, PIN–MB, CG direction (angle, or measured CG–MB distance + side, from the `rck6h6` branch), mark tolerances, 3D layers
-  - 重心モデル: RG, differential, intermediate differential (maker values, undrilled)
-  - 投球・レーンと摩擦
-- **`main`**: a full-height stage, as in the first version: header (title, layout notation, share/JSON/reset), the 3D viewport (view buttons bottom right: spin, layout / PIN / PAP / grip front), the results strip (distances PIN→PAP … PIN→hole edge, pin buffer, pitches, drilled RG/diff, flare, static weights, breakpoint, hook, entry angle) and the legend bar.
-- **Below the stage** (scroll): the same `fieldset` panels for arsenal, layout candidates, drilled specs, lane simulation, 2D layout map (with pitch direction), grip center table, checks, mark tolerance and flare physics.
+- The value on the right of each label is an input styled as plain text: it can be typed into ("4 1/2", "4.5", "5 ←"), ↑↓ step, Shift ×10.
+- `aside` groups: 固定された基準 (core shape, shell transparency), 重心モデル (RG, differentials, PIN-CG readout), Dual Angle Step 1 (handedness, drill angle, PIN-PAP, VAL, PAP left/right and up/down, PAP notation, angle sum), then the added groups: ボールの刻印・スペック (catalog, weight, top weight, circumference, pin-out, PIN-MB, CG angle or measured CG-MB + side), お客様 / メジャーシート, ホール設計 (spans, bridge, diameters, pitch, depths), 投球・レーンと摩擦, マークの製造精度, 表示 (3D layers), and the notes.
+- Below the first screen, the results use the same `fieldset`s: arsenal, layout candidates, grip center, drilled specs, lane simulation, 2D layout map, checks, mark tolerance, flare physics, export.
 - State is kept in the URL hash (share link). The result can be copied as JSON.
 
 ## Customer and Arsenal Management (`js/manager.js`, `js/store.js`)

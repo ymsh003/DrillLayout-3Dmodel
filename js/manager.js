@@ -2,7 +2,7 @@
  * Customer, measurement-sheet, ball-catalog and arsenal management, built into
  * the app's original layout (left: input fieldsets, right: 3D view and results):
  *   - fieldset "お客様 / メジャーシート": customer, bowler profile, measurement history
- *   - fieldset "ボールとコア": ball catalog picker / register
+ *   - fieldset "ボールの刻印・スペック": ball catalog picker / register
  *   - result "アーセナル": the customer's balls, load / save, coverage comparison, drill sheet
  *   - result "レイアウト候補の比較": candidate layouts for the current ball and customer
  * The existing input fields stay the single place where numbers are edited.
@@ -119,7 +119,7 @@
         <div class="btnrow"><button class="btn" id="btnDelCust" type="button">このお客様を削除</button></div>
       </div></details>
       <div class="field"><div class="row"><label>ボウラー情報（PAP・球速・回転数・アクシス）</label></div>
-        <p class="note">お客様を選ぶと、「レイアウト」（利き手）・「PAP位置」と「投球・レーンと摩擦」に読み込みます。${profDiff ? ` <span class="warn">設計の値が保存内容と${profDiff}項目違います。</span>` : ""}</p>
+        <p class="note">お客様を選ぶと、「Dual Angle Step 1」（利き手・PAP）と「投球・レーンと摩擦」に読み込みます。${profDiff ? ` <span class="warn">設計の値が保存内容と${profDiff}項目違います。</span>` : ""}</p>
         <div class="btnrow"><button class="btn" id="btnProfLoad" type="button">読み込む</button><button class="btn${profDiff ? " primary" : ""}" id="btnProfSave" type="button">設計の値を保存</button></div></div>
       <div class="field txt"><div class="row"><label for="measSel">メジャーシート</label><span class="unit">${ms.length}件</span></div>
         <select id="measSel">${ms.map((x, i) => `<option value="${x.id}"${x.id === m.id ? " selected" : ""}>${esc(x.date || "日付なし")}${i === 0 ? "（現在）" : ""}　中${esc(fi(x.spanMiddle))}・薬${esc(fi(x.spanRing))}</option>`).join("")}</select></div>
@@ -273,7 +273,7 @@
           <td>${esc(ballName(store.ball(a.ballId)))} <span style="color:var(--faint)">${a.weightLb}lb</span></td><td>${LABEL.status[a.status]}</td><td>${esc(layoutText(a))}</td>
           <td>${r ? fx(r.hookBoards) : "—"}</td><td>${r ? fx(r.breakpointFt, 0) + "ft" : "—"}</td></tr>`; }).join("")}</table>
         <p class="note">行をクリックすると、ボール・個体スペック・レイアウトを左の入力欄に読み込みます。曲がり・BPは最後に保存・比較したときの計算値です。</p>`
-        : `<p class="note">まだボールがありません。「ボールとコア」の「ボールカタログ」でボールを選び、下のボタンで追加してください。</p>`}
+        : `<p class="note">まだボールがありません。「ボールの刻印・スペック」の「ボールカタログ」でボールを選び、下のボタンで追加してください。</p>`}
       ${it ? `<div class="field"><div class="row"><label>読み込み中: <b>${esc(ballName(store.ball(it.ballId)))}</b> ${it.weightLb} lb</label></div>
           ${dirty ? `<p class="note warn">設計の値が保存内容と違います。</p>` : ""}
           <div class="btnrow"><button class="btn${dirty ? " primary" : ""}" id="arSave" type="button">設計の値を保存</button><button class="btn" id="arSheet" type="button">ドリルシート印刷</button><button class="btn" id="arClose" type="button">読み込みを解除</button></div></div>
@@ -282,7 +282,7 @@
           ${txt("serial", "シリアル", it.serial)}${txt("surface", "表面（番手など）", it.surface)}${txt("notes", "メモ", it.notes, { area: true })}
           <div class="btnrow"><button class="btn" id="arDel" type="button">アーセナルから削除</button></div></div></details>` : ""}
       <div class="btnrow"><button class="btn" id="arAdd" type="button"${curBall ? "" : " disabled"}>＋ ${curBall ? esc(ballName(curBall)) + " を" : ""}現在の設計で追加</button></div>
-      ${curBall ? "" : `<p class="note">追加するボールは「ボールとコア」の「ボールカタログ」で選びます（なければ登録）。</p>`}
+      ${curBall ? "" : `<p class="note">追加するボールは「ボールの刻印・スペック」の「ボールカタログ」で選びます（なければ登録）。</p>`}
       <details class="more" id="dArCmp"${ui.cmp ? " open" : ""}><summary>アーセナル比較（役割の重複と隙間）</summary><div>
         <p class="note">予定・ドリル済のボールを、このお客様の投球と「投球・レーンと摩擦」のレーン設定で計算して軌跡を重ねます。立ち位置・狙いは固定なので、ボール同士の差として見てください。</p>
         <div class="btnrow"><button class="btn" id="arCmpRun" type="button">比較を計算</button></div>
@@ -419,7 +419,7 @@
               : `<td colspan="${ranked ? 5 : 4}">計算エラー</td>`)
             + `<td>${r.x.current ? "" : `<button class="lnk" data-apply="${i}" type="button">適用</button>`}</td></tr>`; }).join("") + `</table>`
         + legendHtml(series) + laneSvg(series, patternOf(base), base.handedness)
-        + `<p class="note">⚠はUSBC規定・ピンバッファなどの警告（マウスを重ねると内容）。「適用」で「レイアウト」に反映します。アーセナルのボールを読み込み中なら、アーセナルの「設計の値を保存」で記録できます。</p>`;
+        + `<p class="note">⚠はUSBC規定・ピンバッファなどの警告（マウスを重ねると内容）。「適用」で「Dual Angle Step 1」に反映します。アーセナルのボールを読み込み中なら、アーセナルの「設計の値を保存」で記録できます。</p>`;
       $("#candOut").innerHTML = ui.cands;
       bindCandButtons();
     });

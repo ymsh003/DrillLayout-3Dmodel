@@ -12,7 +12,7 @@
   // Shared with the management screens (js/evaluate.js), so both use one definition.
   const DEFAULTS = { ...window.Evaluate.DEFAULTS };
   const state = { ...DEFAULTS };
-  const layers = { core: true, construction: true, rings: true, polhode: false, holes: true, track: true, back: true, labels: true };
+  const layers = { core: true, construction: true, rings: false, polhode: false, holes: true, track: false, back: true, labels: true };
   let model = null; // computed result
 
   // ================================================================= field definitions
@@ -21,14 +21,14 @@
     layout: [
       F({ key: "drill", label: "ドリルアングル", kind: "deg", min: 0, max: 120, step: 1, band: [10, 90],
           sub: () => state.coreType === "asymmetric" ? "PIN点で PIN→PSA線 と PIN→PAP線 のなす角" : "PIN点で PIN→CG線 と PIN→PAP線 のなす角" }),
-      F({ key: "pinPap", label: "PIN–PAP距離", kind: "in", min: 0, max: 6.75, step: 1 / 16,
+      F({ key: "pinPap", label: "PIN-PAP距離", kind: "in", min: 0, max: 6.75, step: 1 / 16,
           sub: () => "フレア量を決める。3 3/8″で慣性的な軸移動が最大" }),
       F({ key: "val", label: "VAL角", kind: "deg", min: 0, max: 120, step: 1, band: [20, 70],
           sub: () => "PAP点で PIN–PAP線 と VAL（上向き）のなす角" })
     ],
     bowler: [
-      F({ key: "papOver", label: "左右（利き手側＋）", kind: "in", min: 0, max: 7, step: 1 / 16, band: [3.5, 6.5], dir: "hand" }),
-      F({ key: "papUp", label: "上下（指穴側＋）", kind: "in", min: -3, max: 3, step: 1 / 16, signed: true, dir: ["↑", "↓"] })
+      F({ key: "papOver", label: "PAP左右", kind: "in", min: -7, max: 7, step: 1 / 16, band: [3.5, 6.5], dir: "hand" }),
+      F({ key: "papUp", label: "PAP上下", kind: "in", min: -3, max: 3, step: 1 / 16, signed: true, dir: ["↑", "↓"] })
     ],
     grip: [
       F({ key: "spanMiddle", label: "中指スパン", kind: "in", min: 3, max: 5.5, step: 1 / 16, sub: () => "親指穴の縁 → 指穴の縁" }),
@@ -39,18 +39,18 @@
       F({ key: "ringDia", label: "薬指径", kind: "num", min: 0.5, max: 1.25, step: 1 / 64, digits: 3, unit: "in" })
     ],
     pitch: [
-      F({ key: "thumbPitchFwd", label: "サム 前後", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"] }),
-      F({ key: "thumbPitchLat", label: "サム 左右", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand" }),
-      F({ key: "middlePitchFwd", label: "中指 前後", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"] }),
-      F({ key: "middlePitchLat", label: "中指 左右", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand" }),
-      F({ key: "ringPitchFwd", label: "薬指 前後", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"] }),
-      F({ key: "ringPitchLat", label: "薬指 左右", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand" })
+      F({ key: "thumbPitchFwd", label: "サム ピッチ 前後", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"] }),
+      F({ key: "thumbPitchLat", label: "サム ピッチ 左右", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand" }),
+      F({ key: "middlePitchFwd", label: "中指 ピッチ 前後", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"] }),
+      F({ key: "middlePitchLat", label: "中指 ピッチ 左右", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand" }),
+      F({ key: "ringPitchFwd", label: "薬指 ピッチ 前後", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"] }),
+      F({ key: "ringPitchLat", label: "薬指 ピッチ 左右", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand" })
     ],
     gripMore: [
       F({ key: "thumbDepth", label: "サム深さ", kind: "in", min: 1, max: 5, step: 1 / 16, band: [1, 4.5], bandLabel: "USBC上限" }),
       F({ key: "fingerDepth", label: "中指深さ", kind: "in", min: 0.5, max: 3, step: 1 / 16 }),
       F({ key: "ringDepth", label: "薬指深さ", kind: "in", min: 0.5, max: 3, step: 1 / 16 }),
-      F({ key: "density", label: "穴部分の材質密度", kind: "num", min: 0.8, max: 2.0, step: 0.05, digits: 2, unitLabel: "g/cm³",
+      F({ key: "density", label: "穴部分の密度", kind: "num", min: 0.8, max: 2.0, step: 0.05, digits: 2, unitLabel: "g/cm³",
           note: () => "既定 1.0：USBCバランスホール実測（RG +0.009–0.011″）に較正" })
     ],
     ball: [
@@ -59,46 +59,46 @@
           sub: () => "箱表示の値（ドリル前）。CGマーク方向の静的重量" }),
       F({ key: "circumference", label: "円周", kind: "num", min: 26.70, max: 27.00, step: 0.01, digits: 2, unit: "in", band: [26.704, 27.002], bandLabel: "USBC",
           note: () => `直径 ${(state.circumference / Math.PI).toFixed(3)}″（USBC 8.500″–8.595″）` }),
-      F({ key: "pinToCg", label: "PIN–CG（ピンアウト）", kind: "in", min: 0, max: 6.75, step: 1 / 16, band: [1.5, 6.75],
+      F({ key: "pinToCg", label: "ピンアウト", kind: "in", min: 0, max: 6.75, step: 1 / 16, band: [1.5, 6.75],
           note: () => state.coreType === "symmetric" && state.pinToCg < 1.5 ? `<span class="warn">MoRichは1½″以上を前提</span>` : "",
           sub: () => "PINからCGマークまでの球面距離" }),
-      F({ key: "pinToMb", label: "PIN–MB距離", kind: "in", min: 1, max: 6.75, step: 1 / 16, asym: true,
+      F({ key: "pinToMb", label: "PIN-MB距離", kind: "in", min: 1, max: 6.75, step: 1 / 16, asym: true,
           sub: () => "MBマークはPIN–PSA線上。PSAは物理的にPINから90°（¼周）" })
     ],
     cg: [
-      F({ key: "cgAngle", label: "CGの向き（PIN→MB線から）", kind: "deg", min: -180, max: 180, step: 1, asym: true, mode: "angle",
+      F({ key: "cgAngle", label: "CGの向き", kind: "deg", min: -180, max: 180, step: 1, asym: true, mode: "angle",
           sub: () => "PIN点でPIN→MB（PSA）線から測った角度（外側から見て反時計回り＋）" }),
-      F({ key: "cgToMb", label: "CG–MB距離（実測）", kind: "in", min: 0.25, max: 9, step: 1 / 16, asym: true, mode: "measured",
+      F({ key: "cgToMb", label: "CG-MB距離", kind: "in", min: 0.25, max: 9, step: 1 / 16, asym: true, mode: "measured",
           sub: () => "CGマークからMBマークまでの球面距離" })
     ],
     marks: [
-      F({ key: "pinErr", label: "低RG軸のずれ（PINから）", kind: "in", min: 0, max: 1.5, step: 1 / 16, band: [0, 1], bandLabel: "USBC許容",
+      F({ key: "pinErr", label: "低RG軸のずれ", kind: "in", min: 0, max: 1.5, step: 1 / 16, band: [0, 1], bandLabel: "USBC許容",
           sub: () => "USBC: 低RG軸はPIN中心から半径1″以内（パンケーキ型コアは例外）" }),
-      F({ key: "pinErrDir", label: "ずれの向き（基準線から）", kind: "deg", min: -180, max: 180, step: 5,
+      F({ key: "pinErrDir", label: "ずれの向き", kind: "deg", min: -180, max: 180, step: 5,
           sub: () => "PIN点で基準線（PIN→PSA／PIN→CG）から測った角度。外側から見て反時計回り＋" }),
-      F({ key: "psaErr", label: "高RG軸のずれ（PSAから）", kind: "in", min: 0, max: 2, step: 1 / 16, band: [0, 1.5], bandLabel: "USBC許容", asym: true,
+      F({ key: "psaErr", label: "高RG軸のずれ", kind: "in", min: 0, max: 2, step: 1 / 16, band: [0, 1.5], bandLabel: "USBC許容", asym: true,
           sub: () => "USBC: 高RG軸はPSAマーク中心から半径1.5″以内" }),
-      F({ key: "psaErrDir", label: "ずれの向き（マーク→PIN線から）", kind: "deg", min: -180, max: 180, step: 5, asym: true })
+      F({ key: "psaErrDir", label: "ずれの向き ", kind: "deg", min: -180, max: 180, step: 5, asym: true })
     ],
     physics: [
-      F({ key: "rgLow", label: "RG（低RG軸 = PIN軸）", kind: "num", min: 2.40, max: 2.85, step: 0.001, digits: 3, unit: "in", band: [2.46, 2.80] }),
-      F({ key: "diff", label: "トータルディファレンシャル", kind: "num", min: 0, max: 0.08, step: 0.001, digits: 3, unit: "in", band: [0, 0.06], bandLabel: "USBC上限" }),
-      F({ key: "intDiff", label: "中間ディファレンシャル", kind: "num", min: 0, max: 0.03, step: 0.001, digits: 3, unit: "in", asym: true })
+      F({ key: "rgLow", label: "RG", sub: () => "低RG軸（PIN軸）まわりのRG。メーカー公表値（ドリル前）", kind: "num", min: 2.40, max: 2.85, step: 0.001, digits: 3, unit: "in", band: [2.46, 2.80] }),
+      F({ key: "diff", label: "トータルDiff", sub: () => "トータルディファレンシャル（高RG − 低RG）", kind: "num", min: 0, max: 0.08, step: 0.001, digits: 3, unit: "in", band: [0, 0.06], bandLabel: "USBC上限" }),
+      F({ key: "intDiff", label: "中間Diff", sub: () => "中間ディファレンシャル（非対称コア）", kind: "num", min: 0, max: 0.03, step: 0.001, digits: 3, unit: "in", asym: true })
     ],
     lane: [
-      F({ key: "speed", label: "球速（リリース）", kind: "num", min: 10, max: 24, step: 0.1, digits: 1, unitLabel: "mph" }),
-      F({ key: "rpm", label: "回転数（箱出しスペックで）", kind: "num", min: 100, max: 650, step: 5, digits: 0, unitLabel: "rpm",
+      F({ key: "speed", label: "球速", kind: "num", min: 10, max: 24, step: 0.1, digits: 1, unitLabel: "mph" }),
+      F({ key: "rpm", label: "回転数", kind: "num", min: 100, max: 650, step: 5, digits: 0, unitLabel: "rpm",
           sub: () => "ドリル後はPAP軸RGに応じて自動補正（USBC: 回転エネルギー一定）" }),
       F({ key: "axisRot", label: "アクシスローテーション", kind: "deg", min: 0, max: 90, step: 1 }),
       F({ key: "patLen", label: "オイル長", kind: "num", min: 30, max: 56, step: 1, digits: 0, unitLabel: "ft" }),
-      F({ key: "muDry", label: "カバー摩擦係数 μ_dry", kind: "num", min: 0.10, max: 0.32, step: 0.005, digits: 3,
+      F({ key: "muDry", label: "カバー摩擦 μ_dry", kind: "num", min: 0.10, max: 0.32, step: 0.005, digits: 3,
           sub: () => "乾いたレーンでのボール–レーン摩擦。USBC上限: ボール 0.320" })
     ],
     laneMore: [
       F({ key: "axisTilt", label: "アクシスティルト", kind: "deg", min: 0, max: 45, step: 1 }),
       F({ key: "launch", label: "投射角（外向き）", kind: "num", min: -2, max: 6, step: 0.1, digits: 1, unitLabel: "°" }),
-      F({ key: "release", label: "リリース位置（利き手側から）", kind: "num", min: 3, max: 36, step: 0.5, digits: 1, unitLabel: "枚目" }),
-      F({ key: "patVol", label: "オイル量（USBC研究パターン比）", kind: "num", min: 0.3, max: 2, step: 0.05, digits: 2, unitLabel: "×" })
+      F({ key: "release", label: "リリース位置", kind: "num", min: 3, max: 36, step: 0.5, digits: 1, unitLabel: "枚目" }),
+      F({ key: "patVol", label: "オイル量", kind: "num", min: 0.3, max: 2, step: 0.05, digits: 2, unitLabel: "×" })
     ]
   };
   const LANE_PRESETS = [
@@ -122,37 +122,46 @@
 
   // ================================================================= field builder
   const fieldEls = {};
+  function dirSyms(f) {
+    if (f.dir === "hand") return state.handedness === "left" ? ["←", "→"] : ["→", "←"];
+    return f.dir;
+  }
   function fmtField(f, v) {
-    if (f.kind === "in") return L.formatInches(v, { unit: false, plus: f.signed });
-    if (f.kind === "deg") return `${Math.round(v)}`;
-    return v.toFixed(f.digits ?? 2);
+    if (f.dir) {
+      const [pos, neg] = dirSyms(f);
+      return `${L.formatInches(Math.abs(v), { unit: false })} ${v < 0 ? neg : pos}`;
+    }
+    if (f.kind === "in") return `${L.formatInches(v, { unit: false, plus: f.signed })} in`;
+    if (f.kind === "deg") return `${v > 0 ? "+" : ""}${Math.round(v)}°`.replace("-", "−");
+    const u = f.unit === "in" ? " in" : f.unitLabel ? ` ${f.unitLabel}` : "";
+    return v.toFixed(f.digits ?? 2) + u;
   }
   function parseField(f, text) {
-    if (f.kind === "in") return L.parseInches(text);
-    const v = parseFloat(String(text).replace(/[°″"]/g, "").replace(/[−–]/g, "-"));
-    return Number.isFinite(v) ? v : NaN;
-  }
-  const unitOf = f => f.kind === "in" || f.unit === "in" ? "in" : f.kind === "deg" ? "°" : (f.unitLabel || "");
-  function dirMark(f) {
-    if (!f.dir) return "";
-    if (f.dir === "hand") return state.handedness === "left" ? " ←" : " →";
-    return " " + f.dir[0];
+    let t = String(text).trim();
+    let sign = 1;
+    if (f.dir) {
+      const [pos, neg] = dirSyms(f);
+      if (t.includes(neg)) sign = -1;
+      t = t.split(pos).join("").split(neg).join("");
+    }
+    t = t.replace(/(in|lb|oz|mph|rpm|ft|枚目|g\/cm³|×|°|″|")/g, "").trim();
+    if (f.kind === "in") { const v = L.parseInches(t); return Number.isFinite(v) ? sign * v : NaN; }
+    const v = parseFloat(t.replace(/[−–]/g, "-"));
+    return Number.isFinite(v) ? sign * v : NaN;
   }
   function buildFields(container, list) {
     for (const f of list) {
       const wrap = document.createElement("div");
-      wrap.className = "ctrl";
+      wrap.className = "ctl";
       if (f.asym) wrap.dataset.asym = "1";
       if (f.mode) wrap.dataset.mode = f.mode;
       const id = "f_" + f.key;
-      const tip = f.sub ? f.sub().replace(/<[^>]+>/g, "") : "";
       wrap.innerHTML = `
-        <div class="ctrl-row"><label for="${id}"${tip ? ` title="${tip}"` : ""}>${f.label}</label>
-          <span class="fieldbox"><input class="num" id="${id}" inputmode="decimal" autocomplete="off" spellcheck="false"><span class="unit"></span></span></div>
-        <input type="range" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${f.label}" tabindex="-1">
-        <div class="ctrl-note"></div>`;
+        <label for="${id}"><span class="n">${f.label}</span><input class="v" id="${id}" autocomplete="off" spellcheck="false"></label>
+        <input type="range" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${f.label}">
+        <p class="fnote"></p>`;
       container.appendChild(wrap);
-      const text = wrap.querySelector(".num");
+      const text = wrap.querySelector(".v");
       const range = wrap.querySelector("input[type=range]");
       range.addEventListener("input", () => { set(f.key, +range.value); });
       const commit = () => {
@@ -160,7 +169,7 @@
         if (Number.isNaN(v)) { text.classList.add("invalid"); return; }
         text.classList.remove("invalid");
         set(f.key, Math.min(f.max, Math.max(f.min, v)));
-        text.value = fmtField(f, state[f.key]); // show the clamped value even while focused
+        text.value = fmtField(f, state[f.key]);
       };
       text.addEventListener("change", commit);
       text.addEventListener("keydown", e => {
@@ -169,28 +178,28 @@
           e.preventDefault();
           const k = (e.shiftKey ? 10 : 1) * f.step * (e.key === "ArrowUp" ? 1 : -1);
           set(f.key, Math.min(f.max, Math.max(f.min, +(state[f.key] + k).toFixed(6))));
+          text.value = fmtField(f, state[f.key]);
         }
       });
-      fieldEls[f.key] = { f, wrap, text, range, unit: wrap.querySelector(".unit"), note: wrap.querySelector(".ctrl-note"), label: wrap.querySelector("label") };
+      fieldEls[f.key] = { f, wrap, text, range, note: wrap.querySelector(".fnote"), label: wrap.querySelector("label") };
     }
   }
   function syncFields() {
     const asym = state.coreType === "asymmetric";
     const measured = asym && state.cgInput === "measured";
-    for (const { f, wrap, text, range, unit, note, label } of Object.values(fieldEls)) {
+    for (const { f, wrap, text, range, note, label } of Object.values(fieldEls)) {
       const v = state[f.key];
       if (document.activeElement !== text) { text.value = fmtField(f, v); text.classList.remove("invalid"); }
       range.value = v;
-      unit.textContent = unitOf(f) + dirMark(f);
       const outside = f.band && (v < f.band[0] - 1e-9 || v > f.band[1] + 1e-9);
       text.classList.toggle("out", !!outside);
       const n = f.note ? f.note() : "";
-      note.innerHTML = outside ? `<span class="warn">${f.bandLabel || "推奨"} ${fmtField(f, f.band[0])}–${fmtField(f, f.band[1])}${unitOf(f)} の範囲外</span>${n ? "　" + n : ""}` : n;
-      if (f.sub) label.title = f.sub().replace(/<[^>]+>/g, "");
+      note.innerHTML = outside ? `<span class="warn">${f.bandLabel || "推奨"} ${fmtField(f, f.band[0])} – ${fmtField(f, f.band[1])} の範囲外</span>${n ? "　" + n : ""}` : n;
+      label.title = f.sub ? f.sub().replace(/<[^>]+>/g, "") : "";
       const hide = (f.asym && !asym) || (f.mode === "angle" && measured) || (f.mode === "measured" && !measured);
       wrap.style.display = hide ? "none" : "";
     }
-    document.querySelectorAll("[data-asym]:not(.ctrl)").forEach(el => {
+    document.querySelectorAll("[data-asym]:not(.ctl)").forEach(el => {
       el.style.display = !asym || (el.dataset.measured && !measured) ? "none" : "";
     });
     $("#chkCover").checked = state.cover;
@@ -264,7 +273,6 @@
     }
     drawLane();
     updateLaneTable();
-    renderStrip();
     requestDraw();
     emit("sim");
   }
@@ -346,10 +354,17 @@
     if (name === "pin") return frameFrom(lay.pin, lay.gripFrame.up);
     if (name === "pap") return frameFrom(lay.pap, lay.valAxis.up);
     if (name === "side") return frameFrom(model.Fr.mid, model.Fr.low);
+    if (name === "home") {
+      const ref = lay.mb || lay.cg;
+      let z = sub(ref, scale(lay.pin, dot(ref, lay.pin)));
+      if (Math.hypot(...z) < 1e-6) z = lay.gripFrame.up;
+      // tilt a little toward the PIN so the top of the ball (PIN) stays visible, as in the first version
+      return frameFrom(add(normalize(z), scale(lay.pin, 0.12)), lay.pin);
+    }
     if (name === "layout") return frameFrom(add(add(lay.pin, lay.pap), scale(lay.gripCenter, 1.4)), lay.gripFrame.up);
     return cam;
   }
-  let currentView = "layout";
+  let currentView = "home";
   function setView(name, animate = true) {
     currentView = name;
     document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === name)));
@@ -426,37 +441,36 @@
   }
 
   const labelQueue = [];
-  function mark(u, color, label, shape = "dot", size = 8) {
+  function mark(u, color, label, shape = "dot", size = 10) {
     const p = PS(u);
     const front = p.z >= -0.01;
     if (!front && !layers.back) return;
     ctx.save();
     ctx.globalAlpha = front ? 1 : .35;
-    ctx.lineWidth = 2;
     if (shape === "pin") {
-      ctx.fillStyle = color; ctx.beginPath(); ctx.arc(p.x, p.y, size + 2, 0, 7); ctx.fill();
-      ctx.fillStyle = "#fff"; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.beginPath(); ctx.arc(p.x, p.y, size * .5, 0, 7); ctx.fill(); ctx.stroke();
-    } else if (shape === "star") {
-      ctx.fillStyle = color; ctx.strokeStyle = "rgba(0,0,0,.6)";
-      ctx.beginPath();
-      for (let i = 0; i < 8; i++) { const r = i % 2 ? size * .45 : size * 1.25, a = i * Math.PI / 4 - Math.PI / 2; ctx.lineTo(p.x + r * Math.cos(a), p.y + r * Math.sin(a)); }
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-    } else if (shape === "gc") {
-      ctx.strokeStyle = color; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(p.x, p.y, size, 0, 7); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(p.x - size - 5, p.y); ctx.lineTo(p.x + size + 5, p.y); ctx.moveTo(p.x, p.y - size - 5); ctx.lineTo(p.x, p.y + size + 5); ctx.stroke();
+      // first version: red ring r10, white center r5
+      ctx.fillStyle = color; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, 7); ctx.fill();
+      ctx.fillStyle = "#f8f9fb"; ctx.strokeStyle = "rgba(0,0,0,.65)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, 7); ctx.fill(); ctx.stroke();
     } else if (shape === "ring") {
       ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, size * .6, 0, 7); ctx.stroke();
+      if (label && layers.labels && front) labelQueue.push({ p, label, color });
     } else {
-      ctx.fillStyle = front ? color : "transparent"; ctx.strokeStyle = front ? "rgba(0,0,0,.65)" : color;
+      // first version: CG / MB / PAP / GC = filled circle, dark name inside
+      ctx.fillStyle = color; ctx.strokeStyle = "rgba(0,0,0,.68)"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(p.x, p.y, size, 0, 7); ctx.fill(); ctx.stroke();
+      if (label) {
+        ctx.fillStyle = "#0f1217";
+        ctx.font = `bold ${label.length > 2 ? 8 : 9}px system-ui`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(label, p.x, p.y + .5);
+      }
     }
     ctx.restore();
-    if (label && layers.labels && front) labelQueue.push({ p, label, color });
   }
   function flushLabels() {
     ctx.save();
-    ctx.font = "600 12px " + css("--font");
+    ctx.font = "600 11px system-ui";
     ctx.textBaseline = "middle";
     const placed = [];
     for (const l of labelQueue) {
@@ -507,7 +521,7 @@
     for (const pn of proj) {
       const front = Math.max(0, Math.min(1, (pn.z + 2.5) / 5));
       ctx.fillStyle = typeof pn.color === "function" ? pn.color(front) : pn.color;
-      ctx.strokeStyle = "rgba(255,255,255,.10)"; ctx.lineWidth = .6;
+      ctx.strokeStyle = "rgba(255,255,255,.15)"; ctx.lineWidth = .7;
       ctx.beginPath(); pn.pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath();
       ctx.fill(); ctx.stroke();
     }
@@ -528,37 +542,55 @@
       panelsExtrude(panels, B, [[.02, .68], [.22, 1.16], [.44, 1.70], [.66, 2.05], [.48, 2.30], [.18, 2.02], [-.04, 1.28]], .22, tone(231, 185, 86, .88));
       panelsExtrude(panels, B, [[.02, -.68], [.22, -1.16], [.44, -1.70], [.66, -2.05], [.48, -2.30], [.18, -2.02], [-.04, -1.28]], .22, tone(231, 185, 86, .88));
       panelsBox(panels, B, .20, .55, -.88, .88, -.48, .48, tone(213, 158, 70, .9));
+      // cylinder across the top of the core (first version: addCylinderPanels at .82)
+      const seg = 40, rc = .36, hc = .55, rim = (t, x) => cpt(B, .82 + Math.cos(t) * rc, x, Math.sin(t) * rc);
+      for (let j = 0; j < seg; j++) {
+        const t0 = j / seg * 2 * Math.PI, t1 = (j + 1) / seg * 2 * Math.PI;
+        panels.push({ pts: [rim(t0, -hc), rim(t1, -hc), rim(t1, hc), rim(t0, hc)], color: "rgba(225, 169, 77, .92)" });
+      }
+      panels.push({ pts: Array.from({ length: seg }, (_, j) => rim(j / seg * 2 * Math.PI, -hc)), color: "rgba(246, 197, 95, .94)" });
+      panels.push({ pts: Array.from({ length: seg }, (_, j) => rim(j / seg * 2 * Math.PI, hc)), color: "rgba(176, 115, 56, .88)" });
       panelsLathe(panels, B, [[.98, .08], [1.16, .08], [1.16, .14], [1.60, .14]], tone(220, 60, 50, .92), 16);
     }
     drawPanels(panels);
-    // principal axes
-    const R = model.R;
-    const axisLine = (u, color, dash) => {
-      const a = P(scale(u, -R)), b = P(scale(u, R));
-      ctx.save(); ctx.strokeStyle = color; ctx.globalAlpha = .55; ctx.lineWidth = 1.4; ctx.setLineDash(dash);
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
-    };
-    axisLine(model.Fr.low, css("--c-pin"), [6, 4]);
-    if (state.coreType === "asymmetric") axisLine(model.Fr.high, css("--c-psa"), [2, 4]);
+    // core axis (first version: thin white line through the core toward the PIN)
+    const z0 = state.coreType === "symmetric" ? -1.18 : -1.50, z1 = state.coreType === "symmetric" ? 1.52 : 1.60;
+    const a0 = P(cpt(B, z0, 0, 0)), a1 = P(cpt(B, z1, 0, 0));
+    ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.34)"; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(a1.x, a1.y); ctx.stroke(); ctx.restore();
+    // first version: rod from the core to the surface PIN
+    const r0 = P(cpt(B, z1 - .05, 0, 0)), r1 = PS(model.layout.pin);
+    ctx.save(); ctx.strokeStyle = state.coreType === "symmetric" ? "#f8e71c" : "#e64636"; ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(r0.x, r0.y); ctx.lineTo(r1.x, r1.y); ctx.stroke(); ctx.restore();
+  }
+
+  // first version: dashed projection from inside the ball to the surface mark
+  function drawProjection(inner, surfaceUnit, color, dash) {
+    const a = P(inner), b = PS(surfaceUnit);
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = color.replace(".55", ".82"); ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(a.x, a.y, 4, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
   }
 
   let shellAlpha = 0.34;
   function drawShell() {
-    const r = model.R * K, k = shellAlpha / 0.34;
-    const g = ctx.createRadialGradient(CX - r * .35, CY - r * .4, r * .1, CX, CY, r);
-    g.addColorStop(0, `rgba(170,210,240,${Math.min(1, .30 * k).toFixed(3)})`);
-    g.addColorStop(.5, `rgba(70,120,165,${Math.min(1, .20 * k).toFixed(3)})`);
-    g.addColorStop(1, `rgba(20,35,52,${Math.min(1, .42 * k).toFixed(3)})`);
+    // first version: sphereGradient(cx, cy, r, a) with a = transparency slider
+    const r = model.R * K, a = shellAlpha;
+    const g = ctx.createRadialGradient(CX - r * .35, CY - r * .38, r * .15, CX, CY, r);
+    g.addColorStop(0, `rgba(190, 225, 245, ${a + .12})`);
+    g.addColorStop(.42, `rgba(92, 151, 190, ${a})`);
+    g.addColorStop(1, `rgba(23, 40, 53, ${Math.max(.16, a - .06)})`);
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(CX, CY, r, 0, 7); ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 1.5; ctx.stroke();
   }
 
   function drawGrid(front) {
     // Lat/long grid around the PIN (pin = pole) — faint
     const R = model.R, pin = model.layout.pin;
     const e1 = [1, 0, 0], e2 = cross(pin, e1);
-    const col = "rgba(255,255,255,.07)";
+    const col = "rgba(255,255,255,.08)";
     for (let lat = 30; lat < 180; lat += 30) {
       const pts = [];
       for (let i = 0; i <= 96; i++) { const t = i / 96 * 2 * Math.PI; pts.push(L.step(pin, add(scale(e1, Math.cos(t)), scale(e2, Math.sin(t))), lat * L.DEG * R, R)); }
@@ -583,8 +615,8 @@
   function draw3d() {
     if (!model || !cam) return;
     resize3d();
-    CX = W / 2; CY = H / 2 + 6;
-    K = Math.min(W, H) * 0.40 / model.R * zoom;
+    CX = W / 2; CY = H / 2;
+    K = Math.min(W, H) / 10.2 * (4.25 / model.R) * zoom; // first version: scale = min(w, h) / 10.2
     ctx.clearRect(0, 0, W, H);
     const lay = model.layout, R = model.R, s = lay.handedness === "left" ? -1 : 1;
     const C = {
@@ -593,7 +625,12 @@
     };
 
     if (layers.back) drawGrid(false);
-    if (layers.core) drawCore();
+    if (layers.core) {
+      drawCore();
+      const lay0 = model.layout;
+      if (lay0.cg) drawProjection(scale(lay0.cg, .35), lay0.cg, "rgba(102,209,132,.55)", [5, 5]);
+      if (lay0.mb && state.coreType === "asymmetric") drawProjection(scale(lay0.mb, 1.45), lay0.mb, "rgba(185,134,255,.55)", [4, 6]);
+    }
     drawShell();
     drawGrid(true);
 
@@ -656,14 +693,13 @@
       if (lay.psa && dr.psaShift != null) mark(dr.frame.high, C.psa, "PSA′", "ring", 6);
     }
 
-    // marks — back to front ordering is handled by alpha
-    mark(lay.midlineFoot, C.gc, null, "ring", 6);
-    mark(lay.cg, C.cg, "CG", "dot", 7);
-    if (lay.psa) mark(lay.psa, C.psa, "PSA", "star", 8);
-    if (lay.mb && L.arc(lay.mb, lay.psa, R) > 0.1) mark(lay.mb, C.psa, "MB", "dot", 6);
-    mark(lay.gripCenter, C.gc, "GC", "gc", 9);
-    mark(lay.pap, C.pap, "PAP", "dot", 8);
-    mark(lay.pin, C.pin, "PIN", "pin", 7);
+    // marks (first version style)
+    mark(lay.cg, C.cg, "CG", "dot", 10);
+    if (lay.mb && (!lay.psa || L.arc(lay.mb, lay.psa, R) > 0.1)) mark(lay.mb, C.psa, "MB", "dot", 10);
+    if (lay.psa) mark(lay.psa, C.psa, "PSA", "dot", 11);
+    mark(lay.gripCenter, C.gc, "GC", "dot", 10);
+    mark(lay.pap, C.pap, "PAP", "dot", 11);
+    mark(lay.pin, C.pin, null, "pin");
     flushLabels();
 
   }
@@ -679,10 +715,10 @@
     const pts = ring.map(PS);
     const front = pts.every(p => p.z >= 0);
     if (front) {
-      ctx.save(); ctx.fillStyle = css("--c-hole"); ctx.globalAlpha = .9;
+      ctx.save(); ctx.fillStyle = "rgba(11,14,18,.62)";
       ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.fill(); ctx.restore();
     }
-    strokeSurface(ring, "rgba(231,237,244,.8)", 1.3, { backAlpha: .25 });
+    strokeSurface(ring, "rgba(255,255,255,.45)", 1.2, { backAlpha: .25 });
   }
 
   // ================================================================= 2D map
@@ -786,76 +822,36 @@
     const ax = g.over >= 0 ? (s > 0 ? "→" : "←") : (s > 0 ? "←" : "→");
     return `${fi(Math.abs(g.over))} ${ax} × ${fi(Math.abs(g.up))} ${g.up >= 0 ? "↑" : "↓"}`;
   }
-  // Results strip under the 3D view (first version): distances first, then the physics.
-  function renderStrip() {
-    const lay = model.layout, d = lay.derived, R = model.R, asym = state.coreType === "asymmetric";
-    const dist = (a, b) => L.vec.angleBetween(a, b) * R;
-    const holes = model.drill.holes, H = n => holes.find(h => h.name === n);
-    const thumb = H("thumb"), ring = H("ring");
-    const pinEdge = Math.min(...holes.map(h => dist(lay.pin, h.center) - h.dia / 2));
-    const cell = (color, label, value, cls = "") =>
-      `<div class="stat ${cls}"><div class="stat-label">${color ? `<i class="dot" style="background:${color}"></i>` : ""}${label}</div><div class="stat-value">${value}</div></div>`;
-    const inch = v => `${fi(v).replace("″", "")} <small>in</small>`;
-    const pitch = (f, l) => `${L.formatInches(f, { unit: false, plus: true })} / ${L.formatInches(l, { unit: false, plus: true })}`;
-    const dd = model.drill, a = dd.after, e = sim && sim.drilled ? sim.drilled.events : null;
-    const lim = dd.balanceLimits, sw = dd.staticWeights;
-    const bal = k => Math.abs(sw[k]) > lim[k] + 1e-9 ? "bad" : "";
-    const sgn2 = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2);
-    const cells = [
-      cell("var(--c-pap)", "PIN → PAP", inch(d.pinToPap)),
-      cell("var(--c-cg)", "PIN → CG", inch(d.pinToCg)),
-      asym ? cell("var(--c-psa)", "PIN → MB", inch(state.pinToMb)) : "",
-      asym ? cell("var(--c-psa)", "CG → MB", inch(model.cgTriangle.cgToMb), model.cgTriangle.valid ? "" : "bad") : "",
-      cell("var(--c-gc)", "PIN → GC", inch(d.pinToGc)),
-      cell("var(--c-gc)", "PAP → GC", inch(d.papToGc)),
-      cell("var(--c-cg)", "CG → GC", inch(dist(lay.cg, lay.gripCenter))),
-      asym && lay.mb ? cell("var(--c-psa)", "MB → GC", inch(dist(lay.mb, lay.gripCenter))) : "",
-      cell("var(--c-pap)", "PAP位置", gripText(d.papInGrip), "sm"),
-      cell("var(--c-val)", "ピンバッファ", inch(d.pinBuffer), d.pinBuffer < 1 ? "warn" : ""),
-      cell("var(--thumb)", "GC → サム", inch(dist(lay.gripCenter, thumb.center))),
-      cell("var(--thumb)", "PAP → サム", inch(dist(lay.pap, thumb.center))),
-      cell("var(--finger)", "PAP → 薬指", inch(dist(lay.pap, ring.center))),
-      cell("var(--c-pin)", "PIN → 穴の縁", inch(pinEdge), pinEdge < 0 ? "bad" : pinEdge < 1 ? "warn" : ""),
-      cell("var(--thumb)", "ピッチ サム", pitch(state.thumbPitchFwd, state.thumbPitchLat), "sm"),
-      cell("var(--finger)", "ピッチ 中指", pitch(state.middlePitchFwd, state.middlePitchLat), "sm"),
-      cell("var(--finger)", "ピッチ 薬指", pitch(state.ringPitchFwd, state.ringPitchLat), "sm"),
-      cell("", "ドリル後 RG / Diff", `${a.low.toFixed(3)} / ${a.diff.toFixed(3)}`, "sm"),
-      cell("", "フレア / 1回転", `${model.flare.migrationPerRev.toFixed(3)} <small>in</small>`),
-      cell("", "トップ / サイド", `${sgn2(sw.top)} / ${sgn2(sw.side)} <small>oz</small>`, "sm " + (bal("top") || bal("side") || bal("finger"))),
-      cell("", "ブレイクポイント", e && e.breakpoint ? `${e.breakpoint.x.toFixed(1)} <small>ft</small> · ${e.breakpoint.board.toFixed(1)} <small>枚</small>` : "—", "sm"),
-      cell("", "曲がり幅 / 入射角", e ? `${e.totalHookBoards.toFixed(1)} <small>枚</small> / ${e.atPins ? e.atPins.entryAngle.toFixed(1) + "°" : "—"}` : "—", "sm")
-    ];
-    $("#results").innerHTML = cells.join("");
-  }
   function updatePanels() {
     const lay = model.layout, d = lay.derived, asym = state.coreType === "asymmetric";
     const s = state.handedness === "left" ? -1 : 1;
-    $("#chipHand").textContent = s > 0 ? "右投げ" : "左投げ";
-    $("#chipLayout").textContent = `${state.drill}° × ${fi(state.pinPap)} × ${state.val}°`;
-    $("#chipPap").textContent = `PAP ${fi(state.papOver)} ${s > 0 ? "→" : "←"} ${fi(Math.abs(state.papUp))} ${state.papUp >= 0 ? "↑" : "↓"}`;
-    $("#hintBall").textContent = `${asym ? "非対称" : "対称"} / ピンアウト ${fi(state.pinToCg)}`;
-    $("#hintBowler").textContent = `${s > 0 ? "右" : "左"} / ${fi(state.papOver)} × ${L.formatInches(state.papUp, { plus: true })}`;
-    $("#hintLayout").textContent = `${state.drill}° × ${fi(state.pinPap)} × ${state.val}°`;
+    const fiu = v => `${L.formatInches(v, { unit: false })} in`;
+    const dsym = (v, p, n) => `${L.formatInches(Math.abs(v), { unit: false })} ${v < 0 ? n : p}`;
+    $("#coreLabel").textContent = asym ? "モーフ-ウイング" : "セントリピタル";
+    $("#handednessLabel").textContent = s > 0 ? "右利き" : "左利き";
+    $("#pinCgLabel").textContent = fiu(d.pinToCg);
+    $("#papNotationLabel").textContent = `${dsym(state.papOver, s > 0 ? "→" : "←", s > 0 ? "←" : "→")} × ${dsym(state.papUp, "↑", "↓")}`;
+    $("#sumLabel").textContent = `${d.angleSum}°`;
+    $("#sumLabel").className = "r" + (d.angleSum < 30 || d.angleSum > 160 ? " warn" : "");
+    $("#sumLabel").title = "MoRich推奨 30°–160°（小さいほど早く動く）";
+    $("#cgInputLabel").textContent = state.cgInput === "measured" ? "実測値" : "角度";
     const tri = model.cgTriangle;
     $("#cgNote").innerHTML = !asym ? "" : state.cgInput === "measured"
-      ? (tri.valid ? `3つの実測距離から、CGの向きは PIN→MB線から ${Math.abs(model.cgAngle).toFixed(1)}°（${model.cgAngle >= 0 ? "左" : "右"}側）と求まりました。` : `<span class="warn">PIN–CG・PIN–MB・CG–MB の3つの距離が三角形になりません。実測値を確認してください（角度入力の値で計算中）。</span>`)
-      : `この角度のとき CG–MB は ${fi(tri.cgToMb)} です。ボールに書かれた実測値（PIN–CG・PIN–MB・CG–MB）で入力するときは「実測値で入力」を選びます。`;
-    $("#coreNote").textContent = asym
-      ? "基準線は PIN→PSA（MoRich）。PSA = 高RG軸、PINから90°。"
-      : "基準線は PIN→CG（MoRich）。ドリル前の対称コアにPSAは存在しません。";
+      ? (tri.valid ? `3つの実測距離から、CGの向きは PIN→MB線から ${Math.abs(model.cgAngle).toFixed(1)}°（${model.cgAngle >= 0 ? "左" : "右"}側）。` : `<span class="warn">PIN-CG・PIN-MB・CG-MB の3つの距離が三角形になりません。実測値を確認してください（角度入力の値で計算中）。</span>`)
+      : `この角度のとき CG-MB は ${fiu(tri.cgToMb)}。`;
 
-    // sum meter
-    const sum = d.angleSum;
-    $("#sumValue").textContent = `${sum}°`;
-    const meter = $("#sumMeter");
-    meter.querySelector(".band").style.cssText = `left:${30 / 240 * 100}%;width:${130 / 240 * 100}%`;
-    meter.querySelector(".tick").style.left = `calc(${Math.min(240, sum) / 240 * 100}% - 1px)`;
-    meter.querySelector(".sub").lastElementChild.textContent = "遅い 240°";
-    $("#sumValue").style.color = sum < 30 || sum > 160 ? css("--warn") : "";
-
-    renderStrip();
     const P = lay.gripCenter.map(v => (v * model.R).toFixed(3));
+    const dist = (a, b) => L.vec.angleBetween(a, b) * model.R;
+    const holes = model.drill.holes, thumb = holes.find(h => h.name === "thumb");
+    const pinEdge = Math.min(...holes.map(h => dist(lay.pin, h.center) - h.dia / 2));
     const rows = [
+      ["PIN–GC", fi(d.pinToGc)],
+      ["PAP–GC", fi(d.papToGc)],
+      ["CG–GC", fi(dist(lay.cg, lay.gripCenter))],
+      ...(asym && lay.mb ? [["MB–GC", fi(dist(lay.mb, lay.gripCenter))]] : []),
+      ["ピンバッファ（PIN–VAL線）", fi(d.pinBuffer)],
+      ["GC–サム穴中心 / PAP–サム穴中心", `${fi(dist(lay.gripCenter, thumb.center))} / ${fi(dist(lay.pap, thumb.center))}`],
+      ["PIN–いちばん近い穴の縁", `<span class="${pinEdge < 0 ? "warn" : pinEdge < 1 ? "warn" : ""}">${fi(pinEdge)}</span>`],
       ["PIN–PAP（検算）", fi(d.pinToPap)],
       ["PAP（GCから再計測）", gripText(d.papInGrip)],
       ["ドリリングアングル（再計測）", `${d.drillAngleMeasured.toFixed(2)}°`],
@@ -889,8 +885,6 @@
   const sgn = (v, n = 3) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(n);
   function updateDrillPanel() {
     const d = model.drill, b = d.before, a = d.after, asym = state.coreType === "asymmetric";
-    $("#hintGrip").textContent = `スパン ${fi(state.spanMiddle)}・${fi(state.spanRing)}`;
-    $("#hintLane").textContent = `${state.speed.toFixed(1)} mph・${state.rpm} rpm・${state.patLen} ft`;
     const row = (k, x, y, n = 3, unit = "″") => {
       const dv = y - x, cls = Math.abs(dv) < 0.5 * 10 ** -n ? "" : dv > 0 ? "up" : "down";
       return `<tr><td>${k}</td><td>${x.toFixed(n)}${unit}</td><td>${y.toFixed(n)}${unit}</td><td class="${cls}">${sgn(dv, n)}</td></tr>`;
@@ -1148,41 +1142,25 @@
   buildFields($("#physicsFields"), FIELDS.physics);
   buildFields($("#laneFields"), FIELDS.lane);
   buildFields($("#laneMoreFields"), FIELDS.laneMore);
-  for (const [box, list] of [["#lanePresets", LANE_PRESETS], ["#surfacePresets", SURFACE_PRESETS]]) {
-    for (const p of list) {
-      const b = document.createElement("button");
-      b.type = "button"; b.textContent = p.label;
-      b.addEventListener("click", () => { const { label, ...v } = p; Object.assign(state, v); update(); });
-      $(box).appendChild(b);
-    }
+  // Pattern / surface presets as selects (the first version uses selects for choices)
+  for (const [sel, list] of [["#selLanePreset", LANE_PRESETS], ["#selSurface", SURFACE_PRESETS]]) {
+    const el = $(sel);
+    list.forEach((p, i) => { const o = document.createElement("option"); o.value = i; o.textContent = p.label; el.appendChild(o); });
+    el.addEventListener("change", () => {
+      if (el.value === "") return;
+      const { label, ...v } = list[+el.value]; Object.assign(state, v); el.value = ""; update();
+    });
   }
   $("#chkCover").addEventListener("change", e => set("cover", e.target.checked));
-  const presetBox = $("#presets");
-  for (const p of PRESETS) {
-    const b = document.createElement("button");
-    b.type = "button"; b.textContent = p.label;
-    b.addEventListener("click", () => { Object.assign(state, { drill: p.drill, pinPap: p.pinPap, val: p.val }); update(); });
-    presetBox.appendChild(b);
-  }
   document.querySelectorAll("select[data-bind]").forEach(sel => sel.addEventListener("change", () => set(sel.dataset.bind, sel.dataset.num ? +sel.value : sel.value)));
   // Shell transparency (view only, as in the first version of the app).
   const alphaEl = $("#alpha");
-  const alphaNum = $("#alphaNum");
-  const setAlpha = v => { v = Math.min(70, Math.max(15, Math.round(v))); shellAlpha = v / 100; alphaEl.value = v; alphaNum.value = v; requestDraw(); };
-  alphaEl.addEventListener("input", () => setAlpha(+alphaEl.value));
-  alphaNum.addEventListener("change", () => { const v = parseFloat(alphaNum.value); if (Number.isFinite(v)) setAlpha(v); else alphaNum.value = alphaEl.value; });
-  document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
-  document.querySelectorAll("[data-layer]").forEach(b => b.addEventListener("click", () => {
-    const k = b.dataset.layer; layers[k] = !layers[k]; b.setAttribute("aria-pressed", String(layers[k])); requestDraw();
-  }));
-  $("#btnSpin").addEventListener("click", e => {
-    spinOn = !spinOn; lastT = 0;
-    e.currentTarget.setAttribute("aria-pressed", String(spinOn));
-    e.currentTarget.textContent = spinOn ? "■ 停止" : "▶ PAP軸回転";
-    if (spinOn) { currentView = "free"; document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", "false")); }
-    requestDraw();
+  alphaEl.addEventListener("input", () => { shellAlpha = +alphaEl.value / 100; $("#alphaLabel").textContent = `${alphaEl.value}%`; requestDraw(); });
+  document.querySelectorAll("input[data-layer]").forEach(b => {
+    b.checked = !!layers[b.dataset.layer];
+    b.addEventListener("change", () => { layers[b.dataset.layer] = b.checked; requestDraw(); });
   });
-  $("#btnReset").addEventListener("click", () => { Object.assign(state, DEFAULTS); zoom = 1; currentView = "layout"; update(); });
+  $("#btnReset").addEventListener("click", () => { Object.assign(state, DEFAULTS); zoom = 1; currentView = "home"; update(); });
   $("#btnShare").addEventListener("click", () => copy(location.href.split("#")[0] + "#" + toHash(), "共有URLをコピーしました"));
   $("#btnJson").addEventListener("click", () => {
     const lay = model.layout, R = model.R, d = lay.derived;
@@ -1234,7 +1212,7 @@
     zoom = Math.min(2.6, Math.max(.6, zoom * Math.exp(-e.deltaY * 0.0015)));
     requestDraw();
   }, { passive: false });
-  canvas.addEventListener("dblclick", () => setView("grip"));
+  canvas.addEventListener("dblclick", () => { zoom = 1; setView("home"); });
   window.addEventListener("keydown", e => {
     if (e.target.matches("input, textarea, select")) return;
     const map = { g: "grip", p: "pin", a: "pap", s: "side" };
@@ -1247,5 +1225,5 @@
 
   fromHash();
   update();
-  setView("layout", false);
+  setView("home", false);
 })();
