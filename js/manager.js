@@ -1,19 +1,26 @@
 /*
- * Customer, measurement-sheet, ball-catalog and arsenal management, built into
- * the app's original layout (left: input fieldsets, right: 3D view and results):
- *   - fieldset "お客様 / メジャーシート": customer, bowler profile, measurement history
- *   - fieldset "ボールの刻印・スペック": ball catalog picker / register
- *   - result "アーセナル": the customer's balls, load / save, coverage comparison, drill sheet
- *   - result "レイアウト候補の比較": candidate layouts for the current ball and customer
- * The existing input fields stay the single place where numbers are edited.
+ * Pro-shop workflow, built into the app's layout (left: inputs, right: 3D view and results):
  *
- * Data: js/store.js (browser localStorage only). Physics: js/evaluate.js.
+ *   1. お客様          personal information only (name, kana, registration number,
+ *                      contact, handedness, bowling style), with a change history.
+ *   2. メジャーシート   dated sheets per customer. The selected sheet is loaded into the
+ *                      "メジャーシート" fieldset (js/app.js) and every edit there is saved
+ *                      back to it; a re-measure adds a new sheet (history is kept).
+ *   3. 3D model        the designer draws the layout from the sheet, ball and layout and
+ *                      computes the drilled specs and the flare (js/evaluate.js).
+ *   4. ボール           maker catalog values (js/catalog.js): search, weight, RG / Diff
+ *                      at that weight, source; balls not in it can be registered here.
+ *   5. アーセナル        the customer's owned balls and balls to be drilled, each with its
+ *                      ball, weight, marks, the sheet it is drilled with and its layout.
+ *
+ * Data: js/store.js (browser localStorage only; nothing is sent anywhere).
  */
 (function () {
   "use strict";
-  const S = window.ProStore, E = window.Evaluate, L = window.DrillLayout, LS = window.LaneSim;
+  const S = window.ProStore, E = window.Evaluate, L = window.DrillLayout, LS = window.LaneSim, MS = window.MeasureSheet, BC = window.BallCatalog;
   const API = window.DesignerAPI;
   const store = S.createStore();
+  const CAT = store.catalog;
   const $ = sel => document.querySelector(sel);
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const fi = v => (Number.isFinite(v) ? L.formatInches(v) : "—");
@@ -21,20 +28,18 @@
   const layoutText = it => `${Math.round(it.drill)}° × ${fi(it.pinPap)} × ${Math.round(it.val)}°`;
   const COLORS = ["#4cc2ff", "#ffb347", "#4ade80", "#ff7eb6", "#b98cff", "#ffd84d", "#ff6b6b", "#3fd5e6", "#c8d3df"];
   const LABEL = {
-    status: { planned: "予定", drilled: "ドリル済", retired: "引退" },
-    fit: { fingertip: "フィンガーチップ", semi: "セミフィンガー", conventional: "コンベンショナル" },
-    style: { stroker: "ストローカー", tweener: "ツイナー", cranker: "クランカー", twohand: "両手投げ" },
-    core: { asymmetric: "非対称", symmetric: "対称" }
+    status: S.ITEM_STATUS,
+    core: { asymmetric: "非対称", symmetric: "対称" },
+    hand: { right: "右投げ", left: "左投げ" },
+    style: Object.fromEntries(MS.BOWLING_STYLES.map(t => [t.value, t.label]))
   };
-  const PROFILE_KEYS = ["handedness", "papOver", "papUp", "speed", "rpm", "axisRot", "axisTilt", "launch", "release"];
-  const GRIP_KEYS = ["spanMiddle", "spanRing", "bridge", "fingerDia", "fingerDepth", "ringDia", "ringDepth", "thumbDia", "thumbDepth", ...window.Evaluate.PITCH_KEYS];
   const near = (a, b) => (typeof a === "number" && typeof b === "number" ? Math.abs(a - b) < 1e-6 : a === b);
 
-  const ui = { customerId: null, measureId: null, itemId: null, ballId: null, search: "", target: null, armed: null, cmp: null, cands: null };
+  const ui = { customerId: null, measureId: null, itemId: null, ballRef: null, search: "", catQ: "", catBrand: "", target: null, armed: null, cmp: null, cands: null, specWeight: null };
 
   function toast(msg) {
     const t = $("#toast"); t.textContent = msg; t.classList.add("show");
-    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2000);
+    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2200);
   }
   /** Two-step confirmation inside the page (sandboxed viewers may block confirm()). */
   function armed(btn, key, label, action) {
@@ -43,13 +48,22 @@
     setTimeout(() => { if (ui.armed === key) { ui.armed = null; renderAll(); } }, 4000);
   }
 
-  // ===================================================================== small form helpers (designer look)
-  function txt(k, label, v, { type = "text", area = false, opts = null } = {}) {
+  // ===================================================================== small form helpers
+  function txt(k, label, v, { type = "text", area = false, opts = null, ph = "" } = {}) {
     const id = "pm_" + k;
     const input = area ? `<textarea id="${id}" data-k="${k}" rows="2">${esc(v)}</textarea>`
       : opts ? `<select id="${id}" data-k="${k}">${opts.map(([o, l]) => `<option value="${esc(o)}"${String(v) === String(o) ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`
-        : `<input id="${id}" type="${type}" data-k="${k}" value="${esc(v)}" autocomplete="off"${type === "number" ? ' step="any"' : ""}>`;
+        : `<input id="${id}" type="${type}" data-k="${k}" value="${esc(v)}" autocomplete="off" placeholder="${esc(ph)}"${type === "number" ? ' step="any"' : ""}>`;
     return `<div class="field txt"><div class="row"><label for="${id}">${esc(label)}</label></div>${input}</div>`;
+  }
+  function readForm(root) {
+    const o = {};
+    root.querySelectorAll("[data-k]").forEach(el => {
+      let v = el.value;
+      if (el.type === "number") v = el.value === "" ? null : parseFloat(el.value);
+      o[el.dataset.k] = typeof v === "string" ? v.trim() : v;
+    });
+    return o;
   }
   function bind(root, onChange) {
     root.querySelectorAll("[data-k]").forEach(el => el.addEventListener("change", () => {
@@ -68,12 +82,16 @@
   // ===================================================================== helpers
   const customer = () => (ui.customerId ? store.customer(ui.customerId) : null);
   const item = () => (ui.itemId ? store.item(ui.itemId) : null);
-  function ballName(b) { return b ? `${b.brand ? b.brand + " " : ""}${b.name || "（名称未設定）"}` : "（カタログにないボール）"; }
+  const sheet = () => { const c = customer(); return c ? store.measure(c, ui.measureId) || store.currentMeasure(c) : null; };
+  const nameOf = c => store.displayName(c) || "（氏名未入力）";
+  function ballName(b) { return b ? `${b.brand ? b.brand + " " : ""}${b.name || "（名称未設定）"}` : "（ボール未設定）"; }
+  const itemBall = it => store.resolveBall(it);
   const patternOf = st => ({ patLen: st.patLen, patVol: st.patVol, house: st.house, muDry: st.muDry });
-  /** Designer state for an arsenal item with the designer's current lane settings. */
+  const sheetLabel = m => (m ? `${m.date || "日付なし"}　スパン ${fi(m.middleSpan)}` : "—");
+  /** Designer state for an arsenal item (its own sheet) with the designer's current lane settings. */
   function itemState(it) {
-    const c = store.customer(it.customerId), b = store.ball(it.ballId), cur = API.getState();
-    const st = S.toDesignerState({ customer: c, measure: store.currentMeasure(c), ball: b, item: it });
+    const cur = API.getState();
+    const st = S.toDesignerState(store.itemContext(it));
     return { ...cur, ...st, patLen: cur.patLen, patVol: cur.patVol, house: cur.house, cover: cur.cover };
   }
   let runToken = 0;
@@ -89,116 +107,127 @@
     })();
   }
 
-  // ===================================================================== card 0: customer / measurement sheet
+  // ===================================================================== 1. customer (personal info) + 2. sheet selection
   function renderCustomer() { const box = $("#customerBody"); keepOpen(box, () => drawCustomer(box)); }
   function drawCustomer(box) {
     const c = customer();
-    const q = ui.search.trim().toLowerCase();
-    const list = store.customers().filter(x => !q || [x.name, x.kana, x.phone, x.memberNo].some(v => String(v || "").toLowerCase().includes(q)));
-    $("#hintCustomer").textContent = c ? (c.name || "（氏名未入力）") : "未選択";
+    const list = store.customers(ui.search);
+    $("#hintCustomer").textContent = c ? nameOf(c) : "未選択";
     let html = `
-      <div class="field txt"><div class="row"><label for="custSearch">検索（名前・ふりがな・電話・会員番号）</label></div>
+      <div class="field txt"><div class="row"><label for="custSearch">検索（氏名・ふりがな・登録番号・電話）</label></div>
         <input id="custSearch" type="search" value="${esc(ui.search)}" autocomplete="off"></div>
-      <div class="field txt"><div class="row"><label for="custSel">お客様</label></div>
-        <select id="custSel"><option value="">— 選択しない（作図のみ）—</option>${list.map(x => `<option value="${x.id}"${x.id === ui.customerId ? " selected" : ""}>${esc(x.name || "（氏名未入力）")}${x.memberNo ? "　No." + esc(x.memberNo) : ""}</option>`).join("")}</select></div>
-      <div class="btnrow"><button class="btn" id="btnNewCust" type="button">＋ 新規のお客様</button>${store.db.customers.length ? "" : `<button class="btn" id="btnDemo" type="button" title="架空のお客様1名と汎用サンプルボール3個">デモデータ</button>`}</div>`;
+      ${list.length ? `<table class="data cmp pick tight"><tr><th>氏名</th><th>利き手</th><th>投球</th><th>更新日</th></tr>
+        ${list.slice(0, 30).map(x => `<tr data-cid="${x.id}" class="${x.id === ui.customerId ? "cur" : ""}"><td>${esc(nameOf(x))}${x.code ? ` <span style="color:var(--faint)">No.${esc(x.code)}</span>` : ""}</td>
+          <td>${LABEL.hand[x.handedness]}</td><td>${esc(LABEL.style[x.bowlingStyle] || "")}</td><td>${esc((x.updatedAt || "").slice(0, 10))}</td></tr>`).join("")}</table>`
+        : `<p class="note">${store.db.customers.length ? "該当するお客様はいません。" : "まだお客様が登録されていません。"}</p>`}
+      <div class="btnrow"><button class="btn" id="btnNewCust" type="button">＋ 新規のお客様</button>
+        ${c ? `<button class="btn" id="btnUnsel" type="button">選択を解除</button>` : ""}
+        ${store.db.customers.length ? "" : `<button class="btn" id="btnDemo" type="button" title="架空のお客様1名とメーカーカタログのボール3個">デモデータ</button>`}</div>`;
     if (c) {
-      const p = c.profile, st = API.getState();
-      const ms = c.measures.slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-      const m = ms.find(x => x.id === ui.measureId) || ms[0];
+      const ms = store.sheets(c), m = sheet();
       ui.measureId = m.id;
-      const profDiff = PROFILE_KEYS.filter(k => !near(st[k], p[k])).length;
-      const gripDiff = GRIP_KEYS.filter(k => !near(st[k], m[k])).length;
       html += `
-      <details class="more" id="dCustInfo"><summary>個人情報</summary><div id="custInfo">
-        ${txt("name", "氏名", c.name)}${txt("kana", "ふりがな", c.kana)}${txt("memberNo", "会員番号", c.memberNo)}
+      <details class="more" id="dCustInfo"${c.familyName || c.givenName ? "" : " open"}><summary>個人情報</summary><div id="custInfo">
+        ${txt("familyName", "苗字", c.familyName)}${txt("givenName", "名前", c.givenName)}${txt("kana", "ふりがな", c.kana)}${txt("code", "登録番号", c.code)}
+        ${txt("handedness", "利き手", c.handedness, { opts: Object.entries(LABEL.hand) })}
+        ${txt("bowlingStyle", "投球スタイル", c.bowlingStyle, { opts: Object.entries(LABEL.style) })}
+        ${c.bowlingStyle === "twoHand" ? txt("twoHandThumbUse", "両手投げのサム", c.twoHandThumbUse, { opts: [["yes", "使用する"], ["no", "使用しない"]] }) : ""}
         ${txt("phone", "電話", c.phone, { type: "tel" })}${txt("email", "メール", c.email, { type: "email" })}
-        ${txt("style", "投球スタイル", p.style, { opts: Object.entries(LABEL.style) })}${txt("average", "アベレージ", p.average ?? "", { type: "number" })}
-        ${txt("notes", "メモ（悩み・目標・来店履歴など）", c.notes, { area: true })}
-        <p class="note">この端末のブラウザ内にだけ保存され、外部には送信されません。</p>
-        <div class="btnrow"><button class="btn" id="btnDelCust" type="button">このお客様を削除</button></div>
+        ${txt("notes", "メモ", c.notes, { area: true })}
+        <div id="custLog">${txt("summary", "変更内容（履歴に残す）", "", { ph: "例：電話番号の変更" })}${txt("reason", "変更理由", "", { ph: "任意" })}</div>
+        <div class="btnrow"><button class="btn primary" id="btnCustSave" type="button">個人情報を保存</button><button class="btn" id="btnDelCust" type="button">このお客様を削除</button></div>
+        <p class="note">個人情報はこの端末のブラウザ内にだけ保存され、外部には送信されません。利き手・投球スタイルはサム穴の有無とレイアウトの向きに使います。</p>
+        ${c.history.length ? `<details class="more" id="dCustHist"><summary>変更履歴（${c.history.length}件）</summary><table class="data tight">${c.history.slice().reverse().map(h => `<tr><td>${esc((h.at || "").slice(0, 10))}</td><td>${esc(h.summary)}${h.reason ? `<br><span style="color:var(--faint)">${esc(h.reason)}</span>` : ""}</td></tr>`).join("")}</table></details>` : ""}
       </div></details>
-      <div class="field"><div class="row"><label>ボウラー情報（PAP・球速・回転数・アクシス）</label></div>
-        <p class="note">お客様を選ぶと、「Dual Angle Step 1」（利き手・PAP）と「投球・レーンと摩擦」に読み込みます。${profDiff ? ` <span class="warn">設計の値が保存内容と${profDiff}項目違います。</span>` : ""}</p>
-        <div class="btnrow"><button class="btn" id="btnProfLoad" type="button">読み込む</button><button class="btn${profDiff ? " primary" : ""}" id="btnProfSave" type="button">設計の値を保存</button></div></div>
       <div class="field txt"><div class="row"><label for="measSel">メジャーシート</label><span class="unit">${ms.length}件</span></div>
-        <select id="measSel">${ms.map((x, i) => `<option value="${x.id}"${x.id === m.id ? " selected" : ""}>${esc(x.date || "日付なし")}${i === 0 ? "（現在）" : ""}　中${esc(fi(x.spanMiddle))}・薬${esc(fi(x.spanRing))}</option>`).join("")}</select></div>
-      <p class="note">スパン・ブリッジ・穴径・深さ・ピッチは「ホール設計」で編集します。${gripDiff ? ` <span class="warn">「ホール設計」の値がこのシートと${gripDiff}項目違います。</span>` : ""}</p>
-      <div class="btnrow"><button class="btn" id="btnMeasLoad" type="button">ホール設計に読み込む</button>
-        <button class="btn${gripDiff ? " primary" : ""}" id="btnMeasSave" type="button">ホール設計の値でこのシートを更新</button>
-        <button class="btn" id="btnMeasNew" type="button" title="「ホール設計」の値で今日の日付のシートを追加（履歴が残ります）">再測定として追加</button></div>
-      <details class="more" id="dMeasInfo"><summary>シートの詳細（測定日・グリップ・インサート）</summary><div id="measInfo">
-        ${txt("date", "測定日", m.date, { type: "date" })}${txt("fit", "グリップ", m.fit, { opts: Object.entries(LABEL.fit) })}
-        ${txt("thumbInsert", "親指 インサート/スラグ", m.thumbInsert)}${txt("middleInsert", "中指 インサート", m.middleInsert)}${txt("ringInsert", "薬指 インサート", m.ringInsert)}
-        ${txt("cutNotes", "カット・ベベル・テープ", m.cutNotes, { area: true })}${txt("notes", "その他", m.notes, { area: true })}
-        <div class="btnrow"><button class="btn" id="btnMeasPrint" type="button">メジャーシートを印刷</button>${ms.length > 1 ? `<button class="btn" id="btnMeasDel" type="button">このシートを削除</button>` : ""}</div>
-      </div></details>`;
+        <select id="measSel">${ms.map((x, i) => `<option value="${x.id}"${x.id === m.id ? " selected" : ""}>${esc(sheetLabel(x))}${i === 0 ? "（最新）" : ""}</option>`).join("")}</select></div>
+      <p class="note">選択中のシートは下の「メジャーシート」と「Dual Angle Step 1」のPAP、「投球・レーンと摩擦」の球速・回転数・アクシスに読み込まれ、編集は自動でこのシートに保存されます。</p>
+      <div id="measInfo">${txt("date", "測定日", m.date, { type: "date" })}${txt("notes", "シートのメモ（カット・ベベル・テープなど）", m.notes, { area: true })}</div>
+      <div class="btnrow"><button class="btn" id="btnMeasNew" type="button" title="今のシートを元に、今日の日付の新しいシートを作ります（前のシートは履歴として残ります）">再測定（新しいシート）</button>
+        <button class="btn" id="btnMeasPrint" type="button">メジャーシートを印刷</button>${ms.length > 1 ? `<button class="btn" id="btnMeasDel" type="button">このシートを削除</button>` : ""}</div>`;
     }
     html += `<details class="more" id="dBackup"><summary>データのバックアップ</summary><div>
-        <p class="note">${store.db.customers.length}名・${store.db.balls.length}ボール・${store.db.arsenal.length}アーセナル。データはこのブラウザ内（localStorage）だけに保存され、外部には送信されません。${store.persisted ? "" : ` <span class="warn">この環境では保存できません。書き出しで保存してください。</span>`}</p>
+        <p class="note">${store.db.customers.length}名・登録ボール${store.db.balls.length}・アーセナル${store.db.arsenal.length}。データはこのブラウザ内（localStorage）だけに保存され、外部には送信されません。${store.persisted ? "" : ` <span class="warn">この環境では保存できません。書き出しで保存してください。</span>`}</p>
         <div class="btnrow"><button class="btn" id="btnExport" type="button">書き出し（JSON）</button><label class="btn" for="impFile">読み込み</label><input type="file" id="impFile" accept="application/json,.json" hidden></div>
         <label class="sw"><input type="checkbox" id="impReplace"> 読み込み時に今のデータを置き換える</label>
       </div></details>`;
     box.innerHTML = html;
 
     $("#custSearch").addEventListener("input", e => { ui.search = e.target.value; const pos = e.target.selectionStart; renderCustomer(); const s = $("#custSearch"); s.focus(); s.setSelectionRange(pos, pos); });
-    $("#custSel").addEventListener("change", e => selectCustomer(e.target.value || null));
+    box.querySelectorAll("tr[data-cid]").forEach(tr => tr.addEventListener("click", () => selectCustomer(tr.dataset.cid)));
     $("#btnNewCust").addEventListener("click", () => {
-      const st = API.getState();
-      const n = store.addCustomer({ profile: Object.fromEntries(PROFILE_KEYS.map(k => [k, st[k]])), measures: [Object.fromEntries(GRIP_KEYS.map(k => [k, st[k]]))] });
-      ui.customerId = n.id; ui.measureId = null; ui.itemId = null; ui.search = "";
-      renderAll(); $("#dCustInfo").open = true; $("#pm_name").focus();
-      toast("現在の設計値でお客様を作成しました。氏名を入力してください");
+      const n = store.addCustomer({});
+      ui.search = ""; selectCustomer(n.id, true);
+      const d = $("#dCustInfo"); if (d) d.open = true; const f = $("#pm_familyName"); if (f) f.focus();
+      toast("お客様を作成しました。個人情報を入力して保存してください");
     });
+    const un = $("#btnUnsel"); if (un) un.addEventListener("click", () => selectCustomer(null));
     const demo = $("#btnDemo"); if (demo) demo.addEventListener("click", addDemo);
     $("#btnExport").addEventListener("click", exportData);
     $("#impFile").addEventListener("change", importData);
     if (!c) return;
-    bind($("#custInfo"), (k, v) => {
-      if (k === "style" || k === "average") store.updateCustomer(c.id, { profile: { [k]: v } });
-      else store.updateCustomer(c.id, { [k]: v });
-      if (k === "name" || k === "memberNo") { renderCustomer(); renderArsenal(); }
+    $("#btnCustSave").addEventListener("click", () => {
+      const f = readForm($("#custInfo")), { summary, reason, ...personal } = f;
+      const changed = S.CUSTOMER_KEYS.filter(k => personal[k] !== undefined && personal[k] !== c[k]);
+      if (!changed.length) { toast("変更はありません"); return; }
+      store.updateCustomer(c.id, personal, { summary: summary || "個人情報の更新", reason });
+      API.apply(S.toDesignerState({ customer: store.customer(c.id) }));
+      renderAll(); toast("個人情報を保存しました");
     });
-    $("#btnDelCust").addEventListener("click", e => armed(e.currentTarget, "delc", "もう一度押すと削除（アーセナルも削除）", () => {
+    $("#btnDelCust").addEventListener("click", e => armed(e.currentTarget, "delc", "もう一度押すと削除（シート・アーセナルも削除）", () => {
       store.removeCustomer(c.id); ui.customerId = null; ui.itemId = null; renderAll(); toast("削除しました");
     }));
-    $("#btnProfLoad").addEventListener("click", () => { API.apply(S.toDesignerState({ customer: c })); toast("ボウラー情報を読み込みました"); });
-    $("#btnProfSave").addEventListener("click", () => {
-      const st = API.getState(); store.updateCustomer(c.id, { profile: Object.fromEntries(PROFILE_KEYS.map(k => [k, st[k]])) }); renderCustomer(); toast("ボウラー情報を保存しました");
-    });
-    const m = c.measures.find(x => x.id === ui.measureId);
-    $("#measSel").addEventListener("change", e => { ui.measureId = e.target.value; API.apply(S.toDesignerState({ measure: c.measures.find(x => x.id === ui.measureId) })); renderCustomer(); });
-    $("#btnMeasLoad").addEventListener("click", () => { API.apply(S.toDesignerState({ measure: m })); toast("メジャーシートを「ホール設計」に読み込みました"); });
-    $("#btnMeasSave").addEventListener("click", () => { const st = API.getState(); store.updateMeasure(c.id, m.id, Object.fromEntries(GRIP_KEYS.map(k => [k, st[k]]))); renderCustomer(); toast("メジャーシートを更新しました"); });
-    $("#btnMeasNew").addEventListener("click", () => { const st = API.getState(); const n = store.addMeasure(c.id, Object.fromEntries(GRIP_KEYS.map(k => [k, st[k]]))); ui.measureId = n.id; renderCustomer(); toast("再測定として追加しました（前回のシートは履歴に残ります）"); });
+    $("#measSel").addEventListener("change", e => { ui.measureId = e.target.value; ui.itemId = null; loadSheet(); renderAll(); });
+    const m = sheet();
     bind($("#measInfo"), (k, v) => { store.updateMeasure(c.id, m.id, { [k]: v }); if (k === "date") renderCustomer(); });
+    $("#btnMeasNew").addEventListener("click", () => {
+      const n = store.addMeasure(c.id, S.sheetFieldsFromDesigner(API.getState()));
+      ui.measureId = n.id; ui.itemId = null; renderAll(); toast("新しいシートを作りました（前のシートは履歴に残ります）");
+    });
     $("#btnMeasPrint").addEventListener("click", () => printSheet(measureSheetHtml(c, m)));
     const del = $("#btnMeasDel");
-    if (del) del.addEventListener("click", e => armed(e.currentTarget, "delm", "もう一度押すと削除", () => { store.removeMeasure(c.id, m.id); ui.measureId = null; renderCustomer(); }));
+    if (del) del.addEventListener("click", e => {
+      if (store.db.arsenal.some(a => a.customerId === c.id && a.measureId === m.id)) { toast("このシートでドリルしたボールがあるため削除できません"); return; }
+      armed(e.currentTarget, "delm", "もう一度押すと削除", () => { store.removeMeasure(c.id, m.id); ui.measureId = null; loadSheet(); renderAll(); });
+    });
   }
-  function selectCustomer(id) {
+  /** Load the selected customer's personal model fields + selected sheet into the designer. */
+  function loadSheet() {
+    const c = customer(); if (!c) return;
+    API.apply(S.toDesignerState({ customer: c, measure: sheet() }));
+  }
+  function selectCustomer(id, quiet) {
     ui.customerId = id; ui.measureId = null; ui.itemId = null; ui.cmp = null; ui.cands = null; ui.target = null;
     const c = customer();
-    if (c) API.apply(S.toDesignerState({ customer: c, measure: store.currentMeasure(c) }));
+    if (c) loadSheet();
     renderAll();
-    if (c) toast(`${c.name || "お客様"}のボウラー情報とメジャーシートを読み込みました`);
+    if (c && !quiet) toast(`${nameOf(c)} 様のメジャーシート（${sheet().date}）を読み込みました`);
+  }
+  /** Designer edits → the selected sheet (and the customer's handedness / style). */
+  function syncToStore() {
+    const c = customer(); if (!c) return false;
+    const st = API.getState();
+    let changed = false;
+    const m = sheet();
+    if (m && S.SHEET_MODEL_KEYS.some(k => !near(st[k], m[k]))) { store.updateMeasure(c.id, m.id, S.sheetFieldsFromDesigner(st)); changed = true; }
+    const cp = Object.fromEntries(S.CUSTOMER_MODEL_KEYS.map(k => [k, st[k]]));
+    if (S.CUSTOMER_MODEL_KEYS.some(k => cp[k] !== c[k])) {
+      store.updateCustomer(c.id, cp, { summary: "利き手・投球スタイルの変更", reason: "設計画面で変更" }); changed = true;
+    }
+    return changed;
   }
   function addDemo() {
-    const balls = addSampleBalls();
-    const c = store.addCustomer({ name: "見本 太郎", kana: "みほん たろう", memberNo: "0001", notes: "デモ用の架空のお客様です",
-      profile: { papOver: 5, papUp: 0.5, speed: 17, rpm: 350, axisRot: 45, axisTilt: 12, style: "tweener", average: 190 } });
-    store.addItem(c.id, balls[0].id, { status: "drilled", drill: 70, pinPap: 5, val: 50, pinToCg: 2.5, drilledAt: S.today() });
-    store.addItem(c.id, balls[1].id, { status: "drilled", drill: 45, pinPap: 4, val: 40, pinToCg: 3 });
-    store.addItem(c.id, balls[2].id, { status: "planned", drill: 50, pinPap: 4.5, val: 45, pinToCg: 3 });
+    const pick = (brand, name) => CAT.list().find(b => b.brand === brand && b.name.toUpperCase() === name.toUpperCase());
+    const asym = pick("Storm", "PHAZE II") || CAT.list().find(b => b.coreType === "asymmetric" && b.specsByWeight["15"]) || CAT.list()[0];
+    const sym = CAT.list().find(b => b.coreType === "symmetric" && b.specsByWeight["15"] && b !== asym) || CAT.list()[1];
+    const other = CAT.list().find(b => b !== asym && b !== sym && b.specsByWeight["15"]) || CAT.list()[2];
+    const c = store.addCustomer({ familyName: "見本", givenName: "太郎", kana: "みほん たろう", code: "0001", handedness: "right", bowlingStyle: "oneHand", notes: "デモ用の架空のお客様です" },
+      { date: S.today(), middleSpan: 4 + 3 / 32, ringSpanOffset: 1 / 32, bridge: 1 / 4, papOver: 5, papUp: 0.5, speed: 17, rpm: 350, axisRot: 45, axisTilt: 12 });
+    if (asym) store.addItem(c.id, { ballKey: asym.key }, { status: "owned", drill: 70, pinPap: 5, val: 50, pinToCg: 2.5, drilledAt: S.today() });
+    if (sym) store.addItem(c.id, { ballKey: sym.key }, { status: "owned", drill: 45, pinPap: 4, val: 40, pinToCg: 3 });
+    if (other) store.addItem(c.id, { ballKey: other.key }, { status: "planned", drill: 50, pinPap: 4.5, val: 45, pinToCg: 3 });
+    store.arsenalOf(c.id).forEach(saveResults);
     selectCustomer(c.id);
-  }
-  function addSampleBalls() {
-    const note = "汎用サンプル。実在の製品の値ではありません";
-    return [
-      { brand: "サンプル", name: "対称・弱め", coreType: "symmetric", rgLow: 2.55, diff: 0.030, intDiff: 0, cover: "パール", boxFinish: "ポリッシュ", muDry: 0.22, notes: note },
-      { brand: "サンプル", name: "対称・中", coreType: "symmetric", rgLow: 2.50, diff: 0.045, intDiff: 0, cover: "ハイブリッド", boxFinish: "2000番", muDry: 0.25, notes: note },
-      { brand: "サンプル", name: "非対称・強め", coreType: "asymmetric", rgLow: 2.48, diff: 0.054, intDiff: 0.018, cover: "ソリッド", boxFinish: "1500番", muDry: 0.28, notes: note }
-    ].map(s => store.addBall(s));
   }
   function exportData() {
     const a = document.createElement("a");
@@ -217,110 +246,173 @@
     } catch (err) { console.error(err); toast("読み込めませんでした（JSONの形式を確認してください）"); }
   }
 
-  // ===================================================================== card 1: ball catalog
+  // ===================================================================== 4. ball: maker catalog
   function renderCatalog() { const box = $("#catalogBox"); keepOpen(box, () => drawCatalog(box)); }
+  function specLine(b, w) {
+    const s = S.ballSpec(b, w);
+    if (!s) return "RG・Diffの公表値なし";
+    return `RG ${s.rgLow.toFixed(3)} / Diff ${s.diff.toFixed(3)}${b.coreType === "asymmetric" ? ` / 中間Diff ${s.intDiff.toFixed(3)}` : ""}（${s.weight} lb${s.exact ? "" : "の値で代用"}）`;
+  }
   function drawCatalog(box) {
-    const b = ui.ballId ? store.ball(ui.ballId) : null;
-    const balls = store.balls();
+    const st = API.getState();
+    const cur = store.resolveBall(ui.ballRef);
+    const res = CAT.search(ui.catQ, { brand: ui.catBrand });
+    const custom = store.balls();
+    const usbc = cur ? CAT.usbc(cur.brand, cur.name) : null;
     box.innerHTML = `
-      <div class="field txt"><div class="row"><label for="catSel">ボールカタログ</label><span class="unit">${balls.length}件</span></div>
-        <select id="catSel"><option value="">— カタログから選ぶ —</option>${balls.map(x => `<option value="${x.id}"${x.id === ui.ballId ? " selected" : ""}>${esc(ballName(x))}（${LABEL.core[x.coreType]} ${x.rgLow.toFixed(3)} / ${x.diff.toFixed(3)}）</option>`).join("")}</select></div>
-      <details class="more" id="dCatInfo"><summary>${b ? "カタログの情報を編集" : "現在のスペックをカタログに登録"}</summary><div id="catInfo">
-        ${txt("brand", "メーカー", b ? b.brand : "")}${txt("name", "ボール名", b ? b.name : "")}
-        ${txt("cover", "カバー", b ? b.cover : "")}${txt("boxFinish", "箱出し表面", b ? b.boxFinish : "")}${txt("notes", "メモ", b ? b.notes : "", { area: true })}
-        <p class="note">コア形状はこの欄、RG・ディファレンシャルは「重心モデル」、カバー摩擦 μ_dry は「投球・レーンと摩擦」の値を登録します。</p>
-        <div class="btnrow">${b ? `<button class="btn" id="catUpdate" type="button">現在のスペックで上書き</button><button class="btn" id="catDel" type="button">カタログから削除</button>` : ""}
-          <button class="btn primary" id="catAdd" type="button">新規登録</button></div><span class="msg" id="catMsg"></span>
+      <div class="field txt"><div class="row"><label for="catQ">メーカーカタログから探す</label><span class="unit">${CAT.count}件${CAT.updated ? `・${esc(CAT.updated)}` : ""}</span></div>
+        <input id="catQ" type="search" value="${esc(ui.catQ)}" placeholder="ボール名・コア・カバー" autocomplete="off"></div>
+      <div class="field txt"><div class="row"><label for="catBrand">メーカー</label></div>
+        <select id="catBrand"><option value="">すべて</option>${CAT.brands().map(b => `<option${b === ui.catBrand ? " selected" : ""}>${esc(b)}</option>`).join("")}</select></div>
+      <div class="field txt"><div class="row"><label for="catSel">ボール</label><span class="unit">${res.length}件</span></div>
+        <select id="catSel" size="${Math.min(8, Math.max(3, res.length + custom.length + 1))}">
+          ${res.map(b => `<option value="k:${esc(b.key)}"${ui.ballRef && ui.ballRef.ballKey === b.key ? " selected" : ""}>${esc(ballName(b))}（${LABEL.core[b.coreType]}・${Object.keys(b.specsByWeight).join("/")} lb）</option>`).join("")}
+          ${custom.length ? `<optgroup label="この店で登録したボール">${custom.map(b => `<option value="i:${b.id}"${ui.ballRef && ui.ballRef.ballId === b.id ? " selected" : ""}>${esc(ballName(b))}（${LABEL.core[b.coreType]}）</option>`).join("")}</optgroup>` : ""}
+        </select></div>
+      ${cur ? `<table class="data tight">
+          <tr><td>ボール</td><td>${esc(ballName(cur))}${cur.sku ? `<br><span style="color:var(--faint)">${esc(cur.sku)}</span>` : ""}</td></tr>
+          <tr><td>コア</td><td>${LABEL.core[cur.coreType]}${cur.core ? `・${esc(cur.core)}` : ""}</td></tr>
+          <tr><td>カバー / 表面</td><td>${esc(cur.cover || "—")} / ${esc(cur.surface || "—")}</td></tr>
+          <tr><td>${st.weightLb} lb のスペック</td><td>${esc(specLine(cur, st.weightLb))}</td></tr>
+          <tr><td>μ_dry</td><td>${fx(S.ballMuDry(cur), 2)}${Number.isFinite(cur.muDry) ? "" : "（カバー・表面からの推定）"}</td></tr>
+          <tr><td>USBC公認リスト</td><td>${usbc ? `掲載（${esc(usbc.approvedDate)}）` : CAT.usbcInfo ? "名称一致なし（表記ゆれの可能性あり）" : "—"}</td></tr>
+          <tr><td>出典</td><td>${cur.source === "maker" ? `<a href="${esc(cur.sourceUrl)}" target="_blank" rel="noopener">${esc(cur.sourceLabel || "メーカー公式")}</a>` : "この店で登録"}</td></tr></table>
+        <div class="btnrow"><button class="btn primary" id="catApply" type="button">このボールのスペックを読み込む</button></div>
+        <p class="note">コア形状・RG・ディファレンシャル（選択中の重量）・μ_dry を「重心モデル」などに読み込みます。重量を変えると、その重量のカタログ値に切り替わります。アーセナルへの追加は右の「アーセナル」で行います。</p>` : `<p class="note">ボールを選ぶと、メーカーの公表値（重量別のRG・ディファレンシャル）を表示します。</p>`}
+      <details class="more" id="dCatCustom"><summary>カタログにないボールを登録</summary><div id="catInfo">
+        ${txt("brand", "メーカー", "")}${txt("name", "ボール名", "")}${txt("core", "コア名", "")}${txt("cover", "カバー", "")}${txt("surface", "箱出し表面", "")}${txt("notes", "メモ", "", { area: true })}
+        <p class="note">コア形状は「固定された基準」、RG・ディファレンシャルは「重心モデル」、μ_dry は「投球・レーンと摩擦」の現在の値を、${st.weightLb} lb の値として登録します。</p>
+        <div class="btnrow"><button class="btn" id="catAdd" type="button">登録</button>${ui.ballRef && ui.ballRef.ballId ? `<button class="btn" id="catDel" type="button">選択中の登録ボールを削除</button>` : ""}</div>
+        <span class="msg" id="catMsg"></span>
       </div></details>`;
+    const q = $("#catQ");
+    q.addEventListener("input", () => { ui.catQ = q.value; const pos = q.selectionStart; renderCatalog(); const n = $("#catQ"); n.focus(); n.setSelectionRange(pos, pos); });
+    $("#catBrand").addEventListener("change", e => { ui.catBrand = e.target.value; renderCatalog(); });
     $("#catSel").addEventListener("change", e => {
-      ui.ballId = e.target.value || null; const nb = ui.ballId && store.ball(ui.ballId);
-      if (nb) { const st = API.getState(); API.apply({ coreType: nb.coreType, ...S.ballSpec(nb, st.weightLb), muDry: nb.muDry }); toast(`${ballName(nb)} のスペックを読み込みました`); }
+      const v = e.target.value;
+      ui.ballRef = v.startsWith("k:") ? { ballKey: v.slice(2) } : { ballId: v.slice(2) };
       renderCatalog(); renderArsenal();
     });
-    const form = () => Object.fromEntries([...$("#catInfo").querySelectorAll("[data-k]")].map(el => [el.dataset.k, el.value.trim()]));
-    const spec = () => { const st = API.getState(); return { coreType: st.coreType, rgLow: st.rgLow, diff: st.diff, intDiff: st.coreType === "asymmetric" ? st.intDiff : 0, muDry: st.muDry }; };
+    const ap = $("#catApply"); if (ap) ap.addEventListener("click", () => { applyBall(cur); toast(`${ballName(cur)} のカタログ値を読み込みました`); });
     $("#catAdd").addEventListener("click", () => {
-      const f = form(); if (!f.name) { $("#catMsg").textContent = "ボール名を入力してください"; return; }
-      ui.ballId = store.addBall({ ...f, ...spec() }).id; renderCatalog(); renderArsenal(); toast("カタログに登録しました");
+      const f = readForm($("#catInfo")); if (!f.name) { $("#catMsg").textContent = "ボール名を入力してください"; return; }
+      const s2 = API.getState();
+      const b = store.addBall({ ...f, coreType: s2.coreType, muDry: s2.muDry,
+        specsByWeight: { [s2.weightLb]: { rgLow: s2.rgLow, diff: s2.diff, intDiff: s2.coreType === "asymmetric" ? s2.intDiff : 0 } } });
+      ui.ballRef = { ballId: b.id }; renderCatalog(); renderArsenal(); toast("登録しました");
     });
-    if (!b) return;
-    bind($("#catInfo"), (k, v) => { store.updateBall(b.id, { [k]: v }); });
-    $("#catUpdate").addEventListener("click", () => { store.updateBall(b.id, { ...form(), ...spec() }); renderCatalog(); renderArsenal(); toast("カタログを更新しました"); });
-    $("#catDel").addEventListener("click", e => {
-      if (store.db.arsenal.some(a => a.ballId === b.id)) { $("#catMsg").textContent = "アーセナルで使用中のボールは削除できません"; return; }
-      armed(e.currentTarget, "delb", "もう一度押すと削除", () => { store.removeBall(b.id); ui.ballId = null; renderCatalog(); renderArsenal(); });
+    const del = $("#catDel");
+    if (del) del.addEventListener("click", e => {
+      if (!store.removeBall(ui.ballRef.ballId)) { $("#catMsg").textContent = "アーセナルで使用中のボールは削除できません"; return; }
+      ui.ballRef = null; renderCatalog(); renderArsenal(); toast("削除しました");
     });
   }
+  function applyBall(b, weight) {
+    if (!b) return;
+    const st = API.getState(), w = weight ?? st.weightLb, s = S.ballSpec(b, w);
+    ui.specWeight = w;
+    API.apply({ coreType: b.coreType, ...(s ? { rgLow: s.rgLow, diff: s.diff, intDiff: s.intDiff } : {}), muDry: S.ballMuDry(b) });
+  }
 
-  // ===================================================================== result card: arsenal
+  // ===================================================================== 5. arsenal
   function renderArsenal() { const box = $("#arsenalBody"); keepOpen(box, () => drawArsenal(box)); }
+  function arsenalTable(items) {
+    return `<table class="data cmp pick tight"><tr><th>ボール</th><th>コア / RG / Diff</th><th>レイアウト</th><th>シート</th><th>フレア</th><th>曲がり</th><th>BP</th></tr>
+      ${items.map(a => {
+        const b = itemBall(a), s = S.ballSpec(b, a.weightLb), r = a.results, c = store.customer(a.customerId), m = store.measure(c, a.measureId);
+        return `<tr data-iid="${a.id}" class="${a.id === ui.itemId ? "cur" : ""}" title="クリックで3Dモデルに読み込む">
+          <td>${esc(ballName(b))} <span style="color:var(--faint)">${a.weightLb}lb</span></td>
+          <td>${b ? LABEL.core[b.coreType] : "—"} ${s ? `${s.rgLow.toFixed(3)} / ${s.diff.toFixed(3)}` : ""}</td>
+          <td>${a.layoutKnown === false ? "不明" : esc(layoutText(a))}</td><td>${esc(m ? m.date : "—")}</td>
+          <td>${r ? fx(r.flarePerRev, 2) + "″" : "—"}</td><td>${r ? (r.gutter ? "ガター" : fx(r.hookBoards)) : "—"}</td><td>${r ? fx(r.breakpointFt, 0) + "ft" : "—"}</td></tr>`;
+      }).join("")}</table>`;
+  }
   function drawArsenal(box) {
     const c = customer();
     if (!c) {
       $("#hintArsenal").textContent = "お客様を選ぶと表示";
-      box.innerHTML = `<p class="note">左の「お客様 / メジャーシート」でお客様を選ぶと、そのお客様のボール（アーセナル）の一覧、設計への読み込みと保存、軌跡の比較、ドリルシートの印刷ができます。</p>`;
+      box.innerHTML = `<p class="note">左の「お客様」でお客様を選ぶと、そのお客様の所持ボールとこれから開けるボールを、ボールのカタログ値・ドリルに使うメジャーシート・レイアウトと一緒に管理できます。</p>`;
       return;
     }
-    const items = store.arsenalOf(c.id).sort((a, b) => ["drilled", "planned", "retired"].indexOf(a.status) - ["drilled", "planned", "retired"].indexOf(b.status));
-    const it = item();
-    $("#hintArsenal").textContent = `${c.name || "お客様"} · ${items.filter(a => a.status !== "retired").length}球`;
+    const owned = store.arsenalOf(c.id, "owned"), planned = store.arsenalOf(c.id, "planned"), retired = store.arsenalOf(c.id, "retired");
+    const it = item(), m = sheet();
+    $("#hintArsenal").textContent = `${nameOf(c)} · 所持${owned.length}・予定${planned.length}`;
     const st = API.getState();
+    const itB = it ? itemBall(it) : null;
     const dirty = it ? Object.entries(S.itemFieldsFromDesigner(st)).some(([k, v]) => !near(v, it[k])) : false;
-    const curBall = ui.ballId ? store.ball(ui.ballId) : null;
+    const curBall = store.resolveBall(ui.ballRef);
     box.innerHTML = `
-      ${items.length ? `<table class="data cmp pick tight"><tr><th>ボール</th><th>状態</th><th>レイアウト</th><th>曲がり</th><th>BP</th></tr>
-        ${items.map(a => { const r = a.results; return `<tr data-iid="${a.id}" class="${a.id === ui.itemId ? "cur" : ""}" title="クリックで設計に読み込む">
-          <td>${esc(ballName(store.ball(a.ballId)))} <span style="color:var(--faint)">${a.weightLb}lb</span></td><td>${LABEL.status[a.status]}</td><td>${esc(layoutText(a))}</td>
-          <td>${r ? fx(r.hookBoards) : "—"}</td><td>${r ? fx(r.breakpointFt, 0) + "ft" : "—"}</td></tr>`; }).join("")}</table>
-        <p class="note">行をクリックすると、ボール・個体スペック・レイアウトを左の入力欄に読み込みます。曲がり・BPは最後に保存・比較したときの計算値です。</p>`
-        : `<p class="note">まだボールがありません。「ボールの刻印・スペック」の「ボールカタログ」でボールを選び、下のボタンで追加してください。</p>`}
-      ${it ? `<div class="field"><div class="row"><label>読み込み中: <b>${esc(ballName(store.ball(it.ballId)))}</b> ${it.weightLb} lb</label></div>
-          ${dirty ? `<p class="note warn">設計の値が保存内容と違います。</p>` : ""}
-          <div class="btnrow"><button class="btn${dirty ? " primary" : ""}" id="arSave" type="button">設計の値を保存</button><button class="btn" id="arSheet" type="button">ドリルシート印刷</button><button class="btn" id="arClose" type="button">読み込みを解除</button></div></div>
-        <details class="more" id="dArInfo"><summary>このボールの記録（状態・ドリル日・シリアル・表面・メモ）</summary><div id="arInfo">
-          ${txt("status", "状態", it.status, { opts: Object.entries(LABEL.status) })}${txt("drilledAt", "ドリル日", it.drilledAt, { type: "date" })}
-          ${txt("serial", "シリアル", it.serial)}${txt("surface", "表面（番手など）", it.surface)}${txt("notes", "メモ", it.notes, { area: true })}
+      <div class="field"><div class="row"><label>所持ボール</label><span class="unit">${owned.length}球</span></div></div>
+      ${owned.length ? arsenalTable(owned) : `<p class="note">まだありません。</p>`}
+      <div class="field"><div class="row"><label>これから開けるボール</label><span class="unit">${planned.length}球</span></div></div>
+      ${planned.length ? arsenalTable(planned) : `<p class="note">まだありません。</p>`}
+      ${retired.length ? `<details class="more" id="dArRetired"><summary>引退したボール（${retired.length}）</summary>${arsenalTable(retired)}</details>` : ""}
+      <p class="note">行をクリックすると、そのボールのカタログ値・刻印・レイアウトと、ドリルに使う（使った）メジャーシートを3Dモデルに読み込みます。フレア・曲がり・BPは最後に保存・比較したときの計算値です。</p>
+      <div class="btnrow">
+        <button class="btn primary" id="arAddPlan" type="button"${curBall ? "" : " disabled"}>＋ これから開けるボールに追加</button>
+        <button class="btn" id="arAddOwn" type="button"${curBall ? "" : " disabled"}>＋ 所持ボールとして追加</button></div>
+      <p class="note">${curBall ? `追加するボール：<b>${esc(ballName(curBall))}</b> ${st.weightLb} lb。現在の刻印（PIN–CGなど）・レイアウトと、メジャーシート（${esc(m ? m.date : "—")}）を記録します。` : "追加するボールは「ボール（メーカーカタログ・刻印）」で選びます。"}</p>
+      ${it ? `<div class="field"><div class="row"><label>読み込み中: <b>${esc(ballName(itB))}</b> ${it.weightLb} lb（${LABEL.status[it.status]}）</label></div>
+          ${dirty ? `<p class="note warn">3Dモデルの刻印・レイアウトが保存内容と違います。</p>` : ""}
+          <div class="btnrow"><button class="btn${dirty ? " primary" : ""}" id="arSave" type="button">刻印・レイアウトを保存</button>
+            ${it.status === "planned" ? `<button class="btn" id="arDrilled" type="button">ドリル済（所持）にする</button>` : ""}
+            <button class="btn" id="arSheet" type="button">ドリルシート印刷</button><button class="btn" id="arClose" type="button">読み込みを解除</button></div></div>
+        <details class="more" id="dArInfo"><summary>このボールの記録</summary><div id="arInfo">
+          ${txt("status", "状態", it.status, { opts: Object.entries(LABEL.status) })}
+          ${txt("measureId", "ドリルに使うメジャーシート", it.measureId || "", { opts: store.sheets(c).map(x => [x.id, sheetLabel(x)]) })}
+          ${txt("layoutKnown", "レイアウト", it.layoutKnown === false ? "no" : "yes", { opts: [["yes", "記録あり"], ["no", "不明（他店ドリルなど）"]] })}
+          ${txt("drilledAt", "ドリル日", it.drilledAt, { type: "date" })}${txt("acquiredAt", "購入日", it.acquiredAt, { type: "date" })}
+          ${txt("serial", "シリアル", it.serial)}${txt("surface", "現在の表面（番手など）", it.surface)}
+          ${txt("muDry", "μ_dry（空欄＝カタログ推定）", it.muDry ?? "", { type: "number" })}${txt("notes", "メモ", it.notes, { area: true })}
           <div class="btnrow"><button class="btn" id="arDel" type="button">アーセナルから削除</button></div></div></details>` : ""}
-      <div class="btnrow"><button class="btn" id="arAdd" type="button"${curBall ? "" : " disabled"}>＋ ${curBall ? esc(ballName(curBall)) + " を" : ""}現在の設計で追加</button></div>
-      ${curBall ? "" : `<p class="note">追加するボールは「ボールの刻印・スペック」の「ボールカタログ」で選びます（なければ登録）。</p>`}
-      <details class="more" id="dArCmp"${ui.cmp ? " open" : ""}><summary>アーセナル比較（役割の重複と隙間）</summary><div>
-        <p class="note">予定・ドリル済のボールを、このお客様の投球と「投球・レーンと摩擦」のレーン設定で計算して軌跡を重ねます。立ち位置・狙いは固定なので、ボール同士の差として見てください。</p>
+      <details class="more" id="dArCmp"${ui.cmp ? " open" : ""}><summary>アーセナル比較（所持＋予定の役割の重複と隙間）</summary><div>
+        <p class="note">所持・予定のボールを、それぞれのメジャーシートと「投球・レーンと摩擦」のレーン設定で計算して軌跡を重ねます。立ち位置・狙いは固定なので、ボール同士の差として見てください。</p>
         <div class="btnrow"><button class="btn" id="arCmpRun" type="button">比較を計算</button></div>
         <div id="arCmp">${ui.cmp || ""}</div>
       </div></details>`;
     box.querySelectorAll("tr[data-iid]").forEach(tr => tr.addEventListener("click", () => loadItem(tr.dataset.iid)));
-    $("#arAdd").addEventListener("click", () => {
+    const add = status => {
       if (!curBall) return;
       const s2 = API.getState();
-      const n = store.addItem(c.id, curBall.id, { ...S.itemFieldsFromDesigner(s2), muDry: near(s2.muDry, curBall.muDry) ? null : s2.muDry });
-      ui.itemId = n.id; saveResults(n); renderArsenal(); toast("アーセナルに追加しました");
-    });
+      const n = store.addItem(c.id, ui.ballRef, { ...S.itemFieldsFromDesigner(s2), status, measureId: m ? m.id : null, drilledAt: status === "owned" ? S.today() : "" });
+      ui.itemId = n.id; saveResults(n); renderArsenal(); toast(`${ballName(curBall)} を${LABEL.status[status]}に追加しました`);
+    };
+    $("#arAddPlan").addEventListener("click", () => add("planned"));
+    $("#arAddOwn").addEventListener("click", () => add("owned"));
     $("#arCmpRun").addEventListener("click", () => runCompare(c));
     const fill = $("#btnFillGap");
     if (fill) fill.addEventListener("click", () => { renderCandidates(); $("#cardCandidates").scrollIntoView({ behavior: "smooth", block: "start" }); runCandidates(); });
     if (!it) return;
     $("#arSave").addEventListener("click", () => {
-      const s2 = API.getState(), b = store.ball(it.ballId);
-      store.updateItem(it.id, { ...S.itemFieldsFromDesigner(s2), muDry: b && near(s2.muDry, b.muDry) ? null : s2.muDry });
+      store.updateItem(it.id, S.itemFieldsFromDesigner(API.getState()));
       saveResults(store.item(it.id)); renderArsenal(); toast("保存しました");
     });
+    const dr = $("#arDrilled"); if (dr) dr.addEventListener("click", () => { store.markDrilled(it.id); renderArsenal(); toast("ドリル済（所持）にしました"); });
     $("#arSheet").addEventListener("click", () => printSheet(drillSheetHtml(it)));
     $("#arClose").addEventListener("click", () => { ui.itemId = null; renderArsenal(); });
-    bind($("#arInfo"), (k, v) => { store.updateItem(it.id, { [k]: v }); if (k === "status") renderArsenal(); });
+    bind($("#arInfo"), (k, v) => {
+      if (k === "layoutKnown") v = v !== "no";
+      if (k === "muDry" && v == null) v = null;
+      store.updateItem(it.id, { [k]: v });
+      if (k === "measureId" || k === "muDry") { loadItem(it.id, true); return; }
+      renderArsenal();
+    });
     $("#arDel").addEventListener("click", e => armed(e.currentTarget, "deli", "もう一度押すと削除", () => { store.removeItem(it.id); ui.itemId = null; renderArsenal(); }));
   }
-  function loadItem(id) {
+  function loadItem(id, quiet) {
     const it = store.item(id); if (!it) return;
-    ui.itemId = id; ui.ballId = it.ballId; ui.cands = null;
-    const cur = API.getState(), c = store.customer(it.customerId);
-    const st = S.toDesignerState({ customer: c, measure: store.currentMeasure(c), ball: store.ball(it.ballId), item: it });
-    API.apply({ ...st, patLen: cur.patLen, patVol: cur.patVol, house: cur.house });
+    ui.itemId = id; ui.ballRef = it.ballKey ? { ballKey: it.ballKey } : it.ballId ? { ballId: it.ballId } : null; ui.cands = null;
+    const ctx = store.itemContext(it);
+    ui.measureId = ctx.measure ? ctx.measure.id : null;
+    ui.specWeight = it.weightLb;
+    const cur = API.getState();
+    API.apply({ ...S.toDesignerState(ctx), patLen: cur.patLen, patVol: cur.patVol, house: cur.house });
     renderAll();
-    toast(`${ballName(store.ball(it.ballId))} を読み込みました`);
+    if (!quiet) toast(`${ballName(ctx.ball)} を読み込みました（シート ${ctx.measure ? ctx.measure.date : "—"}）`);
   }
   function saveResults(it) {
     try {
-      const st = API.getState();
+      const st = itemState(it);
       store.updateItem(it.id, { results: { ...E.summary(E.evaluate(st)), pattern: patternOf(st), at: S.today() } });
     } catch (e) { console.error(e); }
   }
@@ -328,7 +420,7 @@
   // ---------------------------------------------------------------- arsenal comparison
   const OVERLAP = 1.5, GAP = 4;
   function runCompare(c) {
-    const items = store.arsenalOf(c.id).filter(a => a.status !== "retired" && store.ball(a.ballId));
+    const items = store.arsenalOf(c.id).filter(a => a.status !== "retired" && itemBall(a));
     if (!items.length) { $("#arCmp").innerHTML = `<p class="note">比較するボールがありません。</p>`; return; }
     $("#arCmp").innerHTML = `<p class="note">計算中…（${items.length}球）</p>`;
     const res = [];
@@ -336,11 +428,11 @@
       const pattern = patternOf(API.getState());
       const rows = items.map((it, i) => ({ it, ev: res[i], sum: res[i] ? E.summary(res[i]) : null, color: COLORS[i % COLORS.length] }));
       rows.forEach(r => { if (r.sum) store.updateItem(r.it.id, { results: { ...r.sum, pattern, at: S.today() } }); });
-      const series = rows.filter(r => r.ev && r.ev.sim).map(r => ({ label: ballName(store.ball(r.it.ballId)), color: r.color, samples: r.ev.sim.drilled.samples, events: r.ev.sim.drilled.events }));
+      const series = rows.filter(r => r.ev && r.ev.sim).map(r => ({ label: ballName(itemBall(r.it)), color: r.color, samples: r.ev.sim.drilled.samples, events: r.ev.sim.drilled.events }));
       const g = gapAnalysis(rows.filter(r => r.sum && !r.sum.gutter));
       if (g.target) ui.target = g.target;
-      ui.cmp = legendHtml(series) + laneSvg(series, pattern, c.profile.handedness)
-        + `<table class="data cmp tight"><tr><th>ボール</th><th>フレア</th><th>BP</th><th>曲がり</th><th>入射角</th></tr>${rows.map(r => `<tr><td><span class="dot" style="background:${r.color}"></span>${esc(ballName(store.ball(r.it.ballId)))}</td>`
+      ui.cmp = legendHtml(series) + laneSvg(series, pattern, c.handedness)
+        + `<table class="data cmp tight"><tr><th>ボール</th><th>フレア</th><th>BP</th><th>曲がり</th><th>入射角</th></tr>${rows.map(r => `<tr><td><span class="dot" style="background:${r.color}"></span>${esc(ballName(itemBall(r.it)))}</td>`
           + (r.sum ? `<td>${fx(r.sum.flarePerRev, 2)}″</td><td>${fx(r.sum.breakpointFt, 0)}ft</td><td>${r.sum.gutter ? "ガター" : fx(r.sum.hookBoards) + "枚"}</td><td>${fx(r.sum.entryAngle)}°</td>` : `<td colspan="4">計算エラー</td>`) + `</tr>`).join("")}</table>` + g.html;
       renderArsenal(); renderCandidates();
     });
@@ -348,7 +440,7 @@
   function gapAnalysis(rows) {
     if (rows.length < 2) return { html: `<p class="note">2球以上で役割の重複と隙間を判定します。</p>`, target: null };
     const s = rows.slice().sort((a, b) => a.sum.hookBoards - b.sum.hookBoards);
-    const name = r => esc(ballName(store.ball(r.it.ballId)));
+    const name = r => esc(ballName(itemBall(r.it)));
     const lines = []; let best = null;
     for (let i = 1; i < s.length; i++) {
       const a = s[i - 1], b = s[i], d = b.sum.hookBoards - a.sum.hookBoards, dbp = Math.abs(b.sum.breakpointFt - a.sum.breakpointFt);
@@ -465,30 +557,50 @@
     setTimeout(() => { try { window.print(); } catch (e) { toast("この環境では印刷できません"); } setTimeout(done, 500); }, 50);
   }
   const row = (k, v) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`;
-  function measureRows(m) {
-    const pitch = (f, l) => `${L.formatInches(+f || 0, { plus: true })} / ${L.formatInches(+l || 0, { plus: true })}`;
-    return row("測定日", m.date) + row("グリップ", LABEL.fit[m.fit] || m.fit)
-      + row("スパン 中指 / 薬指", `${fi(m.spanMiddle)} / ${fi(m.spanRing)}`) + row("ブリッジ", fi(m.bridge))
-      + row("親指 径 / 深さ", `${(+m.thumbDia).toFixed(3)}″ / ${fi(m.thumbDepth)}`) + row("親指 ピッチ 前後 / 左右", pitch(m.thumbPitchFwd, m.thumbPitchLat)) + row("親指 インサート", m.thumbInsert || "—")
-      + row("中指 径 / 深さ", `${(+m.fingerDia).toFixed(3)}″ / ${fi(m.fingerDepth)}`) + row("中指 ピッチ", pitch(m.middlePitchFwd, m.middlePitchLat)) + row("中指 インサート", m.middleInsert || "—")
-      + row("薬指 径 / 深さ", `${(+m.ringDia).toFixed(3)}″ / ${fi(m.ringDepth)}`) + row("薬指 ピッチ", pitch(m.ringPitchFwd, m.ringPitchLat)) + row("薬指 インサート", m.ringInsert || "—")
-      + (m.cutNotes ? row("カット等", m.cutNotes) : "") + (m.notes ? row("メモ", m.notes) : "");
+  const pitch = (f, l) => `${L.formatInches(+f || 0, { plus: true })} / ${L.formatInches(+l || 0, { plus: true })}`;
+  function holeRows(m, profile) {
+    let out = "";
+    if (MS.hasThumbHole(profile)) {
+      const t = MS.holeSizing(m, "thumb");
+      out += row("サム", `${t.label}　内径 ${fi(t.innerDia)}${m.thumbSolid !== "no" ? `・ソリッド外径 ${fi(t.drillDia)}` : ""}・深さ ${fi(m.thumbDepth)}`)
+        + row("サム ピッチ 前後 / 左右", pitch(m.thumbPitchFwd, m.thumbPitchLat));
+    }
+    for (const [f, n] of [["middle", "中指"], ["ring", "薬指"]]) {
+      const z = MS.holeSizing(m, f);
+      out += row(n, `${z.label}　${MS.isBare(z.type) ? `素掘り径 ${fi(z.drillDia)}` : `外径 ${fi(z.drillDia)}・内径 ${fi(z.innerDia)}`}・深さ ${fi(m[f + "Depth"])}`)
+        + row(`${n} ピッチ 前後 / 左右`, pitch(m[f + "PitchFwd"], m[f + "PitchLat"]));
+    }
+    return out;
+  }
+  function measureRows(m, c) {
+    const thumb = MS.hasThumbHole(c);
+    return row("測定日", m.date)
+      + (thumb ? row("メインスパン / 薬指スパン", `${fi(m.middleSpan)} / ${fi(m.middleSpan + m.ringSpanOffset)}（${L.formatInches(m.ringSpanOffset, { plus: true })}）`)
+        : row("基準線オフセット 中指 / 薬指", `${fi(m.middleNoThumbOffset)} / ${fi(m.ringNoThumbOffset)}`))
+      + row("ブリッジ", fi(m.bridge)) + holeRows(m, c)
+      + row("PAP", `${fi(m.papOver)} ${c.handedness === "left" ? "←" : "→"} × ${fi(Math.abs(m.papUp))} ${m.papUp >= 0 ? "↑" : "↓"}`)
+      + row("球速 / 回転数 / アクシス", `${fx(m.speed)} mph / ${fx(m.rpm, 0)} rpm / ローテーション ${fx(m.axisRot, 0)}°・ティルト ${fx(m.axisTilt, 0)}°`)
+      + (m.notes ? row("メモ", m.notes) : "");
   }
   function measureSheetHtml(c, m) {
-    return `<h1>メジャーシート</h1><p>${esc(c.name)} 様${c.memberNo ? "（会員番号 " + esc(c.memberNo) + "）" : ""} · ${c.profile.handedness === "left" ? "左投げ" : "右投げ"}</p><table>${measureRows(m)}</table>`;
+    return `<h1>メジャーシート</h1><p>${esc(nameOf(c))} 様${c.code ? "（登録番号 " + esc(c.code) + "）" : ""} · ${LABEL.hand[c.handedness]} · ${esc(LABEL.style[c.bowlingStyle] || "")}</p><table>${measureRows(m, c)}</table>
+      <p class="note">スパン：サム内径の端 → 指穴の開口（グリップ外径）の端。ブリッジ：指穴の開口どうしの最短距離。</p>`;
   }
   function drillSheetHtml(it) {
-    const c = store.customer(it.customerId), b = store.ball(it.ballId), m = store.currentMeasure(c), p = c.profile;
+    const { customer: c, measure: m, ball: b } = store.itemContext(it);
     let ev = null;
     try { ev = E.evaluate(itemState(it)); } catch (e) { console.error(e); }
-    const s = ev ? E.summary(ev) : null, d = ev && ev.layout.derived, spec = S.ballSpec(b || {}, it.weightLb);
-    return `<h1>ドリルシート</h1><p>${esc(c.name)} 様${c.memberNo ? "（会員番号 " + esc(c.memberNo) + "）" : ""} · 作成日 ${esc(S.today())}</p>
+    const s = ev ? E.summary(ev) : null, d = ev && ev.layout.derived, spec = S.ballSpec(b, it.weightLb);
+    return `<h1>ドリルシート</h1><p>${esc(nameOf(c))} 様${c.code ? "（登録番号 " + esc(c.code) + "）" : ""} · ${LABEL.hand[c.handedness]} · 作成日 ${esc(S.today())}</p>
       <div class="cols"><div><h2>ボール</h2><table>${row("ボール", ballName(b))}${row("重量 / シリアル", `${it.weightLb} lb / ${it.serial || "—"}`)}
-        ${row("コア / RG / Diff / 中間Diff", `${LABEL.core[b ? b.coreType : "symmetric"]} / ${fx(spec.rgLow, 3)} / ${fx(spec.diff, 3)} / ${fx(spec.intDiff, 3)}`)}
-        ${row("PIN–CG / CGの向き / PIN–MB", `${fi(it.pinToCg)} / ${Math.round(it.cgAngle)}° / ${fi(it.pinToMb)}`)}${row("トップウェイト", `${it.topWeight} oz`)}${row("表面", it.surface || (b && b.boxFinish) || "—")}</table>
-        <h2>レイアウト（Dual Angle）</h2><table>${row("レイアウト", layoutText(it))}${row("PAP", `${fi(p.papOver)} → ${fi(Math.abs(p.papUp))} ${p.papUp >= 0 ? "↑" : "↓"}（${p.handedness === "left" ? "左" : "右"}投げ）`)}
+        ${row("コア", `${b ? LABEL.core[b.coreType] : "—"}${b && b.core ? "・" + b.core : ""}`)}
+        ${row("RG / Diff / 中間Diff", spec ? `${fx(spec.rgLow, 3)} / ${fx(spec.diff, 3)} / ${fx(spec.intDiff, 3)}（${spec.weight} lb${spec.exact ? "" : " の値で代用"}）` : "—")}
+        ${row("カバー / 表面", `${(b && b.cover) || "—"} / ${it.surface || (b && b.surface) || "—"}`)}
+        ${row("出典", b && b.source === "maker" ? (b.sourceLabel || "メーカー公式") : "この店で登録")}
+        ${row("PIN–CG / CGの向き / PIN–MB", `${fi(it.pinToCg)} / ${Math.round(it.cgAngle)}° / ${fi(it.pinToMb)}`)}${row("トップウェイト", `${it.topWeight} oz`)}</table>
+        <h2>レイアウト（Dual Angle）</h2><table>${row("レイアウト", layoutText(it))}
         ${d ? row("ピンバッファ / PIN–GC", `${fi(d.pinBuffer)} / ${fi(d.pinToGc)}`) : ""}</table></div>
-        <div><h2>グリップ</h2><table>${m ? measureRows(m) : ""}</table></div></div>
+        <div><h2>メジャーシート</h2><table>${m ? measureRows(m, c) : ""}</table></div></div>
       ${s ? `<h2>予測（ドリル後）</h2><table>${row("RG / Diff / 中間Diff", `${s.rgLow.toFixed(3)} / ${s.diff.toFixed(3)} / ${s.intDiff.toFixed(3)}`)}
         ${row("静的重量 トップ / サイド / フィンガー", `${fx(s.top, 2)} / ${fx(s.side, 2)} / ${fx(s.finger, 2)} oz`)}${row("フレア（1回転あたり）", `${fx(s.flarePerRev, 2)}″`)}
         ${row("ブレイクポイント / 曲がり幅 / 入射角", `${fx(s.breakpointFt, 0)} ft・${fx(s.breakpointBoard)}枚 / ${fx(s.hookBoards)}枚 / ${fx(s.entryAngle)}°`)}
@@ -498,16 +610,26 @@
   }
 
   // ===================================================================== wiring
-  function renderAll() { renderCustomer(); renderCatalog(); renderArsenal(); renderCandidates(); }
-  // Keep the "differs from the saved values" notes current while the designer is edited.
+  function renderSheetLink() {
+    const c = customer(), m = sheet(), el = $("#sheetLink"); if (!el) return;
+    el.innerHTML = c ? `<b>${esc(nameOf(c))}</b> 様・${esc(m.date)} のシートを編集中（自動保存）${ui.itemId ? "・アーセナルのボールのドリル用シート" : ""}`
+      : "お客様が未選択です（ここでの編集は保存されません）。「お客様」で選ぶとそのお客様のシートを読み込み、編集は自動で保存されます。";
+  }
+  function renderAll() { renderCustomer(); renderSheetLink(); renderCatalog(); renderArsenal(); renderCandidates(); }
   let syncTimer = 0;
   API.onUpdate(kind => {
-    if (kind !== "model" || !ui.customerId) return;
+    if (kind !== "model") return;
+    const st = API.getState();
+    // weight changed with a catalog ball loaded → that weight's catalog values
+    if (ui.ballRef && ui.specWeight != null && st.weightLb !== ui.specWeight) { applyBall(store.resolveBall(ui.ballRef), st.weightLb); return; }
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => {
+      const changed = syncToStore();
       const a = document.activeElement;
-      if (a && (a.closest("#customerBody") || a.closest("#arsenalBody"))) return; // don't redraw under the cursor
-      renderCustomer(); renderArsenal();
+      if (a && (a.closest("#customerBody") || a.closest("#arsenalBody") || a.closest("#catalogBox"))) return; // don't redraw under the cursor
+      if (changed) renderCustomer();
+      renderSheetLink(); renderArsenal();
+      if (ui.ballRef) renderCatalog();
     }, 300);
   });
   renderAll();

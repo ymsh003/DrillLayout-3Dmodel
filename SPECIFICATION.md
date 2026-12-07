@@ -115,7 +115,7 @@ const d = D.drilledProperties({
   layout: out, frame: L.principalFrame(out.pin, out.psa),
   rgLow: 2.49, differential: 0.05, intermediateDifferential: 0.016,
   weightLb: 15, topWeightOz: 2.5, densityGcc: 1.0,
-  grip: { spanMiddle: 4.375, spanRing: 4.5, bridge: 0.25, fingerDia: 0.844, fingerDepth: 1.625, thumbDia: 1, thumbDepth: 2.5 }
+  grip: MeasureSheet.gripSpec(sheet, { bowlingStyle: "oneHand" })   // js/measure.js
 });
 // d.before / d.after {low, mid, high, diff, intDiff, rgPap}, d.frame {low=PIN′, high=PSA′},
 // d.staticWeights {top, side (+ = PAP side), finger (+ = fingers)} oz, d.inertia (oz·in², about CG),
@@ -123,7 +123,13 @@ const d = D.drilledProperties({
 D.revRateForRg(rpm, d.before.rgPap, d.after.rgPap); // USBC: equal rotational energy
 ```
 
-Holes are placed from GC with the USBC span convention. Pitch is optional (`grip.thumbPitchFwd`, `thumbPitchLat`, `middlePitchFwd`, … in inches): the axis is tilted by asin(pitch / R), forward (+) toward the palm (thumb: toward GC, fingers: toward the thumb), lateral (+) toward the handed side. Without pitch the axes are radial. They are cut out of the undrilled inertia tensor and static moment. The default density of 1.0 g/cm³ reproduces the USBC balance-hole data.
+Holes come from a measure sheet (`js/measure.js`, `MeasureSheet.gripSpec`), with the definitions of the original measure sheet:
+
+- span = straight distance from the thumb's inner-diameter edge to the finger opening's edge (grip outer diameter, or the bare diameter without a grip), the two edges facing each other; ring span = main span + ring offset;
+- bridge = shortest distance between the two finger openings;
+- the grip center lies midway along the main span; without a thumb hole (thumbless, or two-handed without the thumb) the finger centers sit at their reference-line offsets.
+
+Finger positions are solved on the sphere (bisection) so these distances hold exactly for either hand. Each hole is drilled at its outer diameter (grip outer / thumb-solid outer / bare diameter) and depth; a finger grip (1 5/8″) or thumb solid (2 5/8″) puts back the annulus between its inner and outer diameter at 1.15 g/cm³ (cut at the hole depth). Pitch (in) tilts the axis by asin(pitch / R): forward (+) toward the palm (thumb: toward GC, fingers: toward the thumb), lateral (+) toward the handed side. The default density of 1.0 g/cm³ reproduces the USBC balance-hole data. The old `{spanMiddle, fingerDia, …}` grip object is still accepted.
 
 ## Lane Simulation (`js/lane-sim.js`)
 
@@ -150,34 +156,30 @@ Mixed fractions rounded to 1/16 in (`4 1/2″`, `2 13/16″`). Inputs accept `4 
 The UI keeps the look of the first version (commit `534f65e`): the same palette and CSS, a 300 px `aside` of `fieldset`s whose rows are "name … value" labels with a slider below, and a `main` of header (same title), the 3D view without overlay buttons, and the legend bar. The 3D view uses the first version's shell gradient, grid, core shapes, PIN rod, dashed CG/MB projections and markers (filled circles with the name inside; PIN as a red ring with a white center), and opens with the PIN at the top as in the first version.
 
 - The value on the right of each label is an input styled as plain text: it can be typed into ("4 1/2", "4.5", "5 ←"), ↑↓ step, Shift ×10.
-- `aside` groups: 固定された基準 (core shape, shell transparency), 重心モデル (RG, differentials, PIN-CG readout), Dual Angle Step 1 (handedness, drill angle, PIN-PAP, VAL, PAP left/right and up/down, PAP notation, angle sum), then the added groups: ボールの刻印・スペック (catalog, weight, top weight, circumference, pin-out, PIN-MB, CG angle or measured CG-MB + side), お客様 / メジャーシート, ホール設計 (spans, bridge, diameters, pitch, depths), 投球・レーンと摩擦, マークの製造精度, 表示 (3D layers), and the notes.
+- `aside` groups, in workflow order: 固定された基準 (core shape, shell transparency), お客様 (roster, personal info, sheet selection, backup), メジャーシート (sheet editor), ボール（メーカーカタログ・刻印） (catalog search, weight, top weight, circumference, pin-out, PIN-MB, CG angle or measured CG-MB + side), 重心モデル (RG, differentials, PIN-CG readout), Dual Angle Step 1 (handedness, bowling style, drill angle, PIN-PAP, VAL, PAP, PAP notation, angle sum), 投球・レーンと摩擦, マークの製造精度, 表示 (3D layers), and the notes.
 - Below the first screen, the results use the same `fieldset`s: arsenal, layout candidates, grip center, drilled specs, lane simulation, 2D layout map, checks, mark tolerance, flare physics, export.
 - State is kept in the URL hash (share link). The result can be copied as JSON.
 
-## Customer and Arsenal Management (`js/manager.js`, `js/store.js`)
+## Workflow and Data Model (`js/store.js`, `js/measure.js`, `js/catalog.js`, `js/manager.js`)
 
-Management is added inside the same layout and components. The existing input fields remain the only place where numbers are edited.
+The operational workflow is: customer (personal info) → measure sheet → layout model and flare → maker-catalog ball → arsenal.
 
-- **Fieldset "お客様 / メジャーシート"**: search, select or create a customer.
-  - Personal fields: name, kana, member number, phone, email, style, average and notes.
-  - Bowler profile: load into or save from the Dual Angle and lane fieldsets (handedness, PAP, speed, rev rate, axis rotation and tilt, launch angle, release board).
-  - Measurement sheets: a dated history. Load a sheet into the grip fieldset, update it from there, or add a re-measure. Fit, inserts, pitches and cut notes are stored with the sheet. Pitches are recorded only; the mass model drills at zero pitch.
-  - Backup: JSON export and import (merge, or replace).
-  - Selecting a customer applies the profile and the current sheet. A note appears when the designer differs from the saved values.
-- **Fieldset "固定された基準"**: catalog picker. It loads the core type, RG, differentials (per-weight values when stored) and μ_dry, and can register or overwrite a catalog entry from the current specs.
-- **Result "アーセナル"**:
-  - Lists the customer's balls by status. Clicking a row loads ball, item and layout into the inputs.
-  - 設計の値を保存 writes the designer values and a result summary back. An item also records status, drill date, serial, surface and notes.
-  - Drill sheet printing.
-  - Arsenal comparison: every planned or drilled ball is simulated on the lane set in the inputs and ordered by total hook. A gap under 1.5 boards with under 3 ft of breakpoint difference is an overlap; a gap over 4 boards is a hole. The midpoint of the largest hole becomes the candidate target.
-- **Result "レイアウト候補の比較"**: the current layout, six Dual Angle presets and any added rows, each evaluated with the current design (`js/evaluate.js`).
-  - With a target, the score is |hook − target| + |breakpoint − target| / 4 ft. Each warning adds 10 and a gutter adds 20.
-  - 適用 writes the layout into the Dual Angle inputs.
+| Record | Fields |
+|---|---|
+| Customer | familyName, givenName, kana, code (registration no.), handedness, bowlingStyle (oneHand / twoHand / thumbless), twoHandThumbUse, phone, email, notes, history [{at, summary, reason, fields}] — personal information only |
+| Measure sheet (per customer, dated; newest = current) | middleSpan, ringSpanOffset, bridge; per finger: GripType, GripOuter, GripInner, BareDia, Depth, PitchFwd, PitchLat, NoThumbOffset; thumbInner, thumbSolid (yes/no), thumbSolidOuter, thumbDepth, thumbPitchFwd/Lat; papOver, papUp; speed, rpm, axisRot, axisTilt, launch, release; notes |
+| Ball | maker catalog entry (read-only; `js/data/ball-spec-catalog.js`: brand, name, core, coverstock, box finish, specsByWeight {lb: rg, diff, intDiff}, source URL) or a ball registered in the shop (same shape) |
+| Arsenal item | ballKey (maker) or ballId (registered) + snapshot of the ball's catalog values, status (owned / planned / retired), measureId (the sheet it is / will be drilled with), weightLb, marks (pinToCg, cgAngle, pinToMb, topWeight, axis errors), layout (drill, pinPap, val, layoutKnown), serial, surface, muDry override, drilledAt, acquiredAt, notes, last results |
+
+- Ranges and steps follow the original measure sheet (span and depth 1/32″, bridge and thumb inner 1/64″, pitch 1/16″; grip outers 7/8, 31/32, 63/64, 1 1/32″ with their inner-diameter lists; bare sizes 32/64–80/64″; thumb-solid outers 1 1/8, 1 1/4, 1 3/8″).
+- `toDesignerState({customer, measure, ball, item})` builds the model input: handedness and bowling style from the customer, all sheet fields, the ball's RG/differentials at the item's weight (nearest published weight when that weight is not published, flagged), μ_dry (registered, else estimated from coverstock and box finish), and the item's marks and layout. An item is always modelled with its own sheet.
+- UI: the "メジャーシート" fieldset is the sheet editor; with a customer selected, every edit (and PAP / delivery edits) is saved to the selected sheet. Personal info is saved explicitly with a change summary and reason. The ball fieldset searches the maker catalog by brand and name and shows the per-weight specs, source and USBC Approved Ball List status; changing the weight switches to that weight's catalog values. The arsenal lists owned, planned and retired balls, adds the selected ball as planned or owned, marks a planned ball as drilled, prints drill and measure sheets, and compares the arsenal (overlap under 1.5 boards and 3 ft breakpoint; gap over 4 boards).
+- Version-1 data (customer profile with PAP / speed, drilled-hole diameters) is migrated: profile values move to each sheet, drilled diameters become bare holes, "drilled" becomes "owned".
 - **Privacy**: data is stored under the localStorage key `drilllayout.prostore.v1` and is never sent anywhere. Deletions use a two-step button instead of browser dialogs.
 
 ## Limitations
 
 - Arsenal and candidate comparisons hold the bowler and the line fixed. They compare balls and layouts, not the target or the standing position a bowler would choose. The overlap and gap thresholds are starting values for each shop to tune.
-- The core geometry is a visual approximation. Marks are entered, not derived from a manufacturer database.
-- Drilled-spec holes have zero pitch and a uniform density. Absolute drilled RG is about ±0.01 in (it does not model the manufacturer's core geometry).
+- The core geometry is a visual approximation. Marks (pin-out, PIN–MB, CG) are entered per ball; RG and differentials come from the maker catalog.
+- Grip shapes (tip, semi bump, nub) are modelled as plain cylinders of their inner diameter. Removed material has a uniform density. Absolute drilled RG is about ±0.01 in (it does not model the manufacturer's core geometry).
 - The lane simulation does not model oil depletion (transition). Its board sensitivities agree with USBC data to about 1.5×, and it does not reproduce the effect of differential on entry angle.

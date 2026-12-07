@@ -8,12 +8,12 @@
 (function (root, factory) {
   const isNode = typeof module === "object" && module.exports;
   const deps = isNode
-    ? [require("./layout-core.js"), require("./drill-physics.js"), require("./lane-sim.js")]
-    : [root.DrillLayout, root.DrillPhysics, root.LaneSim];
+    ? [require("./layout-core.js"), require("./drill-physics.js"), require("./lane-sim.js"), require("./measure.js")]
+    : [root.DrillLayout, root.DrillPhysics, root.LaneSim, root.MeasureSheet];
   const api = factory(...deps);
   if (isNode) module.exports = api;
   else root.Evaluate = api;
-})(typeof self !== "undefined" ? self : this, function (L, D, LS) {
+})(typeof self !== "undefined" ? self : this, function (L, D, LS, MS) {
   "use strict";
 
   const DEFAULTS = {
@@ -25,10 +25,11 @@
     drill: 50, pinPap: 4.5, val: 45,
     rgLow: 2.49, diff: 0.05, intDiff: 0.016,
     weightLb: 15, topWeight: 2.5,
-    spanMiddle: 4.375, spanRing: 4.5, bridge: 0.25,
-    fingerDia: 0.844, fingerDepth: 1.625, ringDia: 0.844, ringDepth: 1.625, thumbDia: 1.0, thumbDepth: 2.5, density: 1.0,
-    // pitch (in): + forward = toward the palm, + lateral = toward the handed side
-    thumbPitchFwd: 0, thumbPitchLat: 0, middlePitchFwd: 0, middlePitchLat: 0, ringPitchFwd: 0, ringPitchLat: 0,
+    // Measure sheet (js/measure.js): spans, bridge, grips, thumb solid, depths, pitches.
+    // Pitch (in): + forward = toward the palm, + lateral = toward the handed side.
+    ...MS.DEFAULTS, density: 1.0,
+    // Customer's bowling style decides whether a thumb hole is drilled
+    bowlingStyle: "oneHand", twoHandThumbUse: "yes",
     speed: 17, rpm: 350, axisRot: 45, axisTilt: 10, launch: 1.5, release: 15,
     patLen: 53, patVol: 1, house: "flat", muDry: 0.28, cover: true
   };
@@ -59,9 +60,7 @@
     const M = L.principalMoments({ rgLow: st.rgLow, differential: st.diff, intermediateDifferential: asym ? st.intDiff : 0 });
     const markRefs = { pin: marks.pin, psaMark: asym ? layout.mb : null, baseRef: asym ? layout.mb : layout.cg };
     const Fr = L.trueAxes({ ...markRefs, radius: R, pinErr: st.pinErr, pinErrDeg: st.pinErrDir, psaErr: asym ? st.psaErr : 0, psaErrDeg: st.psaErrDir });
-    const grip = { spanMiddle: st.spanMiddle, spanRing: st.spanRing, bridge: st.bridge, fingerDia: st.fingerDia, fingerDepth: st.fingerDepth,
-      ringDia: st.ringDia, ringDepth: st.ringDepth, thumbDia: st.thumbDia, thumbDepth: st.thumbDepth };
-    for (const k of PITCH_KEYS) grip[k] = st[k];
+    const grip = MS.gripSpec(st, st);
     const drill = D.drilledProperties({ layout, frame: Fr, rgLow: st.rgLow, differential: st.diff, intermediateDifferential: asym ? st.intDiff : 0,
       weightLb: st.weightLb, topWeightOz: st.topWeight, densityGcc: st.density, grip });
     const rpmDrilled = D.revRateForRg(st.rpm, drill.before.rgPap, drill.after.rgPap);
@@ -90,7 +89,7 @@
    */
   function evaluate(state, opts = {}) {
     const c = core(state);
-    const out = { ...c, warnings: [...c.layout.warnings, ...c.drill.warnings] };
+    const out = { ...c, warnings: [...c.layout.warnings, ...c.drill.warnings, ...MS.validate(c.st, c.st)] };
     if (opts.lane !== false) {
       const inp = laneInputs(c);
       out.sim = { drilled: LS.simulateShot(inp.drilled), box: opts.box ? LS.simulateShot(inp.box) : null, pattern: inp.drilled.pattern };

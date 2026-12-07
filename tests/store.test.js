@@ -4,74 +4,161 @@ const assert = require("node:assert/strict");
 const S = require("../js/store.js");
 const E = require("../js/evaluate.js");
 
-const fresh = () => S.createStore(S.memoryBackend());
 
-test("customer CRUD, measurement history and cascade delete", () => {
+const MS = require("../js/measure.js");
+const BC = require("../js/catalog.js");
+global.window = global.window || {};
+require("../js/data/ball-spec-catalog.js");
+const CATALOG = BC.createCatalog(window.BALL_SPEC_CATALOG);
+const fresh = () => S.createStore(S.memoryBackend(), { catalog: CATALOG });
+
+test("workflow: customer (personal only) → measure sheet → model → maker catalog ball → arsenal", () => {
   const st = fresh();
-  const c = st.addCustomer({ name: "テスト", kana: "てすと", profile: { papOver: 5.25 } });
-  assert.equal(c.profile.papOver, 5.25);
-  assert.equal(c.profile.rpm, S.PROFILE_DEFAULTS.rpm, "profile defaults filled");
-  assert.equal(c.measures.length, 1, "a first measurement sheet is created");
-  st.updateMeasure(c.id, c.measures[0].id, { date: "2026-01-01", spanMiddle: 4.25 });
-  const m2 = st.addMeasure(c.id, { date: "2026-06-01", bridge: 0.3125 });
-  assert.equal(m2.spanMiddle, 4.25, "a re-measure copies the current sheet");
-  assert.equal(st.currentMeasure(st.customer(c.id)).id, m2.id, "newest date is current");
-  st.removeMeasure(c.id, m2.id);
-  st.removeMeasure(c.id, c.measures[0].id); // the last sheet is kept
-  assert.equal(st.customer(c.id).measures.length, 1);
-  const b = st.addBall({ name: "X" });
-  st.addItem(c.id, b.id);
-  assert.equal(st.removeBall(b.id), false, "a ball in someone's arsenal cannot be deleted");
+  // 1. customer: personal information only
+  const c = st.addCustomer({ familyName: "見本", givenName: "太郎", kana: "みほん たろう", code: "0001", phone: "000", handedness: "left", papOver: 9, speed: 99 });
+  assert.equal(st.displayName(c), "見本 太郎");
+  for (const k of ["papOver", "speed", "rpm", "profile", "spanMiddle"]) assert.equal(c[k], undefined, `${k} is not on the customer`);
+  assert.deepEqual(st.customers("みほん").map(x => x.id), [c.id], "roster search by kana");
+  assert.deepEqual(st.customers("0001").map(x => x.id), [c.id], "roster search by registration number");
+  st.updateCustomer(c.id, { phone: "111" }, { summary: "電話番号変更", reason: "本人申告" });
+  assert.equal(st.customer(c.id).history.at(-1).summary, "電話番号変更");
+  assert.deepEqual(st.customer(c.id).history.at(-1).fields, ["phone"]);
+  // 2. measure sheet: original measure-sheet fields
+  const m0 = st.currentMeasure(c);
+  for (const k of ["middleSpan", "ringSpanOffset", "bridge", "middleGripType", "middleGripOuter", "middleGripInner", "middleBareDia",
+    "ringGripType", "thumbInner", "thumbSolid", "thumbSolidOuter", "middleDepth", "thumbPitchFwd", "papOver", "rpm"]) assert.ok(k in m0, k);
+  st.updateMeasure(c.id, m0.id, { date: "2026-01-01", middleSpan: 4.25, ringSpanOffset: 1 / 16, ringGripType: "none", ringBareDia: 0.8, thumbSolid: "yes", thumbSolidOuter: 1.375, thumbInner: 1 });
+  const m1 = st.addMeasure(c.id, { date: "2026-06-01", bridge: 5 / 16 });
+  assert.equal(m1.middleSpan, 4.25, "a re-measure starts from the current sheet");
+  assert.equal(st.currentMeasure(st.customer(c.id)).id, m1.id, "newest sheet is current");
+  // 4. ball from the maker catalog
+  const ball = CATALOG.list().find(b => b.coreType === "asymmetric" && b.specsByWeight["15"]);
+  assert.ok(ball, "catalog has an asymmetric ball with a 15 lb spec");
+  // 5. arsenal: one owned, one to be drilled
+  const owned = st.addItem(c.id, { ballKey: ball.key }, { status: "owned", weightLb: 15, drill: 60, pinPap: 4, val: 40, measureId: m0.id });
+  const planned = st.addItem(c.id, { ballKey: ball.key }, { weightLb: 15, drill: 45, pinPap: 5, val: 50 });
+  assert.equal(planned.status, "planned"); assert.equal(planned.measureId, m1.id, "new items use the current sheet");
+  assert.equal(owned.ball.name, ball.name, "catalog values are kept with the item");
+  assert.deepEqual(st.arsenalOf(c.id).map(a => a.status), ["owned", "planned"]);
+  assert.equal(st.removeMeasure(c.id, m0.id), false, "a sheet used by a ball cannot be deleted");
+  // 3. layout model from (customer, the item's sheet, catalog ball, layout)
+  const ctx = st.itemContext(owned);
+  assert.equal(ctx.measure.id, m0.id, "the item is modelled with the sheet it was drilled with");
+  const ds = S.toDesignerState(ctx);
+  assert.equal(ds.handedness, "left"); assert.equal(ds.middleSpan, 4.25); assert.equal(ds.ringBareDia, 0.8);
+  assert.equal(ds.rgLow, ball.specsByWeight["15"].rgLow, "RG at the item's weight from the maker catalog");
+  assert.equal(ds.diff, ball.specsByWeight["15"].diff);
+  assert.equal(ds.drill, 60);
+  const ev = E.evaluate(ds, { lane: false });
+  const ring = ev.drill.holes.find(h => h.name === "ring"), thumb = ev.drill.holes.find(h => h.name === "thumb");
+  assert.equal(ring.dia, 0.8, "bare ring hole drilled at the bare diameter");
+  assert.equal(thumb.dia, 1.375, "thumb drilled at the thumb solid outer diameter");
+  assert.equal(thumb.innerDia, 1);
+  assert.ok(Number.isFinite(ev.flare.migrationPerRev) && ev.flare.migrationPerRev > 0, "flare from the drilled ball");
+  st.markDrilled(planned.id, "2026-07-01");
+  assert.equal(st.item(planned.id).status, "owned");
   st.removeCustomer(c.id);
   assert.equal(st.db.arsenal.length, 0, "arsenal goes with the customer");
-  assert.equal(st.removeBall(b.id), true);
+});
+
+test("customer bowling style: thumbless / two-handed without thumb drill no thumb hole", () => {
+  for (const [p, n] of [[{ bowlingStyle: "oneHand" }, 3], [{ bowlingStyle: "thumbless" }, 2], [{ bowlingStyle: "twoHand", twoHandThumbUse: "no" }, 2], [{ bowlingStyle: "twoHand", twoHandThumbUse: "yes" }, 3]]) {
+    const ev = E.core({ ...p });
+    assert.equal(ev.drill.holes.length, n, JSON.stringify(p));
+  }
+});
+
+test("measure sheet geometry: span = thumb inner edge → finger opening edge, bridge between openings (both hands)", () => {
+  const L = require("../js/layout-core.js"); const { sub, scale, dot, norm, normalize } = L.vec;
+  for (const handedness of ["right", "left"]) {
+    const c = E.core({ handedness, middleSpan: 4.25, ringSpanOffset: 0.125, bridge: 0.25, ringGripType: "none", ringBareDia: 0.8, middleGripOuter: 1 + 1 / 32, middleGripInner: 55 / 64 });
+    const R = c.R, H = Object.fromEntries(c.drill.holes.map(h => [h.name, h]));
+    const tan = (a, v) => normalize(sub(v, scale(a, dot(v, a))));
+    const edge = (p, t, r) => L.step(p, tan(p, t), r, R);
+    const chord = (a, b) => norm(sub(a, b)) * R;
+    const span = f => { const a = edge(H.thumb.center, f.center, H.thumb.innerDia / 2); return chord(a, edge(f.center, a, f.dia / 2)); };
+    assert.ok(Math.abs(span(H.middle) - 4.25) < 1e-6, `${handedness} middle span ${span(H.middle)}`);
+    assert.ok(Math.abs(span(H.ring) - 4.375) < 1e-6, `${handedness} ring span ${span(H.ring)}`);
+    const br = chord(edge(H.middle.center, H.ring.center, H.middle.dia / 2), edge(H.ring.center, H.middle.center, H.ring.dia / 2));
+    assert.ok(Math.abs(br - 0.25) < 1e-6, `${handedness} bridge ${br}`);
+    const s = handedness === "left" ? -1 : 1;
+    assert.ok(s * dot(H.middle.center, c.layout.gripFrame.right) < 0, "middle finger on the non-dominant side");
+  }
+});
+
+test("grip inserts: the drilled hole uses the outer diameter, the insert puts mass back", () => {
+  const bare = E.core({ middleGripType: "none", middleBareDia: 31 / 32 });
+  const grip = E.core({ middleGripType: "oval", middleGripOuter: 31 / 32, middleGripInner: 25 / 32 });
+  const mb = bare.drill.holes.find(h => h.name === "middle"), mg = grip.drill.holes.find(h => h.name === "middle");
+  assert.equal(mb.dia, mg.dia);
+  assert.ok(mg.mass < mb.mass, "net removed mass is smaller with an insert");
+  const w = MS.validate({ middleGripInner: 1, middleGripOuter: 31 / 32 });
+  assert.ok(w.some(x => /内径が外径/.test(x.text)));
+  assert.deepEqual(MS.innerOptions(31 / 32)[0], 36 / 64);
+});
+
+test("maker catalog: per-weight values, nearest-weight fallback, friction estimate, USBC list", () => {
+  const b = CATALOG.list().find(x => Object.keys(x.specsByWeight).length === 1 && x.specsByWeight["16"]);
+  const s = BC.specAt(b, 14);
+  assert.equal(s.weight, 16); assert.equal(s.exact, false);
+  assert.equal(BC.specAt(b, 16).exact, true);
+  assert.equal(BC.estimateMuDry("Clear Poly", "3500 Grit Polished"), 0.15);
+  assert.equal(BC.estimateMuDry("Reactor Solid", "500 Grit"), 0.30);
+  assert.equal(BC.estimateMuDry("Hybrid", "4K-Fast"), 0.24);
+  require("../js/data/usbc-approved-ball-catalog.js");
+  const full = BC.createCatalog(window.BALL_SPEC_CATALOG, window.USBC_APPROVED_BALL_CATALOG);
+  assert.ok(full.usbc("900 Global", "Alibi"), "name on the USBC Approved Ball List");
+  assert.equal(full.usbc("900 Global", "No Such Ball 123"), null);
 });
 
 test("persistence, export and import (merge keeps ids, replace swaps)", () => {
   const be = S.memoryBackend();
-  const a = S.createStore(be);
-  const c = a.addCustomer({ name: "A" });
-  const b = S.createStore(be);
-  assert.equal(b.customer(c.id).name, "A", "reloaded from the backend");
+  const a = S.createStore(be, { catalog: CATALOG });
+  const c = a.addCustomer({ familyName: "A" });
+  const b = S.createStore(be, { catalog: CATALOG });
+  assert.equal(b.customer(c.id).familyName, "A", "reloaded from the backend");
   const json = a.exportJson();
   const other = fresh();
-  other.addCustomer({ name: "B" });
+  other.addCustomer({ familyName: "B" });
   assert.deepEqual(other.importJson(json, "merge"), { customers: 1, balls: 0, arsenal: 0 });
   assert.deepEqual(other.importJson(json, "merge"), { customers: 0, balls: 0, arsenal: 0 }, "same ids are not duplicated");
   other.importJson(json, "replace");
-  assert.deepEqual(other.customers().map(x => x.name), ["A"]);
+  assert.deepEqual(other.customers().map(x => x.familyName), ["A"]);
   assert.throws(() => other.importJson("not json"));
 });
 
-test("per-weight ball specs and designer state mapping", () => {
-  const st = fresh();
-  const c = st.addCustomer({ profile: { handedness: "left", papOver: 4.5 } });
-  st.updateMeasure(c.id, c.measures[0].id, { ringDia: 0.875 });
-  const b = st.addBall({ coreType: "asymmetric", rgLow: 2.48, diff: 0.05, intDiff: 0.015, muDry: 0.27, byWeight: { 14: { rgLow: 2.52, diff: 0.045 } } });
-  const it = st.addItem(c.id, b.id, { weightLb: 14, drill: 60, muDry: 0.3 });
-  const s = S.toDesignerState({ customer: st.customer(c.id), measure: st.currentMeasure(st.customer(c.id)), ball: b, item: it, settings: st.db.settings });
-  assert.equal(s.handedness, "left"); assert.equal(s.papOver, 4.5);
-  assert.equal(s.ringDia, 0.875);
-  assert.equal(s.rgLow, 2.52); assert.equal(s.diff, 0.045); assert.equal(s.intDiff, 0.015, "missing per-weight value falls back");
-  assert.equal(s.muDry, 0.3, "item surface overrides the catalog");
-  assert.equal(s.drill, 60); assert.equal(s.patLen, 42);
-  assert.deepEqual(Object.keys(S.itemFieldsFromDesigner(s)).sort(), ["cgAngle", "drill", "pinErr", "pinErrDir", "pinPap", "pinToCg", "pinToMb", "psaErr", "psaErrDir", "topWeight", "val", "weightLb"].sort());
-  const b2 = st.addBall({});
-  b2.byWeight[15] = { rgLow: 2.6 };
-  assert.equal(st.ball(b.id).byWeight[15], undefined, "per-weight tables are not shared between balls");
+test("version-1 data migrates: profile → sheet, drilled diameters → bare holes, drilled → owned", () => {
+  const v1 = { version: 1, customers: [{ id: "c1", name: "山田 花子", kana: "やまだ", memberNo: "12", phone: "1", notes: "n",
+      profile: { handedness: "left", papOver: 4.5, papUp: 0.25, rpm: 400, speed: 16, style: "twohand", average: 180 },
+      measures: [{ id: "m1", date: "2025-01-01", spanMiddle: 4.25, spanRing: 4.375, bridge: 0.25, fingerDia: 0.844, ringDia: 0.875, thumbDia: 1.0, fingerDepth: 1.625, thumbPitchFwd: 0.25, middleInsert: "Vise" }] }],
+    balls: [{ id: "b1", brand: "X", name: "Y", coreType: "asymmetric", rgLow: 2.5, diff: 0.05, intDiff: 0.01, byWeight: { 14: { rgLow: 2.52 } } }],
+    arsenal: [{ id: "a1", customerId: "c1", ballId: "b1", status: "drilled", drill: 50 }] };
+  const db = S.migrate(v1);
+  const c = db.customers[0];
+  assert.equal(c.familyName, "山田"); assert.equal(c.givenName, "花子"); assert.equal(c.code, "12");
+  assert.equal(c.handedness, "left"); assert.equal(c.bowlingStyle, "twoHand"); assert.equal(c.profile, undefined);
+  const m = c.measures[0];
+  assert.equal(m.middleSpan, 4.25); assert.equal(m.ringSpanOffset, 0.125);
+  assert.equal(m.middleGripType, "none"); assert.equal(m.middleBareDia, 0.844); assert.equal(m.thumbSolid, "no");
+  assert.equal(m.papOver, 4.5); assert.equal(m.rpm, 400); assert.match(m.notes, /Vise/);
+  assert.equal(db.balls[0].specsByWeight[14].rgLow, 2.52); assert.equal(db.balls[0].specsByWeight[14].diff, 0.05);
+  assert.equal(db.arsenal[0].status, "owned");
+  const st = S.createStore({ read: () => JSON.stringify(v1), write: () => {} }, { catalog: CATALOG });
+  const ds = S.toDesignerState(st.itemContext(st.item("a1")));
+  assert.equal(ds.rgLow, 2.5); assert.equal(ds.middleBareDia, 0.844);
 });
 
 test("evaluate(): defaults reproduce the designer's numbers and summaries are finite", () => {
   const ev = E.evaluate({}, { tolerance: true });
   const s = E.summary(ev);
-  assert.ok(Math.abs(s.flarePerRev - 0.361) < 0.01, `flare ${s.flarePerRev}`);
-  assert.ok(Math.abs(s.diff - 0.0477) < 0.001, `diff after drilling ${s.diff}`);
+  assert.ok(Math.abs(s.flarePerRev - 0.375) < 0.01, `flare ${s.flarePerRev}`); // default sheet: oval grips 31/32, thumb solid 1 1/4
+  assert.ok(Math.abs(s.diff - 0.0494) < 0.001, `diff after drilling ${s.diff}`);
   for (const k of ["breakpointFt", "hookBoards", "entryAngle", "rpm"]) assert.ok(Number.isFinite(s[k]), k);
   assert.equal(ev.tolerance.cases, 625);
 });
 
 test("evaluate(): a different ring-finger hole changes the drilled specs", () => {
-  const a = E.core({}), b = E.core({ ringDia: 1.0, ringDepth: 2.25 });
+  const a = E.core({}), b = E.core({ ringGripType: "none", ringBareDia: 1.0, ringDepth: 2.25 });
   assert.ok(b.drill.massAfter < a.drill.massAfter, "bigger hole removes more mass");
   assert.notEqual(a.drill.staticWeights.side.toFixed(4), b.drill.staticWeights.side.toFixed(4));
 });

@@ -3,6 +3,7 @@
   "use strict";
   const L = window.DrillLayout;
   const D = window.DrillPhysics;
+  const MS = window.MeasureSheet;
   const LS = window.LaneSim;
   const { add, sub, scale, dot, cross, normalize, rotate } = L.vec;
   const $ = sel => document.querySelector(sel);
@@ -30,28 +31,34 @@
       F({ key: "papOver", label: "PAP左右", kind: "in", min: -7, max: 7, step: 1 / 16, band: [3.5, 6.5], dir: "hand" }),
       F({ key: "papUp", label: "PAP上下", kind: "in", min: -3, max: 3, step: 1 / 16, signed: true, dir: ["↑", "↓"] })
     ],
-    grip: [
-      F({ key: "spanMiddle", label: "中指スパン", kind: "in", min: 3, max: 5.5, step: 1 / 16, sub: () => "親指穴の縁 → 指穴の縁" }),
-      F({ key: "spanRing", label: "薬指スパン", kind: "in", min: 3, max: 5.5, step: 1 / 16 }),
-      F({ key: "bridge", label: "ブリッジ", kind: "in", min: 0.125, max: 0.75, step: 1 / 16 }),
-      F({ key: "thumbDia", label: "サム径", kind: "num", min: 0.75, max: 1.75, step: 1 / 64, digits: 3, unit: "in", band: [0.75, 1.5625], bandLabel: "USBC上限" }),
-      F({ key: "fingerDia", label: "中指径", kind: "num", min: 0.5, max: 1.25, step: 1 / 64, digits: 3, unit: "in" }),
-      F({ key: "ringDia", label: "薬指径", kind: "num", min: 0.5, max: 1.25, step: 1 / 64, digits: 3, unit: "in" })
+    // Measure sheet (js/measure.js): ranges and steps of the original measure sheet.
+    span: [
+      F({ key: "middleSpan", label: "メインスパン", kind: "in", min: 2.5, max: 5.5, step: 1 / 32, sub: () => "サム内径の端 → 中指の開口（グリップ外径）の端" }),
+      F({ key: "ringSpanOffset", label: "薬指 +/-", kind: "in", min: -0.5, max: 0.5, step: 1 / 32, signed: true,
+          note: () => `薬指スパン ${L.formatInches(state.middleSpan + state.ringSpanOffset, { unit: false })} in`, sub: () => "薬指スパン ＝ メインスパン ＋ この値" }),
+      F({ key: "bridge", label: "ブリッジ", kind: "in", min: 3 / 16, max: 0.5, step: 1 / 64, sub: () => "中指と薬指の開口（グリップ外径）の最短距離" }),
+      F({ key: "middleNoThumbOffset", label: "中指 基準線", kind: "in", min: -2, max: 3, step: 1 / 32, signed: true, noThumb: true, sub: () => "サム穴なし：基準線から中指穴中心までの距離" }),
+      F({ key: "ringNoThumbOffset", label: "薬指 基準線", kind: "in", min: -2, max: 3, step: 1 / 32, signed: true, noThumb: true, sub: () => "サム穴なし：基準線から薬指穴中心までの距離" })
     ],
-    pitch: [
-      F({ key: "thumbPitchFwd", label: "サム ピッチ 前後", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"] }),
-      F({ key: "thumbPitchLat", label: "サム ピッチ 左右", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand" }),
-      F({ key: "middlePitchFwd", label: "中指 ピッチ 前後", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"] }),
-      F({ key: "middlePitchLat", label: "中指 ピッチ 左右", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand" }),
-      F({ key: "ringPitchFwd", label: "薬指 ピッチ 前後", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"] }),
-      F({ key: "ringPitchLat", label: "薬指 ピッチ 左右", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand" })
+    thumb: [
+      F({ key: "thumbInner", label: "サム内径", kind: "in", min: 0.5, max: 1.25, step: 1 / 64, thumb: true, sub: () => "サムソリッド使用時はソリッドの内径" }),
+      F({ key: "thumbDepth", label: "サム深さ", kind: "in", min: 0, max: 4.5, step: 1 / 32, thumb: true, band: [0, 4.5], bandLabel: "USBC上限" }),
+      F({ key: "thumbPitchFwd", label: "前後ピッチ", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"], thumb: true, sub: () => "グリップ中心線に沿う向き。F＝手のひら側" }),
+      F({ key: "thumbPitchLat", label: "左右ピッチ", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand", thumb: true, sub: () => "中心線に直角な向き。矢印＝利き手側" })
+    ],
+    middle: [
+      F({ key: "middleDepth", label: "中指 深さ", kind: "in", min: 0, max: 3.5, step: 1 / 32 }),
+      F({ key: "middlePitchFwd", label: "前後ピッチ", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"] }),
+      F({ key: "middlePitchLat", label: "左右ピッチ", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand" })
+    ],
+    ring: [
+      F({ key: "ringDepth", label: "薬指 深さ", kind: "in", min: 0, max: 3.5, step: 1 / 32 }),
+      F({ key: "ringPitchFwd", label: "前後ピッチ", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"] }),
+      F({ key: "ringPitchLat", label: "左右ピッチ", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand" })
     ],
     gripMore: [
-      F({ key: "thumbDepth", label: "サム深さ", kind: "in", min: 1, max: 5, step: 1 / 16, band: [1, 4.5], bandLabel: "USBC上限" }),
-      F({ key: "fingerDepth", label: "中指深さ", kind: "in", min: 0.5, max: 3, step: 1 / 16 }),
-      F({ key: "ringDepth", label: "薬指深さ", kind: "in", min: 0.5, max: 3, step: 1 / 16 }),
       F({ key: "density", label: "穴部分の密度", kind: "num", min: 0.8, max: 2.0, step: 0.05, digits: 2, unitLabel: "g/cm³",
-          note: () => "既定 1.0：USBCバランスホール実測（RG +0.009–0.011″）に較正" })
+          note: () => "既定 1.0：USBCバランスホール実測（RG +0.009–0.011″）に較正。インサートは 1.15 g/cm³ で戻します" })
     ],
     ball: [
       F({ key: "weightLb", label: "ボール重量", kind: "num", min: 10, max: 16, step: 1, digits: 0, unitLabel: "lb" }),
@@ -196,14 +203,59 @@
       const n = f.note ? f.note() : "";
       note.innerHTML = outside ? `<span class="warn">${f.bandLabel || "推奨"} ${fmtField(f, f.band[0])} – ${fmtField(f, f.band[1])} の範囲外</span>${n ? "　" + n : ""}` : n;
       label.title = f.sub ? f.sub().replace(/<[^>]+>/g, "") : "";
-      const hide = (f.asym && !asym) || (f.mode === "angle" && measured) || (f.mode === "measured" && !measured);
+      const thumb = MS.hasThumbHole(state);
+      const hide = (f.asym && !asym) || (f.mode === "angle" && measured) || (f.mode === "measured" && !measured)
+        || (f.thumb && !thumb) || (f.noThumb && thumb) || (f.key === "middleSpan" && !thumb) || (f.key === "ringSpanOffset" && !thumb);
       wrap.style.display = hide ? "none" : "";
     }
     document.querySelectorAll("[data-asym]:not(.ctl)").forEach(el => {
       el.style.display = !asym || (el.dataset.measured && !measured) ? "none" : "";
     });
     $("#chkCover").checked = state.cover;
+    syncSheetSelects();
     document.querySelectorAll("select[data-bind]").forEach(sel => { sel.value = String(state[sel.dataset.bind]); });
+  }
+
+  // ---------------------------------------------------------------- measure-sheet selects
+  const frac = v => L.formatInches(v, { unit: false });
+  function setOptions(sel, opts) {
+    const html = opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+    if (sel.dataset.opts !== html) { sel.innerHTML = html; sel.dataset.opts = html; }
+  }
+  function fillSheetSelects() {
+    for (const f of MS.FINGERS) {
+      setOptions($(`#sel_${f}GripType`), MS.GRIP_TYPES.map(t => [t.value, t.label]));
+      setOptions($(`#sel_${f}GripOuter`), MS.GRIP_OUTERS.map(v => [v, frac(v) + "″"]));
+      setOptions($(`#sel_${f}BareDia`), MS.BARE_FINGER_SIZES.map(v => [v, frac(v) + "″"]));
+    }
+    setOptions($("#sel_thumbSolidOuter"), MS.THUMB_SOLID_OUTERS.map(v => [v, frac(v) + "″"]));
+    setOptions($("#sel_bowlingStyle"), MS.BOWLING_STYLES.map(t => [t.value, t.label]));
+  }
+  /** Inner-diameter list follows the chosen outer diameter; show only the fields that apply. */
+  function syncSheetSelects() {
+    const thumb = MS.hasThumbHole(state);
+    for (const f of MS.FINGERS) {
+      const bare = MS.isBare(state[f + "GripType"]);
+      const inner = MS.innerOptions(state[f + "GripOuter"]);
+      if (!bare && !inner.some(v => Math.abs(v - state[f + "GripInner"]) < 1e-9)) {
+        state[f + "GripInner"] = inner.reduce((a, b) => (Math.abs(b - state[f + "GripInner"]) < Math.abs(a - state[f + "GripInner"]) ? b : a));
+      }
+      setOptions($(`#sel_${f}GripInner`), inner.map(v => [v, frac(v) + "″"]));
+      document.querySelectorAll(`[data-show="${f}-grip"]`).forEach(el => { el.style.display = bare ? "none" : ""; });
+      document.querySelectorAll(`[data-show="${f}-bare"]`).forEach(el => { el.style.display = bare ? "" : "none"; });
+      const z = MS.holeSizing(state, f);
+      $(`#${f}Readout`).textContent = bare ? `穴径 ${frac(z.drillDia)}″（${z.label}）`
+        : `穴径（外径）${frac(z.drillDia)}″・内径 ${frac(z.innerDia)}″・肉厚 ${frac(z.wall)}″`;
+    }
+    document.querySelectorAll('[data-show="thumb"]').forEach(el => { el.style.display = thumb ? "" : "none"; });
+    document.querySelectorAll('[data-show="thumb-solid"]').forEach(el => { el.style.display = thumb && state.thumbSolid !== "no" ? "" : "none"; });
+    document.querySelectorAll('[data-show="two-hand"]').forEach(el => { el.style.display = state.bowlingStyle === "twoHand" ? "" : "none"; });
+    if (thumb) {
+      const z = MS.holeSizing(state, "thumb");
+      $("#thumbReadout").textContent = state.thumbSolid !== "no" ? `穴径（ソリッド外径）${frac(z.drillDia)}″・内径 ${frac(z.innerDia)}″・肉厚 ${frac(z.wall)}″` : `穴径 ${frac(z.drillDia)}″（素掘り）`;
+    }
+    const w = MS.validate(state, state).filter(x => x.level === "warn");
+    $("#sheetWarn").innerHTML = w.map(x => `<span class="warn">${x.text}</span>`).join("<br>");
   }
 
   function set(key, value) {
@@ -719,6 +771,8 @@
       ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.fill(); ctx.restore();
     }
     strokeSurface(ring, "rgba(255,255,255,.45)", 1.2, { backAlpha: .25 });
+    // finger grip / thumb solid: the insert's inner diameter
+    if (hl.innerDia && hl.innerDia < hl.dia - 1e-6) strokeSurface(holeRing(hl.center, hl.innerDia / 2), "rgba(255,179,71,.75)", 1.1, { backAlpha: .2 });
   }
 
   // ================================================================= 2D map
@@ -779,6 +833,11 @@
       const pts = holeRing(hl.center, hl.dia / 2, 32).map(toXY);
       mctx.fillStyle = "rgba(5,8,12,.85)"; mctx.strokeStyle = "rgba(231,237,244,.7)"; mctx.lineWidth = 1.2;
       mctx.beginPath(); pts.forEach((p, i) => (i ? mctx.lineTo(p.x, p.y) : mctx.moveTo(p.x, p.y))); mctx.closePath(); mctx.fill(); mctx.stroke();
+      if (hl.innerDia && hl.innerDia < hl.dia - 1e-6) {
+        const ip = holeRing(hl.center, hl.innerDia / 2, 32).map(toXY);
+        mctx.strokeStyle = "rgba(255,179,71,.8)"; mctx.lineWidth = 1;
+        mctx.beginPath(); ip.forEach((p, i) => (i ? mctx.lineTo(p.x, p.y) : mctx.moveTo(p.x, p.y))); mctx.closePath(); mctx.stroke();
+      }
       // pitch: where the hole axis heads (tangential part of the axis, drawn ×2 for visibility)
       const t = add(hl.axis, scale(hl.center, dot(hl.axis, scale(hl.center, -1)) ));
       const tl = Math.hypot(...t);
@@ -850,7 +909,8 @@
       ["CG–GC", fi(dist(lay.cg, lay.gripCenter))],
       ...(asym && lay.mb ? [["MB–GC", fi(dist(lay.mb, lay.gripCenter))]] : []),
       ["ピンバッファ（PIN–VAL線）", fi(d.pinBuffer)],
-      ["GC–サム穴中心 / PAP–サム穴中心", `${fi(dist(lay.gripCenter, thumb.center))} / ${fi(dist(lay.pap, thumb.center))}`],
+      ...(thumb ? [["GC–サム穴中心 / PAP–サム穴中心", `${fi(dist(lay.gripCenter, thumb.center))} / ${fi(dist(lay.pap, thumb.center))}`]] : [["サム穴", "なし（サムレス／両手投げ）"]]),
+      ...holes.map(h => [`${h.label}の穴`, `${h.gripLabel || ""} ${fi(h.dia)}${h.innerDia < h.dia - 1e-6 ? `（内径 ${fi(h.innerDia)}）` : ""} × 深さ ${fi(h.depth)}`]),
       ["PIN–いちばん近い穴の縁", `<span class="${pinEdge < 0 ? "warn" : pinEdge < 1 ? "warn" : ""}">${fi(pinEdge)}</span>`],
       ["PIN–PAP（検算）", fi(d.pinToPap)],
       ["PAP（GCから再計測）", gripText(d.papInGrip)],
@@ -1065,7 +1125,11 @@
   const HASH_KEYS = { coreType: "c", circumference: "C", pinToCg: "po", cgAngle: "ca", pinToMb: "mb", cgInput: "ci", cgToMb: "cm", cgSide: "cs",
     thumbPitchFwd: "tpf", thumbPitchLat: "tpl", middlePitchFwd: "mpf", middlePitchLat: "mpl", ringPitchFwd: "rpf", ringPitchLat: "rpl", handedness: "h", papOver: "x", papUp: "y", drill: "d", pinPap: "p", val: "v", rgLow: "rg", diff: "df", intDiff: "id",
     pinErr: "pe", pinErrDir: "pd", psaErr: "se", psaErrDir: "sd",
-    weightLb: "w", topWeight: "tw", spanMiddle: "sm", spanRing: "sr", bridge: "br", fingerDia: "fd", fingerDepth: "fh", ringDia: "rd", ringDepth: "rh", thumbDia: "td", thumbDepth: "th", density: "rho",
+    weightLb: "w", topWeight: "tw", density: "rho", bowlingStyle: "bs", twoHandThumbUse: "tu",
+    middleSpan: "sm", ringSpanOffset: "so", bridge: "br", middleNoThumbOffset: "mo", ringNoThumbOffset: "ro",
+    middleGripType: "mgt", middleGripOuter: "mgo", middleGripInner: "mgi", middleBareDia: "mbd", middleDepth: "mh",
+    ringGripType: "rgt", ringGripOuter: "rgo", ringGripInner: "rgi", ringBareDia: "rbd", ringDepth: "rh",
+    thumbInner: "ti", thumbSolid: "ts", thumbSolidOuter: "tso", thumbDepth: "th",
     speed: "sp", rpm: "rpm", axisRot: "ar", axisTilt: "at", launch: "la", release: "rb", patLen: "pl", patVol: "pv", house: "hs", muDry: "mu", cover: "cv" };
   function toHash() {
     const p = new URLSearchParams();
@@ -1083,6 +1147,9 @@
       else if (k === "house" && ["flat", "house"].includes(raw)) state[k] = raw;
       else if (k === "cgInput" && ["angle", "measured"].includes(raw)) state[k] = raw;
       else if (k === "cover") state[k] = raw !== "false";
+      else if (/GripType$/.test(k) && MS.GRIP_TYPES.some(t => t.value === raw)) state[k] = raw;
+      else if (k === "bowlingStyle" && MS.BOWLING_STYLES.some(t => t.value === raw)) state[k] = raw;
+      else if ((k === "thumbSolid" || k === "twoHandThumbUse") && ["yes", "no"].includes(raw)) state[k] = raw;
     }
   }
 
@@ -1133,9 +1200,12 @@
   // ================================================================= init & events
   buildFields($("#layoutFields"), FIELDS.layout);
   buildFields($("#bowlerFields"), FIELDS.bowler);
-  buildFields($("#gripFields"), FIELDS.grip);
-  buildFields($("#pitchFields"), FIELDS.pitch);
+  buildFields($("#spanFields"), FIELDS.span);
+  buildFields($("#thumbFields"), FIELDS.thumb);
+  buildFields($("#middleFields"), FIELDS.middle);
+  buildFields($("#ringFields"), FIELDS.ring);
   buildFields($("#gripMoreFields"), FIELDS.gripMore);
+  fillSheetSelects();
   buildFields($("#ballFields"), FIELDS.ball);
   buildFields($("#cgFields"), FIELDS.cg);
   buildFields($("#markFields"), FIELDS.marks);

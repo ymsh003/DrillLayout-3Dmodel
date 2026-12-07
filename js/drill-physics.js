@@ -115,6 +115,7 @@
    * front edges, using the average of the two spans (USBC).
    */
   function gripHoles(layout, g = DEFAULT_GRIP) {
+    if (g && g.spec === 2) return gripHolesFromSheet(layout, g);
     const R = layout.radius, F = layout.gripFrame;
     const s = layout.handedness === "left" ? -1 : 1;
     const spanAvg = (g.spanMiddle + g.spanRing) / 2;
@@ -146,21 +147,87 @@
   }
 
   /**
+   * Gripping holes from a measure sheet (MeasureSheet.gripSpec). Definitions:
+   *  - span: straight distance from the thumb's inner-diameter edge to the finger
+   *    opening's edge (grip outer diameter, or the bare diameter), both on the
+   *    side facing each other;
+   *  - bridge: shortest distance between the two finger openings;
+   *  - the grip center lies midway along the main (middle-finger) span;
+   *  - without a thumb hole the finger centers sit at their reference-line offsets.
+   * Finger positions are solved on the sphere so these distances hold exactly.
+   */
+  function gripHolesFromSheet(layout, g) {
+    const R = layout.radius, F = layout.gripFrame;
+    const s = layout.handedness === "left" ? -1 : 1;
+    const H = g.holes, M = H.middle, Q = H.ring, T = g.hasThumb ? H.thumb : null;
+    const P = (right, up) => gripPoint(F, right, up, R);
+    const tangent = (at, v) => { const t = sub(v, scale(at, dot(v, at))); const n = Math.hypot(...t); return n > 1e-12 ? scale(t, 1 / n) : [0, 0, 0]; };
+    const edgeToward = (c, target, r) => L.step(c, tangent(c, target), r, R);
+    const chord = (a, b) => norm(sub(a, b)) * R;
+    const pos = {
+      middle: { right: -s * (g.bridge / 2 + M.drillDia / 2), up: T ? g.middleSpan / 2 + M.drillDia / 2 : M.noThumbOffset || 0 },
+      ring: { right: s * (g.bridge / 2 + Q.drillDia / 2), up: T ? g.middleSpan / 2 + Q.drillDia / 2 : Q.noThumbOffset || 0 }
+    };
+    const thumbC = T ? P(0, -g.middleSpan / 2 - T.innerDia / 2) : null;
+    const bisect = (f, lo, hi, target) => { // f increasing
+      if (f(lo) > target) return lo;
+      if (f(hi) < target) return hi;
+      for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (f(mid) < target) lo = mid; else hi = mid; }
+      return (lo + hi) / 2;
+    };
+    const spanOf = (name, up) => {
+      const h = H[name], c = P(pos[name].right, up);
+      const a = edgeToward(thumbC, c, T.innerDia / 2);
+      return chord(a, edgeToward(c, a, h.drillDia / 2));
+    };
+    const bridgeOf = k => {
+      const cm = P(-s * (k + M.drillDia / 2), pos.middle.up), cr = P(s * (k + Q.drillDia / 2), pos.ring.up);
+      return chord(edgeToward(cm, cr, M.drillDia / 2), edgeToward(cr, cm, Q.drillDia / 2));
+    };
+    for (let it = 0; it < 3; it++) {
+      if (T) {
+        pos.middle.up = bisect(u => spanOf("middle", u), -g.middleSpan / 2 + 0.1, R * 1.4, g.middleSpan);
+        pos.ring.up = bisect(u => spanOf("ring", u), -g.middleSpan / 2 + 0.1, R * 1.4, g.ringSpan);
+      }
+      const k = bisect(bridgeOf, 0, 2, g.bridge);
+      pos.middle.right = -s * (k + M.drillDia / 2);
+      pos.ring.right = s * (k + Q.drillDia / 2);
+    }
+    const defs = [];
+    if (T) defs.push({ name: "thumb", label: "親指", h: T, center: thumbC });
+    defs.push({ name: "middle", label: "中指", h: M, center: P(pos.middle.right, pos.middle.up) });
+    defs.push({ name: "ring", label: "薬指", h: Q, center: P(pos.ring.right, pos.ring.up) });
+    const pitchRad = inch => Math.asin(Math.max(-1, Math.min(1, (+inch || 0) / R)));
+    return defs.map(d => {
+      const { center, h } = d;
+      const fwd = pitchRad(h.pitchFwd), lat = pitchRad(h.pitchLat);
+      let axis = scale(center, -1);
+      if (fwd || lat) {
+        const palm = tangent(center, sub(d.name === "thumb" || !thumbC ? F.center : thumbC, center));
+        const hand = tangent(center, scale(F.right, s));
+        axis = normalize(add(axis, add(scale(palm, Math.tan(fwd)), scale(hand, Math.tan(lat)))));
+      }
+      return { name: d.name, label: d.label, center, axis, dia: h.drillDia, innerDia: h.innerDia, insertLen: h.insertLen,
+        insertDensity: g.insertDensity, depth: h.depth, gripType: h.type, gripLabel: h.label, pitchFwd: h.pitchFwd, pitchLat: h.pitchLat };
+    });
+  }
+
+  /**
    * Mass properties of a cylindrical hole (diameter, depth measured along the
    * axis from the surface at the hole center), clipped to the sphere.
    * Midpoint quadrature in cylindrical coordinates.
    */
-  function holeMassProps(hole, R, densityGcc, n = { r: 8, t: 32, z: 32 }) {
+  function holeMassProps(hole, R, densityGcc, n = { r: 8, t: 32, z: 32 }, rMin = 0) {
     const rho = densityGcc * CC_PER_IN3 / G_PER_OZ; // oz / in³
     const c = scale(hole.center, R);
     const a = normalize(hole.axis);
     const helper = Math.abs(a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
     const e1 = normalize(cross(a, helper)), e2 = cross(a, e1);
     const rad = hole.dia / 2;
-    const dr = rad / n.r, dt = 2 * Math.PI / n.t, dz = hole.depth / n.z;
+    const dr = (rad - rMin) / n.r, dt = 2 * Math.PI / n.t, dz = hole.depth / n.z;
     let m = 0, S = [0, 0, 0], J = zero3(), V = 0;
     for (let i = 0; i < n.r; i++) {
-      const r = (i + 0.5) * dr;
+      const r = rMin + (i + 0.5) * dr;
       for (let j = 0; j < n.t; j++) {
         const th = (j + 0.5) * dt;
         const radial = add(scale(e1, r * Math.cos(th)), scale(e2, r * Math.sin(th)));
@@ -192,9 +259,19 @@
    */
   function computeHoles(o) {
     const R = o.layout.radius;
-    return [...gripHoles(o.layout, o.grip || DEFAULT_GRIP), ...(o.extraHoles || [])].map(h => ({
-      ...h, props: holeMassProps(h, R, o.densityGcc)
-    }));
+    return [...gripHoles(o.layout, o.grip || DEFAULT_GRIP), ...(o.extraHoles || [])].map(h => {
+      const props = holeMassProps(h, R, o.densityGcc);
+      // A finger grip / thumb solid puts material back: the annulus between its
+      // inner and outer diameter over the insert length.
+      if (h.insertLen > 0 && h.innerDia < h.dia) {
+        const ins = holeMassProps({ ...h, depth: h.insertLen }, R, h.insertDensity || 1.15, { r: 4, t: 32, z: 16 }, h.innerDia / 2);
+        props.insert = ins;
+        props.mass -= ins.mass; props.volume -= ins.volume;
+        props.first = sub(props.first, ins.first);
+        props.inertia = madd(props.inertia, ins.inertia, -1);
+      }
+      return { ...h, props };
+    });
   }
   function drilledProperties(o) {
     const lay = o.layout, R = lay.radius, F = o.frame;
@@ -266,7 +343,8 @@
 
     return {
       massBefore: M0, massAfter: M, removed: M0 - M,
-      holes: holes.map(h => ({ name: h.name, label: h.label, center: h.center, axis: h.axis, dia: h.dia, depth: h.depth, volume: h.props.volume, mass: h.props.mass })),
+      holes: holes.map(h => ({ name: h.name, label: h.label, center: h.center, axis: h.axis, dia: h.dia, innerDia: h.innerDia ?? h.dia, insertLen: h.insertLen || 0,
+        gripType: h.gripType, gripLabel: h.gripLabel, depth: h.depth, volume: h.props.volume, mass: h.props.mass, pitchFwd: h.pitchFwd, pitchLat: h.pitchLat })),
       inertia: Icg, inertiaBefore: I0, cgOffset: c, balanceLimits: limits, holesPrecomputed: holes,
       frame: { low, mid, high },
       before, after,
@@ -326,5 +404,5 @@
     return { ...acc, cases: pinCases.length * psaCases.length, pinRadius, psaRadius: asym ? psaRadius : null, worstFlare: worstPin };
   }
 
-  return { USBC_DRILL, DEFAULT_GRIP, computeHoles, markTolerance, OZ_PER_LB, G_PER_OZ, CC_PER_IN3, eigSym3, gripPoint, gripHoles, holeMassProps, drilledProperties, revRateForRg, pointInertia };
+  return { USBC_DRILL, DEFAULT_GRIP, computeHoles, gripHolesFromSheet, markTolerance, OZ_PER_LB, G_PER_OZ, CC_PER_IN3, eigSym3, gripPoint, gripHoles, holeMassProps, drilledProperties, revRateForRg, pointInertia };
 });

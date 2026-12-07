@@ -278,6 +278,9 @@
       background: #1b2a3a; border: 1px solid #3d6f99; color: var(--text);
       padding: 8px 14px; border-radius: 8px; opacity: 0; transition: .2s; pointer-events: none; z-index: 10;
     }
+    #arsenalBody table.data { display: block; overflow-x: auto; }
+    #arsenalBody table.data td:first-child { min-width: 9.5em; }
+    .sub-h { margin: 12px 0 2px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; font-weight: 600; color: var(--muted); }
     .toast.show { opacity: 1; transform: translateX(-50%); }
     .print-sheet { display: none; }
     @media print {
@@ -310,25 +313,64 @@
         <label for="alpha">外殻の透明度 <span class="r" id="alphaLabel">34%</span></label>
         <input id="alpha" type="range" min="15" max="70" value="34">
       </fieldset>
-      <fieldset>
-        <legend>重心モデル</legend>
-        <div id="physicsFields"></div>
-        <label>PIN-CG距離 <span class="r" id="pinCgLabel">3 in</span></label>
+      <fieldset id="cardCustomer">
+        <legend>お客様</legend>
+        <label>選択中 <span class="r" id="hintCustomer">未選択</span></label>
+        <div id="customerBody"></div>
       </fieldset>
-      <fieldset>
-        <legend>Dual Angle Step 1</legend>
-        <label>利き手 <span class="r" id="handednessLabel">右利き</span></label>
-        <select id="selHand" data-bind="handedness">
-          <option value="right">右利き</option>
-          <option value="left">左利き</option>
-        </select>
-        <div id="layoutFields"></div>
-        <div id="bowlerFields"></div>
-        <label>PAP表記 <span class="r" id="papNotationLabel">5 → × 1/2 ↑</span></label>
-        <label>2角の和 <span class="r" id="sumLabel">95°</span></label>
+      <fieldset id="cardGrip">
+        <legend>メジャーシート</legend>
+        <p class="note" id="sheetLink">お客様を選ぶと、そのお客様のメジャーシートをここに読み込みます。編集は選択中のシートに自動で保存されます。</p>
+        <div id="spanFields"></div>
+        <div data-show="thumb">
+          <div class="sub-h">サム</div>
+          <label for="sel_thumbSolid">サムソリッド</label>
+          <select id="sel_thumbSolid" data-bind="thumbSolid">
+            <option value="yes">使用する</option>
+            <option value="no">使用しない（素掘り）</option>
+          </select>
+          <div data-show="thumb-solid">
+            <label for="sel_thumbSolidOuter">サムソリッド外径</label>
+            <select id="sel_thumbSolidOuter" data-bind="thumbSolidOuter" data-num="1"></select>
+          </div>
+          <p class="note" id="thumbReadout"></p>
+        </div>
+        <div id="thumbFields"></div>
+        <div class="sub-h">中指</div>
+        <label for="sel_middleGripType">中指 グリップの種類</label>
+        <select id="sel_middleGripType" data-bind="middleGripType"></select>
+        <div data-show="middle-grip">
+          <label for="sel_middleGripOuter">中指 グリップ外径</label>
+          <select id="sel_middleGripOuter" data-bind="middleGripOuter" data-num="1"></select>
+          <label for="sel_middleGripInner">中指 グリップ内径</label>
+          <select id="sel_middleGripInner" data-bind="middleGripInner" data-num="1"></select>
+        </div>
+        <div data-show="middle-bare">
+          <label for="sel_middleBareDia">中指 素掘り径</label>
+          <select id="sel_middleBareDia" data-bind="middleBareDia" data-num="1"></select>
+        </div>
+        <p class="note" id="middleReadout"></p>
+        <div id="middleFields"></div>
+        <div class="sub-h">薬指</div>
+        <label for="sel_ringGripType">薬指 グリップの種類</label>
+        <select id="sel_ringGripType" data-bind="ringGripType"></select>
+        <div data-show="ring-grip">
+          <label for="sel_ringGripOuter">薬指 グリップ外径</label>
+          <select id="sel_ringGripOuter" data-bind="ringGripOuter" data-num="1"></select>
+          <label for="sel_ringGripInner">薬指 グリップ内径</label>
+          <select id="sel_ringGripInner" data-bind="ringGripInner" data-num="1"></select>
+        </div>
+        <div data-show="ring-bare">
+          <label for="sel_ringBareDia">薬指 素掘り径</label>
+          <select id="sel_ringBareDia" data-bind="ringBareDia" data-num="1"></select>
+        </div>
+        <p class="note" id="ringReadout"></p>
+        <div id="ringFields"></div>
+        <div id="gripMoreFields"></div>
+        <p class="note" id="sheetWarn"></p>
       </fieldset>
       <fieldset id="cardBall">
-        <legend>ボールの刻印・スペック</legend>
+        <legend>ボール（メーカーカタログ・刻印）</legend>
         <div id="catalogBox"></div>
         <div id="ballFields"></div>
         <div data-asym="1">
@@ -348,16 +390,31 @@
         </div>
         <p class="note" id="cgNote"></p>
       </fieldset>
-      <fieldset id="cardCustomer">
-        <legend>お客様 / メジャーシート</legend>
-        <label>選択中 <span class="r" id="hintCustomer">未選択</span></label>
-        <div id="customerBody"></div>
+      <fieldset>
+        <legend>重心モデル</legend>
+        <div id="physicsFields"></div>
+        <label>PIN-CG距離 <span class="r" id="pinCgLabel">3 in</span></label>
       </fieldset>
-      <fieldset id="cardGrip">
-        <legend>ホール設計</legend>
-        <div id="gripFields"></div>
-        <div id="pitchFields"></div>
-        <div id="gripMoreFields"></div>
+      <fieldset>
+        <legend>Dual Angle Step 1</legend>
+        <label>利き手 <span class="r" id="handednessLabel">右利き</span></label>
+        <select id="selHand" data-bind="handedness">
+          <option value="right">右利き</option>
+          <option value="left">左利き</option>
+        </select>
+        <label for="sel_bowlingStyle">投球スタイル</label>
+        <select id="sel_bowlingStyle" data-bind="bowlingStyle"></select>
+        <div data-show="two-hand">
+          <label for="sel_twoHandThumbUse">両手投げのサム</label>
+          <select id="sel_twoHandThumbUse" data-bind="twoHandThumbUse">
+            <option value="yes">使用する</option>
+            <option value="no">使用しない（サム穴なし）</option>
+          </select>
+        </div>
+        <div id="layoutFields"></div>
+        <div id="bowlerFields"></div>
+        <label>PAP表記 <span class="r" id="papNotationLabel">5 → × 1/2 ↑</span></label>
+        <label>2角の和 <span class="r" id="sumLabel">95°</span></label>
       </fieldset>
       <fieldset id="cardLane">
         <legend>投球・レーンと摩擦</legend>
@@ -502,6 +559,10 @@
   <div class="toast" id="toast" role="status"></div>
   <div id="printSheet" class="print-sheet"></div>
 
+  <script src="js/data/ball-spec-catalog.js"></script>
+  <script src="js/data/usbc-approved-ball-catalog.js"></script>
+  <script src="js/measure.js"></script>
+  <script src="js/catalog.js"></script>
   <script src="js/layout-core.js"></script>
   <script src="js/drill-physics.js"></script>
   <script src="js/lane-sim.js"></script>
