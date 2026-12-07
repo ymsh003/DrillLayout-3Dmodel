@@ -71,6 +71,22 @@
     return { rgLow: s.rgLow, diff: s.diff, intDiff: ball.coreType === "asymmetric" ? s.intDiff || 0 : 0, weight: pick, exact: pick === w };
   }
 
+  const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  /** USBC "Oct-13" → "2013-10" ("" if unreadable). */
+  function usbcYm(t) {
+    const m = /^([a-z]{3})[a-z]*\.?[-\s']*(?:\d{1,2},\s*)?(\d{2,4})$/i.exec(String(t || "").trim());
+    if (!m || !MONTHS[m[1].toLowerCase()]) return "";
+    let y = +m[2]; if (y < 100) y += y > 60 ? 1900 : 2000;
+    return `${y}-${String(MONTHS[m[1].toLowerCase()]).padStart(2, "0")}`;
+  }
+  /** Maker release date "10/18/24" → "2024-10". */
+  function relYm(t) {
+    const m = /^(\d{1,2})\/\d{1,2}\/(\d{2,4})$/.exec(String(t || "").trim());
+    if (!m) return "";
+    let y = +m[2]; if (y < 100) y += 2000;
+    return `${y}-${m[1].padStart(2, "0")}`;
+  }
+
   /** Catalog over a raw BALL_SPEC_CATALOG object (and optionally the USBC list). */
   function createCatalog(raw, usbcRaw) {
     const list = ((raw && raw.balls) || []).map(entry)
@@ -82,6 +98,7 @@
       const k = norm(u.brand) + "|" + norm(u.name.replace(/^\*+/, ""));
       if (!usbcIndex.has(k)) usbcIndex.set(k, u);
     }
+    let brandCache = null;
     return {
       updated: raw ? raw.updated : null,
       sources: raw ? raw.sources || [] : [],
@@ -104,9 +121,51 @@
         for (const u of usbc) { if (norm(u.brand + u.name).includes(t)) { out.push(u); if (out.length >= limit) break; } }
         return out;
       },
+      /**
+       * Every brand of the maker catalog and the USBC Approved Ball List:
+       * [{brand, count, withSpec}], most models first.
+       */
+      allBrands() {
+        if (brandCache) return brandCache;
+        const m = new Map();
+        const add = (brand, spec) => {
+          const k = norm(brand); if (!k) return;
+          const e = m.get(k) || { brand, count: 0, withSpec: 0 };
+          if (spec) e.withSpec++; else e.count++;
+          m.set(k, e);
+        };
+        for (const u of usbc) add(u.brand, false);
+        for (const b of list) { add(b.brand, true); if (!this.usbc(b.brand, b.name)) m.get(norm(b.brand)).count++; }
+        brandCache = [...m.values()].sort((a, b) => b.count - a.count || a.brand.localeCompare(b.brand, "en"));
+        return brandCache;
+      },
+      /**
+       * Models of one brand, newest USBC approval first:
+       * [{key, name, approved: "YYYY-MM" | "", hasSpec, ball}]. A model with maker
+       * specs is the catalog entry; a USBC-only model carries a minimal ball
+       * (brand, name) whose RG / differential the shop enters from the box.
+       */
+      products(brand) {
+        const nb = norm(brand); if (!nb) return [];
+        const out = [], seen = new Set();
+        for (const b of list) {
+          if (norm(b.brand) !== nb) continue;
+          const u = this.usbc(b.brand, b.name);
+          seen.add(norm(b.name));
+          out.push({ key: b.key, name: b.name, approved: u ? usbcYm(u.approvedDate) : relYm(b.releaseDate), hasSpec: true, ball: b });
+        }
+        for (const u of usbc) {
+          if (norm(u.brand) !== nb) continue;
+          const name = u.name.replace(/^\*+/, "").trim(), k = norm(name);
+          if (seen.has(k)) continue; seen.add(k);
+          out.push({ key: keyOf(u.brand, name), name, approved: usbcYm(u.approvedDate), hasSpec: false,
+            ball: { key: keyOf(u.brand, name), source: "usbc", brand: u.brand, name, coreType: "symmetric", core: "", cover: "", surface: "", specsByWeight: {} } });
+        }
+        return out.sort((a, b) => (b.approved || "").localeCompare(a.approved || "") || a.name.localeCompare(b.name, "en"));
+      },
       usbcInfo: usbcRaw ? { updated: usbcRaw.updated, source: usbcRaw.source, sourceUrl: usbcRaw.sourceUrl, count: usbc.length } : null
     };
   }
 
-  return { keyOf, entry, estimateMuDry, specAt, createCatalog };
+  return { keyOf, usbcYm, relYm, entry, estimateMuDry, specAt, createCatalog };
 });

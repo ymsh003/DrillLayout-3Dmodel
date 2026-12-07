@@ -274,7 +274,7 @@
     if (e.key === "Enter") { commitInput(el); el.blur(); }
     if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); put({ [key]: stepValue(key, e.key === "ArrowUp" ? 1 : -1) }); }
   }
-  for (const root of [box, $("#papBox")]) {
+  for (const root of [box]) {
     root.addEventListener("click", onClick);
     root.addEventListener("keydown", onKey);
     root.addEventListener("change", e => {
@@ -287,11 +287,23 @@
 
   // ===================================================================== PAP (個人PAP・回転軸)
   const papBox = $("#papBox");
-  papBox.innerHTML = `${stepper("papOver", "PAP 左右（GCから）")}${stepper("papUp", "PAP 上下（GCから）")}<p class="note">1/16″刻み。直接入力もできます（例：右 5、上 1/2）。</p>`;
+  papBox.innerHTML = ["papOver", "papUp"].map(k => `<div class="ctl"><label class="frow" for="pap_${k}"><span class="n">${k === "papOver" ? "左右（GCから）" : "上下（GCから）"}</span><select class="fsel" id="pap_${k}" data-pap="${k}"></select></label></div>`).join("")
+    + `<p class="note">GCからPAPまでの距離（1/16″刻み）。</p>`;
+  let papSig = "";
   function refreshPap() {
-    const st = ST(), act = document.activeElement;
-    papBox.querySelectorAll(".stp-v[data-key]").forEach(el => { if (el !== act) el.value = fmt(el.dataset.key, st[el.dataset.key]); });
+    const st = ST(), sig = String(hand());
+    papBox.querySelectorAll("select[data-pap]").forEach(sel => {
+      const k = sel.dataset.pap, [, , min, max, step] = [0, ...MS.NUMERIC[k]];
+      if (papSig !== sig || !sel.options.length) {
+        const n = Math.round((max - min) / step), opts = [];
+        for (let i = 0; i <= n; i++) { const v = +(min + i * step).toFixed(6); opts.push(`<option value="${v}">${fmt(k, v)}</option>`); }
+        sel.innerHTML = opts.join("");
+      }
+      if (document.activeElement !== sel) sel.value = String(+(+st[k]).toFixed(6));
+    });
+    papSig = sig;
   }
+  papBox.addEventListener("change", e => { const el = e.target; if (el.matches("select[data-pap]")) put({ [el.dataset.pap]: +el.value }); });
 
   API.onUpdate(kind => { if (kind === "model") refresh(); });
   window.addEventListener("resize", () => drawConnectors());

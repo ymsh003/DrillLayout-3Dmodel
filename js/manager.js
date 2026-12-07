@@ -264,56 +264,82 @@
     if (!s) return "RG・Diffの公表値なし";
     return `RG ${s.rgLow.toFixed(3)} / Diff ${s.diff.toFixed(3)}${b.coreType === "asymmetric" ? ` / 中間Diff ${s.intDiff.toFixed(3)}` : ""}（${s.weight} lb${s.exact ? "" : "の値で代用"}）`;
   }
+  // Pick a ball as maker → model (→ weight, in the field below). The maker list is the
+  // USBC Approved Ball List plus the maker spec catalog; models with published RG /
+  // differential are marked ★ and load them, the others take the box values by hand.
+  const CUSTOM_BRAND = "__shop";
+  const productCache = new Map();
+  const productsOf = brand => {
+    if (brand === CUSTOM_BRAND) return store.balls().map(b => ({ key: "i:" + b.id, name: ballName(b), approved: "", hasSpec: true, ball: b, custom: true }));
+    if (!productCache.has(brand)) productCache.set(brand, CAT.allBrands && CAT.products ? CAT.products(brand) : []);
+    return productCache.get(brand);
+  };
+  const refKey = ref => !ref ? "" : ref.ballId ? "i:" + ref.ballId : ref.ballKey || "";
+  function productOptions(brand, q, selKey) {
+    const t = String(q || "").toLowerCase().replace(/\s+/g, "");
+    const list = productsOf(brand).filter(p => !t || p.name.toLowerCase().replace(/\s+/g, "").includes(t));
+    const groups = new Map();
+    for (const p of list) { const y = p.custom ? "この店で登録" : p.approved ? `${p.approved.slice(0, 4)}年 公認` : "公認年不明"; if (!groups.has(y)) groups.set(y, []); groups.get(y).push(p); }
+    const opt = p => `<option value="${esc(p.key)}"${p.key === selKey ? " selected" : ""}>${p.hasSpec && !p.custom ? "★ " : ""}${esc(p.name)}</option>`;
+    return { n: list.length, html: `<option value="">${list.length ? `— ボールを選ぶ（${list.length}件）—` : "該当なし"}</option>` + [...groups].map(([g, ps]) => `<optgroup label="${esc(g)}">${ps.map(opt).join("")}</optgroup>`).join("") };
+  }
   function drawCatalog(box) {
     const st = API.getState();
     const cur = store.resolveBall(ui.ballRef);
-    const res = CAT.search(ui.catQ, { brand: ui.catBrand });
+    if (cur && !ui.catBrand) ui.catBrand = ui.ballRef.ballId ? CUSTOM_BRAND : cur.brand;
+    const brands = CAT.allBrands();
+    const major = brands.slice(0, 12);
     const custom = store.balls();
+    const brandOpt = b => `<option value="${esc(b.brand)}"${b.brand === ui.catBrand ? " selected" : ""}>${esc(b.brand)}${b.withSpec ? `（★${b.withSpec}）` : ""}</option>`;
+    const po = productOptions(ui.catBrand, ui.catQ, refKey(ui.ballRef));
+    const spec = cur ? S.ballSpec(cur, st.weightLb) : null;
     const usbc = cur ? CAT.usbc(cur.brand, cur.name) : null;
     box.innerHTML = `
-      <div class="field txt"><div class="row"><label for="catQ">メーカーカタログから探す</label><span class="unit">${CAT.count}件${CAT.updated ? `・${esc(CAT.updated)}` : ""}</span></div>
-        <input id="catQ" type="search" value="${esc(ui.catQ)}" placeholder="ボール名・コア・カバー" autocomplete="off"></div>
-      <div class="field txt"><div class="row"><label for="catBrand">メーカー</label></div>
-        <select id="catBrand"><option value="">すべて</option>${CAT.brands().map(b => `<option${b === ui.catBrand ? " selected" : ""}>${esc(b)}</option>`).join("")}</select></div>
-      <div class="field txt"><div class="row"><label for="catSel">ボール</label><span class="unit">${res.length}件</span></div>
-        <select id="catSel" size="${Math.min(8, Math.max(3, res.length + custom.length + 1))}">
-          ${res.map(b => `<option value="k:${esc(b.key)}"${ui.ballRef && ui.ballRef.ballKey === b.key ? " selected" : ""}>${esc(ballName(b))}（${LABEL.core[b.coreType]}・${Object.keys(b.specsByWeight).join("/")} lb）</option>`).join("")}
-          ${custom.length ? `<optgroup label="この店で登録したボール">${custom.map(b => `<option value="i:${b.id}"${ui.ballRef && ui.ballRef.ballId === b.id ? " selected" : ""}>${esc(ballName(b))}（${LABEL.core[b.coreType]}）</option>`).join("")}</optgroup>` : ""}
+      <div class="field txt"><div class="row"><label for="catBrand">メーカー</label><span class="unit">${brands.length}社</span></div>
+        <select id="catBrand"><option value="">— メーカーを選ぶ —</option>
+          ${custom.length ? `<option value="${CUSTOM_BRAND}"${ui.catBrand === CUSTOM_BRAND ? " selected" : ""}>この店で登録したボール（${custom.length}）</option>` : ""}
+          <optgroup label="主要メーカー">${major.map(brandOpt).join("")}</optgroup>
+          <optgroup label="すべて（ABC順）">${brands.slice().sort((x, y) => x.brand.localeCompare(y.brand, "en")).map(brandOpt).join("")}</optgroup>
         </select></div>
-      ${cur ? `<table class="data tight">
-          <tr><td>ボール</td><td>${esc(ballName(cur))}${cur.sku ? `<br><span style="color:var(--faint)">${esc(cur.sku)}</span>` : ""}</td></tr>
-          <tr><td>コア</td><td>${LABEL.core[cur.coreType]}${cur.core ? `・${esc(cur.core)}` : ""}</td></tr>
-          <tr><td>カバー / 表面</td><td>${esc(cur.cover || "—")} / ${esc(cur.surface || "—")}</td></tr>
-          <tr><td>${st.weightLb} lb のスペック</td><td>${esc(specLine(cur, st.weightLb))}</td></tr>
-          <tr><td>μ_dry</td><td>${fx(S.ballMuDry(cur), 2)}${Number.isFinite(cur.muDry) ? "" : "（カバー・表面からの推定）"}</td></tr>
-          <tr><td>USBC公認リスト</td><td>${usbc ? `掲載（${esc(usbc.approvedDate)}）` : CAT.usbcInfo ? "名称一致なし（表記ゆれの可能性あり）" : "—"}</td></tr>
-          <tr><td>出典</td><td>${cur.source === "maker" ? `<a href="${esc(cur.sourceUrl)}" target="_blank" rel="noopener">${esc(cur.sourceLabel || "メーカー公式")}</a>` : "この店で登録"}</td></tr></table>
-        <div class="btnrow"><button class="btn primary" id="catApply" type="button">このボールのスペックを読み込む</button></div>
-        <p class="note">コア形状・RG・ディファレンシャル（選択中の重量）・μ_dry を「重心モデル」などに読み込みます。重量を変えると、その重量のカタログ値に切り替わります。アーセナルへの追加は右の「アーセナル」で行います。</p>` : `<p class="note">ボールを選ぶと、メーカーの公表値（重量別のRG・ディファレンシャル）を表示します。</p>`}
-      <details class="more" id="dCatCustom"><summary>カタログにないボールを登録</summary><div id="catInfo">
+      ${ui.catBrand ? `<div class="field txt"><div class="row"><label for="catSel">ボール</label><span class="unit">新しい順・★はRG/Diff収録</span></div>
+        <select id="catSel">${po.html}</select>
+        <input id="catQ" type="search" value="${esc(ui.catQ)}" placeholder="名前で絞り込み（任意）" autocomplete="off" style="margin-top:6px"></div>` : ""}
+      ${cur ? `<div class="ballcard">
+          <div class="bc-name">${esc(ballName(cur))}</div>
+          <div class="bc-grid">
+            <span>コア</span><b>${LABEL.core[st.coreType]}${cur.core ? `・${esc(cur.core)}` : ""}</b>
+            <span>カバー</span><b>${esc(cur.cover || "—")}${cur.surface ? ` / ${esc(cur.surface)}` : ""}</b>
+            <span>${st.weightLb} lb</span><b>${spec ? `RG ${spec.rgLow.toFixed(3)}・Diff ${spec.diff.toFixed(3)}${cur.coreType === "asymmetric" ? `・中間 ${spec.intDiff.toFixed(3)}` : ""}${spec.exact ? "" : `（${spec.weight} lb の値）`}` : `<span class="warn">メーカー値なし → 下の「RG・Diff」に箱の値を入れてください</span>`}</b>
+            <span>USBC</span><b>${usbc ? `公認（${esc(usbc.approvedDate)}）` : "—"}</b>
+            ${cur.source === "maker" && cur.sourceUrl ? `<span>出典</span><b><a href="${esc(cur.sourceUrl)}" target="_blank" rel="noopener">${esc(cur.sourceLabel || "メーカー公式")}</a></b>` : ""}
+          </div></div>` : `<p class="note">メーカー → ボールの順に選ぶと、メーカー公表のRG・ディファレンシャル（重量別）を読み込みます。</p>`}
+      <details class="more" id="dCatCustom"><summary>一覧にないボールを登録</summary><div id="catInfo">
         ${txt("brand", "メーカー", "")}${txt("name", "ボール名", "")}${txt("core", "コア名", "")}${txt("cover", "カバー", "")}${txt("surface", "箱出し表面", "")}${txt("notes", "メモ", "", { area: true })}
-        <p class="note">コア形状は「固定された基準」、RG・ディファレンシャルは「重心モデル」、μ_dry は「投球・レーンと摩擦」の現在の値を、${st.weightLb} lb の値として登録します。</p>
+        <p class="note">コア形状・RG・ディファレンシャルは下の「RG・Diff」の現在の値を、${st.weightLb} lb の値として登録します。</p>
         <div class="btnrow"><button class="btn" id="catAdd" type="button">登録</button>${ui.ballRef && ui.ballRef.ballId ? `<button class="btn" id="catDel" type="button">選択中の登録ボールを削除</button>` : ""}</div>
         <span class="msg" id="catMsg"></span>
       </div></details>`;
-    const q = $("#catQ");
-    q.addEventListener("input", () => { ui.catQ = q.value; const pos = q.selectionStart; renderCatalog(); const n = $("#catQ"); n.focus(); n.setSelectionRange(pos, pos); });
-    $("#catBrand").addEventListener("change", e => { ui.catBrand = e.target.value; renderCatalog(); });
-    $("#catSel").addEventListener("change", e => {
-      const v = e.target.value;
-      ui.ballRef = v.startsWith("k:") ? { ballKey: v.slice(2) } : { ballId: v.slice(2) };
+    $("#catBrand").addEventListener("change", e => { ui.catBrand = e.target.value; ui.catQ = ""; renderCatalog(); });
+    const sel = $("#catSel");
+    if (sel) sel.addEventListener("change", e => {
+      const p = productsOf(ui.catBrand).find(x => x.key === e.target.value);
+      if (!p) return;
+      ui.ballRef = p.custom ? { ballId: p.ball.id } : p.hasSpec ? { ballKey: p.key } : { ballKey: p.key, ball: p.ball };
+      applyBall(store.resolveBall(ui.ballRef));
       renderCatalog(); renderArsenal();
+      toast(p.hasSpec ? `${p.name} のメーカー値を読み込みました` : `${p.name}：RG・Diffを箱の値で入力してください`);
     });
-    const ap = $("#catApply"); if (ap) ap.addEventListener("click", () => { applyBall(cur); toast(`${ballName(cur)} のカタログ値を読み込みました`); });
+    const q = $("#catQ");
+    if (q) q.addEventListener("input", () => { ui.catQ = q.value; const r = productOptions(ui.catBrand, ui.catQ, refKey(ui.ballRef)); $("#catSel").innerHTML = r.html; });
     $("#catAdd").addEventListener("click", () => {
       const f = readForm($("#catInfo")); if (!f.name) { $("#catMsg").textContent = "ボール名を入力してください"; return; }
       const s2 = API.getState();
       const b = store.addBall({ ...f, coreType: s2.coreType, muDry: s2.muDry,
         specsByWeight: { [s2.weightLb]: { rgLow: s2.rgLow, diff: s2.diff, intDiff: s2.coreType === "asymmetric" ? s2.intDiff : 0 } } });
-      ui.ballRef = { ballId: b.id }; renderCatalog(); renderArsenal(); toast("登録しました");
+      ui.ballRef = { ballId: b.id }; ui.catBrand = CUSTOM_BRAND; productCache.delete(CUSTOM_BRAND); renderCatalog(); renderArsenal(); toast("登録しました");
     });
     const del = $("#catDel");
-    if (del) del.addEventListener("click", e => {
+    if (del) del.addEventListener("click", () => {
       if (!store.removeBall(ui.ballRef.ballId)) { $("#catMsg").textContent = "アーセナルで使用中のボールは削除できません"; return; }
       ui.ballRef = null; renderCatalog(); renderArsenal(); toast("削除しました");
     });
@@ -322,6 +348,7 @@
     if (!b) return;
     const st = API.getState(), w = weight ?? st.weightLb, s = S.ballSpec(b, w);
     ui.specWeight = w;
+    if (b.source === "usbc" && !s) return; // no maker values: core shape and RG / Diff are entered from the box
     API.apply({ coreType: b.coreType, ...(s ? { rgLow: s.rgLow, diff: s.diff, intDiff: s.intDiff } : {}), muDry: S.ballMuDry(b) });
   }
 
@@ -385,7 +412,10 @@
     const add = status => {
       if (!curBall) return;
       const s2 = API.getState();
-      const n = store.addItem(c.id, ui.ballRef, { ...S.itemFieldsFromDesigner(s2), status, measureId: m ? m.id : null, drilledAt: status === "owned" ? S.today() : "" });
+      let ref = ui.ballRef;
+      if (ref.ball && !CAT.get(ref.ballKey)) // USBC-only model: keep the box values entered here with the item
+        ref = { ...ref, ball: { ...ref.ball, coreType: s2.coreType, specsByWeight: { [s2.weightLb]: { rgLow: s2.rgLow, diff: s2.diff, intDiff: s2.coreType === "asymmetric" ? s2.intDiff : 0 } } } };
+      const n = store.addItem(c.id, ref, { ...S.itemFieldsFromDesigner(s2), status, measureId: m ? m.id : null, drilledAt: status === "owned" ? S.today() : "" });
       ui.itemId = n.id; saveResults(n); renderArsenal(); toast(`${ballName(curBall)} を${LABEL.status[status]}に追加しました`);
     };
     $("#arAddPlan").addEventListener("click", () => add("planned"));
@@ -412,7 +442,7 @@
   }
   function loadItem(id, quiet) {
     const it = store.item(id); if (!it) return;
-    ui.itemId = id; ui.ballRef = it.ballKey ? { ballKey: it.ballKey } : it.ballId ? { ballId: it.ballId } : null; ui.cands = null;
+    ui.itemId = id; ui.ballRef = it.ballKey ? (CAT.get(it.ballKey) ? { ballKey: it.ballKey } : { ballKey: it.ballKey, ball: it.ball }) : it.ballId ? { ballId: it.ballId } : null; ui.cands = null; ui.catBrand = "";
     const ctx = store.itemContext(it);
     ui.measureId = ctx.measure ? ctx.measure.id : null;
     ui.specWeight = it.weightLb;

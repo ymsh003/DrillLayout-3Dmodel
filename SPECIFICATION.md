@@ -166,7 +166,12 @@ Mobile first. The palette and component CSS come from the first version (`534f65
 - **3D view**: sticky at the top of the layout tab (`3Dを小さく` toggles its height).
   - Markers: PIN, CG, PAP, GC, MB. PSA is not drawn; MB is the mark used in shops.
   - The post-drill principal axes (PIN′/MB′) are drawn only with the `drilled` layer, which is off by default.
-- Sliders have −/＋ buttons. The value on the right of each label can be typed into.
+- Every numeric item is a one-line "label … `<select>`" row. Its options run from min to max in the item's step; an off-grid value (for example a catalog RG) is shown as an extra option.
+- Ball picker: maker → model (→ weight).
+  - Makers come from `Catalog.allBrands()`, which merges the USBC Approved Ball List with the maker spec catalog.
+  - Models come from `Catalog.products(brand)`, newest USBC approval first, grouped by year; ★ marks models with maker RG/Diff.
+  - A USBC-only model is referenced as `{ballKey, ball}`. Its box RG/Diff are stored in the arsenal item's ball snapshot.
+- Layout tab results are folded sections (`details.acc`). Delivery inputs (speed, rpm, axis rotation, axis tilt, launch angle, release board) and the lane condition live in the 投球シミュレーション section, apart from the layout inputs.
 - State is kept in the URL hash (share link). The result can be copied as JSON.
 
 port.

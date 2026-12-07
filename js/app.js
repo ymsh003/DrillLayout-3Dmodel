@@ -36,8 +36,10 @@
       F({ key: "density", label: "穴部分の密度", kind: "num", min: 0.8, max: 2.0, step: 0.05, digits: 2, unitLabel: "g/cm³",
           note: () => "既定 1.0：USBCバランスホール実測（RG +0.009–0.011″）に較正。インサートは 1.15 g/cm³ で戻します" })
     ],
+    weight: [
+      F({ key: "weightLb", label: "重量", kind: "num", min: 10, max: 16, step: 1, digits: 0, unitLabel: "lb" })
+    ],
     ball: [
-      F({ key: "weightLb", label: "ボール重量", kind: "num", min: 10, max: 16, step: 1, digits: 0, unitLabel: "lb" }),
       F({ key: "topWeight", label: "トップウェイト", kind: "num", min: 0, max: 6, step: 0.125, digits: 2, unitLabel: "oz", band: [0, 5], bandLabel: "USBC上限",
           sub: () => "箱表示の値（ドリル前）。CGマーク方向の静的重量" }),
       F({ key: "circumference", label: "円周", kind: "num", min: 26.70, max: 27.00, step: 0.01, digits: 2, unit: "in", band: [26.704, 27.002], bandLabel: "USBC",
@@ -73,8 +75,10 @@
       F({ key: "speed", label: "球速", kind: "num", min: 10, max: 24, step: 0.1, digits: 1, unitLabel: "mph" }),
       F({ key: "rpm", label: "回転数", kind: "num", min: 100, max: 650, step: 5, digits: 0, unitLabel: "rpm",
           sub: () => "ドリル後はPAP軸RGに応じて自動補正（USBC: 回転エネルギー一定）" }),
-      F({ key: "axisRot", label: "アクシスローテーション", kind: "deg", min: 0, max: 90, step: 1 }),
-      F({ key: "axisTilt", label: "アクシスティルト", kind: "deg", min: 0, max: 45, step: 1 }),
+      F({ key: "axisRot", label: "アクシスローテーション", kind: "deg", min: 0, max: 90, step: 1,
+          sub: () => "回転軸を<b>上から見た</b>向き（進行方向に対する横向きの角度）。0° = 縦回転、90° = 真横の回転" }),
+      F({ key: "axisTilt", label: "アクシスティルト", kind: "deg", min: 0, max: 45, step: 1,
+          sub: () => "回転軸を<b>後ろから見た</b>傾き（水平からの角度）。0° = 水平、大きいほどスピナー" }),
       F({ key: "launch", label: "投射角（外向き）", kind: "num", min: -2, max: 6, step: 0.1, digits: 1, unitLabel: "°" }),
       F({ key: "release", label: "リリース位置", kind: "num", min: 3, max: 36, step: 0.5, digits: 1, unitLabel: "枚目" })
     ],
@@ -117,7 +121,7 @@
       const [pos, neg] = dirSyms(f);
       return `${L.formatInches(Math.abs(v), { unit: false })} ${v < 0 ? neg : pos}`;
     }
-    if (f.kind === "in") return `${L.formatInches(v, { unit: false, plus: f.signed })} in`;
+    if (f.kind === "in") return L.formatInches(v, { plus: f.signed });
     if (f.kind === "deg") return `${v > 0 ? "+" : ""}${Math.round(v)}°`.replace("-", "−");
     const u = f.unit === "in" ? " in" : f.unitLabel ? ` ${f.unitLabel}` : "";
     return v.toFixed(f.digits ?? 2) + u;
@@ -135,6 +139,25 @@
     const v = parseFloat(t.replace(/[−–]/g, "-"));
     return Number.isFinite(v) ? sign * v : NaN;
   }
+  // Every numeric item is a one-line "label … dropdown" row: the options run from
+  // min to max in the item's step, so a value is picked rather than dragged.
+  const keyOfV = v => (Math.round(v * 1e6) / 1e6).toString();
+  function optionValues(f) {
+    const n = Math.round((f.max - f.min) / f.step);
+    const out = [];
+    for (let i = 0; i <= n; i++) out.push(+(f.min + i * f.step).toFixed(6));
+    return out;
+  }
+  function fillOptions(el) {
+    const { f, sel } = el;
+    const sig = f.dir ? state.handedness : "";
+    if (el.sig === sig && sel.options.length) return;
+    el.sig = sig;
+    sel.innerHTML = optionValues(f).map(v => {
+      const out = f.band && (v < f.band[0] - 1e-9 || v > f.band[1] + 1e-9);
+      return `<option value="${keyOfV(v)}">${fmtField(f, v)}${out ? "（範囲外）" : ""}</option>`;
+    }).join("");
+  }
   function buildFields(container, list) {
     for (const f of list) {
       const wrap = document.createElement("div");
@@ -143,54 +166,40 @@
       if (f.mode) wrap.dataset.mode = f.mode;
       const id = "f_" + f.key;
       wrap.innerHTML = `
-        <label for="${id}"><span class="n">${f.label}</span><input class="v" id="${id}" autocomplete="off" spellcheck="false"></label>
-        <div class="rrow"><button type="button" class="sb" data-d="-1" aria-label="${f.label}を減らす">−</button><input type="range" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${f.label}"><button type="button" class="sb" data-d="1" aria-label="${f.label}を増やす">＋</button></div>
-        <p class="fnote"></p>`;
+        <label class="frow" for="${id}"><span class="n">${f.label}</span><select class="fsel" id="${id}"></select></label>
+        ${f.sub ? `<p class="fsub"></p>` : ""}<p class="fnote"></p>`;
       container.appendChild(wrap);
-      const text = wrap.querySelector(".v");
-      const range = wrap.querySelector("input[type=range]");
-      range.addEventListener("input", () => { set(f.key, +range.value); });
-      wrap.querySelectorAll(".sb").forEach(btn => btn.addEventListener("click", () => {
-        set(f.key, Math.min(f.max, Math.max(f.min, +(state[f.key] + (+btn.dataset.d) * f.step).toFixed(6))));
-      }));
-      const commit = () => {
-        const v = parseField(f, text.value);
-        if (Number.isNaN(v)) { text.classList.add("invalid"); return; }
-        text.classList.remove("invalid");
-        set(f.key, Math.min(f.max, Math.max(f.min, v)));
-        text.value = fmtField(f, state[f.key]);
-      };
-      text.addEventListener("change", commit);
-      text.addEventListener("keydown", e => {
-        if (e.key === "Enter") { commit(); text.select(); }
-        if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-          e.preventDefault();
-          const k = (e.shiftKey ? 10 : 1) * f.step * (e.key === "ArrowUp" ? 1 : -1);
-          set(f.key, Math.min(f.max, Math.max(f.min, +(state[f.key] + k).toFixed(6))));
-          text.value = fmtField(f, state[f.key]);
-        }
-      });
-      fieldEls[f.key] = { f, wrap, text, range, note: wrap.querySelector(".fnote"), label: wrap.querySelector("label") };
+      const sel = wrap.querySelector("select");
+      sel.addEventListener("change", () => { const v = +sel.value; if (Number.isFinite(v)) set(f.key, Math.min(f.max, Math.max(f.min, v))); });
+      fieldEls[f.key] = { f, wrap, sel, sub: wrap.querySelector(".fsub"), note: wrap.querySelector(".fnote"), sig: null };
     }
   }
   function syncFields() {
     const asym = state.coreType === "asymmetric";
     const measured = asym && state.cgInput === "measured";
-    for (const { f, wrap, text, range, note, label } of Object.values(fieldEls)) {
+    for (const el of Object.values(fieldEls)) {
+      const { f, wrap, sel, sub, note } = el;
       const v = state[f.key];
-      if (document.activeElement !== text) { text.value = fmtField(f, v); text.classList.remove("invalid"); }
-      range.value = v;
+      fillOptions(el);
+      const k = keyOfV(v);
+      let off = sel.querySelector("option[data-off]");
+      if (![...sel.options].some(o => o.value === k && !o.dataset.off)) { // a value off the step grid (e.g. a catalog value)
+        if (!off) { off = document.createElement("option"); off.dataset.off = "1"; sel.prepend(off); }
+        off.value = k; off.textContent = fmtField(f, v);
+      } else if (off) off.remove();
+      if (document.activeElement !== sel) sel.value = k;
       const outside = f.band && (v < f.band[0] - 1e-9 || v > f.band[1] + 1e-9);
-      text.classList.toggle("out", !!outside);
+      sel.classList.toggle("out", !!outside);
       const n = f.note ? f.note() : "";
       note.innerHTML = outside ? `<span class="warn">${f.bandLabel || "推奨"} ${fmtField(f, f.band[0])} – ${fmtField(f, f.band[1])} の範囲外</span>${n ? "　" + n : ""}` : n;
-      label.title = f.sub ? f.sub().replace(/<[^>]+>/g, "") : "";
+      note.style.display = note.innerHTML ? "" : "none";
+      if (sub) sub.innerHTML = f.sub();
       const thumb = MS.hasThumbHole(state);
       const hide = (f.asym && !asym) || (f.mode === "angle" && measured) || (f.mode === "measured" && !measured)
-        || (f.thumb && !thumb) || (f.noThumb && thumb) || (f.key === "middleSpan" && !thumb) || (f.key === "ringSpanOffset" && !thumb);
+        || (f.thumb && !thumb) || (f.noThumb && thumb);
       wrap.style.display = hide ? "none" : "";
     }
-    document.querySelectorAll("[data-asym]:not(.ctl)").forEach(el => {
+    document.querySelectorAll("[data-asym]:not(.ctl), .ctl-s[data-asym]").forEach(el => {
       el.style.display = !asym || (el.dataset.measured && !measured) ? "none" : "";
     });
     $("#chkCover").checked = state.cover;
@@ -835,7 +844,7 @@
     $("#sumLabel").textContent = `${d.angleSum}°`;
     $("#sumLabel").className = "r" + (d.angleSum < 30 || d.angleSum > 160 ? " warn" : "");
     $("#sumLabel").title = "MoRich推奨 30°–160°（小さいほど早く動く）";
-    $("#cgInputLabel").textContent = state.cgInput === "measured" ? "実測値" : "角度";
+    if ($("#cgInputLabel")) $("#cgInputLabel").textContent = state.cgInput === "measured" ? "実測値" : "角度";
     const tri = model.cgTriangle;
     $("#cgNote").innerHTML = !asym ? "" : state.cgInput === "measured"
       ? (tri.valid ? `3つの実測距離から、CGの向きは PIN→MB線から ${Math.abs(model.cgAngle).toFixed(1)}°（${model.cgAngle >= 0 ? "左" : "右"}側）。` : `<span class="warn">PIN-CG・PIN-MB・CG-MB の3つの距離が三角形になりません。実測値を確認してください（角度入力の値で計算中）。</span>`)
@@ -1143,6 +1152,9 @@
   buildFields($("#layoutFields"), FIELDS.layout);
   buildFields($("#gripMoreFields"), FIELDS.gripMore);
   buildFields($("#deliveryFields"), FIELDS.delivery);
+  // canvases inside folded sections have no size until opened
+  document.querySelectorAll("details").forEach(d => d.addEventListener("toggle", () => { if (d.open) { drawMap(); drawLane(); } }));
+  buildFields($("#weightFields"), FIELDS.weight);
   buildFields($("#ballFields"), FIELDS.ball);
   buildFields($("#cgFields"), FIELDS.cg);
   buildFields($("#markFields"), FIELDS.marks);
