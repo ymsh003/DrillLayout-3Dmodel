@@ -10,6 +10,7 @@
       color-scheme: dark;
       --bg: #0f1217;
       --panel: #171c23;
+      --c-fmid: #6fb6ff; --c-fring: #c79bff; --c-fthumb: #ffb86b; --c-dist: #5fd3ad;
       --line: #303846;
       --text: #eef3f8;
       --muted: #9ca8b6;
@@ -226,59 +227,44 @@
     .btn { padding: 9px 12px; font-size: 13px; }
     .field.txt select, .field.txt input, .field.txt textarea { font-size: 16px; }
 
-    /* measure sheet (paper-sheet layout) */
-    .sheet { position: relative; padding: 12px 10px 14px; border: 1px solid #2c4a45; border-radius: 12px;
-      background: linear-gradient(rgba(95,211,173,.04) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgba(95,211,173,.04) 1px, transparent 1px) 0 0 / 22px 22px, #0c1416; }
-    .ms-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
-    .ms-lines line { stroke: rgba(103,216,180,.35); stroke-width: 1.5; }
-    .sheet > * { position: relative; z-index: 1; }
-    .sheet .ms-lines { position: absolute; z-index: 0; }
-    .ms-head { display: grid; gap: 8px; margin-bottom: 10px; }
-    .ms-fingers { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; margin-top: 10px; }
-    .fcol { display: grid; gap: 8px; align-content: start; min-width: 0; }
-    .stp-l { display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px; text-align: center; }
-    .stp-row { display: grid; grid-template-columns: 40px 1fr 40px; gap: 5px; }
-    .stp-b { height: 42px; border-radius: 9px; border: 1px solid #2f6d64; background: #123236; color: var(--text); font-size: 20px; cursor: pointer; }
-    .stp-v { min-width: 0; height: 42px; border-radius: 9px; border: 1px solid #496b72; background: #071012; color: var(--text); font: inherit; font-size: 18px; font-weight: 700; text-align: center; }
-    .stp-v:focus { outline: none; border-color: var(--accent); }
-    .stp-v.invalid { border-color: var(--bad); }
-    .stp.small .stp-v { font-size: 16px; }
-    label.sel { display: block; margin: 0; }
-    label.sel select { font-size: 15px; padding: 9px; }
-    .chips { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
-    .chip { padding: 8px 9px; border-radius: 9px; border: 1px solid var(--line); background: #171c23; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
-    .chip.on { border-color: #5fd3ad; background: #133a31; color: var(--text); font-weight: 700; }
-    .pc { border: 1px solid #23413d; border-radius: 12px; padding: 6px; background: rgba(7,16,18,.85); }
-    .pc-t { display: block; text-align: center; color: var(--muted); font-size: 12px; }
-    .pc-g { display: grid; grid-template-columns: 1fr 34px 1fr; grid-template-rows: auto auto auto; gap: 4px; align-items: center; justify-items: stretch; }
-    .pc-b { min-height: 34px; border-radius: 8px; border: 1px solid #2f6d64; background: #123236; color: var(--text); font: inherit; font-size: 12px; cursor: pointer; display: flex; gap: 4px; justify-content: center; align-items: center; padding: 2px 4px; }
-    .pc-b i { font-style: normal; color: var(--faint); } .pc-b b { font-size: 13px; }
-    .pc-b.on { background: #1f5c4d; border-color: #5fd3ad; }
-    .pc-b.up { grid-column: 1 / 4; grid-row: 1; justify-self: center; width: 60%; }
-    .pc-b.left { grid-column: 1; grid-row: 2; } .pc-b.right { grid-column: 3; grid-row: 2; }
-    .pc-b.down { grid-column: 1 / 4; grid-row: 3; justify-self: center; width: 60%; }
-    .pc-c { grid-column: 2; grid-row: 2; height: 34px; border: 0; background: none; color: #cfe; font-size: 22px; cursor: pointer; }
-    .ms-holes { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 4px; align-items: end; margin-top: 12px; }
-    .ms-bridge { width: min(22vw, 96px); align-self: center; }
-    .ms-bridge .stp-row { grid-template-columns: 1fr !important; grid-template-rows: 38px 42px 38px; }
-    .ms-bridge .stp-row > :first-child { order: 3; } .ms-bridge .stp-row > :last-child { order: 1; } .ms-bridge .stp-v { order: 2; font-size: 15px; padding: 0; }
-    .holebox { display: grid; justify-items: center; }
-    .hole { position: relative; width: min(28vw, 132px); height: min(28vw, 132px); border-radius: 50%; border: 3px solid #bfeee6; background: #071012; overflow: hidden; display: grid; grid-template-rows: 1fr auto 1fr; box-shadow: 0 0 0 6px rgba(95,211,173,.10); }
-    .hole.insert { box-shadow: 0 0 0 7px #3a4652, 0 0 0 9px #bfeee6; }
-    .hole-b { border: 0; background: #0f5566; color: #fff; font-size: 22px; cursor: pointer; }
-    .hole-b.down { background: #0d3d49; }
-    .hole-v { height: 40px; border: 0; border-radius: 0; background: #071012; font-size: 19px; }
-    .ms-thumb { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 12px; align-items: center; justify-content: center; margin-top: 18px; }
-    .ms-thumb .hole { width: min(32vw, 132px); height: min(32vw, 132px); }
-    .ms-tdepth { max-width: 260px; margin: 10px auto 0; }
-    .ms-fingers > .fcol { min-width: 0; }
-    .sheet { overflow-x: hidden; }
-    .ms-solid { margin-top: 12px; }
-    .ms-read { margin: 0; color: var(--muted); font-size: 11px; text-align: center; }
-    .center { text-align: center; }
-    .ms-def { margin-top: 12px; }
+    /* measure sheet: the paper form, each value picked in place (a transparent <select> over its pill) */
+    .ms-top { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .ms-top .ctl { margin: 0; }
+    .ms-top label.frow { grid-template-columns: 1fr; gap: 2px; font-size: 12px; }
+    .ms-top select.fsel { text-align: left; font-size: 15px; padding: 8px; }
+    .ms-key { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
+    .ms-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+    .paper { position: relative; height: 600px; border: 1px solid #2c4a45; border-radius: 12px; overflow: hidden;
+      background: linear-gradient(rgba(95,211,173,.04) 1px, transparent 1px) 0 0 / 20px 20px, linear-gradient(90deg, rgba(95,211,173,.04) 1px, transparent 1px) 0 0 / 20px 20px, #0c1416; }
+    .paper.nothumb { height: 420px; }
+    .paper svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .paper svg line { stroke-width: 2; }
+    .paper svg .l-bridge { stroke: var(--c-dist); stroke-dasharray: 4 3; }
+    .paper svg .l-span { stroke: var(--c-dist); opacity: .55; }
+    .paper svg .l-base { stroke: var(--c-dist); stroke-dasharray: 6 5; opacity: .6; }
+    .p-hole { position: absolute; width: 26%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid var(--c); background: #071012;
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 18%, transparent); }
+    .p-hole.insert { box-shadow: 0 0 0 5px #3a4652, 0 0 0 7px var(--c); }
+    .p-hole .p-name { position: absolute; top: 18%; left: 0; right: 0; text-align: center; font-size: 12px; font-weight: 700; color: var(--c); }
+    .pill { position: absolute; transform: translate(-50%, -50%); min-height: 38px; padding: 3px 8px; border-radius: 9px; border: 1px solid var(--c); border-left-width: 4px;
+      background: rgba(10,18,20,.94); display: grid; align-content: center; text-align: center; line-height: 1.2; }
+    .pill .pl { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pill .pv { font-size: 15px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pill .pv::after { content: " ▾"; font-size: 10px; color: var(--c); }
+    .pill select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+    .pill.in-hole { border: 0; background: transparent; min-height: 0; }
+    .pill.in-hole { padding: 0; }
+    .pill.in-hole .pv { font-size: 17px; }
+    .pill.in-hole .pv::after { content: ""; }
+    .pill:focus-within { outline: 2px solid var(--c); outline-offset: 2px; }
+    .pill.zero .pv { color: var(--muted); font-weight: 500; }
+    .c-mid { --c: var(--c-fmid); } .c-ring { --c: var(--c-fring); } .c-thumb { --c: var(--c-fthumb); } .c-dist { --c: var(--c-dist); }
+    .ms-sum { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+    .ms-sum th { text-align: left; font-weight: 700; padding: 5px 6px 5px 0; white-space: nowrap; vertical-align: top; }
+    .ms-sum td { padding: 5px 0; border-bottom: 1px solid var(--line); color: var(--text); }
+    .ms-sum tr > * { border-bottom: 1px solid var(--line); }
+    .ms-def { margin-top: 10px; }
     .ms-warn { margin-top: 6px; font-size: 12px; }
-    @media (max-width: 400px) { .ms-bridge .stp-row, .stp.small .stp-row { grid-template-columns: 30px 1fr 30px; gap: 3px; } .stp.small .stp-v { font-size: 14px; } .hole-v { font-size: 16px; } }
     .status { color: var(--muted); font-size: 11px; font-weight: 400; margin-left: 6px; }
     .status { color: var(--muted); font-size: 11px; font-weight: 400; margin-left: 6px; }
     table.data { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
@@ -360,6 +346,12 @@
     .bc-grid { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; }
     .bc-grid > span { color: var(--muted); } .bc-grid > b { font-weight: 500; }
     ul.warnings:empty { display: none; }
+    .arcards { display: grid; gap: 8px; margin-top: 6px; }
+    .arcard { display: grid; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1a2029; color: var(--text); font: inherit; cursor: pointer; }
+    .arcard.cur { border-color: var(--accent); background: #1b2a3a; }
+    .ac-name { font-weight: 700; font-size: 14px; } .ac-name i { font-style: normal; color: var(--faint); font-weight: 400; font-size: 12px; }
+    .ac-row { font-size: 12px; color: var(--text); line-height: 1.5; } .ac-row em { font-style: normal; color: var(--muted); display: inline-block; min-width: 5.5em; }
+    .ac-row small { color: var(--faint); }
   </style>
 </head>
 <body data-tab="customer">
@@ -392,7 +384,7 @@
         <legend>メジャーシート</legend>
         <p class="note" id="sheetLink"></p>
         <div id="sheetBox"></div>
-        <div class="sheet" id="measureSheet"></div>
+        <div id="measureSheet"></div>
         <details class="more"><summary>計算の設定（穴部分の密度）</summary><div id="gripMoreFields"></div></details>
       </fieldset>
       <fieldset>

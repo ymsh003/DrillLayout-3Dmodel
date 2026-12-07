@@ -20,6 +20,34 @@
   const keyOf = (brand, name) => `${String(brand || "").trim()}|${String(name || "").trim()}`;
   const norm = s => String(s || "").toLowerCase().replace(/[\s\-_/・]+/g, "");
 
+  /** Coverstock types, as shops talk about them. */
+  const COVER_TYPES = {
+    solid: "ソリッド（リアクティブ）",
+    pearl: "パール（リアクティブ）",
+    hybrid: "ハイブリッド（リアクティブ）",
+    reactive: "リアクティブ（種類不明）",
+    urethane: "ウレタン",
+    polyester: "ポリエステル（プラスチック）",
+    unknown: "不明"
+  };
+  /** Cover type from the coverstock name ("TX-16 Solid" → solid, "Urethane Pearl" → urethane). */
+  function coverTypeOf(cover) {
+    const c = String(cover || "").toLowerCase();
+    if (!c) return "unknown";
+    if (/poly(ester)?\b|plastic|clear poly|ポリ/.test(c)) return "polyester";
+    if (/urethane|ウレタン/.test(c) && !/reactive/.test(c)) return "urethane";
+    if (/hybrid|ハイブリッド/.test(c)) return "hybrid";
+    if (/pearl|パール/.test(c)) return "pearl";
+    if (/solid|ソリッド/.test(c)) return "solid";
+    return "reactive";
+  }
+  /** Drop scraped prose that ended up in a short field (kept empty = not recorded). */
+  function clean(t) {
+    const v = String(t || "").replace(/^\(\d+\)\s*(the\s+)?/i, "").trim();
+    if (!v || v.length > 48 || /[.!?。]|\b(the|and|with|that|to|is|for|this)\b/i.test(v)) return "";
+    return v;
+  }
+
   /** Normalise a raw maker entry. */
   function entry(b) {
     const specs = {};
@@ -31,8 +59,8 @@
       key: keyOf(b.brand, b.name), source: "maker",
       brand: b.brand || "", name: b.name || "", sku: b.sku || "",
       coreType: b.coreType === "asymmetric" ? "asymmetric" : "symmetric",
-      core: b.core || "", cover: b.cover || "", surface: b.surface || "", color: b.color || "",
-      hardness: b.hardness || "", releaseDate: b.releaseDate || "",
+      core: clean(b.core), cover: clean(b.cover), coverType: coverTypeOf(clean(b.cover)), surface: clean(b.surface), color: clean(b.color),
+      hardness: clean(b.hardness), releaseDate: b.releaseDate || "",
       sourceLabel: b.sourceLabel || "", sourceUrl: b.sourceUrl || "",
       specsByWeight: specs
     };
@@ -159,7 +187,7 @@
           const name = u.name.replace(/^\*+/, "").trim(), k = norm(name);
           if (seen.has(k)) continue; seen.add(k);
           out.push({ key: keyOf(u.brand, name), name, approved: usbcYm(u.approvedDate), hasSpec: false,
-            ball: { key: keyOf(u.brand, name), source: "usbc", brand: u.brand, name, coreType: "symmetric", core: "", cover: "", surface: "", specsByWeight: {} } });
+            ball: { key: keyOf(u.brand, name), source: "usbc", brand: u.brand, name, coreType: "symmetric", core: "", cover: "", coverType: "unknown", surface: "", hardness: "", specsByWeight: {} } });
         }
         return out.sort((a, b) => (b.approved || "").localeCompare(a.approved || "") || a.name.localeCompare(b.name, "en"));
       },
@@ -167,5 +195,5 @@
     };
   }
 
-  return { keyOf, usbcYm, relYm, entry, estimateMuDry, specAt, createCatalog };
+  return { keyOf, usbcYm, relYm, COVER_TYPES, coverTypeOf, clean, entry, estimateMuDry, specAt, createCatalog };
 });

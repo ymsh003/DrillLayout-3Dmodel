@@ -191,3 +191,35 @@ test("hole pitch tilts the hole axes and changes the drilled specs slightly", ()
   assert.notEqual(a.drill.after.diff.toFixed(6), b.drill.after.diff.toFixed(6));
   assert.ok(Math.abs(a.drill.after.diff - b.drill.after.diff) < 0.002, "pitch is a small effect");
 });
+
+test("coverstock: type from the cover name, scraped prose dropped, kept in the arsenal snapshot", () => {
+  assert.equal(BC.coverTypeOf("TX-16 Solid"), "solid");
+  assert.equal(BC.coverTypeOf("HK22 - Aggression Pearl"), "pearl");
+  assert.equal(BC.coverTypeOf("HK22 - Cohesion Hybrid"), "hybrid");
+  assert.equal(BC.coverTypeOf("Urethane Pearl 78D"), "urethane");
+  assert.equal(BC.coverTypeOf("Clear Poly"), "polyester");
+  assert.equal(BC.coverTypeOf("HK22 - CT Reactive Plus"), "reactive");
+  assert.equal(BC.coverTypeOf(""), "unknown");
+  assert.equal(BC.clean("makes this Widow unique! Hammer is proud to introduce another ball."), "");
+  assert.equal(BC.clean("(9)The 500, 1000, 2000 Siaair Micro Pad"), "500, 1000, 2000 Siaair Micro Pad");
+  for (const b of CATALOG.list()) assert.ok(b.cover.length <= 48 && !/[.!?]/.test(b.cover), b.name);
+  const st = S.createStore(null, CATALOG);
+  const c = st.addCustomer({ familyName: "A" });
+  const ball = CATALOG.list().find(b => b.cover);
+  const it = st.addItem(c.id, { ballKey: ball.key }, { status: "owned" });
+  assert.equal(it.ball.cover, ball.cover);
+  assert.equal(it.ball.coverType, BC.coverTypeOf(ball.cover));
+});
+
+test("USBC list: makers and models by brand, newest first, maker specs marked", () => {
+  require("../js/data/usbc-approved-ball-catalog.js");
+  const cat = BC.createCatalog(window.BALL_SPEC_CATALOG, window.USBC_APPROVED_BALL_CATALOG);
+  const brands = cat.allBrands();
+  assert.ok(brands.length > 100);
+  assert.equal(brands[0].brand, "Storm");
+  const ps = cat.products("Storm");
+  assert.ok(ps.length > 500 && ps.some(p => p.hasSpec) && ps.some(p => !p.hasSpec));
+  for (let i = 1; i < ps.length; i++) assert.ok((ps[i - 1].approved || "") >= (ps[i].approved || ""));
+  assert.equal(BC.usbcYm("Oct-13"), "2013-10");
+  assert.equal(BC.usbcYm("June 13, 2017"), "2017-06");
+});

@@ -57,7 +57,7 @@
 
   /** 4. Ball registered in this shop (not in the maker catalog). Same shape as a catalog entry. */
   const BALL_DEFAULTS = {
-    source: "custom", brand: "", name: "", coreType: "asymmetric", core: "", cover: "", surface: "",
+    source: "custom", brand: "", name: "", coreType: "asymmetric", core: "", cover: "", coverType: "unknown", surface: "", hardness: "",
     specsByWeight: { 15: { rgLow: 2.49, diff: 0.05, intDiff: 0.016 } }, muDry: null, notes: ""
   };
 
@@ -323,7 +323,7 @@
 
   /** Values of a ball kept with an arsenal item. */
   function snapshot(b) {
-    return { source: b.source || "custom", brand: b.brand, name: b.name, coreType: b.coreType, core: b.core || "", cover: b.cover || "",
+    return { source: b.source || "custom", brand: b.brand, name: b.name, coreType: b.coreType, core: b.core || "", cover: b.cover || "", coverType: b.coverType || BC.coverTypeOf(b.cover), hardness: b.hardness || "",
       surface: b.surface || "", sourceLabel: b.sourceLabel || "", sourceUrl: b.sourceUrl || "",
       specsByWeight: JSON.parse(JSON.stringify(b.specsByWeight || {})), muDry: b.muDry ?? null };
   }

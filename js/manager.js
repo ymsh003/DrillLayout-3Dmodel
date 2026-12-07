@@ -34,6 +34,15 @@
     hand: { right: "右投げ", left: "左投げ" },
     style: Object.fromEntries(MS.BOWLING_STYLES.map(t => [t.value, t.label]))
   };
+  const COVER = BC.COVER_TYPES;
+  const coverTypeOf = b => (b ? (b.coverType && b.coverType !== "unknown" ? b.coverType : BC.coverTypeOf(b.cover)) : "unknown");
+  /** "パール（リアクティブ）・HK22 Aggression Pearl / 箱出し 1500 Grit Polished / 硬度 73-75" */
+  function coverLine(b, { surface } = {}) {
+    if (!b) return "—";
+    const t = coverTypeOf(b);
+    return [`${COVER[t] || COVER.unknown}${b.cover ? "・" + esc(b.cover) : ""}`,
+      b.surface ? `箱出し ${esc(b.surface)}` : "", surface ? `現在 ${esc(surface)}` : "", b.hardness ? `硬度 ${esc(b.hardness)}` : ""].filter(Boolean).join(" / ");
+  }
   const near = (a, b) => (typeof a === "number" && typeof b === "number" ? Math.abs(a - b) < 1e-6 : a === b);
 
   const ui = { customerId: null, measureId: null, itemId: null, ballRef: null, search: "", catQ: "", catBrand: "", target: null, armed: null, cmp: null, cands: null, specWeight: null };
@@ -308,18 +317,30 @@
           <div class="bc-name">${esc(ballName(cur))}</div>
           <div class="bc-grid">
             <span>コア</span><b>${LABEL.core[st.coreType]}${cur.core ? `・${esc(cur.core)}` : ""}</b>
-            <span>カバー</span><b>${esc(cur.cover || "—")}${cur.surface ? ` / ${esc(cur.surface)}` : ""}</b>
+            <span>カバー</span><b>${coverLine(cur)}</b>
             <span>${st.weightLb} lb</span><b>${spec ? `RG ${spec.rgLow.toFixed(3)}・Diff ${spec.diff.toFixed(3)}${cur.coreType === "asymmetric" ? `・中間 ${spec.intDiff.toFixed(3)}` : ""}${spec.exact ? "" : `（${spec.weight} lb の値）`}` : `<span class="warn">メーカー値なし → 下の「RG・Diff」に箱の値を入れてください</span>`}</b>
             <span>USBC</span><b>${usbc ? `公認（${esc(usbc.approvedDate)}）` : "—"}</b>
             ${cur.source === "maker" && cur.sourceUrl ? `<span>出典</span><b><a href="${esc(cur.sourceUrl)}" target="_blank" rel="noopener">${esc(cur.sourceLabel || "メーカー公式")}</a></b>` : ""}
-          </div></div>` : `<p class="note">メーカー → ボールの順に選ぶと、メーカー公表のRG・ディファレンシャル（重量別）を読み込みます。</p>`}
+          </div>
+          ${cur.source !== "maker" ? `<details class="more" id="dCatCover"${!cur.cover ? " open" : ""}><summary>カバーストックを入力（箱・メーカー資料から）</summary><div id="catCover">
+            ${txt("coverType", "カバーの種類", coverTypeOf(cur), { opts: Object.entries(COVER) })}
+            ${txt("cover", "カバー名", cur.cover || "", { ph: "例：HK22 Aggression Pearl" })}
+            ${txt("surface", "箱出し表面", cur.surface || "", { ph: "例：1500 Grit Polished" })}
+            ${txt("hardness", "硬度（デュロメーター）", cur.hardness || "", { ph: "例：73-75" })}
+          </div></details>` : ""}</div>` : `<p class="note">メーカー → ボールの順に選ぶと、メーカー公表のRG・ディファレンシャル（重量別）を読み込みます。</p>`}
       <details class="more" id="dCatCustom"><summary>一覧にないボールを登録</summary><div id="catInfo">
-        ${txt("brand", "メーカー", "")}${txt("name", "ボール名", "")}${txt("core", "コア名", "")}${txt("cover", "カバー", "")}${txt("surface", "箱出し表面", "")}${txt("notes", "メモ", "", { area: true })}
+        ${txt("brand", "メーカー", "")}${txt("name", "ボール名", "")}${txt("core", "コア名", "")}${txt("coverType", "カバーの種類", "unknown", { opts: Object.entries(COVER) })}${txt("cover", "カバー名", "")}${txt("surface", "箱出し表面", "")}${txt("hardness", "硬度", "")}${txt("notes", "メモ", "", { area: true })}
         <p class="note">コア形状・RG・ディファレンシャルは下の「RG・Diff」の現在の値を、${st.weightLb} lb の値として登録します。</p>
         <div class="btnrow"><button class="btn" id="catAdd" type="button">登録</button>${ui.ballRef && ui.ballRef.ballId ? `<button class="btn" id="catDel" type="button">選択中の登録ボールを削除</button>` : ""}</div>
         <span class="msg" id="catMsg"></span>
       </div></details>`;
     $("#catBrand").addEventListener("change", e => { ui.catBrand = e.target.value; ui.catQ = ""; renderCatalog(); });
+    const cc = $("#catCover");
+    if (cc) bind(cc, (k, v) => {
+      if (ui.ballRef.ballId) store.updateBall(ui.ballRef.ballId, { [k]: v || "" });
+      else if (ui.ballRef.ball) ui.ballRef.ball = { ...ui.ballRef.ball, [k]: v || "" };
+      renderArsenal();
+    });
     const sel = $("#catSel");
     if (sel) sel.addEventListener("change", e => {
       const p = productsOf(ui.catBrand).find(x => x.key === e.target.value);
@@ -355,15 +376,22 @@
   // ===================================================================== 5. arsenal
   function renderArsenal() { const box = $("#arsenalBody"); keepOpen(box, () => drawArsenal(box)); }
   function arsenalTable(items) {
-    return `<table class="data cmp pick tight"><tr><th>ボール</th><th>コア / RG / Diff</th><th>レイアウト</th><th>シート</th><th>フレア</th><th>曲がり</th><th>BP</th></tr>
-      ${items.map(a => {
-        const b = itemBall(a), s = S.ballSpec(b, a.weightLb), r = a.results, c = store.customer(a.customerId), m = store.measure(c, a.measureId);
-        return `<tr data-iid="${a.id}" class="${a.id === ui.itemId ? "cur" : ""}" title="クリックで3Dモデルに読み込む">
-          <td>${esc(ballName(b))} <span style="color:var(--faint)">${a.weightLb}lb</span></td>
-          <td>${b ? LABEL.core[b.coreType] : "—"} ${s ? `${s.rgLow.toFixed(3)} / ${s.diff.toFixed(3)}` : ""}</td>
-          <td>${a.layoutKnown === false ? "不明" : esc(layoutText(a))}</td><td>${esc(m ? m.date : "—")}</td>
-          <td>${r ? fx(r.flarePerRev, 2) + "″" : "—"}</td><td>${r ? (r.gutter ? "ガター" : fx(r.hookBoards)) : "—"}</td><td>${r ? fx(r.breakpointFt, 0) + "ft" : "—"}</td></tr>`;
-      }).join("")}</table>`;
+    return `<div class="arcards">${items.map(a => {
+      const b = itemBall(a), sp = S.ballSpec(b, a.weightLb), r = a.results, c = store.customer(a.customerId), m = store.measure(c, a.measureId);
+      return `<button type="button" class="arcard${a.id === ui.itemId ? " cur" : ""}" data-iid="${a.id}" title="タップで3Dモデルに読み込む">
+        <span class="ac-name">${esc(ballName(b))} <i>${a.weightLb} lb</i></span>
+        <span class="ac-row"><em>カバー</em>${coverLine(b, { surface: a.surface })}</span>
+        <span class="ac-row"><em>コア</em>${b ? LABEL.core[b.coreType] : "—"}${b && b.core ? "・" + esc(b.core) : ""}${sp ? `　RG ${sp.rgLow.toFixed(3)} / Diff ${sp.diff.toFixed(3)}` : ""}</span>
+        <span class="ac-row"><em>レイアウト</em>${a.layoutKnown === false ? "不明" : esc(layoutText(a))}　<small>シート ${esc(m ? m.date : "—")}</small></span>
+        ${r ? `<span class="ac-row"><em>予測</em>フレア ${fx(r.flarePerRev, 2)}″・曲がり ${r.gutter ? "ガター" : fx(r.hookBoards) + "枚"}・BP ${fx(r.breakpointFt, 0)} ft</span>` : ""}
+      </button>`;
+    }).join("")}</div>`;
+  }
+  /** "ソリッド 2・パール 1" over the owned + planned balls. */
+  function coverMix(items) {
+    const n = {};
+    for (const a of items) { const t = coverTypeOf(itemBall(a)); n[t] = (n[t] || 0) + 1; }
+    return Object.entries(n).map(([t, k]) => `${(COVER[t] || t).replace(/（.*）/, "")} ${k}`).join("・");
   }
   function drawArsenal(box) {
     const c = customer();
@@ -382,10 +410,11 @@
     box.innerHTML = `
       <div class="field"><div class="row"><label>所持ボール</label><span class="unit">${owned.length}球</span></div></div>
       ${owned.length ? arsenalTable(owned) : `<p class="note">まだありません。</p>`}
+      ${owned.length + planned.length ? `<p class="note">カバー構成（所持＋予定）：${esc(coverMix([...owned, ...planned]))}</p>` : ""}
       <div class="field"><div class="row"><label>これから開けるボール</label><span class="unit">${planned.length}球</span></div></div>
       ${planned.length ? arsenalTable(planned) : `<p class="note">まだありません。</p>`}
       ${retired.length ? `<details class="more" id="dArRetired"><summary>引退したボール（${retired.length}）</summary>${arsenalTable(retired)}</details>` : ""}
-      <p class="note">行をクリックすると、そのボールのカタログ値・刻印・レイアウトと、ドリルに使う（使った）メジャーシートを3Dモデルに読み込みます。フレア・曲がり・BPは最後に保存・比較したときの計算値です。</p>
+      <p class="note">カードをタップすると、そのボールのカタログ値・刻印・レイアウトと、ドリルに使う（使った）メジャーシートを3Dモデルに読み込みます。フレア・曲がり・BPは最後に保存・比較したときの計算値です。</p>
       <div class="btnrow">
         <button class="btn primary" id="arAddPlan" type="button"${curBall ? "" : " disabled"}>＋ これから開けるボールに追加</button>
         <button class="btn" id="arAddOwn" type="button"${curBall ? "" : " disabled"}>＋ 所持ボールとして追加</button></div>
@@ -400,7 +429,8 @@
           ${txt("measureId", "ドリルに使うメジャーシート", it.measureId || "", { opts: store.sheets(c).map(x => [x.id, sheetLabel(x)]) })}
           ${txt("layoutKnown", "レイアウト", it.layoutKnown === false ? "no" : "yes", { opts: [["yes", "記録あり"], ["no", "不明（他店ドリルなど）"]] })}
           ${txt("drilledAt", "ドリル日", it.drilledAt, { type: "date" })}${txt("acquiredAt", "購入日", it.acquiredAt, { type: "date" })}
-          ${txt("serial", "シリアル", it.serial)}${txt("surface", "現在の表面（番手など）", it.surface)}
+          ${txt("serial", "シリアル", it.serial)}${txt("surface", "現在の表面（番手など）", it.surface, { ph: "例：2000 Grit" })}
+          ${it.ballKey && CAT.get(it.ballKey) ? "" : `${txt("b_coverType", "カバーの種類", coverTypeOf(itB), { opts: Object.entries(COVER) })}${txt("b_cover", "カバー名", (itB && itB.cover) || "")}`}
           ${txt("muDry", "μ_dry（空欄＝カタログ推定）", it.muDry ?? "", { type: "number" })}${txt("notes", "メモ", it.notes, { area: true })}
           <div class="btnrow"><button class="btn" id="arDel" type="button">アーセナルから削除</button></div></div></details>` : ""}
       <details class="more" id="dArCmp"${ui.cmp ? " open" : ""}><summary>アーセナル比較（所持＋予定の役割の重複と隙間）</summary><div>
@@ -408,7 +438,7 @@
         <div class="btnrow"><button class="btn" id="arCmpRun" type="button">比較を計算</button></div>
         <div id="arCmp">${ui.cmp || ""}</div>
       </div></details>`;
-    box.querySelectorAll("tr[data-iid]").forEach(tr => tr.addEventListener("click", () => loadItem(tr.dataset.iid)));
+    box.querySelectorAll("[data-iid]").forEach(tr => tr.addEventListener("click", () => loadItem(tr.dataset.iid)));
     const add = status => {
       if (!curBall) return;
       const s2 = API.getState();
@@ -432,6 +462,7 @@
     $("#arSheet").addEventListener("click", () => printSheet(drillSheetHtml(it)));
     $("#arClose").addEventListener("click", () => { ui.itemId = null; renderArsenal(); });
     bind($("#arInfo"), (k, v) => {
+      if (k.startsWith("b_")) { store.updateItem(it.id, { ball: { ...(it.ball || {}), [k.slice(2)]: v || "" } }); renderArsenal(); return; }
       if (k === "layoutKnown") v = v !== "no";
       if (k === "muDry" && v == null) v = null;
       store.updateItem(it.id, { [k]: v });
@@ -636,7 +667,7 @@
       <div class="cols"><div><h2>ボール</h2><table>${row("ボール", ballName(b))}${row("重量 / シリアル", `${it.weightLb} lb / ${it.serial || "—"}`)}
         ${row("コア", `${b ? LABEL.core[b.coreType] : "—"}${b && b.core ? "・" + b.core : ""}`)}
         ${row("RG / Diff / 中間Diff", spec ? `${fx(spec.rgLow, 3)} / ${fx(spec.diff, 3)} / ${fx(spec.intDiff, 3)}（${spec.weight} lb${spec.exact ? "" : " の値で代用"}）` : "—")}
-        ${row("カバー / 表面", `${(b && b.cover) || "—"} / ${it.surface || (b && b.surface) || "—"}`)}
+        ${row("カバー", `${b ? (COVER[coverTypeOf(b)] || "") + (b.cover ? "・" + b.cover : "") : "—"}`)}${row("表面（箱出し / 現在）", `${(b && b.surface) || "—"} / ${it.surface || "—"}`)}${b && b.hardness ? row("硬度", b.hardness) : ""}
         ${row("出典", b && b.source === "maker" ? (b.sourceLabel || "メーカー公式") : "この店で登録")}
         ${row("PIN–CG / CGの向き / PIN–MB", `${fi(it.pinToCg)} / ${Math.round(it.cgAngle)}° / ${fi(it.pinToMb)}`)}${row("トップウェイト", `${it.topWeight} oz`)}</table>
         <h2>レイアウト（Dual Angle）</h2><table>${row("レイアウト", layoutText(it))}
