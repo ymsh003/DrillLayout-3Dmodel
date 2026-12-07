@@ -24,6 +24,7 @@
   const $ = sel => document.querySelector(sel);
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const fi = v => (Number.isFinite(v) ? L.formatInches(v) : "—");
+  const f64 = v => (Number.isFinite(v) ? L.formatInches(v, { den: 64 }) : "—"); // measure-sheet values (1/64 grid)
   const fx = (v, n = 1) => (v == null || !Number.isFinite(v) ? "—" : (+v).toFixed(n));
   const layoutText = it => `${Math.round(it.drill)}° × ${fi(it.pinPap)} × ${Math.round(it.val)}°`;
   const COLORS = ["#4cc2ff", "#ffb347", "#4ade80", "#ff7eb6", "#b98cff", "#ffd84d", "#ff6b6b", "#3fd5e6", "#c8d3df"];
@@ -139,12 +140,7 @@
         <p class="note">個人情報はこの端末のブラウザ内にだけ保存され、外部には送信されません。利き手・投球スタイルはサム穴の有無とレイアウトの向きに使います。</p>
         ${c.history.length ? `<details class="more" id="dCustHist"><summary>変更履歴（${c.history.length}件）</summary><table class="data tight">${c.history.slice().reverse().map(h => `<tr><td>${esc((h.at || "").slice(0, 10))}</td><td>${esc(h.summary)}${h.reason ? `<br><span style="color:var(--faint)">${esc(h.reason)}</span>` : ""}</td></tr>`).join("")}</table></details>` : ""}
       </div></details>
-      <div class="field txt"><div class="row"><label for="measSel">メジャーシート</label><span class="unit">${ms.length}件</span></div>
-        <select id="measSel">${ms.map((x, i) => `<option value="${x.id}"${x.id === m.id ? " selected" : ""}>${esc(sheetLabel(x))}${i === 0 ? "（最新）" : ""}</option>`).join("")}</select></div>
-      <p class="note">選択中のシートは下の「メジャーシート」と「Dual Angle Step 1」のPAP、「投球・レーンと摩擦」の球速・回転数・アクシスに読み込まれ、編集は自動でこのシートに保存されます。</p>
-      <div id="measInfo">${txt("date", "測定日", m.date, { type: "date" })}${txt("notes", "シートのメモ（カット・ベベル・テープなど）", m.notes, { area: true })}</div>
-      <div class="btnrow"><button class="btn" id="btnMeasNew" type="button" title="今のシートを元に、今日の日付の新しいシートを作ります（前のシートは履歴として残ります）">再測定（新しいシート）</button>
-        <button class="btn" id="btnMeasPrint" type="button">メジャーシートを印刷</button>${ms.length > 1 ? `<button class="btn" id="btnMeasDel" type="button">このシートを削除</button>` : ""}</div>`;
+      <div class="btnrow"><button class="btn primary" type="button" data-go="measure">${esc(nameOf(c))} 様のメジャーシートを開く</button></div>`;
     }
     html += `<details class="more" id="dBackup"><summary>データのバックアップ</summary><div>
         <p class="note">${store.db.customers.length}名・登録ボール${store.db.balls.length}・アーセナル${store.db.arsenal.length}。データはこのブラウザ内（localStorage）だけに保存され、外部には送信されません。${store.persisted ? "" : ` <span class="warn">この環境では保存できません。書き出しで保存してください。</span>`}</p>
@@ -177,9 +173,24 @@
     $("#btnDelCust").addEventListener("click", e => armed(e.currentTarget, "delc", "もう一度押すと削除（シート・アーセナルも削除）", () => {
       store.removeCustomer(c.id); ui.customerId = null; ui.itemId = null; renderAll(); toast("削除しました");
     }));
+  }
+  // ===================================================================== 2. measure sheet: selection, history, re-measure
+  function renderSheetBox() {
+    const box = $("#sheetBox"), c = customer();
+    if (!c) { box.innerHTML = `<div class="btnrow"><button class="btn" type="button" data-go="customer">お客様を選ぶ</button></div>`; return; }
+    keepOpen(box, () => drawSheetBox(box, c));
+  }
+  function drawSheetBox(box, c) {
+    const ms = store.sheets(c), m = sheet();
+    ui.measureId = m.id;
+    box.innerHTML = `
+      <div class="field txt"><div class="row"><label for="measSel">メジャーシート</label><span class="unit">${ms.length}件</span></div>
+        <select id="measSel">${ms.map((x, i) => `<option value="${x.id}"${x.id === m.id ? " selected" : ""}>${esc(sheetLabel(x))}${i === 0 ? "（最新）" : ""}</option>`).join("")}</select></div>
+      <div id="measInfo">${txt("date", "測定日", m.date, { type: "date" })}${txt("notes", "シートのメモ（カット・ベベル・テープなど）", m.notes, { area: true })}</div>
+      <div class="btnrow"><button class="btn" id="btnMeasNew" type="button" title="今のシートを元に、今日の日付の新しいシートを作ります（前のシートは履歴として残ります）">再測定（新しいシート）</button>
+        <button class="btn" id="btnMeasPrint" type="button">メジャーシートを印刷</button>${ms.length > 1 ? `<button class="btn" id="btnMeasDel" type="button">このシートを削除</button>` : ""}</div>`;
     $("#measSel").addEventListener("change", e => { ui.measureId = e.target.value; ui.itemId = null; loadSheet(); renderAll(); });
-    const m = sheet();
-    bind($("#measInfo"), (k, v) => { store.updateMeasure(c.id, m.id, { [k]: v }); if (k === "date") renderCustomer(); });
+    bind($("#measInfo"), (k, v) => { store.updateMeasure(c.id, m.id, { [k]: v }); if (k === "date") { renderCustomer(); renderSheetBox(); } });
     $("#btnMeasNew").addEventListener("click", () => {
       const n = store.addMeasure(c.id, S.sheetFieldsFromDesigner(API.getState()));
       ui.measureId = n.id; ui.itemId = null; renderAll(); toast("新しいシートを作りました（前のシートは履歴に残ります）");
@@ -562,12 +573,12 @@
     let out = "";
     if (MS.hasThumbHole(profile)) {
       const t = MS.holeSizing(m, "thumb");
-      out += row("サム", `${t.label}　内径 ${fi(t.innerDia)}${m.thumbSolid !== "no" ? `・ソリッド外径 ${fi(t.drillDia)}` : ""}・深さ ${fi(m.thumbDepth)}`)
+      out += row("サム", `${t.label}　内径 ${f64(t.innerDia)}${m.thumbSolid !== "no" ? `・ソリッド外径 ${f64(t.drillDia)}` : ""}・深さ ${f64(m.thumbDepth)}`)
         + row("サム ピッチ 前後 / 左右", pitch(m.thumbPitchFwd, m.thumbPitchLat));
     }
     for (const [f, n] of [["middle", "中指"], ["ring", "薬指"]]) {
       const z = MS.holeSizing(m, f);
-      out += row(n, `${z.label}　${MS.isBare(z.type) ? `素掘り径 ${fi(z.drillDia)}` : `外径 ${fi(z.drillDia)}・内径 ${fi(z.innerDia)}`}・深さ ${fi(m[f + "Depth"])}`)
+      out += row(n, `${z.label}　${MS.isBare(z.type) ? `素掘り径 ${f64(z.drillDia)}` : `外径 ${f64(z.drillDia)}・内径 ${f64(z.innerDia)}`}・深さ ${f64(m[f + "Depth"])}`)
         + row(`${n} ピッチ 前後 / 左右`, pitch(m[f + "PitchFwd"], m[f + "PitchLat"]));
     }
     return out;
@@ -575,10 +586,10 @@
   function measureRows(m, c) {
     const thumb = MS.hasThumbHole(c);
     return row("測定日", m.date)
-      + (thumb ? row("メインスパン / 薬指スパン", `${fi(m.middleSpan)} / ${fi(m.middleSpan + m.ringSpanOffset)}（${L.formatInches(m.ringSpanOffset, { plus: true })}）`)
-        : row("基準線オフセット 中指 / 薬指", `${fi(m.middleNoThumbOffset)} / ${fi(m.ringNoThumbOffset)}`))
-      + row("ブリッジ", fi(m.bridge)) + holeRows(m, c)
-      + row("PAP", `${fi(m.papOver)} ${c.handedness === "left" ? "←" : "→"} × ${fi(Math.abs(m.papUp))} ${m.papUp >= 0 ? "↑" : "↓"}`)
+      + (thumb ? row("メインスパン / 薬指スパン", `${f64(m.middleSpan)} / ${f64(m.middleSpan + m.ringSpanOffset)}（${L.formatInches(m.ringSpanOffset, { plus: true })}）`)
+        : row("基準線オフセット 中指 / 薬指", `${f64(m.middleNoThumbOffset)} / ${f64(m.ringNoThumbOffset)}`))
+      + row("ブリッジ", f64(m.bridge)) + holeRows(m, c)
+      + row("PAP", `${f64(m.papOver)} ${c.handedness === "left" ? "←" : "→"} × ${f64(Math.abs(m.papUp))} ${m.papUp >= 0 ? "↑" : "↓"}`)
       + row("球速 / 回転数 / アクシス", `${fx(m.speed)} mph / ${fx(m.rpm, 0)} rpm / ローテーション ${fx(m.axisRot, 0)}°・ティルト ${fx(m.axisTilt, 0)}°`)
       + (m.notes ? row("メモ", m.notes) : "");
   }
@@ -615,7 +626,7 @@
     el.innerHTML = c ? `<b>${esc(nameOf(c))}</b> 様・${esc(m.date)} のシートを編集中（自動保存）${ui.itemId ? "・アーセナルのボールのドリル用シート" : ""}`
       : "お客様が未選択です（ここでの編集は保存されません）。「お客様」で選ぶとそのお客様のシートを読み込み、編集は自動で保存されます。";
   }
-  function renderAll() { renderCustomer(); renderSheetLink(); renderCatalog(); renderArsenal(); renderCandidates(); }
+  function renderAll() { renderCustomer(); renderSheetBox(); renderSheetLink(); renderCatalog(); renderArsenal(); renderCandidates(); }
   let syncTimer = 0;
   API.onUpdate(kind => {
     if (kind !== "model") return;
@@ -626,8 +637,8 @@
     syncTimer = setTimeout(() => {
       const changed = syncToStore();
       const a = document.activeElement;
-      if (a && (a.closest("#customerBody") || a.closest("#arsenalBody") || a.closest("#catalogBox"))) return; // don't redraw under the cursor
-      if (changed) renderCustomer();
+      if (a && (a.closest("#customerBody") || a.closest("#sheetBox") || a.closest("#arsenalBody") || a.closest("#catalogBox"))) return; // don't redraw under the cursor
+      if (changed) { renderCustomer(); renderSheetBox(); }
       renderSheetLink(); renderArsenal();
       if (ui.ballRef) renderCatalog();
     }, 300);

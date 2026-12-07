@@ -13,7 +13,7 @@
   // Shared with the management screens (js/evaluate.js), so both use one definition.
   const DEFAULTS = { ...window.Evaluate.DEFAULTS };
   const state = { ...DEFAULTS };
-  const layers = { core: true, construction: true, rings: false, polhode: false, holes: true, track: false, back: true, labels: true };
+  const layers = { core: true, construction: true, rings: false, polhode: false, holes: true, drilled: false, track: false, back: true, labels: true };
   let model = null; // computed result
 
   // ================================================================= field definitions
@@ -21,7 +21,7 @@
   const FIELDS = {
     layout: [
       F({ key: "drill", label: "ドリルアングル", kind: "deg", min: 0, max: 120, step: 1, band: [10, 90],
-          sub: () => state.coreType === "asymmetric" ? "PIN点で PIN→PSA線 と PIN→PAP線 のなす角" : "PIN点で PIN→CG線 と PIN→PAP線 のなす角" }),
+          sub: () => state.coreType === "asymmetric" ? "PIN点で PIN→MB線 と PIN→PAP線 のなす角" : "PIN点で PIN→CG線 と PIN→PAP線 のなす角" }),
       F({ key: "pinPap", label: "PIN-PAP距離", kind: "in", min: 0, max: 6.75, step: 1 / 16,
           sub: () => "フレア量を決める。3 3/8″で慣性的な軸移動が最大" }),
       F({ key: "val", label: "VAL角", kind: "deg", min: 0, max: 120, step: 1, band: [20, 70],
@@ -31,31 +31,7 @@
       F({ key: "papOver", label: "PAP左右", kind: "in", min: -7, max: 7, step: 1 / 16, band: [3.5, 6.5], dir: "hand" }),
       F({ key: "papUp", label: "PAP上下", kind: "in", min: -3, max: 3, step: 1 / 16, signed: true, dir: ["↑", "↓"] })
     ],
-    // Measure sheet (js/measure.js): ranges and steps of the original measure sheet.
-    span: [
-      F({ key: "middleSpan", label: "メインスパン", kind: "in", min: 2.5, max: 5.5, step: 1 / 32, sub: () => "サム内径の端 → 中指の開口（グリップ外径）の端" }),
-      F({ key: "ringSpanOffset", label: "薬指 +/-", kind: "in", min: -0.5, max: 0.5, step: 1 / 32, signed: true,
-          note: () => `薬指スパン ${L.formatInches(state.middleSpan + state.ringSpanOffset, { unit: false })} in`, sub: () => "薬指スパン ＝ メインスパン ＋ この値" }),
-      F({ key: "bridge", label: "ブリッジ", kind: "in", min: 3 / 16, max: 0.5, step: 1 / 64, sub: () => "中指と薬指の開口（グリップ外径）の最短距離" }),
-      F({ key: "middleNoThumbOffset", label: "中指 基準線", kind: "in", min: -2, max: 3, step: 1 / 32, signed: true, noThumb: true, sub: () => "サム穴なし：基準線から中指穴中心までの距離" }),
-      F({ key: "ringNoThumbOffset", label: "薬指 基準線", kind: "in", min: -2, max: 3, step: 1 / 32, signed: true, noThumb: true, sub: () => "サム穴なし：基準線から薬指穴中心までの距離" })
-    ],
-    thumb: [
-      F({ key: "thumbInner", label: "サム内径", kind: "in", min: 0.5, max: 1.25, step: 1 / 64, thumb: true, sub: () => "サムソリッド使用時はソリッドの内径" }),
-      F({ key: "thumbDepth", label: "サム深さ", kind: "in", min: 0, max: 4.5, step: 1 / 32, thumb: true, band: [0, 4.5], bandLabel: "USBC上限" }),
-      F({ key: "thumbPitchFwd", label: "前後ピッチ", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"], thumb: true, sub: () => "グリップ中心線に沿う向き。F＝手のひら側" }),
-      F({ key: "thumbPitchLat", label: "左右ピッチ", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand", thumb: true, sub: () => "中心線に直角な向き。矢印＝利き手側" })
-    ],
-    middle: [
-      F({ key: "middleDepth", label: "中指 深さ", kind: "in", min: 0, max: 3.5, step: 1 / 32 }),
-      F({ key: "middlePitchFwd", label: "前後ピッチ", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"] }),
-      F({ key: "middlePitchLat", label: "左右ピッチ", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand" })
-    ],
-    ring: [
-      F({ key: "ringDepth", label: "薬指 深さ", kind: "in", min: 0, max: 3.5, step: 1 / 32 }),
-      F({ key: "ringPitchFwd", label: "前後ピッチ", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: ["F", "R"] }),
-      F({ key: "ringPitchLat", label: "左右ピッチ", kind: "in", min: -1, max: 1, step: 1 / 16, signed: true, dir: "hand" })
-    ],
+    // The measure sheet (spans, grips, thumb, depths, pitches, PAP) is edited in js/sheet-ui.js.
     gripMore: [
       F({ key: "density", label: "穴部分の密度", kind: "num", min: 0.8, max: 2.0, step: 0.05, digits: 2, unitLabel: "g/cm³",
           note: () => "既定 1.0：USBCバランスホール実測（RG +0.009–0.011″）に較正。インサートは 1.15 g/cm³ で戻します" })
@@ -70,11 +46,11 @@
           note: () => state.coreType === "symmetric" && state.pinToCg < 1.5 ? `<span class="warn">MoRichは1½″以上を前提</span>` : "",
           sub: () => "PINからCGマークまでの球面距離" }),
       F({ key: "pinToMb", label: "PIN-MB距離", kind: "in", min: 1, max: 6.75, step: 1 / 16, asym: true,
-          sub: () => "MBマークはPIN–PSA線上。PSAは物理的にPINから90°（¼周）" })
+          sub: () => "PINからMBマークまでの球面距離。MBは非対称コアの高RG軸（質量の偏り）の向きを示す刻印" })
     ],
     cg: [
       F({ key: "cgAngle", label: "CGの向き", kind: "deg", min: -180, max: 180, step: 1, asym: true, mode: "angle",
-          sub: () => "PIN点でPIN→MB（PSA）線から測った角度（外側から見て反時計回り＋）" }),
+          sub: () => "PIN点でPIN→MB線から測った角度（外側から見て反時計回り＋）" }),
       F({ key: "cgToMb", label: "CG-MB距離", kind: "in", min: 0.25, max: 9, step: 1 / 16, asym: true, mode: "measured",
           sub: () => "CGマークからMBマークまでの球面距離" })
     ],
@@ -82,9 +58,9 @@
       F({ key: "pinErr", label: "低RG軸のずれ", kind: "in", min: 0, max: 1.5, step: 1 / 16, band: [0, 1], bandLabel: "USBC許容",
           sub: () => "USBC: 低RG軸はPIN中心から半径1″以内（パンケーキ型コアは例外）" }),
       F({ key: "pinErrDir", label: "ずれの向き", kind: "deg", min: -180, max: 180, step: 5,
-          sub: () => "PIN点で基準線（PIN→PSA／PIN→CG）から測った角度。外側から見て反時計回り＋" }),
+          sub: () => "PIN点で基準線（PIN→MB／PIN→CG）から測った角度。外側から見て反時計回り＋" }),
       F({ key: "psaErr", label: "高RG軸のずれ", kind: "in", min: 0, max: 2, step: 1 / 16, band: [0, 1.5], bandLabel: "USBC許容", asym: true,
-          sub: () => "USBC: 高RG軸はPSAマーク中心から半径1.5″以内" }),
+          sub: () => "USBC: 高RG軸はMB（PSA）マーク中心から半径1.5″以内" }),
       F({ key: "psaErrDir", label: "ずれの向き ", kind: "deg", min: -180, max: 180, step: 5, asym: true })
     ],
     physics: [
@@ -92,19 +68,22 @@
       F({ key: "diff", label: "トータルDiff", sub: () => "トータルディファレンシャル（高RG − 低RG）", kind: "num", min: 0, max: 0.08, step: 0.001, digits: 3, unit: "in", band: [0, 0.06], bandLabel: "USBC上限" }),
       F({ key: "intDiff", label: "中間Diff", sub: () => "中間ディファレンシャル（非対称コア）", kind: "num", min: 0, max: 0.03, step: 0.001, digits: 3, unit: "in", asym: true })
     ],
-    lane: [
+    // Delivery: saved with the measure sheet
+    delivery: [
       F({ key: "speed", label: "球速", kind: "num", min: 10, max: 24, step: 0.1, digits: 1, unitLabel: "mph" }),
       F({ key: "rpm", label: "回転数", kind: "num", min: 100, max: 650, step: 5, digits: 0, unitLabel: "rpm",
           sub: () => "ドリル後はPAP軸RGに応じて自動補正（USBC: 回転エネルギー一定）" }),
       F({ key: "axisRot", label: "アクシスローテーション", kind: "deg", min: 0, max: 90, step: 1 }),
+      F({ key: "axisTilt", label: "アクシスティルト", kind: "deg", min: 0, max: 45, step: 1 }),
+      F({ key: "launch", label: "投射角（外向き）", kind: "num", min: -2, max: 6, step: 0.1, digits: 1, unitLabel: "°" }),
+      F({ key: "release", label: "リリース位置", kind: "num", min: 3, max: 36, step: 0.5, digits: 1, unitLabel: "枚目" })
+    ],
+    lane: [
       F({ key: "patLen", label: "オイル長", kind: "num", min: 30, max: 56, step: 1, digits: 0, unitLabel: "ft" }),
       F({ key: "muDry", label: "カバー摩擦 μ_dry", kind: "num", min: 0.10, max: 0.32, step: 0.005, digits: 3,
           sub: () => "乾いたレーンでのボール–レーン摩擦。USBC上限: ボール 0.320" })
     ],
     laneMore: [
-      F({ key: "axisTilt", label: "アクシスティルト", kind: "deg", min: 0, max: 45, step: 1 }),
-      F({ key: "launch", label: "投射角（外向き）", kind: "num", min: -2, max: 6, step: 0.1, digits: 1, unitLabel: "°" }),
-      F({ key: "release", label: "リリース位置", kind: "num", min: 3, max: 36, step: 0.5, digits: 1, unitLabel: "枚目" }),
       F({ key: "patVol", label: "オイル量", kind: "num", min: 0.3, max: 2, step: 0.05, digits: 2, unitLabel: "×" })
     ]
   };
@@ -165,12 +144,15 @@
       const id = "f_" + f.key;
       wrap.innerHTML = `
         <label for="${id}"><span class="n">${f.label}</span><input class="v" id="${id}" autocomplete="off" spellcheck="false"></label>
-        <input type="range" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${f.label}">
+        <div class="rrow"><button type="button" class="sb" data-d="-1" aria-label="${f.label}を減らす">−</button><input type="range" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${f.label}"><button type="button" class="sb" data-d="1" aria-label="${f.label}を増やす">＋</button></div>
         <p class="fnote"></p>`;
       container.appendChild(wrap);
       const text = wrap.querySelector(".v");
       const range = wrap.querySelector("input[type=range]");
       range.addEventListener("input", () => { set(f.key, +range.value); });
+      wrap.querySelectorAll(".sb").forEach(btn => btn.addEventListener("click", () => {
+        set(f.key, Math.min(f.max, Math.max(f.min, +(state[f.key] + (+btn.dataset.d) * f.step).toFixed(6))));
+      }));
       const commit = () => {
         const v = parseField(f, text.value);
         if (Number.isNaN(v)) { text.classList.add("invalid"); return; }
@@ -212,50 +194,7 @@
       el.style.display = !asym || (el.dataset.measured && !measured) ? "none" : "";
     });
     $("#chkCover").checked = state.cover;
-    syncSheetSelects();
     document.querySelectorAll("select[data-bind]").forEach(sel => { sel.value = String(state[sel.dataset.bind]); });
-  }
-
-  // ---------------------------------------------------------------- measure-sheet selects
-  const frac = v => L.formatInches(v, { unit: false });
-  function setOptions(sel, opts) {
-    const html = opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
-    if (sel.dataset.opts !== html) { sel.innerHTML = html; sel.dataset.opts = html; }
-  }
-  function fillSheetSelects() {
-    for (const f of MS.FINGERS) {
-      setOptions($(`#sel_${f}GripType`), MS.GRIP_TYPES.map(t => [t.value, t.label]));
-      setOptions($(`#sel_${f}GripOuter`), MS.GRIP_OUTERS.map(v => [v, frac(v) + "″"]));
-      setOptions($(`#sel_${f}BareDia`), MS.BARE_FINGER_SIZES.map(v => [v, frac(v) + "″"]));
-    }
-    setOptions($("#sel_thumbSolidOuter"), MS.THUMB_SOLID_OUTERS.map(v => [v, frac(v) + "″"]));
-    setOptions($("#sel_bowlingStyle"), MS.BOWLING_STYLES.map(t => [t.value, t.label]));
-  }
-  /** Inner-diameter list follows the chosen outer diameter; show only the fields that apply. */
-  function syncSheetSelects() {
-    const thumb = MS.hasThumbHole(state);
-    for (const f of MS.FINGERS) {
-      const bare = MS.isBare(state[f + "GripType"]);
-      const inner = MS.innerOptions(state[f + "GripOuter"]);
-      if (!bare && !inner.some(v => Math.abs(v - state[f + "GripInner"]) < 1e-9)) {
-        state[f + "GripInner"] = inner.reduce((a, b) => (Math.abs(b - state[f + "GripInner"]) < Math.abs(a - state[f + "GripInner"]) ? b : a));
-      }
-      setOptions($(`#sel_${f}GripInner`), inner.map(v => [v, frac(v) + "″"]));
-      document.querySelectorAll(`[data-show="${f}-grip"]`).forEach(el => { el.style.display = bare ? "none" : ""; });
-      document.querySelectorAll(`[data-show="${f}-bare"]`).forEach(el => { el.style.display = bare ? "" : "none"; });
-      const z = MS.holeSizing(state, f);
-      $(`#${f}Readout`).textContent = bare ? `穴径 ${frac(z.drillDia)}″（${z.label}）`
-        : `穴径（外径）${frac(z.drillDia)}″・内径 ${frac(z.innerDia)}″・肉厚 ${frac(z.wall)}″`;
-    }
-    document.querySelectorAll('[data-show="thumb"]').forEach(el => { el.style.display = thumb ? "" : "none"; });
-    document.querySelectorAll('[data-show="thumb-solid"]').forEach(el => { el.style.display = thumb && state.thumbSolid !== "no" ? "" : "none"; });
-    document.querySelectorAll('[data-show="two-hand"]').forEach(el => { el.style.display = state.bowlingStyle === "twoHand" ? "" : "none"; });
-    if (thumb) {
-      const z = MS.holeSizing(state, "thumb");
-      $("#thumbReadout").textContent = state.thumbSolid !== "no" ? `穴径（ソリッド外径）${frac(z.drillDia)}″・内径 ${frac(z.innerDia)}″・肉厚 ${frac(z.wall)}″` : `穴径 ${frac(z.drillDia)}″（素掘り）`;
-    }
-    const w = MS.validate(state, state).filter(x => x.level === "warn");
-    $("#sheetWarn").innerHTML = w.map(x => `<span class="warn">${x.text}</span>`).join("<br>");
   }
 
   function set(key, value) {
@@ -344,10 +283,10 @@
     }
     if (state.weightLb <= U.gripExemptMaxLb) out.push({ level: "info", text: "12 lb以下のボールはグリップ穴の規定（指・親指で必ず使用）の対象外です" });
     if (state.coreType === "asymmetric") {
-      if (state.intDiff <= U.psaMarkForbiddenIntDiff) out.push({ level: "info", text: "中間ディファレンシャル ≤ 0.003″ はUSBC上PSAマークを付けられません（実質対称コア）。対称コアとして扱うのが妥当です" });
-      else if (state.intDiff < U.psaMarkRequiredIntDiff) out.push({ level: "info", text: "中間ディファレンシャル 0.004″–0.009″：PSAマークは任意です（付いていないボールもあります）" });
+      if (state.intDiff <= U.psaMarkForbiddenIntDiff) out.push({ level: "info", text: "中間ディファレンシャル ≤ 0.003″ はUSBC上MB（PSA）マークを付けられません（実質対称コア）。対称コアとして扱うのが妥当です" });
+      else if (state.intDiff < U.psaMarkRequiredIntDiff) out.push({ level: "info", text: "中間ディファレンシャル 0.004″–0.009″：MB（PSA）マークは任意です（付いていないボールもあります）" });
       if (state.intDiff > state.diff) out.push({ level: "warn", text: "中間ディファレンシャルがトータルディファレンシャルを超えています" });
-      if (state.psaErr > U.psaToMarkMax + 1e-9) out.push({ level: "warn", text: `高RG軸とPSAマークのずれ ${L.formatInches(state.psaErr)} がUSBC許容 1.5″ を超えています` });
+      if (state.psaErr > U.psaToMarkMax + 1e-9) out.push({ level: "warn", text: `高RG軸とMBマークのずれ ${L.formatInches(state.psaErr)} がUSBC許容 1.5″ を超えています` });
     }
     if (state.pinErr > U.pinToLowRgAxisMax + 1e-9) out.push({ level: "warn", text: `低RG軸とPINのずれ ${L.formatInches(state.pinErr)} がUSBC許容 1″ を超えています（パンケーキ型コアを除く）` });
     if (state.pinErr > 0 || state.psaErr > 0) out.push({ level: "info", text: "マークのずれを入力中：作図はマーク基準、RG・フレア・レーン計算は実際の軸で行っています" });
@@ -738,17 +677,17 @@
       strokeSurface(holeRing(lay.pin, L.USBC.pinToLowRgAxisMax, 48), "rgba(255,84,104,.7)", 1.2, { dash: [3, 3] });
       if (lay.psa && lay.mb) strokeSurface(holeRing(lay.mb, L.USBC.psaToMarkMax, 48), "rgba(185,140,255,.7)", 1.2, { dash: [3, 3] });
     }
-    if (layers.holes) {
-      for (const hl of model.drill.holes) drawHole(hl);
+    if (layers.holes) for (const hl of model.drill.holes) drawHole(hl);
+    if (layers.drilled) {
+      // principal axes after drilling (incl. mark error): PIN′ = low-RG axis, MB′ = high-RG axis direction
       const dr = model.drill;
-      mark(dr.frame.low, C.pin, "PIN′", "ring", 6); // true low-RG axis after drilling (incl. mark error)
-      if (lay.psa && dr.psaShift != null) mark(dr.frame.high, C.psa, "PSA′", "ring", 6);
+      mark(dr.frame.low, C.pin, "PIN′", "ring", 6);
+      if (lay.psa && dr.psaShift != null) mark(dr.frame.high, C.psa, "MB′", "ring", 6);
     }
 
     // marks (first version style)
     mark(lay.cg, C.cg, "CG", "dot", 10);
-    if (lay.mb && (!lay.psa || L.arc(lay.mb, lay.psa, R) > 0.1)) mark(lay.mb, C.psa, "MB", "dot", 10);
-    if (lay.psa) mark(lay.psa, C.psa, "PSA", "dot", 11);
+    if (lay.mb && state.coreType === "asymmetric") mark(lay.mb, C.psa, "MB", "dot", 10);
     mark(lay.gripCenter, C.gc, "GC", "dot", 10);
     mark(lay.pap, C.pap, "PAP", "dot", 11);
     mark(lay.pin, C.pin, null, "pin");
@@ -853,10 +792,12 @@
       mctx.strokeStyle = color; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(p.x, p.y, 4, 0, 7); mctx.stroke();
       mctx.font = "10px " + css("--font"); mctx.fillStyle = color; mctx.fillText(label, p.x + 6, p.y + 12);
     };
-    ringAt(model.drill.frame.low, C.pin, "PIN′");
-    if (lay.psa) ringAt(model.drill.frame.high, C.psa, "PSA′");
+    if (layers.drilled) {
+      ringAt(model.drill.frame.low, C.pin, "PIN′");
+      if (lay.psa) ringAt(model.drill.frame.high, C.psa, "MB′");
+    }
     dotAt(lay.cg, C.cg, "CG");
-    if (lay.psa) dotAt(lay.psa, C.psa, "PSA");
+    if (lay.mb && state.coreType === "asymmetric") dotAt(lay.mb, C.psa, "MB");
     dotAt(lay.pap, C.pap, "PAP", 6);
     dotAt(lay.pin, C.pin, "PIN", 6);
     // GC crosshair
@@ -876,6 +817,7 @@
 
   // ================================================================= panels
   const fi = v => L.formatInches(v);
+  const f64 = v => L.formatInches(v, { den: 64 });
   function gripText(g) {
     const s = state.handedness === "left" ? -1 : 1;
     const ax = g.over >= 0 ? (s > 0 ? "→" : "←") : (s > 0 ? "←" : "→");
@@ -910,7 +852,7 @@
       ...(asym && lay.mb ? [["MB–GC", fi(dist(lay.mb, lay.gripCenter))]] : []),
       ["ピンバッファ（PIN–VAL線）", fi(d.pinBuffer)],
       ...(thumb ? [["GC–サム穴中心 / PAP–サム穴中心", `${fi(dist(lay.gripCenter, thumb.center))} / ${fi(dist(lay.pap, thumb.center))}`]] : [["サム穴", "なし（サムレス／両手投げ）"]]),
-      ...holes.map(h => [`${h.label}の穴`, `${h.gripLabel || ""} ${fi(h.dia)}${h.innerDia < h.dia - 1e-6 ? `（内径 ${fi(h.innerDia)}）` : ""} × 深さ ${fi(h.depth)}`]),
+      ...holes.map(h => [`${h.label}の穴`, `${h.gripLabel || ""} ${f64(h.dia)}${h.innerDia < h.dia - 1e-6 ? `（内径 ${f64(h.innerDia)}）` : ""} × 深さ ${f64(h.depth)}`]),
       ["PIN–いちばん近い穴の縁", `<span class="${pinEdge < 0 ? "warn" : pinEdge < 1 ? "warn" : ""}">${fi(pinEdge)}</span>`],
       ["PIN–PAP（検算）", fi(d.pinToPap)],
       ["PAP（GCから再計測）", gripText(d.papInGrip)],
@@ -918,7 +860,7 @@
       ["VALアングル（再計測）", `${d.valAngleMeasured.toFixed(2)}°`],
       ["PIN–CG", fi(d.pinToCg)],
       ["CG位置（GC基準）", gripText(d.cgInGrip)],
-      ...(asym ? [["PIN–PSA", fi(d.pinToPsa)], ["PSA位置（GC基準）", gripText(d.psaInGrip)]] : []),
+      ...(asym && lay.mb ? [["PIN–MB", fi(dist(lay.pin, lay.mb))]] : []),
       ["GC 座標 [x, y, z] (in)", `[${P.join(", ")}]`]
     ];
     $("#resultTable").innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
@@ -951,14 +893,14 @@
     };
     $("#drillTable").innerHTML = `<tr><th></th><th>ドリル前</th><th>ドリル後</th><th>変化</th></tr>` + [
       row("RG 低（PIN軸）", b.low, a.low),
-      row("RG 高（PSA軸）", b.high, a.high),
+      row("RG 高（MB方向の軸）", b.high, a.high),
       row("トータルDiff", b.diff, a.diff),
       asym ? row("中間Diff", b.intDiff, a.intDiff) : "",
       row("PAP軸まわりRG", b.rgPap, a.rgPap),
       row("重量", d.massBefore, d.massAfter, 2, " oz"),
       row("回転数（推定）", state.rpm, model.rpmDrilled, 0, "")
     ].join("") +
-      `<tr><td>PINの移動 / PSAの移動</td><td colspan="3">${fi(d.pinShift)} / ${d.psaShift == null ? "—" : fi(d.psaShift)}</td></tr>`;
+      `<tr><td>PINの移動 / MB（高RG軸）の移動</td><td colspan="3">${fi(d.pinShift)} / ${d.psaShift == null ? "—" : fi(d.psaShift)}</td></tr>`;
     const LIM = d.balanceLimits, span = 4.5;
     const pct = v => 50 + Math.max(-50, Math.min(50, v / span * 50));
     const names = { top: "トップ", side: "サイド（PAP側＋）", finger: "フィンガー（＋）" };
@@ -978,7 +920,7 @@
     if (!tol) { box.innerHTML = ""; return; }
     const rows = [
       ["実際のPIN–PAP", "pinPap", v => fi(v)],
-      ...(tol.psaPap ? [["実際のPSA–PAP", "psaPap", v => fi(v)]] : []),
+      ...(tol.psaPap ? [["実際の高RG軸（MB）–PAP", "psaPap", v => fi(v)]] : []),
       ["ピンバッファ（実PIN–VAL）", "pinBuffer", v => fi(v)],
       ["PAP軸まわりRG（ドリル後）", "rgPap", v => v.toFixed(4) + "″"],
       ["トータルDiff（ドリル後）", "diff", v => v.toFixed(4) + "″"],
@@ -991,7 +933,7 @@
       return `<tr><td>${label}</td><td>${f(t.nominal)}</td><td>${f(t.min)}</td><td>${f(t.max)}</td></tr>`;
     }).join("");
     const m = tol.migration, rel = m.nominal ? [(m.min / m.nominal - 1) * 100, (m.max / m.nominal - 1) * 100] : [0, 0];
-    $("#tolNote").textContent = `PINは半径${fi(tol.pinRadius)}${tol.psaRadius ? `、PSAは半径${fi(tol.psaRadius)}` : ""}の範囲で実際の軸を振った${tol.cases}通りの計算。フレア量は公称に対して ${rel[0].toFixed(0)}%〜+${rel[1].toFixed(0)}% 変わり得ます。` +
+    $("#tolNote").textContent = `PINは半径${fi(tol.pinRadius)}${tol.psaRadius ? `、MBは半径${fi(tol.psaRadius)}` : ""}の範囲で実際の軸を振った${tol.cases}通りの計算。フレア量は公称に対して ${rel[0].toFixed(0)}%〜+${rel[1].toFixed(0)}% 変わり得ます。` +
       (tol.worstFlare && tol.worstFlare.pinErr ? `最大フレアになるのは、実際の低RG軸がPINから基準線に対し ${tol.worstFlare.pinErrDeg}° 方向へ ${fi(tol.worstFlare.pinErr)} ずれている場合です。` : "");
   }
 
@@ -1199,13 +1141,8 @@
 
   // ================================================================= init & events
   buildFields($("#layoutFields"), FIELDS.layout);
-  buildFields($("#bowlerFields"), FIELDS.bowler);
-  buildFields($("#spanFields"), FIELDS.span);
-  buildFields($("#thumbFields"), FIELDS.thumb);
-  buildFields($("#middleFields"), FIELDS.middle);
-  buildFields($("#ringFields"), FIELDS.ring);
   buildFields($("#gripMoreFields"), FIELDS.gripMore);
-  fillSheetSelects();
+  buildFields($("#deliveryFields"), FIELDS.delivery);
   buildFields($("#ballFields"), FIELDS.ball);
   buildFields($("#cgFields"), FIELDS.cg);
   buildFields($("#markFields"), FIELDS.marks);

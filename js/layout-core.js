@@ -446,11 +446,11 @@
   function gcd(a, b) { return b ? gcd(b, a % b) : a; }
 
   /** 2.8125 → "2 13/16". Rounded to 1/16 in. */
-  function formatInches(v, { unit = true, plus = false } = {}) {
-    const neg = v < 0 && Math.round(Math.abs(v) * 16) !== 0;
-    const r = Math.round(Math.abs(v) * 16);
-    const whole = Math.floor(r / 16);
-    let num = r % 16, den = 16;
+  function formatInches(v, { unit = true, plus = false, den: D = 16 } = {}) {
+    const neg = v < 0 && Math.round(Math.abs(v) * D) !== 0;
+    const r = Math.round(Math.abs(v) * D);
+    const whole = Math.floor(r / D);
+    let num = r % D, den = D;
     let txt;
     if (num === 0) txt = `${whole}`;
     else {

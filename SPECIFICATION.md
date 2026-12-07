@@ -149,15 +149,27 @@ The friction is μ(u) = μ_lub + (μ_dry − μ_lub)·exp(−u/u0), where u = la
 
 ## Inch Display
 
-Mixed fractions rounded to 1/16 in (`4 1/2″`, `2 13/16″`). Inputs accept `4 1/2`, `4-1/2`, `4.5`, `4½` and `-3/8`.
+Mixed fractions rounded to 1/16 in (`4 1/2″`, `2 13/16″`); `formatInches(v, {den: 64})` gives 1/64 for measure-sheet## UI Summary
 
-## UI Summary
+Mobile first. The palette and component CSS come from the first version (`534f65e`); the layout is a single column (max 760 px).
 
-The UI keeps the look of the first version (commit `534f65e`): the same palette and CSS, a 300 px `aside` of `fieldset`s whose rows are "name … value" labels with a slider below, and a `main` of header (same title), the 3D view without overlay buttons, and the legend bar. The 3D view uses the first version's shell gradient, grid, core shapes, PIN rod, dashed CG/MB projections and markers (filled circles with the name inside; PIN as a red ring with a white center), and opens with the PIN at the top as in the first version.
+- **Tabs** (`js/sheet-ui.js`, `UIShell.go(tab)`): sticky tab bar with 1 お客様, 2 メジャー・PAP, 3 ボール, 4 レイアウト・3D, 5 アーセナル.
+  - Each tab is one vertical scroll ending in a "次へ" button.
+  - The last tab is kept in `sessionStorage`.
+- **Measure sheet** (`#measureSheet`): laid out like the paper form.
+  - Per finger: pitch cross (4 direction buttons, 1/16″ per tap, centre resets), grip type select, grip outer chips.
+  - Finger and thumb hole circles: ＋/− step through the valid inner (or bare) sizes.
+  - Bridge stepper between the finger holes; depth and span steppers below them.
+  - Thumb circle with its pitch cross, thumb depth, Thumb Solid chips.
+  - Left-handed swaps the finger columns. A thumbless sheet shows the no-thumb offsets instead of the spans and thumb.
+  - Pitch sign: finger forward = toward the thumb, thumb forward = toward the fingers, lateral + = toward the bowler's hand.
+- **3D view**: sticky at the top of the layout tab (`3Dを小さく` toggles its height).
+  - Markers: PIN, CG, PAP, GC, MB. PSA is not drawn; MB is the mark used in shops.
+  - The post-drill principal axes (PIN′/MB′) are drawn only with the `drilled` layer, which is off by default.
+- Sliders have −/＋ buttons. The value on the right of each label can be typed into.
+- State is kept in the URL hash (share link). The result can be copied as JSON.
 
-- The value on the right of each label is an input styled as plain text: it can be typed into ("4 1/2", "4.5", "5 ←"), ↑↓ step, Shift ×10.
-- `aside` groups, in workflow order: 固定された基準 (core shape, shell transparency), お客様 (roster, personal info, sheet selection, backup), メジャーシート (sheet editor), ボール（メーカーカタログ・刻印） (catalog search, weight, top weight, circumference, pin-out, PIN-MB, CG angle or measured CG-MB + side), 重心モデル (RG, differentials, PIN-CG readout), Dual Angle Step 1 (handedness, bowling style, drill angle, PIN-PAP, VAL, PAP, PAP notation, angle sum), 投球・レーンと摩擦, マークの製造精度, 表示 (3D layers), and the notes.
-- Below the first screen, the results use the same `fieldset`s: arsenal, layout candidates, grip center, drilled specs, lane simulation, 2D layout map, checks, mark tolerance, flare physics, export.
+port.
 - State is kept in the URL hash (share link). The result can be copied as JSON.
 
 ## Workflow and Data Model (`js/store.js`, `js/measure.js`, `js/catalog.js`, `js/manager.js`)

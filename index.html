@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bowling Ball Core and PIN</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DrillLayout 3D — Dual Angle レイアウト</title>
   <style>
     /* ---- first version (534f65e): kept as is ---- */
     :root {
@@ -62,29 +62,25 @@
       color: var(--text);
       font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
-    .app {
-      display: grid;
-      grid-template-columns: 300px 1fr;
-      min-height: 100vh;
+    /* mobile first: one column, step tabs, vertical scrolling only */
+    .app { max-width: 760px; margin: 0 auto; min-height: 100vh; }
+    header.top { padding: 12px 14px 8px; background: #11161d; }
+    .kicker { color: #67d8b4; font-size: 11px; font-weight: 700; letter-spacing: .14em; }
+    .tabs {
+      position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+      padding: 8px 10px; background: rgba(15,18,23,.96); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px);
     }
-    aside {
-      padding: 18px;
-      background: var(--panel);
-      border-right: 1px solid var(--line);
+    .tab-btn {
+      display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px;
+      border: 1px solid var(--line); background: #171c23; color: var(--muted); font: inherit; font-size: 11px; line-height: 1.2; cursor: pointer;
     }
-    main {
-      min-width: 0;
-    }
-    .stage {
-      display: grid;
-      grid-template-rows: auto 1fr auto;
-      min-height: 100vh;
-    }
-    header {
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--line);
-      background: #11161d;
-    }
+    .tab-btn b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--muted); font-size: 11px; }
+    .tab-btn[aria-selected="true"] { color: var(--text); border-color: #3a8f75; background: #12241f; }
+    .tab-btn[aria-selected="true"] b { background: #5fd3ad; border-color: #5fd3ad; color: #0d1513; }
+    section.tab { display: none; padding: 12px 12px 40px; }
+    section.tab.active { display: block; }
+    section.tab > fieldset { background: var(--panel); }
+    .next { width: 100%; justify-content: center; padding: 14px; font-size: 15px; border-color: #3a8f75; background: #1d5c4a; margin-top: 6px; }
     h1 {
       margin: 0;
       font-size: 18px;
@@ -130,10 +126,12 @@
       font-size: 12px;
     }
     .viewport {
-      position: relative;
-      min-height: 520px;
-      overflow: hidden;
+      position: sticky; top: 64px; z-index: 5;
+      height: min(54vh, 100vw); margin: 0 -12px 12px;
+      overflow: hidden; border-bottom: 1px solid var(--line);
     }
+    body.view-small .viewport { height: min(30vh, 60vw); }
+    .viewport .vbtn { position: absolute; right: 8px; bottom: 8px; z-index: 2; opacity: .85; }
     canvas#view3d {
       position: absolute;
       inset: 0;
@@ -149,10 +147,8 @@
     .legend {
       display: flex;
       flex-wrap: wrap;
-      gap: 14px;
-      padding: 10px 18px;
-      border-top: 1px solid var(--line);
-      background: #11161d;
+      gap: 8px 14px;
+      padding: 8px 0 0;
       color: var(--muted);
       font-size: 12px;
     }
@@ -224,15 +220,66 @@
     .btnrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
     .msg { font-size: 11px; color: var(--warn); }
 
-    /* results below the first screen: the same fieldsets */
-    .panels {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-      gap: 14px;
-      align-items: start;
-      padding: 18px;
-    }
-    .panels fieldset { margin: 0; background: var(--panel); }
+    /* touch-sized controls */
+    .rrow { display: grid; grid-template-columns: 34px 1fr 34px; gap: 8px; align-items: center; }
+    .sb { height: 32px; border-radius: 8px; border: 1px solid var(--line); background: #202732; color: var(--text); font: inherit; font-size: 16px; cursor: pointer; }
+    .btn { padding: 9px 12px; font-size: 13px; }
+    .field.txt select, .field.txt input, .field.txt textarea { font-size: 16px; }
+
+    /* measure sheet (paper-sheet layout) */
+    .sheet { position: relative; padding: 12px 10px 14px; border: 1px solid #2c4a45; border-radius: 12px;
+      background: linear-gradient(rgba(95,211,173,.04) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgba(95,211,173,.04) 1px, transparent 1px) 0 0 / 22px 22px, #0c1416; }
+    .ms-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+    .ms-lines line { stroke: rgba(103,216,180,.35); stroke-width: 1.5; }
+    .sheet > * { position: relative; z-index: 1; }
+    .sheet .ms-lines { position: absolute; z-index: 0; }
+    .ms-head { display: grid; gap: 8px; margin-bottom: 10px; }
+    .ms-fingers { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; margin-top: 10px; }
+    .fcol { display: grid; gap: 8px; align-content: start; min-width: 0; }
+    .stp-l { display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px; text-align: center; }
+    .stp-row { display: grid; grid-template-columns: 40px 1fr 40px; gap: 5px; }
+    .stp-b { height: 42px; border-radius: 9px; border: 1px solid #2f6d64; background: #123236; color: var(--text); font-size: 20px; cursor: pointer; }
+    .stp-v { min-width: 0; height: 42px; border-radius: 9px; border: 1px solid #496b72; background: #071012; color: var(--text); font: inherit; font-size: 18px; font-weight: 700; text-align: center; }
+    .stp-v:focus { outline: none; border-color: var(--accent); }
+    .stp-v.invalid { border-color: var(--bad); }
+    .stp.small .stp-v { font-size: 16px; }
+    label.sel { display: block; margin: 0; }
+    label.sel select { font-size: 15px; padding: 9px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+    .chip { padding: 8px 9px; border-radius: 9px; border: 1px solid var(--line); background: #171c23; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+    .chip.on { border-color: #5fd3ad; background: #133a31; color: var(--text); font-weight: 700; }
+    .pc { border: 1px solid #23413d; border-radius: 12px; padding: 6px; background: rgba(7,16,18,.85); }
+    .pc-t { display: block; text-align: center; color: var(--muted); font-size: 12px; }
+    .pc-g { display: grid; grid-template-columns: 1fr 34px 1fr; grid-template-rows: auto auto auto; gap: 4px; align-items: center; justify-items: stretch; }
+    .pc-b { min-height: 34px; border-radius: 8px; border: 1px solid #2f6d64; background: #123236; color: var(--text); font: inherit; font-size: 12px; cursor: pointer; display: flex; gap: 4px; justify-content: center; align-items: center; padding: 2px 4px; }
+    .pc-b i { font-style: normal; color: var(--faint); } .pc-b b { font-size: 13px; }
+    .pc-b.on { background: #1f5c4d; border-color: #5fd3ad; }
+    .pc-b.up { grid-column: 1 / 4; grid-row: 1; justify-self: center; width: 60%; }
+    .pc-b.left { grid-column: 1; grid-row: 2; } .pc-b.right { grid-column: 3; grid-row: 2; }
+    .pc-b.down { grid-column: 1 / 4; grid-row: 3; justify-self: center; width: 60%; }
+    .pc-c { grid-column: 2; grid-row: 2; height: 34px; border: 0; background: none; color: #cfe; font-size: 22px; cursor: pointer; }
+    .ms-holes { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 4px; align-items: end; margin-top: 12px; }
+    .ms-bridge { width: min(22vw, 96px); align-self: center; }
+    .ms-bridge .stp-row { grid-template-columns: 1fr !important; grid-template-rows: 38px 42px 38px; }
+    .ms-bridge .stp-row > :first-child { order: 3; } .ms-bridge .stp-row > :last-child { order: 1; } .ms-bridge .stp-v { order: 2; font-size: 15px; padding: 0; }
+    .holebox { display: grid; justify-items: center; }
+    .hole { position: relative; width: min(28vw, 132px); height: min(28vw, 132px); border-radius: 50%; border: 3px solid #bfeee6; background: #071012; overflow: hidden; display: grid; grid-template-rows: 1fr auto 1fr; box-shadow: 0 0 0 6px rgba(95,211,173,.10); }
+    .hole.insert { box-shadow: 0 0 0 7px #3a4652, 0 0 0 9px #bfeee6; }
+    .hole-b { border: 0; background: #0f5566; color: #fff; font-size: 22px; cursor: pointer; }
+    .hole-b.down { background: #0d3d49; }
+    .hole-v { height: 40px; border: 0; border-radius: 0; background: #071012; font-size: 19px; }
+    .ms-thumb { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 12px; align-items: center; justify-content: center; margin-top: 18px; }
+    .ms-thumb .hole { width: min(32vw, 132px); height: min(32vw, 132px); }
+    .ms-tdepth { max-width: 260px; margin: 10px auto 0; }
+    .ms-fingers > .fcol { min-width: 0; }
+    .sheet { overflow-x: hidden; }
+    .ms-solid { margin-top: 12px; }
+    .ms-read { margin: 0; color: var(--muted); font-size: 11px; text-align: center; }
+    .center { text-align: center; }
+    .ms-def { margin-top: 12px; }
+    .ms-warn { margin-top: 6px; font-size: 12px; }
+    @media (max-width: 400px) { .ms-bridge .stp-row, .stp.small .stp-row { grid-template-columns: 30px 1fr 30px; gap: 3px; } .stp.small .stp-v { font-size: 14px; } .hole-v { font-size: 16px; } }
+    .status { color: var(--muted); font-size: 11px; font-weight: 400; margin-left: 6px; }
     .status { color: var(--muted); font-size: 11px; font-weight: 400; margin-left: 6px; }
     table.data { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
     table.data td { padding: 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -293,85 +340,67 @@
       .print-sheet .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; } .print-sheet .sign { margin-top: 24pt; }
     }
 
-    @media (max-width: 760px) {
-      .app { grid-template-columns: 1fr; }
-      aside { border-right: 0; border-bottom: 1px solid var(--line); }
-      .panels { grid-template-columns: 1fr; padding: 12px; }
-    }
+
   </style>
 </head>
-<body>
+<body data-tab="customer">
   <div class="app">
-    <aside>
-      <fieldset>
-        <legend>固定された基準</legend>
-        <label>コア形状 <span class="r" id="coreLabel">モーフ-ウイング</span></label>
-        <select id="selCore" data-bind="coreType">
-          <option value="symmetric">対称: セントリピタルコア</option>
-          <option value="asymmetric">非対称: モーフ-ウイングコア</option>
-        </select>
-        <label for="alpha">外殻の透明度 <span class="r" id="alphaLabel">34%</span></label>
-        <input id="alpha" type="range" min="15" max="70" value="34">
-      </fieldset>
+    <header class="top">
+      <div class="kicker">DRILL LAYOUT 3D</div>
+      <h1>ボウリング ドリル設計</h1>
+    </header>
+    <nav class="tabs" role="tablist" aria-label="作業の手順">
+      <button class="tab-btn" role="tab" data-tab="customer" type="button"><b>1</b>お客様</button>
+      <button class="tab-btn" role="tab" data-tab="measure" type="button"><b>2</b>メジャー・PAP</button>
+      <button class="tab-btn" role="tab" data-tab="ball" type="button"><b>3</b>ボール</button>
+      <button class="tab-btn" role="tab" data-tab="layout" type="button"><b>4</b>レイアウト・3D</button>
+      <button class="tab-btn" role="tab" data-tab="arsenal" type="button"><b>5</b>アーセナル</button>
+    </nav>
+
+    <!-- 1. customer: personal information only -->
+    <section class="tab" data-tab="customer" aria-label="お客様">
       <fieldset id="cardCustomer">
         <legend>お客様</legend>
         <label>選択中 <span class="r" id="hintCustomer">未選択</span></label>
         <div id="customerBody"></div>
       </fieldset>
+      <button class="btn next" type="button" data-go="measure">メジャーシートへ進む</button>
+    </section>
+
+    <!-- 2. measure sheet + PAP + delivery -->
+    <section class="tab" data-tab="measure" aria-label="メジャーシート・PAP">
       <fieldset id="cardGrip">
         <legend>メジャーシート</legend>
-        <p class="note" id="sheetLink">お客様を選ぶと、そのお客様のメジャーシートをここに読み込みます。編集は選択中のシートに自動で保存されます。</p>
-        <div id="spanFields"></div>
-        <div data-show="thumb">
-          <div class="sub-h">サム</div>
-          <label for="sel_thumbSolid">サムソリッド</label>
-          <select id="sel_thumbSolid" data-bind="thumbSolid">
-            <option value="yes">使用する</option>
-            <option value="no">使用しない（素掘り）</option>
-          </select>
-          <div data-show="thumb-solid">
-            <label for="sel_thumbSolidOuter">サムソリッド外径</label>
-            <select id="sel_thumbSolidOuter" data-bind="thumbSolidOuter" data-num="1"></select>
-          </div>
-          <p class="note" id="thumbReadout"></p>
-        </div>
-        <div id="thumbFields"></div>
-        <div class="sub-h">中指</div>
-        <label for="sel_middleGripType">中指 グリップの種類</label>
-        <select id="sel_middleGripType" data-bind="middleGripType"></select>
-        <div data-show="middle-grip">
-          <label for="sel_middleGripOuter">中指 グリップ外径</label>
-          <select id="sel_middleGripOuter" data-bind="middleGripOuter" data-num="1"></select>
-          <label for="sel_middleGripInner">中指 グリップ内径</label>
-          <select id="sel_middleGripInner" data-bind="middleGripInner" data-num="1"></select>
-        </div>
-        <div data-show="middle-bare">
-          <label for="sel_middleBareDia">中指 素掘り径</label>
-          <select id="sel_middleBareDia" data-bind="middleBareDia" data-num="1"></select>
-        </div>
-        <p class="note" id="middleReadout"></p>
-        <div id="middleFields"></div>
-        <div class="sub-h">薬指</div>
-        <label for="sel_ringGripType">薬指 グリップの種類</label>
-        <select id="sel_ringGripType" data-bind="ringGripType"></select>
-        <div data-show="ring-grip">
-          <label for="sel_ringGripOuter">薬指 グリップ外径</label>
-          <select id="sel_ringGripOuter" data-bind="ringGripOuter" data-num="1"></select>
-          <label for="sel_ringGripInner">薬指 グリップ内径</label>
-          <select id="sel_ringGripInner" data-bind="ringGripInner" data-num="1"></select>
-        </div>
-        <div data-show="ring-bare">
-          <label for="sel_ringBareDia">薬指 素掘り径</label>
-          <select id="sel_ringBareDia" data-bind="ringBareDia" data-num="1"></select>
-        </div>
-        <p class="note" id="ringReadout"></p>
-        <div id="ringFields"></div>
-        <div id="gripMoreFields"></div>
-        <p class="note" id="sheetWarn"></p>
+        <p class="note" id="sheetLink"></p>
+        <div id="sheetBox"></div>
+        <div class="sheet" id="measureSheet"></div>
+        <details class="more"><summary>計算の設定（穴部分の密度）</summary><div id="gripMoreFields"></div></details>
       </fieldset>
+      <fieldset>
+        <legend>個人PAP・回転軸</legend>
+        <div id="papBox"></div>
+      </fieldset>
+      <fieldset>
+        <legend>投球データ</legend>
+        <p class="note">シートと一緒に保存されます。レーン上の挙動の計算に使います。</p>
+        <div id="deliveryFields"></div>
+      </fieldset>
+      <button class="btn next" type="button" data-go="ball">ボールの選択へ進む</button>
+    </section>
+
+    <!-- 3. ball: maker catalog, marks, core -->
+    <section class="tab" data-tab="ball" aria-label="ボール">
       <fieldset id="cardBall">
-        <legend>ボール（メーカーカタログ・刻印）</legend>
+        <legend>ボール（メーカーカタログ）</legend>
         <div id="catalogBox"></div>
+      </fieldset>
+      <fieldset>
+        <legend>刻印・個体スペック</legend>
+        <label>コア形状 <span class="r" id="coreLabel">モーフ-ウイング</span></label>
+        <select id="selCore" data-bind="coreType">
+          <option value="symmetric">対称: セントリピタルコア</option>
+          <option value="asymmetric">非対称: モーフ-ウイングコア</option>
+        </select>
         <div id="ballFields"></div>
         <div data-asym="1">
           <label for="selCgInput">CGの向きの入力 <span class="r" id="cgInputLabel">角度</span></label>
@@ -395,166 +424,147 @@
         <div id="physicsFields"></div>
         <label>PIN-CG距離 <span class="r" id="pinCgLabel">3 in</span></label>
       </fieldset>
+      <details class="more"><summary>マークの製造精度（実際の軸のずれ）</summary>
+        <fieldset><legend>マークの製造精度</legend><div id="markFields"></div></fieldset>
+      </details>
+      <button class="btn next" type="button" data-go="layout">レイアウト・3D確認へ進む</button>
+    </section>
+
+    <!-- 4. layout model, flare, results -->
+    <section class="tab" data-tab="layout" aria-label="レイアウト・3D">
+      <div class="viewport">
+        <canvas id="view3d"></canvas>
+        <button class="btn vbtn" id="btnViewSize" type="button">3Dを小さく</button>
+      </div>
       <fieldset>
-        <legend>Dual Angle Step 1</legend>
+        <legend>Dual Angle レイアウト</legend>
         <label>利き手 <span class="r" id="handednessLabel">右利き</span></label>
-        <select id="selHand" data-bind="handedness">
-          <option value="right">右利き</option>
-          <option value="left">左利き</option>
-        </select>
-        <label for="sel_bowlingStyle">投球スタイル</label>
-        <select id="sel_bowlingStyle" data-bind="bowlingStyle"></select>
-        <div data-show="two-hand">
-          <label for="sel_twoHandThumbUse">両手投げのサム</label>
-          <select id="sel_twoHandThumbUse" data-bind="twoHandThumbUse">
-            <option value="yes">使用する</option>
-            <option value="no">使用しない（サム穴なし）</option>
-          </select>
-        </div>
         <div id="layoutFields"></div>
-        <div id="bowlerFields"></div>
-        <label>PAP表記 <span class="r" id="papNotationLabel">5 → × 1/2 ↑</span></label>
+        <label>PAP（メジャーシート） <span class="r" id="papNotationLabel">5 → × 1/2 ↑</span></label>
         <label>2角の和 <span class="r" id="sumLabel">95°</span></label>
-      </fieldset>
-      <fieldset id="cardLane">
-        <legend>投球・レーンと摩擦</legend>
-        <label for="selLanePreset">オイルパターン</label>
-        <select id="selLanePreset"><option value="">— プリセットを選ぶ —</option></select>
-        <div id="laneFields"></div>
-        <label for="selSurface">カバー表面の目安</label>
-        <select id="selSurface"><option value="">— μ_dry の目安を選ぶ —</option></select>
-        <label for="selHouse">パターン形状</label>
-        <select id="selHouse" data-bind="house">
-          <option value="flat">フラット</option>
-          <option value="house">ハウス（外側が薄い）</option>
-        </select>
-        <label class="chk"><input type="checkbox" id="chkCover" checked> オイルリング（フレアで乾いた面が出る効果）を考慮</label>
-        <div id="laneMoreFields"></div>
+        <details class="more"><summary>凡例</summary>
+          <div class="legend">
+            <span class="key"><i class="dot" style="background: var(--cover)"></i>透明な外殻</span>
+            <span class="key"><i class="dot" style="background: var(--core-round)"></i>セントリピタルコア</span>
+            <span class="key"><i class="dot" style="background: var(--core-cylinder)"></i>モーフ-ウイングコア</span>
+            <span class="key"><i class="dot" style="background: var(--rod)"></i>PIN側ロッド</span>
+            <span class="key"><i class="dot" style="background: var(--pin-ring)"></i>PIN</span>
+            <span class="key"><i class="dot" style="background: var(--cg)"></i>CG</span>
+            <span class="key"><i class="dot" style="background: var(--mb)"></i>MB</span>
+            <span class="key"><i class="dot" style="background: var(--layout)"></i>PIN-MB基準線</span>
+            <span class="key"><i class="dot" style="background: var(--drill)"></i>ドリルアングル線</span>
+            <span class="key"><i class="dot" style="background: var(--pap)"></i>PAP</span>
+            <span class="key"><i class="dot" style="background: var(--val)"></i>VAL角線</span>
+            <span class="key"><i class="dot" style="background: var(--gc)"></i>GC</span>
+            <span class="key"><i class="dot" style="background: #0b0e12; box-shadow: 0 0 0 1px var(--muted)"></i>グリップ穴（橙の輪はグリップ内径）</span>
+          </div>
+        </details>
       </fieldset>
       <fieldset>
-        <legend>マークの製造精度</legend>
-        <div id="markFields"></div>
+        <legend>回転軸の移動（フレア）<span class="status">トルクフリー成分</span></legend>
+        <svg id="flare" viewBox="0 0 340 150" role="img" aria-label="PIN–PAP距離と1回転あたりの軸移動量"></svg>
+        <table class="data" id="physicsTable"></table>
+        <details class="explain">
+          <summary>このグラフの意味</summary>
+          <p>PAP軸まわりに回し始めたボールは、PAPが慣性主軸と一致しない限り、角速度ベクトルωと角運動量Lがずれ、外力がなくてもωはボール内で移動します（オイラーの運動方程式）。対称コアでは1回転あたりの移動量は π R sin2θ ΔI/I⊥ で、θ = 45°（27″ボールでPIN–PAP 3 3/8″）で最大になります。</p>
+          <p>実際のトラックフレアにはレーンとの摩擦トルクも加わるため、ここで示す値はコアに由来する慣性成分の目安です。下の「表示」で「オイルリング」をオンにすると、レーン計算によるフレアの出方を3Dに表示します。</p>
+        </details>
+      </fieldset>
+      <fieldset id="cardLaneResult">
+        <legend>レーン上の挙動<span class="status" id="laneStatus"></span></legend>
+        <div class="lane-legend">
+          <span><i style="background:var(--c-skid)"></i>スキッド</span>
+          <span><i style="background:var(--c-hook)"></i>フック</span>
+          <span><i style="background:var(--c-roll)"></i>ロール</span>
+          <span><i style="background:repeating-linear-gradient(90deg,var(--c-box) 0 4px,transparent 4px 7px)"></i>箱出しスペック（穴なし）</span>
+        </div>
+        <canvas id="lane" aria-label="レーン上のボールの軌跡と摩擦係数"></canvas>
+        <table class="data cmp" id="laneTable"></table>
+        <details class="more"><summary>レーンと摩擦の設定</summary>
+          <label for="selLanePreset">オイルパターン</label>
+          <select id="selLanePreset"><option value="">— プリセットを選ぶ —</option></select>
+          <div id="laneFields"></div>
+          <label for="selSurface">カバー表面の目安</label>
+          <select id="selSurface"><option value="">— μ_dry の目安を選ぶ —</option></select>
+          <label for="selHouse">パターン形状</label>
+          <select id="selHouse" data-bind="house">
+            <option value="flat">フラット</option>
+            <option value="house">ハウス（外側が薄い）</option>
+          </select>
+          <label class="chk"><input type="checkbox" id="chkCover" checked> オイルリング（フレアで乾いた面が出る効果）を考慮</label>
+          <div id="laneMoreFields"></div>
+        </details>
+        <details class="explain">
+          <summary>モデルと根拠</summary>
+          <p>剛体（慣性テンソル＋CGオフセット）が、オイル量に応じて摩擦係数が変わるレーン上を滑り・転がる運動方程式を解いています。μ = μ_lub + (μ_dry − μ_lub)·exp(−oil/u0)。カバー表面に付いたオイル（オイルリング）も追跡し、フレアで乾いた面が接地すると摩擦が上がります。</p>
+          <p>パラメータはUSBC Ball Motion Studyの実測（17 mph・375 rpm・53 ft）に合わせて較正しています。詳細は docs/FIELD-IMPROVEMENTS.md。</p>
+        </details>
+      </fieldset>
+      <fieldset id="cardDrilled">
+        <legend>ドリル後スペック<span class="status">穴あけによるRG・重量の変化</span></legend>
+        <table class="data cmp" id="drillTable"></table>
+        <div class="weights" id="weights"></div>
+        <p class="note">静的重量は「グリップ中心で分けた半球どうしの重さの差」（USBC）。上限は10 lb超で各3 oz、8–10 lbでトップ2 oz・サイド/フィンガー¾ oz、8 lb未満は各¾ oz。白い縦線はドリル前。サイドは＋がPAP側、フィンガーは＋が指穴側。</p>
+      </fieldset>
+      <fieldset id="cardCandidates">
+        <legend>レイアウト候補の比較<span class="status">現在のボール・お客様で計算</span></legend>
+        <div id="candBody"></div>
+      </fieldset>
+      <fieldset>
+        <legend>レイアウト図<span class="status">GC中心・指穴が上</span></legend>
+        <canvas id="map2d" aria-label="グリップセンターを中心とした平面レイアウト図"></canvas>
+        <p class="note">正距方位図法（GCからの球面距離を保存）。グリッドは1″間隔。黒丸はグリップ穴（橙の輪はグリップ内径、橙の短い線はピッチの向き）。</p>
+      </fieldset>
+      <fieldset>
+        <legend>チェック</legend>
+        <ul class="warnings" id="warnings"></ul>
+      </fieldset>
+      <fieldset>
+        <legend>グリップセンター・穴<span class="status">ドリルモデルの C = GC</span></legend>
+        <table class="data" id="resultTable"></table>
+      </fieldset>
+      <fieldset id="cardTolerance">
+        <legend>マーク精度の影響<span class="status">USBC許容 PIN ±1″・MB ±1.5″</span></legend>
+        <table class="data cmp" id="tolTable"></table>
+        <p class="note" id="tolNote"></p>
       </fieldset>
       <fieldset>
         <legend>表示</legend>
+        <label for="alpha">外殻の透明度 <span class="r" id="alphaLabel">34%</span></label>
+        <input id="alpha" type="range" min="15" max="70" value="34">
         <label class="chk"><input type="checkbox" data-layer="core" checked> コア</label>
         <label class="chk"><input type="checkbox" data-layer="construction" checked> 作図線</label>
-        <label class="chk"><input type="checkbox" data-layer="holes" checked> グリップ穴・ドリル後の軸（PIN′・PSA′）</label>
+        <label class="chk"><input type="checkbox" data-layer="holes" checked> グリップ穴</label>
+        <label class="chk"><input type="checkbox" data-layer="drilled"> ドリル後の軸の位置（PIN′・MB′）</label>
         <label class="chk"><input type="checkbox" data-layer="rings"> USBC許容域・PINからの距離リング</label>
         <label class="chk"><input type="checkbox" data-layer="track"> オイルリング（レーン計算の結果）</label>
         <label class="chk"><input type="checkbox" data-layer="polhode"> 回転軸の移動の軌跡</label>
         <label class="chk"><input type="checkbox" data-layer="back" checked> 裏側の線</label>
+        <p class="note">PIN′・MB′：穴をあけると質量が抜けるため、ボールの慣性の軸（低RG軸＝PIN、高RG軸＝MBの向き）がわずかに動きます。その動いた後の位置です。刻印のPIN・MBとは別の点なので、通常は非表示にしています。</p>
       </fieldset>
-      <p class="note">PINとコアの位置関係は製造時に決まっており、レイアウトで動かす対象ではありません。</p>
-      <p class="note">この画面では、球体内部のコアと、そのPIN側軸上にある表面PINを固定基準として示しています。</p>
-      <p class="note">対称コアはセントリピタルコア、非対称コアはモーフ-ウイングコアを例として描いています。</p>
-      <p class="note">PIN側の棒、コア本体、反対側のベースは一体で固定され、画面操作では視点だけが変わります。</p>
-      <p class="note">CG・MBは、ボールに刻印された位置（PIN–CG・PIN–MB・CGの向き）から表面に置きます。</p>
-      <p class="note">MBは非対称コアの偏り方向を示す刻印として、モーフ-ウイングコア選択時だけ表示します。</p>
-      <p class="note">Dual Angleの最初の工程として、PIN-MB基準線（対称コアはPIN-CG線）から利き手側へドリルアングル分だけ開いた線をPIN起点で描きます。</p>
-      <p class="note">PIN-PAP距離は、そのドリルアングル線上でPINからPAPまでの球面距離として描きます。</p>
-      <p class="note">VAL角はPAPを起点に、PIN-PAP線から開いた次の作図線として描きます。</p>
-      <p class="note">GCは、GCから見たPAPの左右・上下指定をPAPから逆方向へたどって描きます。グリップ穴はGCを基準に、スパン・ブリッジ・ピッチから置きます。</p>
-      <p class="note">角度の符号は、各基準線から利き手方向をプラス、逆方向をマイナスとして扱います。</p>
-      <p class="note">画面をドラッグすると、PINだけではなくボール全体が回転します。ホイールで拡大、ダブルクリックで最初の向きに戻ります。</p>
-      <p class="note">右側の値は直接入力もできます（「4 1/2」「4.5」など）。データはこのブラウザの中だけに保存されます。</p>
-    </aside>
-    <main>
-      <div class="stage">
-        <header>
-          <h1>ボウリングボール: 固定されたコアとPIN</h1>
-          <div class="sub">ドリル前のボールに存在する固定された基準構造と、Dual Angle レイアウト・グリップ穴を表示しています</div>
-        </header>
-        <div class="viewport">
-          <canvas id="view3d"></canvas>
+      <details class="more"><summary>この画面について</summary>
+        <p class="note">PINとコアの位置関係は製造時に決まっており、レイアウトで動かす対象ではありません。CG・MBは、ボールに刻印された位置（PIN–CG・PIN–MB・CGの向き）から表面に置きます。MBは非対称コアの偏り方向を示す刻印として、非対称コア選択時だけ表示します。</p>
+        <p class="note">Dual Angleの最初の工程として、PIN-MB基準線（対称コアはPIN-CG線）から利き手側へドリルアングル分だけ開いた線をPIN起点で描きます。PIN-PAP距離はその線上の球面距離、VAL角はPAPを起点にPIN-PAP線から開いた線です。GCはPAPの左右・上下指定から逆にたどり、グリップ穴はGCを基準にメジャーシートのスパン・ブリッジ・ピッチから置きます。</p>
+        <p class="note">3Dは指でドラッグすると回転します（ボール全体が回ります）。ダブルタップで最初の向きに戻ります。</p>
+      </details>
+      <fieldset>
+        <legend>書き出し</legend>
+        <div class="btnrow">
+          <button class="btn" id="btnShare" type="button" title="現在の設定をURLとしてコピー">共有URLをコピー</button>
+          <button class="btn" id="btnJson" type="button" title="計算結果をJSONでコピー">結果JSONをコピー</button>
+          <button class="btn" id="btnReset" type="button">初期値に戻す</button>
         </div>
-        <div class="legend">
-          <span class="key"><i class="dot" style="background: var(--cover)"></i>透明な外殻</span>
-          <span class="key"><i class="dot" style="background: var(--core-round)"></i>セントリピタルコア</span>
-          <span class="key"><i class="dot" style="background: var(--core-cylinder)"></i>モーフ-ウイングコア</span>
-          <span class="key"><i class="dot" style="background: var(--rod)"></i>PIN側ロッド</span>
-          <span class="key"><i class="dot" style="background: var(--pin-ring)"></i>表面のPIN</span>
-          <span class="key"><i class="dot" style="background: var(--cg)"></i>表面のCG</span>
-          <span class="key"><i class="dot" style="background: var(--mb)"></i>表面のMB・PSA</span>
-          <span class="key"><i class="dot" style="background: var(--layout)"></i>PIN-MB基準線</span>
-          <span class="key"><i class="dot" style="background: var(--drill)"></i>ドリルアングル線</span>
-          <span class="key"><i class="dot" style="background: var(--pap)"></i>PAP</span>
-          <span class="key"><i class="dot" style="background: var(--val)"></i>VAL角線</span>
-          <span class="key"><i class="dot" style="background: var(--gc)"></i>GC</span>
-          <span class="key"><i class="dot" style="background: #0b0e12; box-shadow: 0 0 0 1px var(--muted)"></i>グリップ穴</span>
-        </div>
-      </div>
+      </fieldset>
+      <button class="btn next" type="button" data-go="arsenal">アーセナルで保存・管理する</button>
+    </section>
 
-      <section class="panels" aria-label="結果">
-        <fieldset id="cardArsenal">
-          <legend>アーセナル<span class="status" id="hintArsenal">お客様を選ぶと表示</span></legend>
-          <div id="arsenalBody"></div>
-        </fieldset>
-        <fieldset id="cardCandidates">
-          <legend>レイアウト候補の比較<span class="status">現在のボール・お客様で計算</span></legend>
-          <div id="candBody"></div>
-        </fieldset>
-        <fieldset>
-          <legend>グリップセンター<span class="status">ドリルモデルの C = GC</span></legend>
-          <table class="data" id="resultTable"></table>
-        </fieldset>
-        <fieldset id="cardDrilled">
-          <legend>ドリル後スペック<span class="status">穴あけによるRG・重量の変化</span></legend>
-          <table class="data cmp" id="drillTable"></table>
-          <div class="weights" id="weights"></div>
-          <p class="note">静的重量は「グリップ中心で分けた半球どうしの重さの差」（USBC）。上限は10 lb超で各3 oz、8–10 lbでトップ2 oz・サイド/フィンガー¾ oz、8 lb未満は各¾ oz。白い縦線はドリル前。サイドは＋がPAP側、フィンガーは＋が指穴側。</p>
-        </fieldset>
-        <fieldset id="cardLaneResult">
-          <legend>レーン上の挙動<span class="status" id="laneStatus"></span></legend>
-          <div class="lane-legend">
-            <span><i style="background:var(--c-skid)"></i>スキッド</span>
-            <span><i style="background:var(--c-hook)"></i>フック</span>
-            <span><i style="background:var(--c-roll)"></i>ロール</span>
-            <span><i style="background:repeating-linear-gradient(90deg,var(--c-box) 0 4px,transparent 4px 7px)"></i>箱出しスペック（穴なし）</span>
-          </div>
-          <canvas id="lane" aria-label="レーン上のボールの軌跡と摩擦係数"></canvas>
-          <table class="data cmp" id="laneTable"></table>
-          <details class="explain">
-            <summary>モデルと根拠</summary>
-            <p>剛体（慣性テンソル＋CGオフセット）が、オイル量に応じて摩擦係数が変わるレーン上を滑り・転がる運動方程式を解いています。μ = μ_lub + (μ_dry − μ_lub)·exp(−oil/u0)。カバー表面に付いたオイル（オイルリング）も追跡し、フレアで乾いた面が接地すると摩擦が上がります。</p>
-            <p>パラメータはUSBC Ball Motion Studyの実測（17 mph・375 rpm・53 ft）に合わせて較正しています。詳細は docs/FIELD-IMPROVEMENTS.md。</p>
-          </details>
-        </fieldset>
-        <fieldset>
-          <legend>レイアウト図<span class="status">GC中心・指穴が上</span></legend>
-          <canvas id="map2d" aria-label="グリップセンターを中心とした平面レイアウト図"></canvas>
-          <p class="note">正距方位図法（GCからの球面距離を保存）。グリッドは1″間隔。黒丸はグリップ穴（橙の短い線はピッチの向き）、PIN′/PSA′はドリル後の主軸位置。</p>
-        </fieldset>
-        <fieldset>
-          <legend>チェック</legend>
-          <ul class="warnings" id="warnings"></ul>
-        </fieldset>
-        <fieldset id="cardTolerance">
-          <legend>マーク精度の影響<span class="status">USBC許容 PIN ±1″・PSA ±1.5″</span></legend>
-          <table class="data cmp" id="tolTable"></table>
-          <p class="note" id="tolNote"></p>
-        </fieldset>
-        <fieldset>
-          <legend>回転軸の移動<span class="status">トルクフリー成分</span></legend>
-          <svg id="flare" viewBox="0 0 340 150" role="img" aria-label="PIN–PAP距離と1回転あたりの軸移動量"></svg>
-          <table class="data" id="physicsTable"></table>
-          <details class="explain">
-            <summary>このグラフの意味</summary>
-            <p>PAP軸まわりに回し始めたボールは、PAPが慣性主軸と一致しない限り、角速度ベクトルωと角運動量Lがずれ、外力がなくてもωはボール内で移動します（オイラーの運動方程式）。対称コアでは1回転あたりの移動量は π R sin2θ ΔI/I⊥ で、θ = 45°（27″ボールでPIN–PAP 3 3/8″）で最大になります。</p>
-            <p>実際のトラックフレアにはレーンとの摩擦トルクも加わるため、ここで示す値はコアに由来する慣性成分の目安です。</p>
-          </details>
-        </fieldset>
-        <fieldset>
-          <legend>書き出し</legend>
-          <div class="btnrow">
-            <button class="btn" id="btnShare" type="button" title="現在の設定をURLとしてコピー">共有URLをコピー</button>
-            <button class="btn" id="btnJson" type="button" title="計算結果をJSONでコピー">結果JSONをコピー</button>
-            <button class="btn" id="btnReset" type="button">初期値に戻す</button>
-          </div>
-          <p class="note">使い方は docs/PROSHOP-GUIDE.md、定義と検証は docs/VERIFICATION.md、ドリル後スペックと摩擦モデルは docs/FIELD-IMPROVEMENTS.md、ボールの規格は docs/BALL-SPECS.md にあります。</p>
-        </fieldset>
-      </section>
-    </main>
+    <!-- 5. arsenal -->
+    <section class="tab" data-tab="arsenal" aria-label="アーセナル">
+      <fieldset id="cardArsenal">
+        <legend>アーセナル<span class="status" id="hintArsenal">お客様を選ぶと表示</span></legend>
+        <div id="arsenalBody"></div>
+      </fieldset>
+    </section>
   </div>
   <div class="toast" id="toast" role="status"></div>
   <div id="printSheet" class="print-sheet"></div>
@@ -569,6 +579,7 @@
   <script src="js/evaluate.js"></script>
   <script src="js/store.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/sheet-ui.js"></script>
   <script src="js/manager.js"></script>
 </body>
 </html>
