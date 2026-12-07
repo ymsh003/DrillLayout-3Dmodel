@@ -171,7 +171,13 @@ Mobile first. The palette and component CSS come from the first version (`534f65
   - Makers come from `Catalog.allBrands()`, which merges the USBC Approved Ball List with the maker spec catalog.
   - Models come from `Catalog.products(brand)`, newest USBC approval first, grouped by year; ★ marks models with maker RG/Diff.
   - A USBC-only model is referenced as `{ballKey, ball}`. Its box RG/Diff are stored in the arsenal item's ball snapshot.
-- 3D core: when the selected ball has a traced shape in `js/data/core-shapes.js` (`CORE_SHAPES.balls[ballKey]` → weight block), the viewer draws that outer shape (`DesignerAPI.setCoreShape(key)`); otherwise the generic symmetric / asymmetric core. The traced shape is visual only; see `docs/CORE-SHAPES.md`.
+- 3D core: `CORE_SHAPES.balls[ballKey]` names a core in `js/data/core-shapes.js` (`DesignerAPI.setCoreShape(key)`). Each core has a method `m`:
+  - `traced`: slices `s` from Storm 360° images.
+  - `cutaway`: a lathe profile `p` from the AI cutaway images.
+  - `image`: a lathe profile `p` from one Hammer core image.
+  - A ball with no core uses `CORE_SHAPES.template`, scaled by Diff (height × (0.8 + 4·Diff)).
+  - Lathe and template shapes get an elliptic section when asymmetric: aspect 1 + 1.5·min(0.4, intDiff/Diff), long axis along the intermediate axis.
+  - The shape is visual only. See `docs/CORE-SHAPES.md`.
 - Measure sheet: the paper form with every value as a labelled, colour-coded pill at its place (tap = native picker), plus a summary in words.
 - Coverstock: `Catalog.coverTypeOf(cover)` → solid / pearl / hybrid / reactive / urethane / polyester / unknown; cover name, type, box finish and hardness are kept in the arsenal snapshot.
 - Layout tab results are folded sections (`details.acc`). Delivery inputs (speed, rpm, axis rotation, axis tilt, launch angle, release board) and the lane condition live in the 投球シミュレーション section, apart from the layout inputs.

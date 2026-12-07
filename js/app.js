@@ -526,7 +526,7 @@
       ctx.fill(); ctx.stroke();
     }
   }
-  // Outer shape traced from the maker's 360° core images (js/data/core-shapes.js):
+  // Outer shape from the maker's core images (js/data/core-shapes.js):
   // slices from the PIN end down, each a radius per angle; angle 0 = the widest
   // direction, drawn along the intermediate axis. Visual only.
   let coreShapeKey = null;
@@ -548,10 +548,32 @@
     }
     return { top: z(first) + hh / NS, bottom: z(last) - hh / NS };
   }
+  // Shapes estimated from one view (AI cutaways, Hammer images) are a profile `p`
+  // turned into slices here; a ball with no image at all gets the template profile
+  // (mean of the traced cores), taller for a higher Diff. Asymmetric cores get an
+  // elliptic section, wider along the intermediate axis by intDiff/Diff.
+  function coreHull() {
+    const CS = window.CORE_SHAPES;
+    if (!CS) return null;
+    const h = coreShapeKey && CS.cores[coreShapeKey];
+    if (h && h.s) return h;
+    const asym = state.coreType !== "symmetric" && state.diff > 0;
+    const A = 1 + 1.5 * (asym ? Math.min(0.4, Math.max(0, (state.intDiff || 0) / state.diff)) : 0), sa = Math.sqrt(A);
+    let p, hh, c;
+    if (h) ({ p, hh, c } = h);
+    else if (CS.template) {
+      const f = 0.8 + 4 * Math.min(0.07, Math.max(0.01, state.diff || 0.04)), T = CS.template;
+      hh = T.hh * f; p = T.p.map(v => v * T.hh / Math.sqrt(f));
+      c = p.map(() => (asym ? [200, 146, 68] : [176, 182, 190]));
+    } else return null;
+    const NA = CS.angles || 32;
+    const s = p.map(r => Array.from({ length: NA }, (_, k) => { const t = 2 * Math.PI * k / NA; return r / Math.hypot(Math.cos(t) / sa, Math.sin(t) * sa); }));
+    return { hh, s, c };
+  }
   function drawCore() {
     const B = coreBasis();
     const panels = [];
-    const hull = coreShapeKey && window.CORE_SHAPES.cores[coreShapeKey];
+    const hull = coreHull();
     if (hull) {
       const ext = panelsHull(panels, B, hull);
       drawPanels(panels);
