@@ -10,7 +10,7 @@
       color-scheme: dark;
       --bg: #0f1217;
       --panel: #171c23;
-      --c-fmid: #6fb6ff; --c-fring: #c79bff; --c-fthumb: #ffb86b; --c-dist: #5fd3ad;
+      --c-fmid: #6fb6ff; --c-fring: #c79bff; --c-fthumb: #ffb86b; --c-fpinky: #ff86c8; --c-dist: #5fd3ad;
       --line: #303846;
       --text: #eef3f8;
       --muted: #9ca8b6;
@@ -133,6 +133,7 @@
     }
     body.view-small .viewport { height: min(30vh, 60vw); }
     .viewport .vbtn { position: absolute; right: 8px; bottom: 8px; z-index: 2; opacity: .85; }
+    .viewport .vbtn.vgrip { right: auto; left: 8px; }
     canvas#view3d {
       position: absolute;
       inset: 0;
@@ -241,6 +242,14 @@
     .paper svg .l-bridge { stroke: var(--c-dist); }
     .paper svg .l-lead { stroke: var(--c-dist); stroke-dasharray: 2 3; opacity: .7; }
     .paper svg .l-span { stroke: var(--c-dist); opacity: .7; }
+    .paper svg .l-span.sheet { stroke-dasharray: 5 4; opacity: .45; }
+    .paper svg .l-span.thin { stroke-width: 1.2; opacity: .5; }
+    .paper svg .l-grip { stroke: var(--gc, #f5d76e); stroke-width: 1.3; stroke-dasharray: 2 4; }
+    .paper svg .l-grip.sheet { opacity: .35; }
+    .paper svg .gc circle { fill: var(--gc, #f5d76e); stroke: #0c1416; stroke-width: 1.5; }
+    .paper svg .gc text { fill: var(--gc, #f5d76e); font-size: 11px; font-weight: 700; }
+    .sbadge { position: absolute; background: #0c1416; border-radius: 4px; font-size: 11px; line-height: 14px; padding-top: 1px; text-align: center; color: var(--muted); white-space: nowrap; overflow: hidden; }
+    .sbadge.diff { color: var(--c-dist); font-weight: 700; }
     .paper svg .l-off { stroke: var(--c-dist); stroke-dasharray: 3 3; }
     .paper svg .l-base { stroke: var(--c-dist); stroke-dasharray: 6 5; opacity: .6; }
     .paper svg .h-in { fill: #071012; stroke-width: 3; }
@@ -255,6 +264,7 @@
     .pill.in-hole { border: 0; background: transparent; padding: 0; border-radius: 50%; }
     .pill.in-hole .pl { font-size: 10px; font-weight: 700; color: var(--c); }
     .pill.in-hole .pv { font-size: 16px; }
+    .pill.in-hole.c-pinky .pv { font-size: 13px; }
     .pill.in-hole .pv::after { content: ""; }
     .pill:focus-within { outline: 2px solid var(--c); outline-offset: 2px; }
     .pill.zero .pv { color: var(--muted); font-weight: 500; }
@@ -278,7 +288,7 @@
     .ms-cards details.acc.hcard { margin: 0; border-left: 4px solid var(--c); }
     .hcard summary b { color: var(--c); margin-right: 8px; white-space: nowrap; flex: none; }
     .hcard .hc-sum { font-size: 12px; color: var(--muted); }
-    .c-mid { --c: var(--c-fmid); } .c-ring { --c: var(--c-fring); } .c-thumb { --c: var(--c-fthumb); } .c-dist { --c: var(--c-dist); }
+    .c-mid { --c: var(--c-fmid); } .c-ring { --c: var(--c-fring); } .c-thumb { --c: var(--c-fthumb); } .c-pinky { --c: var(--c-fpinky); } .c-dist { --c: var(--c-dist); }
     .ms-sum { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
     .ms-sum th { text-align: left; font-weight: 700; padding: 5px 6px 5px 0; white-space: nowrap; vertical-align: top; }
     .ms-sum td { padding: 5px 0; border-bottom: 1px solid var(--line); color: var(--text); }
@@ -455,6 +465,7 @@
     <section class="tab" data-tab="layout" aria-label="レイアウト・3D">
       <div class="viewport">
         <canvas id="view3d"></canvas>
+        <button class="btn vbtn vgrip" id="btnViewGrip" type="button">グリップ側から</button>
         <button class="btn vbtn" id="btnViewSize" type="button">3Dを小さく</button>
       </div>
       <fieldset>
@@ -531,6 +542,7 @@
         <label class="chk"><input type="checkbox" data-layer="core" checked> コア</label>
         <label class="chk"><input type="checkbox" data-layer="construction" checked> 作図線</label>
         <label class="chk"><input type="checkbox" data-layer="holes" checked> グリップ穴</label>
+        <label class="chk"><input type="checkbox" data-layer="spans" checked> スパン（サム内径の端 → 指穴の開口）</label>
         <label class="chk"><input type="checkbox" data-layer="drilled"> ドリル後の軸の位置（PIN′・MB′）</label>
         <label class="chk"><input type="checkbox" data-layer="rings"> USBC許容域・PINからの距離リング</label>
         <label class="chk"><input type="checkbox" data-layer="track"> オイルリング（レーン計算の結果）</label>

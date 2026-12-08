@@ -13,7 +13,7 @@
   // Shared with the management screens (js/evaluate.js), so both use one definition.
   const DEFAULTS = { ...window.Evaluate.DEFAULTS };
   const state = { ...DEFAULTS };
-  const layers = { core: true, construction: true, rings: false, polhode: false, holes: true, drilled: false, track: false, back: true, labels: true };
+  const layers = { core: true, construction: true, rings: false, polhode: false, holes: true, spans: true, drilled: false, track: false, back: true, labels: true };
   let model = null; // computed result
 
   // ================================================================= field definitions
@@ -743,6 +743,7 @@
       if (lay.psa && lay.mb) strokeSurface(holeRing(lay.mb, L.USBC.psaToMarkMax, 48), "rgba(185,140,255,.7)", 1.2, { dash: [3, 3] });
     }
     if (layers.holes) for (const hl of model.drill.holes) drawHole(hl);
+    if (layers.spans) drawSpans();
     if (layers.drilled) {
       // principal axes after drilling (incl. mark error): PIN′ = low-RG axis, MB′ = high-RG axis direction
       const dr = model.drill;
@@ -765,6 +766,25 @@
     const pts = [];
     for (let i = 0; i <= n; i++) { const t = i / n * 2 * Math.PI; pts.push(L.step(center, add(scale(e1, Math.cos(t)), scale(e2, Math.sin(t))), rad, model.R)); }
     return pts;
+  }
+  // Spans on the ball: thumb inner edge → finger opening edge (the sheet's definition),
+  // from the drilled thumb. With a thumb offset the sheet value is shown as well.
+  function drawSpans() {
+    const H = model.drill.holes, t = H.find(h => h.name === "thumb");
+    if (!t) return;
+    const R = model.R, col = css("--c-dist") || "#5fd3ad";
+    for (const f of H) {
+      if (f.name === "thumb" || !f.span) continue;
+      const a = L.step(t.center, L.tangentToward(t.center, f.center), t.innerDia / 2, R);
+      const b = L.step(f.center, L.tangentToward(f.center, a), f.dia / 2, R);
+      const arc = L.greatArc(a, b, 32);
+      strokeSurface(arc, col, 2, { alpha: .9 });
+      const m = PS(arc[24]); // toward the finger end, away from the GC where the spans meet
+      if (!layers.labels || m.z < 0) continue;
+      const v = L.formatInches(f.span.actual, { den: 32 });
+      const sheet = Math.abs(f.span.actual - f.span.sheet) > 1 / 128 ? `（シート ${L.formatInches(f.span.sheet, { den: 32 })}）` : "";
+      labelQueue.push({ p: m, label: `${f.label} ${v}${sheet}`, color: col });
+    }
   }
   function drawHole(hl) {
     const ring = holeRing(hl.center, hl.dia / 2);
@@ -1292,6 +1312,8 @@
     requestDraw();
   }, { passive: false });
   canvas.addEventListener("dblclick", () => { zoom = 1; setView("home"); });
+  const vg = $("#btnViewGrip");
+  if (vg) vg.addEventListener("click", () => { const g = currentView !== "grip"; setView(g ? "grip" : "home"); vg.textContent = g ? "全体を見る" : "グリップ側から"; });
   window.addEventListener("keydown", e => {
     if (e.target.matches("input, textarea, select")) return;
     const map = { g: "grip", p: "pin", a: "pap", s: "side" };

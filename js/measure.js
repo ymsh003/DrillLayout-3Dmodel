@@ -25,7 +25,17 @@
  *    shift (mm, the way drillers write it), the oval angle from the hole's
  *    horizontal line (0° = across the grip, 90° = along the span), and whether the
  *    second cut goes to one side or to both sides. With an insert the oval is cut
- *    in the insert (the finger / thumb diameter); otherwise in the ball.
+ *    in the insert (the finger / thumb diameter); otherwise in the ball. The
+ *    second cut is drilled from above aimed at the same center as the first (the
+ *    hole's aim point near the ball center), so the oval is full at the surface
+ *    and narrows with depth.
+ *  - Pinky hole (小指): optional, bare, placed by its span from the thumb and its
+ *    gap to the ring-finger opening (like the bridge).
+ *  - Grip center (GC): midpoint of the grip line, which joins the thumb-hole
+ *    center and the midpoint between the middle and ring holes (so an offset thumb
+ *    tilts the grip line and moves the GC). Without a thumb hole the GC is the
+ *    center of the bridge. With a pinky hole the finger midpoint can include it
+ *    (gcFingers: "mr" = middle + ring, the definition; "all" = all finger holes).
  *
  * Units: inches. Works in the browser (window.MeasureSheet) and in Node.
  */
@@ -68,6 +78,8 @@
     { value: "both", label: "両側にずらす" }
   ];
   const MM = 1 / 25.4;
+  /** Where a hole's axis aims, from the surface (≈ ball radius, 27″ circumference). */
+  const AIM_DEPTH = 27 / (2 * Math.PI);
   const BOWLING_STYLES = [
     { value: "oneHand", label: "片手投げ" },
     { value: "twoHand", label: "両手投げ" },
@@ -101,6 +113,15 @@
     thumbOvalAngle: ["サム オーバル角度", 0, 175, 5],
     middleOvalAngle: ["中指 オーバル角度", 0, 175, 5],
     ringOvalAngle: ["薬指 オーバル角度", 0, 175, 5],
+    pinkySpan: ["小指スパン", 2, 5.5, 1 / 32],
+    pinkyGap: ["薬指–小指の間隔", 1 / 8, 1, 1 / 64],
+    pinkyBareDia: ["小指 穴径", 0.5, 1, 1 / 64],
+    pinkyDepth: ["小指 深さ", 0, 2.5, 1 / 32],
+    pinkyPitchFwd: ["小指 前後ピッチ", -1, 1, 1 / 16],
+    pinkyPitchLat: ["小指 左右ピッチ", -1, 1, 1 / 16],
+    pinkyNoThumbOffset: ["小指 基準線オフセット", -2, 3, 1 / 32],
+    pinkyOvalMm: ["小指 ダブルドリル ずらし量 (mm)", 0.5, 6, 0.5],
+    pinkyOvalAngle: ["小指 オーバル角度", 0, 175, 5],
     papOver: ["PAP 左右", -7, 7, 1 / 16],
     papUp: ["PAP 上下", -3, 3, 1 / 16]
   };
@@ -117,6 +138,11 @@
     thumbOval: "none", thumbOvalMm: 1.5, thumbOvalAngle: 45,
     middleOval: "none", middleOvalMm: 1, middleOvalAngle: 90,
     ringOval: "none", ringOvalMm: 1, ringOvalAngle: 90,
+    // 小指 (pinky) hole, off by default
+    pinky: "no", pinkySpan: 3.5, pinkyGap: 1 / 4, pinkyBareDia: 5 / 8, pinkyDepth: 1, pinkyPitchFwd: 0, pinkyPitchLat: 0,
+    pinkyNoThumbOffset: -0.5, pinkyOval: "none", pinkyOvalMm: 1, pinkyOvalAngle: 90,
+    // which finger holes set the finger midpoint of the grip line
+    gcFingers: "mr",
     // 個人PAP・回転軸 (measured with the sheet)
     papOver: 5, papUp: 0.5
   };
@@ -150,16 +176,20 @@
    * diameter of a round hole with the same area (used for the removed / put-back
    * material). `d` = the diameter that is ovaled.
    */
-  function ovalOf(s, hole, d) {
+  function ovalOf(s, hole, d, depth) {
     const mode = s[hole + "Oval"];
     if (mode !== "one" && mode !== "both") return null;
     const shift = (+s[hole + "OvalMm"] || 0) * MM, extra = shift * (mode === "both" ? 2 : 1);
-    return { mode, shiftMm: +s[hole + "OvalMm"], angle: +s[hole + "OvalAngle"] || 0, extra,
-      long: d + extra, areaDia: Math.sqrt(d * d + 4 * d * extra / Math.PI) };
+    // Both cuts aim at the same center (about one ball radius below the surface):
+    // the extra width falls off linearly with depth; the mean over the hole depth
+    // sets the same-area round hole.
+    const mean = extra * Math.max(0, 1 - (+depth || 0) / (2 * AIM_DEPTH));
+    return { mode, shiftMm: +s[hole + "OvalMm"], angle: +s[hole + "OvalAngle"] || 0, extra, extraBottom: extra * Math.max(0, 1 - (+depth || 0) / AIM_DEPTH),
+      long: d + extra, areaDia: Math.sqrt(d * d + 4 * d * mean / Math.PI) };
   }
   function holeSizing(m, hole) {
     const r = holeSizingRound(m, hole), s = { ...DEFAULTS, ...m };
-    const oval = ovalOf(s, hole, r.innerDia);
+    const oval = ovalOf(s, hole, r.innerDia, r.depth);
     if (!oval) return r;
     // bare hole: the ball is ovaled; with an insert the insert is (drill stays round)
     return r.insertLen > 0 && r.innerDia < r.drillDia
@@ -175,6 +205,10 @@
       return { hole, type: solid ? "thumbSolid" : "bare", label: solid ? "サムソリッド" : "サム素掘り",
         drillDia: drill, innerDia: inner, insertLen: solid ? Math.min(THUMB_SOLID_LENGTH, s.thumbDepth) : 0,
         wall: (drill - inner) / 2, depth: s.thumbDepth };
+    }
+    if (hole === "pinky") {
+      const d = s.pinkyBareDia;
+      return { hole, type: "none", label: "素掘り", drillDia: d, innerDia: d, insertLen: 0, wall: 0, depth: s.pinkyDepth };
     }
     const type = s[hole + "GripType"];
     const depth = s[hole + "Depth"];
@@ -197,12 +231,14 @@
     const s = { ...DEFAULTS, ...m };
     const thumb = hasThumbHole(profile || s);
     const holes = {};
-    for (const h of thumb ? ["thumb", ...FINGERS] : FINGERS) {
+    const pinky = s.pinky === "yes";
+    for (const h of [...(thumb ? ["thumb"] : []), ...FINGERS, ...(pinky ? ["pinky"] : [])]) {
       holes[h] = { ...holeSizing(s, h), pitchFwd: +s[h + "PitchFwd"] || 0, pitchLat: +s[h + "PitchLat"] || 0 };
       if (!thumb && h !== "thumb") holes[h].noThumbOffset = +s[h + "NoThumbOffset"] || 0;
     }
     if (thumb) holes.thumb.offset = +s.thumbOffset || 0;
-    return { spec: 2, hasThumb: thumb, middleSpan: s.middleSpan, ringSpan: s.middleSpan + s.ringSpanOffset, bridge: s.bridge,
+    if (pinky) Object.assign(holes.pinky, { span: s.pinkySpan, gap: s.pinkyGap });
+    return { spec: 2, hasThumb: thumb, gcFingers: s.gcFingers === "all" ? "all" : "mr", middleSpan: s.middleSpan, ringSpan: s.middleSpan + s.ringSpanOffset, bridge: s.bridge,
       insertDensity: INSERT_DENSITY, holes };
   }
 
@@ -214,10 +250,10 @@
       if (!Number.isFinite(v)) out.push({ level: "warn", text: `${label} が数値ではありません` });
       else if (v < min - 1e-9 || v > max + 1e-9) out.push({ level: "warn", text: `${label} が入力範囲 ${min}–${max} の外です` });
     }
-    const holes = hasThumbHole(profile || s) ? ["thumb", ...FINGERS] : FINGERS;
+    const holes = [...(hasThumbHole(profile || s) ? ["thumb"] : []), ...FINGERS, ...(s.pinky === "yes" ? ["pinky"] : [])];
     for (const h of holes) {
       const z = holeSizing(s, h);
-      const name = { thumb: "サム", middle: "中指", ring: "薬指" }[h];
+      const name = { thumb: "サム", middle: "中指", ring: "薬指", pinky: "小指" }[h];
       if (h !== "thumb" && !isBare(z.type) && s[h + "GripInner"] > s[h + "GripOuter"]) out.push({ level: "warn", text: `${name}グリップの内径が外径を超えています` });
       if (h === "thumb" && s.thumbSolid !== "no" && s.thumbInner > s.thumbSolidOuter) out.push({ level: "warn", text: "サム内径がサムソリッド外径を超えています" });
       if (z.insertLen > 0 && z.wall < 1 / 32 - 1e-9) out.push({ level: "warn", text: `${name}：インサートの肉厚が 1/32″ 未満です` });
@@ -235,7 +271,7 @@
 
   return {
     FINGER_GRIP_LENGTH, THUMB_SOLID_LENGTH, INSERT_DENSITY,
-    GRIP_TYPES, OVAL_MODES, GRIP_OUTERS, GRIP_INNER_BY_OUTER, BARE_FINGER_SIZES, THUMB_SOLID_OUTERS, BOWLING_STYLES,
+    AIM_DEPTH, GRIP_TYPES, OVAL_MODES, GRIP_OUTERS, GRIP_INNER_BY_OUTER, BARE_FINGER_SIZES, THUMB_SOLID_OUTERS, BOWLING_STYLES,
     NUMERIC, DEFAULTS, KEYS, FINGERS,
     gripType, isBare, innerOptions, hasThumbHole, holeSizing, ovalOf, gripSpec, validate, pick
   };

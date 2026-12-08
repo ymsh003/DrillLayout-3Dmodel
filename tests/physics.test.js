@@ -209,22 +209,48 @@ const MS = require("../js/measure.js");
 const sheetHoles = (m, hand = "right") => { const { l } = layoutFor("symmetric", hand); return { l, h: D.gripHoles(l, MS.gripSpec({ ...MS.DEFAULTS, ...m }, { bowlingStyle: "oneHand" })) }; };
 const byName = (hs, n) => hs.find(x => x.name === n);
 
-test("thumb offset moves only the thumb, sideways, by the offset (fingers stay)", () => {
-  const a = sheetHoles({}), b = sheetHoles({ thumbOffset: 0.25 });
-  for (const f of ["middle", "ring"]) near(L.vec.norm(L.vec.sub(byName(a.h, f).center, byName(b.h, f).center)), 0, 1e-9, f);
-  const ta = byName(a.h, "thumb").center, tb = byName(b.h, "thumb").center;
-  near(L.vec.norm(L.vec.sub(ta, tb)) * R, 0.25, 0.01, "thumb moved 1/4″");
-  const F = a.l.gripFrame; // + = toward the bowler's handed side (right for a right-hander)
-  assert.ok(L.vec.dot(L.vec.sub(tb, ta), F.right) > 0, "toward the right");
-  const c = sheetHoles({ thumbOffset: 0.25 }, "left");
-  assert.ok(L.vec.dot(L.vec.sub(byName(c.h, "thumb").center, byName(sheetHoles({}, "left").h, "thumb").center), c.l.gripFrame.right) < 0, "mirrored for a left-hander");
+test("grip center by definition: midpoint of thumb center and middle/ring midpoint, on the layout GC", () => {
+  for (const m of [{}, { thumbOffset: 0.375 }, { thumbOffset: -0.25, pinky: "yes" }]) for (const hand of ["right", "left"]) {
+    const { l, h } = sheetHoles(m, hand), gc = D.gripCenterOf(h);
+    near(L.vec.norm(L.vec.sub(gc.center, l.gripFrame.center)) * R, 0, 1e-6, "GC");
+    near(L.vec.dot(gc.up, l.gripFrame.up), 1, 1e-9, "grip line = centerline");
+  }
+  // thumbless: GC = center of the bridge
+  const { l } = layoutFor();
+  const h = D.gripHoles(l, MS.gripSpec({ ...MS.DEFAULTS, middleNoThumbOffset: 0.5, ringNoThumbOffset: 0 }, { bowlingStyle: "thumbless" }));
+  near(L.vec.norm(L.vec.sub(D.gripCenterOf(h).center, l.gripFrame.center)) * R, 0, 1e-6, "thumbless GC");
+});
+
+test("thumb offset: sheet spans hold from the centerline thumb; the drilled spans change", () => {
+  const a = sheetHoles({}).h, b = sheetHoles({ thumbOffset: 0.25 }).h;
+  const sa = D.gripSpans(a), sb = D.gripSpans(b);
+  near(sa.middle.actual, MS.DEFAULTS.middleSpan, 1e-4, "no offset: actual = sheet");
+  near(sb.middle.sheet, MS.DEFAULTS.middleSpan, 1e-4, "sheet span kept");
+  assert.ok(Math.abs(sb.middle.actual - sb.middle.sheet) > 0.005, "middle span changes");
+  // + = toward the handed side = toward the ring finger for a right-hander: ring span shorter, middle longer
+  assert.ok(sb.ring.actual < sb.ring.sheet && sb.middle.actual > sb.middle.sheet, JSON.stringify(sb));
+  // finger spacing unchanged; the thumb moved 1/4" relative to the fingers
+  const d = (h, x, y) => L.vec.norm(L.vec.sub(byName(h, x).center, byName(h, y).center)) * R;
+  near(d(a, "middle", "ring"), d(b, "middle", "ring"), 1e-9, "fingers");
+});
+
+test("pinky hole: gap to the ring opening and span from the thumb hold", () => {
+  const { h } = sheetHoles({ pinky: "yes", pinkySpan: 3.25, pinkyGap: 5 / 16 });
+  const sp = D.gripSpans(h);
+  near(sp.pinky.actual, 3.25, 1e-3, "pinky span");
+  const q = byName(h, "ring"), k = byName(h, "pinky");
+  const edge = (c, t, r) => L.step(c, L.tangentToward(c, t), r, R);
+  near(L.vec.norm(L.vec.sub(edge(q.center, k.center, q.dia / 2), edge(k.center, q.center, k.dia / 2))) * R, 5 / 16, 1e-3, "gap");
 });
 
 test("double drill: oval removes as much as a round hole of the same area", () => {
   const z = MS.holeSizing({ ...MS.DEFAULTS, middleGripType: "none", middleBareDia: 0.75, middleOval: "both", middleOvalMm: 2 }, "middle");
-  const extra = 4 / 25.4;
-  near(z.oval.long, 0.75 + extra, 1e-9, "oval length");
-  near(Math.PI * z.massDia ** 2 / 4, Math.PI * 0.75 ** 2 / 4 + 0.75 * extra, 1e-9, "same area");
+  const extra = 4 / 25.4, depth = MS.DEFAULTS.middleDepth;
+  near(z.oval.long, 0.75 + extra, 1e-9, "oval length at the surface");
+  // both cuts aim at the same center ≈ one radius down: the extra width tapers with depth
+  const mean = extra * (1 - depth / (2 * MS.AIM_DEPTH));
+  near(Math.PI * z.massDia ** 2 / 4, Math.PI * 0.75 ** 2 / 4 + 0.75 * mean, 1e-9, "same mean area");
+  near(z.oval.extraBottom, extra * (1 - depth / MS.AIM_DEPTH), 1e-9, "narrower at the bottom");
   // with a grip the oval is cut in the grip: the drilled hole stays round, less insert goes back
   const g = MS.holeSizing({ ...MS.DEFAULTS, middleOval: "one", middleOvalMm: 1 }, "middle");
   assert.equal(g.massDia, undefined); assert.ok(g.innerMassDia > g.innerDia);

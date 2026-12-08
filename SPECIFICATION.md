@@ -168,6 +168,10 @@ Mobile first. The palette and component CSS come from the first version (`534f65
   - The oval adds shift × (1 or 2) to the length.
   - Mass uses a round hole of the same area: `massDia` for a bare hole, `innerMassDia` for the insert of a gripped hole.
   - Sources: see docs/PROSHOP-GUIDE.md.
+- **Grip center** (`DrillPhysics.gripCenterOf`): grip line = thumb-hole center → midpoint of the middle and ring holes (`gcFingers: "all"` adds the pinky); GC = its midpoint. Without a thumb hole, GC = bridge center. `gripHolesFromSheet` lays the holes out, then rotates them rigidly (`frameMap`) so the defined GC and grip line land on the layout's GC and centerline. An offset thumb therefore tilts the grip line and moves the GC.
+- **Spans as drilled** (`DrillPhysics.gripSpans`): per finger `{sheet, actual}`. Sheet = from the centerline thumb, actual = from the moved thumb. Shown under each span on the sheet and drawn on the 3D ball (layer `spans`, view button "グリップ側から").
+- **Pinky hole** (`pinky` yes/no, `pinkyBareDia`, `pinkyDepth`, `pinkySpan`, `pinkyGap` to the ring opening, pitches, `pinkyNoThumbOffset`, oval). Solved on the sphere like the ring finger (span + gap by bisection).
+- **Double drill taper**: both cuts aim at the same center (`MeasureSheet.AIM_DEPTH` ≈ R below the surface). Extra width at depth z = extra·(1 − z/AIM_DEPTH); mass uses the depth-mean area.
 - **Customer search**: only matches are listed (no browsing list); with an empty search the screen shows the number of customers.
 - **3D view**: sticky at the top of the layout tab (`3Dを小さく` toggles its height).
   - Markers: PIN, CG, PAP, GC, MB. PSA is not drawn; MB is the mark used in shops.
