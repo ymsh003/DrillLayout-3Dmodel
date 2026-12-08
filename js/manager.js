@@ -121,7 +121,9 @@
   function renderCustomer() { const box = $("#customerBody"); keepOpen(box, () => drawCustomer(box)); }
   function drawCustomer(box) {
     const c = customer();
-    const list = store.customers(ui.search);
+    // No browsing list: only the people the search finds (and the one selected).
+    const q = (ui.search || "").trim();
+    const list = q ? store.customers(q) : [];
     $("#hintCustomer").textContent = c ? nameOf(c) : "未選択";
     let html = `
       <div class="field txt"><div class="row"><label for="custSearch">検索（氏名・ふりがな・登録番号・電話）</label></div>
@@ -129,7 +131,7 @@
       ${list.length ? `<table class="data cmp pick tight"><tr><th>氏名</th><th>利き手</th><th>投球</th><th>更新日</th></tr>
         ${list.slice(0, 30).map(x => `<tr data-cid="${x.id}" class="${x.id === ui.customerId ? "cur" : ""}"><td>${esc(nameOf(x))}${x.code ? ` <span style="color:var(--faint)">No.${esc(x.code)}</span>` : ""}</td>
           <td>${LABEL.hand[x.handedness]}</td><td>${esc(LABEL.style[x.bowlingStyle] || "")}</td><td>${esc((x.updatedAt || "").slice(0, 10))}</td></tr>`).join("")}</table>`
-        : `<p class="note">${store.db.customers.length ? "該当するお客様はいません。" : "まだお客様が登録されていません。"}</p>`}
+        : `<p class="note">${!store.db.customers.length ? "まだお客様が登録されていません。" : q ? "該当するお客様はいません。" : `登録 ${store.db.customers.length}名。氏名・ふりがな・登録番号・電話の一部を入れると、該当する方だけを表示します。`}</p>`}
       <div class="btnrow"><button class="btn" id="btnNewCust" type="button">＋ 新規のお客様</button>
         ${c ? `<button class="btn" id="btnUnsel" type="button">選択を解除</button>` : ""}
         ${store.db.customers.length ? "" : `<button class="btn" id="btnDemo" type="button" title="架空のお客様1名とメーカーカタログのボール3個">デモデータ</button>`}</div>`;

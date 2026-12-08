@@ -204,3 +204,32 @@ test("mark tolerance sweep: PIN–PAP spreads by about ±1″ and flare varies",
   for (const k of ["pinPap", "rgPap", "diff", "migration"]) assert.ok(t[k].min <= t[k].nominal && t[k].nominal <= t[k].max, k);
   assert.ok(t.migration.max / t.migration.min > 1.5, "flare is sensitive to the true axis position");
 });
+
+const MS = require("../js/measure.js");
+const sheetHoles = (m, hand = "right") => { const { l } = layoutFor("symmetric", hand); return { l, h: D.gripHoles(l, MS.gripSpec({ ...MS.DEFAULTS, ...m }, { bowlingStyle: "oneHand" })) }; };
+const byName = (hs, n) => hs.find(x => x.name === n);
+
+test("thumb offset moves only the thumb, sideways, by the offset (fingers stay)", () => {
+  const a = sheetHoles({}), b = sheetHoles({ thumbOffset: 0.25 });
+  for (const f of ["middle", "ring"]) near(L.vec.norm(L.vec.sub(byName(a.h, f).center, byName(b.h, f).center)), 0, 1e-9, f);
+  const ta = byName(a.h, "thumb").center, tb = byName(b.h, "thumb").center;
+  near(L.vec.norm(L.vec.sub(ta, tb)) * R, 0.25, 0.01, "thumb moved 1/4″");
+  const F = a.l.gripFrame; // + = toward the bowler's handed side (right for a right-hander)
+  assert.ok(L.vec.dot(L.vec.sub(tb, ta), F.right) > 0, "toward the right");
+  const c = sheetHoles({ thumbOffset: 0.25 }, "left");
+  assert.ok(L.vec.dot(L.vec.sub(byName(c.h, "thumb").center, byName(sheetHoles({}, "left").h, "thumb").center), c.l.gripFrame.right) < 0, "mirrored for a left-hander");
+});
+
+test("double drill: oval removes as much as a round hole of the same area", () => {
+  const z = MS.holeSizing({ ...MS.DEFAULTS, middleGripType: "none", middleBareDia: 0.75, middleOval: "both", middleOvalMm: 2 }, "middle");
+  const extra = 4 / 25.4;
+  near(z.oval.long, 0.75 + extra, 1e-9, "oval length");
+  near(Math.PI * z.massDia ** 2 / 4, Math.PI * 0.75 ** 2 / 4 + 0.75 * extra, 1e-9, "same area");
+  // with a grip the oval is cut in the grip: the drilled hole stays round, less insert goes back
+  const g = MS.holeSizing({ ...MS.DEFAULTS, middleOval: "one", middleOvalMm: 1 }, "middle");
+  assert.equal(g.massDia, undefined); assert.ok(g.innerMassDia > g.innerDia);
+  const { l, frame } = layoutFor();
+  const run = m => D.drilledProperties({ layout: l, frame, rgLow: 2.5, differential: 0.04, weightLb: 15, topWeightOz: 2, densityGcc: 1.0,
+    grip: MS.gripSpec({ ...MS.DEFAULTS, ...m }, { bowlingStyle: "oneHand" }) }).massAfter;
+  assert.ok(run({ thumbSolid: "no", thumbOval: "both", thumbOvalMm: 2 }) < run({ thumbSolid: "no" }), "oval thumb removes more");
+});

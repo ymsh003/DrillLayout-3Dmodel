@@ -156,13 +156,19 @@ Mobile first. The palette and component CSS come from the first version (`534f65
 - **Tabs** (`js/sheet-ui.js`, `UIShell.go(tab)`): sticky tab bar with 1 お客様, 2 メジャー・PAP, 3 ボール, 4 レイアウト・3D, 5 アーセナル.
   - Each tab is one vertical scroll ending in a "次へ" button.
   - The last tab is kept in `sessionStorage`.
-- **Measure sheet** (`#measureSheet`): laid out like the paper form.
-  - Per finger: pitch cross (4 direction buttons, 1/16″ per tap, centre resets), grip type select, grip outer chips.
-  - Finger and thumb hole circles: ＋/− step through the valid inner (or bare) sizes.
-  - Bridge stepper between the finger holes; depth and span steppers below them.
-  - Thumb circle with its pitch cross, thumb depth, Thumb Solid chips.
-  - Left-handed swaps the finger columns. A thumbless sheet shows the no-thumb offsets instead of the spans and thumb.
-  - Pitch sign: finger forward = toward the thumb, thumb forward = toward the fingers, lateral + = toward the bowler's hand.
+- **Measure sheet** (`#measureSheet`): laid out like the shop's paper form (P1).
+  - Positions are computed from the paper width (`geometry(W)` in `js/sheet-ui.js`) so no two boxes overlap from W = 260 px up. The Playwright check tests this.
+  - Per hole: a pitch cross with four arrows. The arrow points where the hole bottom points, and the value sits in that arrow's arm. A tap steps 1/16″ that way (through zero).
+  - Finger forward = ↓ (toward the thumb); thumb forward = ↑; lateral + = toward the bowler's hand (→ for a right-hander).
+  - On the form: hole size in each circle, depth, bridge (arrow between the openings), spans (arrows to the thumb), thumb solid, thumb depth, thumb offset.
+  - Cards per hole: exact pitch, grip type and outer, thumb solid, thumb inner, thumb offset, double drill.
+  - Left-handed mirrors the finger columns and the lateral directions. A thumbless sheet shows the no-thumb offsets instead of the spans and thumb.
+- **Thumb offset** (`thumbOffset`, ±1″, 1/16″): the spans are laid out from the centerline thumb, then the thumb alone moves sideways (+ = toward the handed side). The fingers stay.
+- **Double drill** (`<hole>Oval` none / one / both, `<hole>OvalMm` 0.5–6 mm, `<hole>OvalAngle` 0–175° from the hole's horizontal line).
+  - The oval adds shift × (1 or 2) to the length.
+  - Mass uses a round hole of the same area: `massDia` for a bare hole, `innerMassDia` for the insert of a gripped hole.
+  - Sources: see docs/PROSHOP-GUIDE.md.
+- **Customer search**: only matches are listed (no browsing list); with an empty search the screen shows the number of customers.
 - **3D view**: sticky at the top of the layout tab (`3Dを小さく` toggles its height).
   - Markers: PIN, CG, PAP, GC, MB. PSA is not drawn; MB is the mark used in shops.
   - The post-drill principal axes (PIN′/MB′) are drawn only with the `drilled` layer, which is off by default.
@@ -193,7 +199,7 @@ The operational workflow is: customer (personal info) → measure sheet → layo
 | Record | Fields |
 |---|---|
 | Customer | familyName, givenName, kana, code (registration no.), handedness, bowlingStyle (oneHand / twoHand / thumbless), twoHandThumbUse, phone, email, notes, history [{at, summary, reason, fields}] — personal information only |
-| Measure sheet (per customer, dated; newest = current) | middleSpan, ringSpanOffset, bridge; per finger: GripType, GripOuter, GripInner, BareDia, Depth, PitchFwd, PitchLat, NoThumbOffset; thumbInner, thumbSolid (yes/no), thumbSolidOuter, thumbDepth, thumbPitchFwd/Lat; papOver, papUp; speed, rpm, axisRot, axisTilt, launch, release; notes |
+| Measure sheet (per customer, dated; newest = current) | middleSpan, ringSpanOffset, bridge; per finger: GripType, GripOuter, GripInner, BareDia, Depth, PitchFwd, PitchLat, NoThumbOffset; thumbInner, thumbSolid (yes/no), thumbSolidOuter, thumbDepth, thumbPitchFwd/Lat, thumbOffset; per hole: Oval, OvalMm, OvalAngle; papOver, papUp; speed, rpm, axisRot, axisTilt, launch, release; notes |
 | Ball | maker catalog entry (read-only; `js/data/ball-spec-catalog.js`: brand, name, core, coverstock, box finish, specsByWeight {lb: rg, diff, intDiff}, source URL) or a ball registered in the shop (same shape) |
 | Arsenal item | ballKey (maker) or ballId (registered) + snapshot of the ball's catalog values, status (owned / planned / retired), measureId (the sheet it is / will be drilled with), weightLb, marks (pinToCg, cgAngle, pinToMb, topWeight, axis errors), layout (drill, pinPap, val, layoutKnown), serial, surface, muDry override, drilledAt, acquiredAt, notes, last results |
 

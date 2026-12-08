@@ -1130,7 +1130,7 @@
 
   // ================================================================= URL hash
   const HASH_KEYS = { coreType: "c", circumference: "C", pinToCg: "po", cgAngle: "ca", pinToMb: "mb", cgInput: "ci", cgToMb: "cm", cgSide: "cs",
-    thumbPitchFwd: "tpf", thumbPitchLat: "tpl", middlePitchFwd: "mpf", middlePitchLat: "mpl", ringPitchFwd: "rpf", ringPitchLat: "rpl", handedness: "h", papOver: "x", papUp: "y", drill: "d", pinPap: "p", val: "v", rgLow: "rg", diff: "df", intDiff: "id",
+    thumbPitchFwd: "tpf", thumbPitchLat: "tpl", middlePitchFwd: "mpf", middlePitchLat: "mpl", ringPitchFwd: "rpf", ringPitchLat: "rpl", handedness: "h", papOver: "x", papUp: "y", drill: "d", pinPap: "p", val: "v", rgLow: "rg", diff: "df", intDiff: "id", thumbOffset: "to", thumbOval: "tov", thumbOvalMm: "tom", thumbOvalAngle: "toa", middleOval: "mov", middleOvalMm: "mom", middleOvalAngle: "moa", ringOval: "rov", ringOvalMm: "rom", ringOvalAngle: "roa",
     pinErr: "pe", pinErrDir: "pd", psaErr: "se", psaErrDir: "sd",
     weightLb: "w", topWeight: "tw", density: "rho", bowlingStyle: "bs", twoHandThumbUse: "tu",
     middleSpan: "sm", ringSpanOffset: "so", bridge: "br", middleNoThumbOffset: "mo", ringNoThumbOffset: "ro",
@@ -1155,6 +1155,7 @@
       else if (k === "cgInput" && ["angle", "measured"].includes(raw)) state[k] = raw;
       else if (k === "cover") state[k] = raw !== "false";
       else if (/GripType$/.test(k) && MS.GRIP_TYPES.some(t => t.value === raw)) state[k] = raw;
+      else if (/Oval$/.test(k) && MS.OVAL_MODES.some(t => t.value === raw)) state[k] = raw;
       else if (k === "bowlingStyle" && MS.BOWLING_STYLES.some(t => t.value === raw)) state[k] = raw;
       else if ((k === "thumbSolid" || k === "twoHandThumbUse") && ["yes", "no"].includes(raw)) state[k] = raw;
     }

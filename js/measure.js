@@ -15,6 +15,17 @@
  *    (side) perpendicular to it, ±1″ in 1/16″ steps. Depth in 1/32″ steps.
  *  - Thumbless / two-handed without the thumb: no thumb hole; finger positions are
  *    then given as offsets from the reference line (基準線オフセット).
+ *  - Thumb offset (サムオフセット): the thumb hole is moved sideways from the grip
+ *    centerline after the spans are laid out from the centerline position, so the
+ *    fingers stay and the actual thumb-to-finger distances change (the sheet span
+ *    and the actual span differ). ±1″ in 1/16″ steps; + = toward the bowler's
+ *    handed side, like lateral pitch.
+ *  - Double drill (ダブルドリル = oval drilling) per hole: after the round hole the
+ *    drill is moved and the hole drilled again, making it oval. Recorded as the
+ *    shift (mm, the way drillers write it), the oval angle from the hole's
+ *    horizontal line (0° = across the grip, 90° = along the span), and whether the
+ *    second cut goes to one side or to both sides. With an insert the oval is cut
+ *    in the insert (the finger / thumb diameter); otherwise in the ball.
  *
  * Units: inches. Works in the browser (window.MeasureSheet) and in Node.
  */
@@ -51,6 +62,12 @@
   };
   const BARE_FINGER_SIZES = range64(32, 80);
   const THUMB_SOLID_OUTERS = [1 + 1 / 8, 1 + 1 / 4, 1 + 3 / 8];
+  const OVAL_MODES = [
+    { value: "none", label: "なし（真円）" },
+    { value: "one", label: "片側にずらす" },
+    { value: "both", label: "両側にずらす" }
+  ];
+  const MM = 1 / 25.4;
   const BOWLING_STYLES = [
     { value: "oneHand", label: "片手投げ" },
     { value: "twoHand", label: "両手投げ" },
@@ -77,6 +94,13 @@
     ringPitchLat: ["薬指 左右ピッチ", -1, 1, 1 / 16],
     middleNoThumbOffset: ["中指 基準線オフセット", -2, 3, 1 / 32],
     ringNoThumbOffset: ["薬指 基準線オフセット", -2, 3, 1 / 32],
+    thumbOffset: ["サムオフセット", -1, 1, 1 / 16],
+    thumbOvalMm: ["サム ダブルドリル ずらし量 (mm)", 0.5, 6, 0.5],
+    middleOvalMm: ["中指 ダブルドリル ずらし量 (mm)", 0.5, 6, 0.5],
+    ringOvalMm: ["薬指 ダブルドリル ずらし量 (mm)", 0.5, 6, 0.5],
+    thumbOvalAngle: ["サム オーバル角度", 0, 175, 5],
+    middleOvalAngle: ["中指 オーバル角度", 0, 175, 5],
+    ringOvalAngle: ["薬指 オーバル角度", 0, 175, 5],
     papOver: ["PAP 左右", -7, 7, 1 / 16],
     papUp: ["PAP 上下", -3, 3, 1 / 16]
   };
@@ -88,7 +112,11 @@
     middleDepth: 1.5, middlePitchFwd: 0, middlePitchLat: 0, middleNoThumbOffset: 0,
     ringGripType: "oval", ringGripOuter: 31 / 32, ringGripInner: 3 / 4, ringBareDia: 3 / 4,
     ringDepth: 1.5, ringPitchFwd: 0, ringPitchLat: 0, ringNoThumbOffset: 0,
-    thumbInner: 1, thumbSolid: "yes", thumbSolidOuter: 1.25, thumbDepth: 2.5, thumbPitchFwd: 0, thumbPitchLat: 0,
+    thumbInner: 1, thumbSolid: "yes", thumbSolidOuter: 1.25, thumbDepth: 2.5, thumbPitchFwd: 0, thumbPitchLat: 0, thumbOffset: 0,
+    // ダブルドリル (oval): none / one side / both sides, shift in mm, angle in degrees
+    thumbOval: "none", thumbOvalMm: 1.5, thumbOvalAngle: 45,
+    middleOval: "none", middleOvalMm: 1, middleOvalAngle: 90,
+    ringOval: "none", ringOvalMm: 1, ringOvalAngle: 90,
     // 個人PAP・回転軸 (measured with the sheet)
     papOver: 5, papUp: 0.5
   };
@@ -117,7 +145,28 @@
    *  innerDia   diameter the finger / thumb goes into
    *  insertLen  insert length (0 = no insert)
    */
+  /**
+   * Oval from a double drill: total length added along the oval (in), and the
+   * diameter of a round hole with the same area (used for the removed / put-back
+   * material). `d` = the diameter that is ovaled.
+   */
+  function ovalOf(s, hole, d) {
+    const mode = s[hole + "Oval"];
+    if (mode !== "one" && mode !== "both") return null;
+    const shift = (+s[hole + "OvalMm"] || 0) * MM, extra = shift * (mode === "both" ? 2 : 1);
+    return { mode, shiftMm: +s[hole + "OvalMm"], angle: +s[hole + "OvalAngle"] || 0, extra,
+      long: d + extra, areaDia: Math.sqrt(d * d + 4 * d * extra / Math.PI) };
+  }
   function holeSizing(m, hole) {
+    const r = holeSizingRound(m, hole), s = { ...DEFAULTS, ...m };
+    const oval = ovalOf(s, hole, r.innerDia);
+    if (!oval) return r;
+    // bare hole: the ball is ovaled; with an insert the insert is (drill stays round)
+    return r.insertLen > 0 && r.innerDia < r.drillDia
+      ? { ...r, oval, innerMassDia: Math.min(oval.areaDia, r.drillDia) }
+      : { ...r, oval, massDia: oval.areaDia };
+  }
+  function holeSizingRound(m, hole) {
     const s = { ...DEFAULTS, ...m };
     if (hole === "thumb") {
       const solid = s.thumbSolid !== "no";
@@ -152,6 +201,7 @@
       holes[h] = { ...holeSizing(s, h), pitchFwd: +s[h + "PitchFwd"] || 0, pitchLat: +s[h + "PitchLat"] || 0 };
       if (!thumb && h !== "thumb") holes[h].noThumbOffset = +s[h + "NoThumbOffset"] || 0;
     }
+    if (thumb) holes.thumb.offset = +s.thumbOffset || 0;
     return { spec: 2, hasThumb: thumb, middleSpan: s.middleSpan, ringSpan: s.middleSpan + s.ringSpanOffset, bridge: s.bridge,
       insertDensity: INSERT_DENSITY, holes };
   }
@@ -173,6 +223,7 @@
       if (z.insertLen > 0 && z.wall < 1 / 32 - 1e-9) out.push({ level: "warn", text: `${name}：インサートの肉厚が 1/32″ 未満です` });
       if (z.insertLen > 0 && z.depth < (h === "thumb" ? THUMB_SOLID_LENGTH : FINGER_GRIP_LENGTH) - 1e-9)
         out.push({ level: "info", text: `${name}：深さ（${z.depth.toFixed(3)}″）がインサート長より浅いため、インサートは深さで切って計算します` });
+      if (z.oval && z.innerMassDia && z.oval.long > z.drillDia - 1 / 32) out.push({ level: "warn", text: `${name}：オーバルの長さ（${z.oval.long.toFixed(3)}″）がインサートの外径に近すぎます` });
       if (z.drillDia > 1.5625 + 1e-9) out.push({ level: "warn", text: `${name}の穴径がUSBC上限 1-9/16″ を超えます` });
       if (z.depth > 4.5 + 1e-9) out.push({ level: "warn", text: `${name}の深さがUSBC上限 4-1/2″ を超えます` });
     }
@@ -184,8 +235,8 @@
 
   return {
     FINGER_GRIP_LENGTH, THUMB_SOLID_LENGTH, INSERT_DENSITY,
-    GRIP_TYPES, GRIP_OUTERS, GRIP_INNER_BY_OUTER, BARE_FINGER_SIZES, THUMB_SOLID_OUTERS, BOWLING_STYLES,
+    GRIP_TYPES, OVAL_MODES, GRIP_OUTERS, GRIP_INNER_BY_OUTER, BARE_FINGER_SIZES, THUMB_SOLID_OUTERS, BOWLING_STYLES,
     NUMERIC, DEFAULTS, KEYS, FINGERS,
-    gripType, isBare, innerOptions, hasThumbHole, holeSizing, gripSpec, validate, pick
+    gripType, isBare, innerOptions, hasThumbHole, holeSizing, ovalOf, gripSpec, validate, pick
   };
 });

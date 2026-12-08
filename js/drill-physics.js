@@ -193,8 +193,11 @@
       pos.middle.right = -s * (k + M.drillDia / 2);
       pos.ring.right = s * (k + Q.drillDia / 2);
     }
+    // Thumb offset: the spans above are laid out from the centerline thumb; the
+    // thumb is then moved sideways (+ = toward the bowler's handed side).
+    const thumbAt = T && T.offset ? P(s * T.offset, -g.middleSpan / 2 - T.innerDia / 2) : thumbC;
     const defs = [];
-    if (T) defs.push({ name: "thumb", label: "親指", h: T, center: thumbC });
+    if (T) defs.push({ name: "thumb", label: "親指", h: T, center: thumbAt });
     defs.push({ name: "middle", label: "中指", h: M, center: P(pos.middle.right, pos.middle.up) });
     defs.push({ name: "ring", label: "薬指", h: Q, center: P(pos.ring.right, pos.ring.up) });
     const pitchRad = inch => Math.asin(Math.max(-1, Math.min(1, (+inch || 0) / R)));
@@ -203,12 +206,13 @@
       const fwd = pitchRad(h.pitchFwd), lat = pitchRad(h.pitchLat);
       let axis = scale(center, -1);
       if (fwd || lat) {
-        const palm = tangent(center, sub(d.name === "thumb" || !thumbC ? F.center : thumbC, center));
+        const palm = tangent(center, sub(d.name === "thumb" || !thumbAt ? F.center : thumbAt, center));
         const hand = tangent(center, scale(F.right, s));
         axis = normalize(add(axis, add(scale(palm, Math.tan(fwd)), scale(hand, Math.tan(lat)))));
       }
       return { name: d.name, label: d.label, center, axis, dia: h.drillDia, innerDia: h.innerDia, insertLen: h.insertLen,
-        insertDensity: g.insertDensity, depth: h.depth, gripType: h.type, gripLabel: h.label, pitchFwd: h.pitchFwd, pitchLat: h.pitchLat };
+        insertDensity: g.insertDensity, depth: h.depth, gripType: h.type, gripLabel: h.label, pitchFwd: h.pitchFwd, pitchLat: h.pitchLat,
+        massDia: h.massDia, innerMassDia: h.innerMassDia, oval: h.oval, offset: h.offset || 0 };
     });
   }
 
@@ -260,11 +264,13 @@
   function computeHoles(o) {
     const R = o.layout.radius;
     return [...gripHoles(o.layout, o.grip || DEFAULT_GRIP), ...(o.extraHoles || [])].map(h => {
-      const props = holeMassProps(h, R, o.densityGcc);
+      // A double-drilled (oval) bare hole removes as much as a round hole of the same area.
+      const props = holeMassProps(h.massDia ? { ...h, dia: h.massDia } : h, R, o.densityGcc);
       // A finger grip / thumb solid puts material back: the annulus between its
-      // inner and outer diameter over the insert length.
-      if (h.insertLen > 0 && h.innerDia < h.dia) {
-        const ins = holeMassProps({ ...h, depth: h.insertLen }, R, h.insertDensity || 1.15, { r: 4, t: 32, z: 16 }, h.innerDia / 2);
+      // inner (ovaled: same-area) and outer diameter over the insert length.
+      const inner = h.innerMassDia || h.innerDia;
+      if (h.insertLen > 0 && inner < h.dia) {
+        const ins = holeMassProps({ ...h, depth: h.insertLen }, R, h.insertDensity || 1.15, { r: 4, t: 32, z: 16 }, inner / 2);
         props.insert = ins;
         props.mass -= ins.mass; props.volume -= ins.volume;
         props.first = sub(props.first, ins.first);

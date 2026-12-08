@@ -234,30 +234,50 @@
     .ms-top select.fsel { text-align: left; font-size: 15px; padding: 8px; }
     .ms-key { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
     .ms-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
-    .paper { position: relative; height: 600px; border: 1px solid #2c4a45; border-radius: 12px; overflow: hidden;
+    .paper { position: relative; height: 640px; border: 1px solid #2c4a45; border-radius: 12px; overflow: hidden;
       background: linear-gradient(rgba(95,211,173,.04) 1px, transparent 1px) 0 0 / 20px 20px, linear-gradient(90deg, rgba(95,211,173,.04) 1px, transparent 1px) 0 0 / 20px 20px, #0c1416; }
-    .paper.nothumb { height: 420px; }
-    .paper svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .paper svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
     .paper svg line { stroke-width: 2; }
-    .paper svg .l-bridge { stroke: var(--c-dist); stroke-dasharray: 4 3; }
-    .paper svg .l-span { stroke: var(--c-dist); opacity: .55; }
+    .paper svg .l-bridge { stroke: var(--c-dist); }
+    .paper svg .l-lead { stroke: var(--c-dist); stroke-dasharray: 2 3; opacity: .7; }
+    .paper svg .l-span { stroke: var(--c-dist); opacity: .7; }
+    .paper svg .l-off { stroke: var(--c-dist); stroke-dasharray: 3 3; }
     .paper svg .l-base { stroke: var(--c-dist); stroke-dasharray: 6 5; opacity: .6; }
-    .p-hole { position: absolute; width: 26%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid var(--c); background: #071012;
-      box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 18%, transparent); }
-    .p-hole.insert { box-shadow: 0 0 0 5px #3a4652, 0 0 0 7px var(--c); }
-    .p-hole .p-name { position: absolute; top: 18%; left: 0; right: 0; text-align: center; font-size: 12px; font-weight: 700; color: var(--c); }
-    .pill { position: absolute; transform: translate(-50%, -50%); min-height: 38px; padding: 3px 8px; border-radius: 9px; border: 1px solid var(--c); border-left-width: 4px;
-      background: rgba(10,18,20,.94); display: grid; align-content: center; text-align: center; line-height: 1.2; }
+    .paper svg .h-in { fill: #071012; stroke-width: 3; }
+    .paper svg .h-in.ghost { fill: none; stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .6; }
+    .paper svg .h-out { fill: #3a4652; stroke: var(--c); stroke-width: 2; }
+    .pill { position: absolute; padding: 2px 6px; border-radius: 9px; border: 1px solid var(--c); border-left-width: 4px; box-sizing: border-box;
+      background: rgba(10,18,20,.96); display: grid; align-content: center; text-align: center; line-height: 1.2; }
     .pill .pl { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pill .pv { font-size: 15px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pill .pv::after { content: " ▾"; font-size: 10px; color: var(--c); }
     .pill select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
-    .pill.in-hole { border: 0; background: transparent; min-height: 0; }
-    .pill.in-hole { padding: 0; }
-    .pill.in-hole .pv { font-size: 17px; }
+    .pill.in-hole { border: 0; background: transparent; padding: 0; border-radius: 50%; }
+    .pill.in-hole .pl { font-size: 10px; font-weight: 700; color: var(--c); }
+    .pill.in-hole .pv { font-size: 16px; }
     .pill.in-hole .pv::after { content: ""; }
     .pill:focus-within { outline: 2px solid var(--c); outline-offset: 2px; }
     .pill.zero .pv { color: var(--muted); font-weight: 500; }
+    .pcross { position: absolute; }
+    .pcross .pc-name { position: absolute; top: -16px; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 700; color: var(--c); white-space: nowrap; }
+    .pcross svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .pcross svg line { stroke: var(--muted); stroke-width: 1.5; }
+    .pcross .pc-0 { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 11px; color: var(--muted); background: #0c1416; padding: 0 3px; }
+    .pc-arm { position: absolute; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--faint); padding: 0; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 1px; font: inherit; }
+    .pc-arm i { font-style: normal; font-size: 18px; line-height: 1; }
+    .pc-arm .pc-v { font-size: 12px; font-weight: 700; color: var(--text); white-space: nowrap; }
+    .pc-arm.on { color: var(--c); border-color: color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 12%, transparent); }
+    .pc-arm:active { background: color-mix(in srgb, var(--c) 25%, transparent); }
+    .pc-arm.up { left: 38px; top: 0; width: 48px; height: 38px; flex-direction: column-reverse; }
+    .pc-arm.down { left: 38px; bottom: 0; width: 48px; height: 38px; flex-direction: column; }
+    .pc-arm.left { left: 0; top: 36px; width: 42px; height: 40px; flex-direction: column; }
+    .pc-arm.right { right: 0; top: 36px; width: 42px; height: 40px; flex-direction: column; }
+    .ms-how { margin: 6px 0 8px; }
+    .ms-cards { display: grid; gap: 6px; }
+    .ms-cards details.acc.hcard { margin: 0; border-left: 4px solid var(--c); }
+    .hcard summary b { color: var(--c); margin-right: 8px; white-space: nowrap; flex: none; }
+    .hcard .hc-sum { font-size: 12px; color: var(--muted); }
     .c-mid { --c: var(--c-fmid); } .c-ring { --c: var(--c-fring); } .c-thumb { --c: var(--c-fthumb); } .c-dist { --c: var(--c-dist); }
     .ms-sum { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
     .ms-sum th { text-align: left; font-weight: 700; padding: 5px 6px 5px 0; white-space: nowrap; vertical-align: top; }
