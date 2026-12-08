@@ -149,8 +149,10 @@
   /**
    * Gripping holes from a measure sheet (MeasureSheet.gripSpec). Definitions:
    *  - span: straight distance from the thumb's inner-diameter edge to the finger
-   *    opening's edge (grip outer diameter, or the bare diameter), both on the
-   *    side facing each other;
+   *    hole's edge, both on the side facing each other. g.spanMode "e2e" (edge to
+   *    edge): the finger opening (grip outer diameter, or the bare diameter);
+   *    "e2g" (edge to grip): the grip's gripping edge (inner diameter + inner-shape
+   *    lift). An oval thumb cut toward the fingers moves the thumb edge forward;
    *  - bridge: shortest distance between the two finger openings;
    *  - the grip center lies midway along the main (middle-finger) span;
    *  - without a thumb hole the finger centers sit at their reference-line offsets.
@@ -164,6 +166,24 @@
     const tangent = (at, v) => { const t = sub(v, scale(at, dot(v, at))); const n = Math.hypot(...t); return n > 1e-12 ? scale(t, 1 / n) : [0, 0, 0]; };
     const edgeToward = (c, target, r) => L.step(c, tangent(c, target), r, R);
     const chord = (a, b) => norm(sub(a, b)) * R;
+    const e2g = g.spanMode === "e2g";
+    const fEdge = (h, mode = e2g) => (mode ? h.gripEdge ?? h.drillDia / 2 : h.drillDia / 2);
+    // Thumb edge toward a finger: the round inner radius, plus the oval's added width
+    // where the oval was cut toward that finger (support of the slot shape).
+    const ov = T && T.oval;
+    const ovalDir = at => {
+      if (!ov) return null;
+      const r = tangent(at, scale(F.right, s)), u = tangent(at, F.up), th = ov.angle * Math.PI / 180;
+      let d = add(scale(r, Math.cos(th)), scale(u, Math.sin(th)));
+      const back = ov.side !== "front";
+      if (Math.sin(th) > 1e-9 ? back : !back) d = scale(d, -1);
+      return d;
+    };
+    const tEdge = (tc, target) => {
+      if (!T) return 0;
+      const base = T.innerDia / 2, d = ovalDir(tc);
+      return d ? base + ov.extra * Math.max(0, dot(d, tangent(tc, target))) : base;
+    };
     const pos = {
       middle: { right: -s * (g.bridge / 2 + M.drillDia / 2), up: T ? g.middleSpan / 2 + M.drillDia / 2 : M.noThumbOffset || 0 },
       ring: { right: s * (g.bridge / 2 + Q.drillDia / 2), up: T ? g.middleSpan / 2 + Q.drillDia / 2 : Q.noThumbOffset || 0 }
@@ -177,8 +197,8 @@
     };
     const spanOf = (name, up) => {
       const h = H[name], c = P(pos[name].right, up);
-      const a = edgeToward(thumbC, c, T.innerDia / 2);
-      return chord(a, edgeToward(c, a, h.drillDia / 2));
+      const a = edgeToward(thumbC, c, tEdge(thumbC, c));
+      return chord(a, edgeToward(c, a, fEdge(h)));
     };
     const bridgeOf = k => {
       const cm = P(-s * (k + M.drillDia / 2), pos.middle.up), cr = P(s * (k + Q.drillDia / 2), pos.ring.up);
@@ -199,7 +219,7 @@
       const rc = () => P(pos.ring.right, pos.ring.up);
       pos.pinky = { right: pos.ring.right + s * (Q.drillDia / 2 + K.gap + K.drillDia / 2), up: T ? pos.ring.up - 0.5 : K.noThumbOffset || 0 };
       const gapOf = r => { const c = P(r, pos.pinky.up), q = rc(); return chord(edgeToward(q, c, Q.drillDia / 2), edgeToward(c, q, K.drillDia / 2)); };
-      const spanP = up => { const c = P(pos.pinky.right, up), a = edgeToward(thumbC, c, T.innerDia / 2); return chord(a, edgeToward(c, a, K.drillDia / 2)); };
+      const spanP = up => { const c = P(pos.pinky.right, up), a = edgeToward(thumbC, c, tEdge(thumbC, c)); return chord(a, edgeToward(c, a, fEdge(K))); };
       for (let it = 0; it < 24; it++) {
         const r0 = pos.ring.right;
         pos.pinky.right = s > 0 ? bisect(gapOf, r0, r0 + 3, K.gap) : -bisect(r => gapOf(-r), -r0, -r0 + 3, K.gap);
@@ -226,7 +246,8 @@
       }
       return { name: d.name, label: d.label, center, axis, dia: h.drillDia, innerDia: h.innerDia, insertLen: h.insertLen,
         insertDensity: g.insertDensity, depth: h.depth, gripType: h.type, gripLabel: h.label, pitchFwd: h.pitchFwd, pitchLat: h.pitchLat,
-        massDia: h.massDia, innerMassDia: h.innerMassDia, oval: h.oval, offset: h.offset || 0 };
+        profile: h.profile, profileIn: h.profileIn, oval: h.oval, dd: h.dd, gripEdge: h.gripEdge, lift: h.lift || 0, offset: h.offset || 0,
+        ...(d.name === "thumb" ? { sheetCenter: thumbC } : {}) };
     });
     // Grip center by definition: midpoint of the grip line (thumb-hole center → midpoint
     // of the middle and ring holes); without a thumb hole, the center of the bridge.
@@ -234,14 +255,56 @@
     // GC lands on the layout's GC and the grip line on its centerline.
     // Spans: as on the sheet (from the centerline thumb) and as drilled (from the moved thumb).
     if (T) {
-      const spanFrom = (tc, h) => { const a = edgeToward(tc, h.center, T.innerDia / 2); return chord(a, edgeToward(h.center, a, h.dia / 2)); };
-      out = out.map(h => (h.name === "thumb" ? h : { ...h, span: { sheet: spanFrom(thumbC, h), actual: spanFrom(thumbAt, h) } }));
+      const spanFrom = (tc, h, mode) => { const a = edgeToward(tc, h.center, tEdge(tc, h.center)); return chord(a, edgeToward(h.center, a, fEdge({ drillDia: h.dia, gripEdge: h.gripEdge }, mode))); };
+      out = out.map(h => (h.name === "thumb" ? h : { ...h, span: {
+        mode: e2g ? "e2g" : "e2e", sheet: spanFrom(thumbC, h, e2g), actual: spanFrom(thumbAt, h, e2g),
+        e2e: { sheet: spanFrom(thumbC, h, false), actual: spanFrom(thumbAt, h, false) },
+        e2g: { sheet: spanFrom(thumbC, h, true), actual: spanFrom(thumbAt, h, true) } } }));
     }
     const gc = gripCenterOf(out, g.gcFingers);
     const up0 = gc.up || tangent(gc.center, F.up);
     const Mrot = frameMap([gc.center, up0], [F.center, F.up]);
-    out = out.map(h => ({ ...h, center: normalize(mvec(Mrot, h.center)), axis: normalize(mvec(Mrot, h.axis)) }));
+    out = out.map(h => ({ ...h, center: normalize(mvec(Mrot, h.center)), axis: normalize(mvec(Mrot, h.axis)),
+      ...(h.sheetCenter ? { sheetCenter: normalize(mvec(Mrot, h.sheetCenter)) } : {}) }));
     return out;
+  }
+
+
+  /**
+   * Marking plan (作図) from the Dual Angle layout: the GC and the centerline the
+   * layout gives are taken as the defined grip center and grip line, and every
+   * hole center is given as distances measured on the surface from the GC:
+   * along the centerline (+ toward the fingers) and across it (+ toward the
+   * bowler's handed side). Also the center-to-center distances to set on a
+   * divider, and the spans to check afterwards. With an offset thumb the grip line
+   * of the sheet layout (centerline thumb) and the drilled one differ: `tilt` is the
+   * angle between them and `gcShift` how far the GC moved.
+   */
+  function markingPlan(holes, layout) {
+    const R = layout.radius, F = layout.gripFrame, s = layout.handedness === "left" ? -1 : 1;
+    let n = normalize(cross(F.center, F.up));
+    if (dot(n, F.right) < 0) n = scale(n, -1);
+    const coords = p => {
+      const k = dot(p, n), foot = normalize(sub(p, scale(n, k)));
+      return { along: Math.atan2(dot(foot, F.up), dot(foot, F.center)) * R, across: s * Math.asin(Math.max(-1, Math.min(1, k))) * R };
+    };
+    const chord = (a, b) => norm(sub(a, b)) * R;
+    const by = Object.fromEntries(holes.map(h => [h.name, h]));
+    const T = by.thumb;
+    const rows = holes.map(h => ({ name: h.name, label: h.label, ...coords(h.center), dia: h.dia,
+      fromThumb: T && h !== T ? chord(T.center, h.center) : null, span: h.span || null }));
+    const pairs = [];
+    const pair = (a, b, label) => { if (by[a] && by[b]) { const c = chord(by[a].center, by[b].center); pairs.push({ a, b, label, centers: c, edges: c - (by[a].dia + by[b].dia) / 2 }); } };
+    pair("middle", "ring", "ブリッジ（中指–薬指）");
+    pair("ring", "pinky", "薬指–小指ブリッジ");
+    let tilt = 0, gcShift = null;
+    if (T && T.sheetCenter) {
+      const fm = coords(fingerMid(holes)), st = coords(T.sheetCenter);
+      tilt = Math.atan2(fm.across - st.across, fm.along - st.along) * 180 / Math.PI;
+      const sheetGc = normalize(add(T.sheetCenter, fingerMid(holes)));
+      gcShift = { ...coords(sheetGc), dist: L.arc(sheetGc, F.center, R) };
+    }
+    return { rows, pairs, tilt, gcShift, gc: coords(F.center) };
   }
 
   /** Midpoint of the finger holes that define the grip line ("mr" = middle + ring). */
@@ -285,8 +348,8 @@
     const a = normalize(hole.axis);
     const helper = Math.abs(a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
     const e1 = normalize(cross(a, helper)), e2 = cross(a, e1);
-    const rad = hole.dia / 2;
-    const dr = (rad - rMin) / n.r, dt = 2 * Math.PI / n.t, dz = hole.depth / n.z;
+    const rad = hole.dia / 2, z0 = hole.from || 0;
+    const dr = (rad - rMin) / n.r, dt = 2 * Math.PI / n.t, dz = (hole.depth - z0) / n.z;
     let m = 0, S = [0, 0, 0], J = zero3(), V = 0;
     for (let i = 0; i < n.r; i++) {
       const r = rMin + (i + 0.5) * dr;
@@ -294,7 +357,7 @@
         const th = (j + 0.5) * dt;
         const radial = add(scale(e1, r * Math.cos(th)), scale(e2, r * Math.sin(th)));
         for (let k = 0; k < n.z; k++) {
-          const p = add(add(c, scale(a, (k + 0.5) * dz)), radial);
+          const p = add(add(c, scale(a, z0 + (k + 0.5) * dz)), radial);
           if (norm(p) > R) continue; // outside the ball: nothing to remove
           const dV = r * dr * dt * dz;
           const dm = rho * dV;
@@ -322,17 +385,26 @@
   function computeHoles(o) {
     const R = o.layout.radius;
     return [...gripHoles(o.layout, o.grip || DEFAULT_GRIP), ...(o.extraHoles || [])].map(h => {
-      // A double-drilled (oval) bare hole removes as much as a round hole of the same area.
-      const props = holeMassProps(h.massDia ? { ...h, dia: h.massDia } : h, R, o.densityGcc);
+      // Double drill / oval: the finger hole is a stack of segments (same-area
+      // round holes by depth). Bare: cut in the ball. With an insert: cut in the
+      // insert, so the insert puts back less.
+      const seg = h.profile && h.profile.length ? h.profile : null;
+      const add3 = (A, B, k = 1) => { A.mass += k * B.mass; A.volume += k * B.volume; A.first = add(A.first, scale(B.first, k)); A.inertia = madd(A.inertia, B.inertia, k); return A; };
+      const empty = () => ({ volume: 0, mass: 0, first: [0, 0, 0], inertia: zero3() });
+      let props;
+      if (seg && h.profileIn === "ball") {
+        props = empty();
+        for (const p of seg) add3(props, holeMassProps({ ...h, dia: p.dia, from: p.from, depth: p.to }, R, o.densityGcc, { r: 8, t: 32, z: 12 }));
+      } else props = holeMassProps(h, R, o.densityGcc);
       // A finger grip / thumb solid puts material back: the annulus between its
-      // inner (ovaled: same-area) and outer diameter over the insert length.
-      const inner = h.innerMassDia || h.innerDia;
-      if (h.insertLen > 0 && inner < h.dia) {
-        const ins = holeMassProps({ ...h, depth: h.insertLen }, R, h.insertDensity || 1.15, { r: 4, t: 32, z: 16 }, inner / 2);
+      // inner and outer diameter over the insert length.
+      if (h.insertLen > 0 && h.innerDia < h.dia) {
+        const parts = seg && h.profileIn === "insert" ? seg.map(p => ({ from: p.from, to: Math.min(p.to, h.insertLen), inner: Math.min(p.dia, h.dia) })).filter(p => p.to > p.from)
+          : [{ from: 0, to: h.insertLen, inner: h.innerDia }];
+        const ins = empty();
+        for (const p of parts) add3(ins, holeMassProps({ ...h, from: p.from, depth: p.to }, R, h.insertDensity || 1.15, { r: 4, t: 32, z: parts.length > 1 ? 12 : 16 }, p.inner / 2));
         props.insert = ins;
-        props.mass -= ins.mass; props.volume -= ins.volume;
-        props.first = sub(props.first, ins.first);
-        props.inertia = madd(props.inertia, ins.inertia, -1);
+        add3(props, ins, -1);
       }
       return { ...h, props };
     });
@@ -407,7 +479,7 @@
 
     return {
       massBefore: M0, massAfter: M, removed: M0 - M,
-      holes: holes.map(h => ({ name: h.name, label: h.label, center: h.center, axis: h.axis, dia: h.dia, span: h.span, offset: h.offset || 0, oval: h.oval, innerDia: h.innerDia ?? h.dia, insertLen: h.insertLen || 0,
+      holes: holes.map(h => ({ name: h.name, label: h.label, center: h.center, axis: h.axis, dia: h.dia, span: h.span, offset: h.offset || 0, oval: h.oval, dd: h.dd, gripEdge: h.gripEdge, sheetCenter: h.sheetCenter, innerDia: h.innerDia ?? h.dia, insertLen: h.insertLen || 0,
         gripType: h.gripType, gripLabel: h.gripLabel, depth: h.depth, volume: h.props.volume, mass: h.props.mass, pitchFwd: h.pitchFwd, pitchLat: h.pitchLat })),
       inertia: Icg, inertiaBefore: I0, cgOffset: c, balanceLimits: limits, holesPrecomputed: holes,
       frame: { low, mid, high },
@@ -468,5 +540,5 @@
     return { ...acc, cases: pinCases.length * psaCases.length, pinRadius, psaRadius: asym ? psaRadius : null, worstFlare: worstPin };
   }
 
-  return { USBC_DRILL, DEFAULT_GRIP, computeHoles, gripHolesFromSheet, gripCenterOf, gripSpans, frameMap, markTolerance, OZ_PER_LB, G_PER_OZ, CC_PER_IN3, eigSym3, gripPoint, gripHoles, holeMassProps, drilledProperties, revRateForRg, pointInertia };
+  return { USBC_DRILL, DEFAULT_GRIP, computeHoles, gripHolesFromSheet, gripCenterOf, gripSpans, frameMap, markingPlan, markTolerance, OZ_PER_LB, G_PER_OZ, CC_PER_IN3, eigSym3, gripPoint, gripHoles, holeMassProps, drilledProperties, revRateForRg, pointInertia };
 });

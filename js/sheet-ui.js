@@ -124,10 +124,35 @@
     return `${ARROW[d]} ${FR(v)}（${d === "right" ? "右" : "左"}）`;
   };
   const offsetTxt = v => (v ? `${(v > 0) === (hand() > 0) ? "→ 右" : "← 左"} ${FR(v)}` : "0（センター）");
-  const ovalTxt = (st, h) => {
-    const z = MS.holeSizing(st, h);
+  const r64 = v => Math.round(v * 64) / 64;
+  const th3 = v => `.${String(Math.round(v * 1000)).padStart(3, "0")}″`;
+  /** Direction words of a shift angle (0 = handed side, 90 = toward the fingers). */
+  const dirTxt = a => {
+    const k = ((Math.round(a) % 360) + 360) % 360, s = hand() > 0;
+    const names = { 0: s ? "右" : "左", 90: "指側", 180: s ? "左" : "右", 270: "手のひら側" };
+    if (names[k]) return names[k];
+    const h = k < 90 || k > 270 ? names[0] : names[180], v = k < 180 ? "指側" : "手のひら側";
+    return `${v}・${h}寄り`;
+  };
+  const ovalTxt = st => {
+    const z = MS.holeSizing(st, "thumb");
     if (!z.oval) return "なし";
-    return `${z.oval.mode === "both" ? "両側" : "片側"} ${z.oval.shiftMm}mm・${z.oval.angle}°（長さ ${FR(Math.round(z.oval.long * 64) / 64)}）`;
+    const o = z.oval;
+    return `幅 +${o.mm}mm（${th3(o.extra)}）・角度 ${o.angle}°・${o.side === "front" ? "指側に削る" : "手のひら側に削る"}（${FR(r64(o.short))} × ${FR(r64(o.long))}）`;
+  };
+  const ddTxt = (st, h) => {
+    const z = MS.holeSizing(st, h);
+    if (!z.dd) return "なし";
+    const d = z.dd;
+    const low = d.delta ? `下穴 ${d.delta > 0 ? "+" : "−"}${fr(Math.abs(d.delta))}″` : "同径";
+    const sh = d.stepMm ? `${d.n > 2 ? "1段" : ""}${d.stepMm}mm ${dirTxt(d.angle)}へ` : "同心";
+    return `${d.n}穴（上穴 深さ ${FR(d.upperDepth)}）・${low}・${sh}`;
+  };
+  /** Table moves of the oval cut (Jayhawk): passes of at most .030″. */
+  const ovalMoves = st => {
+    const z = MS.holeSizing(st, "thumb"); if (!z.oval) return "";
+    const o = z.oval;
+    return `テーブル移動 合計 X ${th3(o.moveX)}・Y ${th3(o.moveY)}（${o.passes}回に分けて 1回 X ${th3(o.passX)}・Y ${th3(o.passY)}）`;
   };
   /** Options of a value as [value, label]. */
   function optionsFor(key) {
@@ -138,7 +163,14 @@
     if (key === "bowlingStyle") return MS.BOWLING_STYLES.map(t => [t.value, t.label]);
     if (key === "twoHandThumbUse") return [["yes", "使用する"], ["no", "使用しない"]];
     if (/GripType$/.test(key)) return MS.GRIP_TYPES.map(t => [t.value, t.label]);
-    if (/Oval$/.test(key)) return MS.OVAL_MODES.map(t => [t.value, t.label]);
+    if (key === "thumbOval") return [["no", "しない（真円）"], ["yes", "オーバルにする"]];
+    if (key === "thumbOvalSide") return [["back", "手のひら側に削る（スパンそのまま）"], ["front", "指側に削る（スパンが短くなる）"]];
+    if (/Dd$/.test(key)) return [["no", "しない"], ["yes", "する（上穴＋下穴）"]];
+    if (key === "spanMode") return MS.SPAN_MODES.map(t => [t.value, t.label]);
+    if ((m = key.match(/^(middle|ring)GripLift$/))) {
+      const est = MS.gripType(st[m[1] + "GripType"]).lift || 0;
+      return [["-1", `形状から（推定 ${est ? fr(est) + "″" : "0"}）`], ...[0, 1, 2, 3, 4, 6, 8].map(n => [String(n / 128), n ? `${fr(n / 128)}″` : "0（張り出しなし）"])];
+    }
     if (key === "pinky") return [["no", "あけない"], ["yes", "あける"]];
     if (key === "gcFingers") return [["mr", "中指・薬指の中点（定義どおり）"], ["all", "小指も含めた指穴の中心"]];
     const list = listFor(key);
@@ -151,8 +183,12 @@
       if ((m = key.match(/^(middle|ring|thumb)Pitch(Fwd|Lat)$/))) label = signedPitch(m[1], m[2], v);
       else if (key === "ringSpanOffset") label = `${FR(st.middleSpan + v)}（中指${v === 0 ? "と同じ" : (v > 0 ? "+" : "−") + FR(v)}）`;
       else if (key === "thumbOffset") label = offsetTxt(v);
-      else if (/OvalMm$/.test(key)) label = `${v} mm（${FR(Math.round(v / 25.4 * 64) / 64)}）`;
-      else if (/OvalAngle$/.test(key)) label = `${v}°${v === 0 ? "（横）" : v === 90 ? "（縦）" : ""}`;
+      else if (key === "thumbOvalMm") label = `+${v} mm（${th3(v / 25.4)}）`;
+      else if (key === "thumbOvalAngle") label = `${v}°${v === 0 ? "（横）" : v === 45 ? "（標準）" : v === 90 ? "（縦）" : ""}`;
+      else if (/DdCount$/.test(key)) label = v === 2 ? "2穴（上穴＋下穴）" : `${v}穴（階段状）`;
+      else if (/DdLowerDelta$/.test(key)) label = v === 0 ? "上穴と同じ" : `上穴${v > 0 ? "+" : "−"}${fr(Math.abs(v))}″`;
+      else if (/DdShiftMm$/.test(key)) label = v === 0 ? "0（同心）" : `${v} mm`;
+      else if (/DdShiftAngle$/.test(key)) label = `${v}°（${dirTxt(v)}）`;
       else label = fmt(key, v);
       out.push([String(v), label]);
     }
@@ -206,7 +242,7 @@
       return g;
     }
     const td = Math.min(96, Math.round(W * 0.27));
-    const spanY = rowY + PH + 22, BH = 30;          // span pill + "実測" badge under it
+    const spanY = rowY + PH + 22, BH = 44;          // span pill + "実測" badge under it
     const crossY = spanY + PH + BH + 34;           // the cross's name sits 16 px above it
     const ty = crossY + CH + 10 + td / 2;          // thumb fully below the cross and the right column
     const crossBox = { kind: "cross", hole: "thumb", x: 4, y: crossY, w: CW, h: CH };
@@ -239,16 +275,32 @@
     try { return P.gripSpans(P.gripHoles(lay, MS.gripSpec(st, st))); } catch (e) { console.error(e); return null; }
   }
 
-  /** SVG of a hole: circle, or the oval of a double drill (exaggerated ×2 to be visible). */
+  /**
+   * SVG of a hole: circle; an oval thumb as the slot the second cut makes
+   * (exaggerated ×3); double-drill lower holes as dashed circles.
+   * Screen: fingers up, + x = right. Angles: 0° = toward the handed side, 90° = toward the fingers.
+   */
+  const dirVec = deg => { const a = deg * Math.PI / 180; return [hand() * Math.cos(a), -Math.sin(a)]; };
   function holeSvg(st, h, cx, cy, d, color, dashed) {
     const z = MS.holeSizing(st, h);
     const ring = z.insertLen > 0 && z.innerDia < z.drillDia;
-    let shape = "", r = d / 2 - (ring ? 7 : 2);
+    const r = d / 2 - (ring ? 7 : 2), k = 2 * r / z.innerDia; // px per inch
+    let shape;
     if (z.oval && !dashed) {
-      const ex = Math.max(6, r * 2 * z.oval.extra / z.innerDia * 2), ang = -z.oval.angle * hand();
-      const off = z.oval.mode === "one" ? ex / 2 : 0;
-      shape = `<g transform="translate(${cx} ${cy}) rotate(${ang}) translate(${off} 0)"><rect x="${-r - ex / 2}" y="${-r}" width="${2 * r + ex}" height="${2 * r}" rx="${r}" class="h-in" style="stroke:var(--c)"/></g>`;
+      const o = z.oval, ex = Math.max(6, o.extra * k * 3);
+      let [ux, uy] = dirVec(o.angle);
+      const back = o.side !== "front";
+      if (Math.sin(o.angle * Math.PI / 180) > 1e-9 ? back : !back) { ux = -ux; uy = -uy; }
+      const ang = Math.atan2(uy, ux) * 180 / Math.PI;
+      shape = `<g transform="translate(${cx} ${cy}) rotate(${ang.toFixed(1)})"><rect x="${-r}" y="${-r}" width="${2 * r + ex}" height="${2 * r}" rx="${r}" class="h-in" style="stroke:var(--c)"/><line class="h-oax" x1="0" y1="0" x2="${(r + ex).toFixed(1)}" y2="0"/></g>`;
     } else shape = `<circle cx="${cx}" cy="${cy}" r="${r}" class="h-in${dashed ? " ghost" : ""}" style="stroke:var(--c)"/>`;
+    if (z.dd && !dashed) {
+      const [ux, uy] = dirVec(z.dd.angle);
+      for (const x of z.dd.holes.slice(1)) {
+        const sh = Math.min(x.shift * k * 3, r * 0.6), rr = Math.max(3, r * x.dia / z.innerDia - (x.dia === z.innerDia && !sh ? 4 : 0));
+        shape += `<circle cx="${(cx + ux * sh).toFixed(1)}" cy="${(cy + uy * sh).toFixed(1)}" r="${rr.toFixed(1)}" class="h-dd" style="stroke:var(--c)"/>`;
+      }
+    }
     const outer = ring && !dashed ? `<circle cx="${cx}" cy="${cy}" r="${d / 2 - 1}" class="h-out"/>` : "";
     return `<g class="${color}">${outer}${shape}</g>`;
   }
@@ -260,18 +312,18 @@
   let signature = "";
   function render() {
     const st = ST(), thumb = MS.hasThumbHole(st);
-    const top = k => `<div class="ctl"><label class="frow"><span class="n">${{ handedness: "利き手", bowlingStyle: "投球スタイル", twoHandThumbUse: "両手投げのサム" }[k]}</span><select class="fsel" data-k="${k}"></select></label></div>`;
+    const top = k => `<div class="ctl"><label class="frow"><span class="n">${{ handedness: "利き手", bowlingStyle: "投球スタイル", twoHandThumbUse: "両手投げのサム", spanMode: "スパンの測り方" }[k]}</span><select class="fsel" data-k="${k}"></select></label></div>`;
     box.innerHTML = `
-      <div class="ms-top">${top("handedness")}${top("bowlingStyle")}<div data-show="two-hand">${top("twoHandThumbUse")}</div></div>
+      <div class="ms-top">${top("handedness")}${top("bowlingStyle")}<div data-show="two-hand">${top("twoHandThumbUse")}</div>${thumb ? top("spanMode") : ""}</div>
       <div class="ms-key"><span><i style="background:var(--c-fmid)"></i>中指</span><span><i style="background:var(--c-fring)"></i>薬指</span>${thumb ? `<span><i style="background:var(--c-fthumb)"></i>サム</span>` : ""}<span><i style="background:var(--c-dist)"></i>スパン・ブリッジ</span></div>
       <div class="paper${thumb ? "" : " nothumb"}" id="msPaper"></div>
       <p class="note ms-how">値の枠をタップして選びます。ピッチは十字の矢印をタップすると 1/16″ ずつ、その向きに傾きます（反対の矢印で戻ります）。正確な値・グリップ・ダブルドリルは下のカードで選べます。</p>
       <div class="ms-cards" id="msCards"></div>
       <table class="ms-sum" id="msSum"></table>
       <p class="note ms-def">
-        <b>スパン</b>：サム内径の端 → 指穴の開口（グリップ外径）の端。サムオフセットがあるときは、センターライン上のサム位置から測った値です。<b>ブリッジ</b>：2つの指穴の開口どうしの最短距離。<br>
+        <b>スパン</b>：「エッジtoエッジ」はサム内径の端 → 指穴の開口（グリップ外径）の端、「エッジtoグリップ」はサム内径の端 → グリップ内径の端（開口の端 ＋ グリップの肉厚（外径−内径）/2 ＋ 内径形状の張り出し）。サムオフセットがあるときは、センターライン上のサム位置から測った値です。<b>ブリッジ</b>：2つの指穴の開口どうしの最短距離（小指は薬指–小指ブリッジ）。<br>
         <b>ピッチ</b>：矢印は穴の底が向く方向です。指穴は ↓（サム側）がフォワード、サムは ↑（指穴側）がフォワード。左右は投げる人から見た向き。<br>
-        <b>グリップセンター（GC）</b>：サム穴の中心と、中指穴・薬指穴の中点を結ぶ線（グリップライン）の中間。サムオフセットではこの線が傾き、GCも動きます。サムを使わないときはブリッジの中心。<br><b>サムオフセット</b>：スパンを決めたあと、サムだけを左右にずらす量。スパン欄の下の「実測」は、ずらした後のサムから測った値です。<b>ダブルドリル</b>：真円にあけたあと、ドリルをずらしてもう一度あけ、穴をオーバルにすること。ずらし量（mm）と、穴の横線からの角度（0° = 横、90° = 縦）で書きます。
+        <b>グリップセンター（GC）</b>：サム穴の中心と、中指穴・薬指穴の中点を結ぶ線（グリップライン）の中間。サムオフセットではこの線が傾き、GCも動きます。サムを使わないときはブリッジの中心。<br><b>サムオフセット</b>：スパンを決めたあと、サムだけを左右にずらす量。スパン欄の下の「実測」は、ずらした後のサムから測った値です。<b>ダブルドリル</b>：上穴と下穴の2つ（または数個を階段状に）あけること。原則は同じ円を同心で。下穴の径の差・ずらし量（mm/段）・向きを指定できます（破線が下穴）。<b>オーバル</b>（サム）：真円の穴をあけたあと、オーバル角度の方向にテーブルを動かして削り、幅を足します（1回 .030″ まで）。角度は穴の横線から測り、45° が標準です（左投げは左右反転）。
       </p>
       <div class="ms-warn" id="sheetWarn"></div>`;
     signature = sig();
@@ -352,19 +404,21 @@
   function drawCards() {
     const st = ST(), thumb = MS.hasThumbHole(st);
     const row = (key, label) => `<div class="ctl"><label class="frow"><span class="n">${label}</span><select class="fsel" data-key="${key}"></select></label></div>`;
-    const ovalRows = h => `${row(h + "Oval", "ダブルドリル")}<div data-oval="${h}">${row(h + "OvalMm", "ずらし量（表面で）")}${row(h + "OvalAngle", "オーバルの角度（横線から）")}<p class="note">2回目も同じ中心に向けて上からあけるので、オーバルは表面がいちばん広く、深くなるほど細くなります。</p></div>`;
+    const ddRows = h => `${row(h + "Dd", "ダブルドリル")}<div data-dd="${h}">${row(h + "DdCount", "穴の数")}${row(h + "DdUpperDepth", "上穴の深さ")}${row(h + "DdLowerDelta", "下穴の径（いちばん下）")}${row(h + "DdShiftMm", "ずらし量（1段ごと）")}${row(h + "DdShiftAngle", "ずらす向き")}<p class="note">上穴（表面側）と下穴を同じ円・同じ中心であけるのが基本です。3穴以上は上から順に、深さを等分しながら1段ずつずらします。表面の開口は上穴なので、スパンは変わりません。</p></div>`;
+    const ovalRows = () => `${row("thumbOval", "オーバル")}<div data-oval>${row("thumbOvalMm", "幅（真円に足す分）")}${row("thumbOvalAngle", "オーバル角度（横線から）")}${row("thumbOvalSide", "削る側")}<p class="note" data-ovalmoves></p><p class="note">Jayhawk Oval Fitting System の方法：真円の穴をあけたあと、テーブルを角度の方向に動かして削ります（X＝幅×cos角度、Y＝幅×sin角度、1回 .030″ まで）。右投げは左と奥へ、左投げは右と奥へ。</p></div>`;
     const card = h => `<details class="acc hcard ${COLOR[h]}" data-card="${h}"><summary><b>${NAME[h]}</b><span class="hc-sum"></span></summary><div class="acc-b">
       ${h === "thumb" ? row("thumbSolidPick", "サムソリッド") + row("thumbInner", "サム内径") + row("thumbOffset", "サムオフセット")
-        : h === "pinky" ? row("pinky", "小指穴") : row(h + "GripType", "グリップ") + `<div data-grip="${h}">${row(h + "GripOuter", "グリップ外径（ドリル径）")}</div>`}
-      ${h === "pinky" ? `<div data-pinky>${row("pinkyBareDia", "穴径")}${row("pinkyDepth", "深さ")}${thumb ? row("pinkySpan", "小指スパン（サム内径の端 → 開口の端）") : row("pinkyNoThumbOffset", "基準線から")}${row("pinkyGap", "薬指の開口との間隔")}` : ""}
+        : h === "pinky" ? row("pinky", "小指穴") : row(h + "GripType", "グリップ") + `<div data-grip="${h}">${row(h + "GripOuter", "グリップ外径（ドリル径）")}<div data-lift>${row(h + "GripLift", "内径形状の張り出し（エッジtoグリップ用）")}</div></div>`}
+      ${h === "pinky" ? `<div data-pinky>${row("pinkyBareDia", "穴径")}${row("pinkyDepth", "深さ")}${thumb ? row("pinkySpan", "小指スパン（サム内径の端 → 開口の端）") : row("pinkyNoThumbOffset", "基準線から")}${row("pinkyGap", "薬指–小指ブリッジ（開口どうし）")}` : ""}
       ${row(h + "PitchFwd", "ピッチ 前後（↑↓）")}${row(h + "PitchLat", "ピッチ 左右（←→）")}
-      ${ovalRows(h)}
+      ${h === "thumb" ? ovalRows() : ""}${h !== "pinky" ? ddRows(h) : `<div data-pinky-dd>${ddRows(h)}</div>`}
       ${h === "pinky" ? `${row("gcFingers", "グリップセンターの指側の基準")}<p class="note">グリップセンターは「中指穴と薬指穴の中点」と「サム穴の中心」を結ぶ線の中間です。小指穴を含める定義は資料では確認できませんでした。お店の決め方に合わせて選んでください。</p></div>` : ""}
     </div></details>`;
     $("#msCards").innerHTML = ["middle", "ring", "pinky", ...(thumb ? ["thumb"] : [])].map(card).join("");
   }
   const sig = () => { const st = ST(); return [st.handedness, MS.hasThumbHole(st)].join("|"); };
-  const paperSig = () => { const st = ST(); return [st.thumbOffset, st.pinky, st.gcFingers, st.pinkyBareDia, ...["thumb", "middle", "ring", "pinky"].map(h => [st[h + "Oval"], st[h + "OvalMm"], st[h + "OvalAngle"], st[h + "GripType"], st.thumbSolid].join(","))].join("|"); };
+  const paperSig = () => { const st = ST(); return [st.thumbOffset, st.pinky, st.gcFingers, st.pinkyBareDia, st.spanMode, st.thumbOval, st.thumbOvalMm, st.thumbOvalAngle, st.thumbOvalSide, st.thumbSolid, st.thumbInner,
+    ...["thumb", "middle", "ring", "pinky"].map(h => [st[h + "GripType"], st[h + "GripInner"], st[h + "Dd"], st[h + "DdCount"], st[h + "DdLowerDelta"], st[h + "DdShiftMm"], st[h + "DdShiftAngle"]].join(","))].join("|"); };
   let lastPaper = "";
   const optCache = new WeakMap();
   function fillSelect(sel, key) {
@@ -393,7 +447,7 @@
         const z = MS.holeSizing(st, h);
         el.querySelector(".pl").textContent = h === "thumb" ? "サム内径" : h === "pinky" ? "小指" : MS.isBare(st[h + "GripType"]) ? `${NAME[h]} 穴径` : `${NAME[h]} サイズ`;
         sel.setAttribute("aria-label", el.querySelector(".pl").textContent);
-        el.classList.toggle("oval", !!z.oval);
+        el.classList.toggle("oval", !!z.oval || !!z.dd);
       }
       el.classList.toggle("zero", key === "thumbOffset" && !+st[key]);
     });
@@ -406,35 +460,39 @@
     box.querySelectorAll("[data-card]").forEach(el => {
       const h = el.dataset.card, p = [st[h + "PitchFwd"], st[h + "PitchLat"]];
       const parts = [p.some(v => +v) ? `ピッチ ${["Fwd", "Lat"].map((k, i) => (+p[i] ? `${ARROW[pitchDir(h, k, +p[i])]}${fr(p[i])}` : "")).filter(Boolean).join(" ")}` : "",
-        h === "pinky" ? (st.pinky === "yes" ? `あける ${FR(st.pinkyBareDia)}` : "なし") : h !== "thumb" ? MS.gripType(st[h + "GripType"]).label.replace(/（.*$/, "") : "", MS.holeSizing(st, h).oval ? "ダブルドリル" : "",
+        h === "pinky" ? (st.pinky === "yes" ? `あける ${FR(st.pinkyBareDia)}` : "なし") : h !== "thumb" ? MS.gripType(st[h + "GripType"]).label.replace(/（.*$/, "") : "", MS.holeSizing(st, h).oval ? "オーバル" : "", MS.holeSizing(st, h).dd ? "ダブルドリル" : "",
         h === "thumb" && +st.thumbOffset ? `オフセット ${offsetTxt(st.thumbOffset)}` : ""].filter(Boolean);
       el.querySelector(".hc-sum").textContent = parts.join("・");
     });
     const sp = drilledSpans(st);
     box.querySelectorAll("[data-badge]").forEach(el => {
       const v = sp && sp[el.dataset.badge]; if (!v) { el.textContent = ""; return; }
-      const a = Math.round(v.actual * 64) / 64, d = Math.round((v.actual - v.sheet) * 64) / 64;
-      el.innerHTML = `実測 ${FR(a)}${d ? `<br>シートより${d > 0 ? "+" : "−"}${fr(d)}″` : ""}`;
+      const a = r64(v.actual), d = r64(v.actual - v.sheet);
+      const other = v.mode === "e2g" ? v.e2e : v.e2g, ot = other ? `${v.mode === "e2g" ? "E-E" : "E-G"} ${FR(r64(other.actual))}` : "";
+      el.innerHTML = `実測 ${FR(a)}${d ? `<br>シートより${d > 0 ? "+" : "−"}${fr(Math.abs(d))}″` : ""}${ot ? `<br>${ot}` : ""}`;
       el.classList.toggle("diff", !!d);
     });
     box.querySelectorAll("[data-pinky]").forEach(el => { el.style.display = st.pinky === "yes" ? "" : "none"; });
     box.querySelectorAll("[data-grip]").forEach(el => { el.style.display = MS.isBare(st[el.dataset.grip + "GripType"]) ? "none" : ""; });
-    box.querySelectorAll("[data-oval]").forEach(el => { el.style.display = st[el.dataset.oval + "Oval"] === "none" ? "none" : ""; });
+    box.querySelectorAll("[data-oval]").forEach(el => { el.style.display = st.thumbOval === "yes" ? "" : "none"; });
+    box.querySelectorAll("[data-ovalmoves]").forEach(el => { el.textContent = ovalMoves(st); });
+    box.querySelectorAll("[data-dd]").forEach(el => { el.style.display = st[el.dataset.dd + "Dd"] === "yes" ? "" : "none"; });
+    box.querySelectorAll("[data-lift]").forEach(el => { el.style.display = st.spanMode === "e2g" ? "" : "none"; });
     box.querySelectorAll('[data-show="two-hand"]').forEach(el => { el.style.display = st.bowlingStyle === "twoHand" ? "" : "none"; });
     // summary in words
     const thumb = MS.hasThumbHole(st);
     const pitchTxt = h => `${signedPitch(h, "Fwd", st[h + "PitchFwd"])}・${signedPitch(h, "Lat", st[h + "PitchLat"])}`.replace(/（まっすぐ）/g, "");
     const fingerTxt = f => {
       const z = MS.holeSizing(st, f), bare = MS.isBare(st[f + "GripType"]);
-      return `${esc(z.label)}　${bare ? `穴径 ${FR(z.drillDia)}` : `外径 ${FR(z.drillDia)} / 内径 ${FR(z.innerDia)}`}　深さ ${FR(st[f + "Depth"])}<br>ピッチ ${pitchTxt(f)}<br>ダブルドリル ${ovalTxt(st, f)}`;
+      return `${esc(z.label)}　${bare ? `穴径 ${FR(z.drillDia)}` : `外径 ${FR(z.drillDia)} / 内径 ${FR(z.innerDia)}（肉厚 ${fr(z.wall)}″${z.lift ? `・張り出し ${fr(z.lift)}″` : ""}）`}　深さ ${FR(st[f + "Depth"])}<br>ピッチ ${pitchTxt(f)}<br>ダブルドリル ${ddTxt(st, f)}`;
     };
     const tz = thumb ? MS.holeSizing(st, "thumb") : null;
     $("#msSum").innerHTML = `
       <tr><th class="c-mid" style="color:var(--c)">中指</th><td>${fingerTxt("middle")}</td></tr>
       <tr><th class="c-ring" style="color:var(--c)">薬指</th><td>${fingerTxt("ring")}</td></tr>
-      ${st.pinky === "yes" ? `<tr><th class="c-pinky" style="color:var(--c)">小指</th><td>素掘り 穴径 ${FR(st.pinkyBareDia)}　深さ ${FR(st.pinkyDepth)}　${thumb ? `スパン ${FR(st.pinkySpan)}` : `基準線から ${FR(st.pinkyNoThumbOffset)}`}・薬指との間隔 ${FR(st.pinkyGap)}<br>ピッチ ${pitchTxt("pinky")}<br>ダブルドリル ${ovalTxt(st, "pinky")}</td></tr>` : ""}
-      ${thumb ? `<tr><th class="c-thumb" style="color:var(--c)">サム</th><td>${st.thumbSolid !== "no" ? `ソリッド 外径 ${FR(tz.drillDia)} / ` : "素掘り / "}内径 ${FR(st.thumbInner)}　深さ ${FR(st.thumbDepth)}<br>ピッチ ${pitchTxt("thumb")}<br>オフセット ${offsetTxt(st.thumbOffset)}・ダブルドリル ${ovalTxt(st, "thumb")}</td></tr>
-      <tr><th class="c-dist" style="color:var(--c)">距離</th><td>中指スパン ${FR(st.middleSpan)}・薬指スパン ${FR(st.middleSpan + st.ringSpanOffset)}・ブリッジ ${FR(st.bridge)}${sp && +st.thumbOffset ? `<br>オフセット後の実測：中指 ${FR(Math.round(sp.middle.actual * 64) / 64)}・薬指 ${FR(Math.round(sp.ring.actual * 64) / 64)}` : ""}</td></tr>`
+      ${st.pinky === "yes" ? `<tr><th class="c-pinky" style="color:var(--c)">小指</th><td>素掘り 穴径 ${FR(st.pinkyBareDia)}　深さ ${FR(st.pinkyDepth)}　${thumb ? `スパン ${FR(st.pinkySpan)}` : `基準線から ${FR(st.pinkyNoThumbOffset)}`}・薬指–小指ブリッジ ${FR(st.pinkyGap)}<br>ピッチ ${pitchTxt("pinky")}<br>ダブルドリル ${ddTxt(st, "pinky")}</td></tr>` : ""}
+      ${thumb ? `<tr><th class="c-thumb" style="color:var(--c)">サム</th><td>${st.thumbSolid !== "no" ? `ソリッド 外径 ${FR(tz.drillDia)} / ` : "素掘り / "}内径 ${FR(st.thumbInner)}　深さ ${FR(st.thumbDepth)}<br>ピッチ ${pitchTxt("thumb")}<br>オフセット ${offsetTxt(st.thumbOffset)}<br>オーバル ${ovalTxt(st)}${st.thumbOval === "yes" ? `<br><small>${ovalMoves(st)}</small>` : ""}<br>ダブルドリル ${ddTxt(st, "thumb")}</td></tr>
+      <tr><th class="c-dist" style="color:var(--c)">距離</th><td>${st.spanMode === "e2g" ? "エッジtoグリップ" : "エッジtoエッジ"}：中指スパン ${FR(st.middleSpan)}・薬指スパン ${FR(st.middleSpan + st.ringSpanOffset)}・ブリッジ ${FR(st.bridge)}${sp ? `<br>実測（ドリル後）：中指 E-E ${FR(r64(sp.middle.e2e.actual))} / E-G ${FR(r64(sp.middle.e2g.actual))}・薬指 E-E ${FR(r64(sp.ring.e2e.actual))} / E-G ${FR(r64(sp.ring.e2g.actual))}` : ""}</td></tr>`
       : `<tr><th class="c-dist" style="color:var(--c)">距離</th><td>ブリッジ ${FR(st.bridge)}・基準線から 中指 ${FR(st.middleNoThumbOffset)} / 薬指 ${FR(st.ringNoThumbOffset)}</td></tr>`}`;
     const w = MS.validate(st, st).filter(x => x.level === "warn");
     $("#sheetWarn").innerHTML = w.map(x => `<span class="warn">${esc(x.text)}</span>`).join("<br>");
@@ -449,7 +507,7 @@
     const sel = e.target; if (sel.tagName !== "SELECT") return;
     const key = sel.dataset.k || sel.dataset.key, v = sel.value;
     if (key === "thumbSolidPick") { put(v === "no" ? { thumbSolid: "no" } : { thumbSolid: "yes", thumbSolidOuter: +v }); return; }
-    put({ [key]: Number.isFinite(+v) && !/GripType$|Oval$|^pinky$|gcFingers|handedness|bowlingStyle|twoHandThumbUse/.test(key) ? +v : v });
+    put({ [key]: Number.isFinite(+v) && !/GripType$|Oval$|OvalSide$|Dd$|^pinky$|gcFingers|spanMode|handedness|bowlingStyle|twoHandThumbUse/.test(key) ? +v : v });
   });
   box.addEventListener("click", e => {
     const b = e.target.closest(".pc-arm"); if (!b) return;

@@ -254,6 +254,16 @@
     .paper svg .l-base { stroke: var(--c-dist); stroke-dasharray: 6 5; opacity: .6; }
     .paper svg .h-in { fill: #071012; stroke-width: 3; }
     .paper svg .h-in.ghost { fill: none; stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .6; }
+    .paper svg .h-dd { fill: none; stroke-width: 1.5; stroke-dasharray: 3 3; opacity: .85; }
+    .paper svg .h-oax { stroke: var(--c); stroke-width: 1; stroke-dasharray: 2 3; opacity: .7; }
+    ol.steps { margin: 0 0 8px; padding-left: 1.3em; font-size: 13px; line-height: 1.55; }
+    ol.steps li { margin-bottom: 3px; }
+    table.mark th, table.mark td { font-size: 12.5px; vertical-align: top; line-height: 1.55; }
+    table.mark th { white-space: nowrap; padding-right: 8px; text-align: left; width: 1%; }
+    table.data.mark td, table.data.mark td:last-child { text-align: left; color: var(--fg, inherit); }
+    table.data.mark th { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+    table.mark .nw { white-space: nowrap; }
+    table.mark small { opacity: .75; }
     .paper svg .h-out { fill: #3a4652; stroke: var(--c); stroke-width: 2; }
     .pill { position: absolute; padding: 2px 6px; border-radius: 9px; border: 1px solid var(--c); border-left-width: 4px; box-sizing: border-box;
       background: rgba(10,18,20,.96); display: grid; align-content: center; text-align: center; line-height: 1.2; }
@@ -500,6 +510,9 @@
         <canvas id="map2d" aria-label="グリップセンターを中心とした平面レイアウト図"></canvas>
         <p class="note">GC中心・指穴が上。正距方位図法（GCからの球面距離を保存）、グリッド1″間隔。黒丸はグリップ穴（橙の輪はグリップ内径、橙の短い線はピッチの向き）。</p>
         <table class="data" id="resultTable"></table>
+      </div></details>
+      <details class="acc" id="cardMarking"><summary>作図（GCから穴をマーク）<span class="status">デュアルアングルのGC基準</span></summary><div class="acc-b">
+        <div id="markPlan"></div>
       </div></details>
       <details class="acc" id="cardTolerance"><summary>マーク精度の影響<span class="status">USBC許容 PIN ±1″・MB ±1.5″</span></summary><div class="acc-b">
         <table class="data cmp" id="tolTable"></table>

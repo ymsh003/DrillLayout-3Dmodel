@@ -480,6 +480,8 @@
       let x = l.p.x + dx * 18, y = l.p.y + dy * 18;
       const w = ctx.measureText(l.label).width;
       if (dx < 0) x -= w;
+      const cw = ctx.canvas.clientWidth || ctx.canvas.width;
+      x = Math.max(8, Math.min(cw - w - 8, x)); // keep the label on the canvas
       for (let k = 0; k < 6 && placed.some(r => Math.abs(r.y - y) < 14 && x < r.x + r.w && x + w > r.x); k++) y += 14;
       placed.push({ x, y, w });
       ctx.lineWidth = 4; ctx.strokeStyle = "rgba(8,11,15,.92)"; ctx.strokeText(l.label, x, y);
@@ -767,8 +769,39 @@
     for (let i = 0; i <= n; i++) { const t = i / n * 2 * Math.PI; pts.push(L.step(center, add(scale(e1, Math.cos(t)), scale(e2, Math.sin(t))), rad, model.R)); }
     return pts;
   }
-  // Spans on the ball: thumb inner edge → finger opening edge (the sheet's definition),
-  // from the drilled thumb. With a thumb offset the sheet value is shown as well.
+  /**
+   * 作図: hole positions measured from the Dual Angle GC along / across the
+   * centerline, divider settings (center to center) and the spans to check.
+   */
+  function renderMarking(lay, holes, s) {
+    const el = $("#markPlan"); if (!el) return;
+    let mp;
+    try { mp = D.markingPlan(holes, lay); } catch (e) { console.error(e); el.textContent = ""; return; }
+    const f32 = v => `<span class="nw">${L.formatInches(Math.abs(v), { den: 32, unit: false })}</span>`;
+    const side = v => (Math.abs(v) < 1 / 128 ? "0（ライン上）" : `${(v > 0) === (s > 0) ? "右" : "左"} ${f32(v)}`);
+    const along = v => (Math.abs(v) < 1 / 128 ? "0" : `${v > 0 ? "指側 ↑" : "サム側 ↓"} ${f32(v)}`);
+    const T = holes.find(h => h.name === "thumb");
+    const mode = T && holes.find(h => h.span) ? holes.find(h => h.span).span.mode : null;
+    const rowH = mp.rows.map(r => {
+      const sp = r.span ? `<br>実測スパン ${mode === "e2g" ? "E-G" : "E-E"} <b>${f32(r.span.actual)}</b>${Math.abs(r.span.actual - r.span.sheet) > 1 / 128 ? `（シート ${f32(r.span.sheet)}）` : ""}<small>・${mode === "e2g" ? "E-E" : "E-G"} ${f32(r.span[mode === "e2g" ? "e2e" : "e2g"].actual)}</small>` : "";
+      return `<tr><th>${r.label}</th><td><span class="nw">縦 <b>${along(r.along)}</b></span>・<span class="nw">横 <b>${side(r.across)}</b></span>${r.fromThumb != null ? `<br>サムからの中心間 ${f32(r.fromThumb)}` : ""}${sp}</td></tr>`;
+    }).join("");
+    const pairs = mp.pairs.map(p => `<tr><th>${p.label.replace(/（.*）/, "").replace("薬指–小指ブリッジ", "小指ブリッジ")}</th><td>${p.label.includes("中指") ? "中指–薬指 " : ""}縁どうし <b>${f32(p.edges)}</b>・中心間 ${f32(p.centers)}</td></tr>`).join("");
+    const off = T && mp.gcShift && mp.gcShift.dist > 1 / 128;
+    el.innerHTML = `
+      <ol class="steps">
+        <li>デュアルアングルで決めた <b>GC</b> と <b>センターライン</b>（PIN・PAPから引いた線）をボールに書きます。</li>
+        <li>センターラインを<b>グリップライン</b>（サム穴の中心と、中指・薬指の穴の中点を結ぶ線）とみなし、GCをその中点とします。${T ? "" : "サムがないので GC はブリッジの中心です。"}</li>
+        <li>下の表の「縦」をセンターラインに沿って、「横」をセンターラインに直角に、ボールの表面で（柔らかい定規で）測って各穴の中心を打ちます。</li>
+        <li>確認：ディバイダーを「サムからの中心間」に開いてサムの中心から弧を引き、指穴の中心が弧の上にあるか見ます。最後にスパン定規で「実測スパン」を確かめます。</li>
+      </ol>
+      ${off ? `<p class="note">サムオフセットがあるので、シートどおりに（センターライン上のサムから）並べたときのグリップラインに対して、実際のグリップラインは <b>${Math.abs(mp.tilt).toFixed(1)}°</b> 傾き、GCは <b>${f32(mp.gcShift.dist)}</b> 動きます。作図では、動いた後のGCをデュアルアングルのGCに合わせ、穴全体をこの角度だけ回して置いています（表の値はその結果）。実測スパンはこの配置から逆算した値です。</p>` : ""}
+      <table class="data mark"><tbody>${rowH}${pairs}</tbody></table>
+      <p class="note">縦はGCからセンターラインに沿って（↑指側・↓サム側）、横はセンターラインから直角に。距離はすべてボール表面に沿った長さ（1/32″に丸め）。中心間はディバイダーで測る直線距離。E-E＝エッジtoエッジ（サム内径の端 → 指穴の開口の端）、E-G＝エッジtoグリップ（→ グリップ内径の端）。</p>`;
+  }
+  // Spans on the ball: thumb inner edge → finger edge (edge to edge: the opening;
+  // edge to grip: the grip's gripping edge), from the drilled thumb. With a thumb
+  // offset the sheet value is shown as well.
   function drawSpans() {
     const H = model.drill.holes, t = H.find(h => h.name === "thumb");
     if (!t) return;
@@ -776,14 +809,14 @@
     for (const f of H) {
       if (f.name === "thumb" || !f.span) continue;
       const a = L.step(t.center, L.tangentToward(t.center, f.center), t.innerDia / 2, R);
-      const b = L.step(f.center, L.tangentToward(f.center, a), f.dia / 2, R);
+      const b = L.step(f.center, L.tangentToward(f.center, a), f.span.mode === "e2g" && f.gripEdge ? f.gripEdge : f.dia / 2, R);
       const arc = L.greatArc(a, b, 32);
       strokeSurface(arc, col, 2, { alpha: .9 });
       const m = PS(arc[24]); // toward the finger end, away from the GC where the spans meet
       if (!layers.labels || m.z < 0) continue;
       const v = L.formatInches(f.span.actual, { den: 32 });
       const sheet = Math.abs(f.span.actual - f.span.sheet) > 1 / 128 ? `（シート ${L.formatInches(f.span.sheet, { den: 32 })}）` : "";
-      labelQueue.push({ p: m, label: `${f.label} ${v}${sheet}`, color: col });
+      labelQueue.push({ p: m, label: `${f.label} ${f.span.mode === "e2g" ? "E-G " : ""}${v}${sheet}`, color: col });
     }
   }
   function drawHole(hl) {
@@ -949,6 +982,7 @@
       ["GC 座標 [x, y, z] (in)", `[${P.join(", ")}]`]
     ];
     $("#resultTable").innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
+    renderMarking(lay, holes, s);
 
     // warnings
     const ws = [...lay.warnings, ...physicsWarnings(), ...model.drill.warnings];
@@ -1150,7 +1184,10 @@
 
   // ================================================================= URL hash
   const HASH_KEYS = { coreType: "c", circumference: "C", pinToCg: "po", cgAngle: "ca", pinToMb: "mb", cgInput: "ci", cgToMb: "cm", cgSide: "cs",
-    thumbPitchFwd: "tpf", thumbPitchLat: "tpl", middlePitchFwd: "mpf", middlePitchLat: "mpl", ringPitchFwd: "rpf", ringPitchLat: "rpl", handedness: "h", papOver: "x", papUp: "y", drill: "d", pinPap: "p", val: "v", rgLow: "rg", diff: "df", intDiff: "id", thumbOffset: "to", thumbOval: "tov", thumbOvalMm: "tom", thumbOvalAngle: "toa", middleOval: "mov", middleOvalMm: "mom", middleOvalAngle: "moa", ringOval: "rov", ringOvalMm: "rom", ringOvalAngle: "roa",
+    thumbPitchFwd: "tpf", thumbPitchLat: "tpl", middlePitchFwd: "mpf", middlePitchLat: "mpl", ringPitchFwd: "rpf", ringPitchLat: "rpl", handedness: "h", papOver: "x", papUp: "y", drill: "d", pinPap: "p", val: "v", rgLow: "rg", diff: "df", intDiff: "id", thumbOffset: "to", thumbOval: "tov", thumbOvalMm: "tom", thumbOvalAngle: "toa", thumbOvalSide: "tos", spanMode: "sm", middleGripLift: "mgl", ringGripLift: "rgl",
+    thumbDd: "tdd", thumbDdCount: "tdn", thumbDdUpperDepth: "tdu", thumbDdLowerDelta: "tdl", thumbDdShiftMm: "tds", thumbDdShiftAngle: "tda",
+    middleDd: "mdd", middleDdCount: "mdn", middleDdUpperDepth: "mdu", middleDdLowerDelta: "mdl", middleDdShiftMm: "mds", middleDdShiftAngle: "mda",
+    ringDd: "rdd", ringDdCount: "rdn", ringDdUpperDepth: "rdu", ringDdLowerDelta: "rdl", ringDdShiftMm: "rds", ringDdShiftAngle: "rda",
     pinErr: "pe", pinErrDir: "pd", psaErr: "se", psaErrDir: "sd",
     weightLb: "w", topWeight: "tw", density: "rho", bowlingStyle: "bs", twoHandThumbUse: "tu",
     middleSpan: "sm", ringSpanOffset: "so", bridge: "br", middleNoThumbOffset: "mo", ringNoThumbOffset: "ro",
@@ -1175,7 +1212,9 @@
       else if (k === "cgInput" && ["angle", "measured"].includes(raw)) state[k] = raw;
       else if (k === "cover") state[k] = raw !== "false";
       else if (/GripType$/.test(k) && MS.GRIP_TYPES.some(t => t.value === raw)) state[k] = raw;
-      else if (/Oval$/.test(k) && MS.OVAL_MODES.some(t => t.value === raw)) state[k] = raw;
+      else if ((k === "thumbOval" || /Dd$/.test(k)) && ["yes", "no"].includes(raw)) state[k] = raw;
+      else if (k === "thumbOvalSide" && ["back", "front"].includes(raw)) state[k] = raw;
+      else if (k === "spanMode" && MS.SPAN_MODES.some(t => t.value === raw)) state[k] = raw;
       else if (k === "bowlingStyle" && MS.BOWLING_STYLES.some(t => t.value === raw)) state[k] = raw;
       else if ((k === "thumbSolid" || k === "twoHandThumbUse") && ["yes", "no"].includes(raw)) state[k] = raw;
     }

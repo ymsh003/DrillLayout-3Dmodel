@@ -243,19 +243,69 @@ test("pinky hole: gap to the ring opening and span from the thumb hold", () => {
   near(L.vec.norm(L.vec.sub(edge(q.center, k.center, q.dia / 2), edge(k.center, q.center, k.dia / 2))) * R, 5 / 16, 1e-3, "gap");
 });
 
-test("double drill: oval removes as much as a round hole of the same area", () => {
-  const z = MS.holeSizing({ ...MS.DEFAULTS, middleGripType: "none", middleBareDia: 0.75, middleOval: "both", middleOvalMm: 2 }, "middle");
-  const extra = 4 / 25.4, depth = MS.DEFAULTS.middleDepth;
-  near(z.oval.long, 0.75 + extra, 1e-9, "oval length at the surface");
-  // both cuts aim at the same center ≈ one radius down: the extra width tapers with depth
-  const mean = extra * (1 - depth / (2 * MS.AIM_DEPTH));
-  near(Math.PI * z.massDia ** 2 / 4, Math.PI * 0.75 ** 2 / 4 + 0.75 * mean, 1e-9, "same mean area");
-  near(z.oval.extraBottom, extra * (1 - depth / MS.AIM_DEPTH), 1e-9, "narrower at the bottom");
-  // with a grip the oval is cut in the grip: the drilled hole stays round, less insert goes back
-  const g = MS.holeSizing({ ...MS.DEFAULTS, middleOval: "one", middleOvalMm: 1 }, "middle");
-  assert.equal(g.massDia, undefined); assert.ok(g.innerMassDia > g.innerDia);
+test("double drill: upper + lower holes, concentric by default, stepped option", () => {
+  const base = { ...MS.DEFAULTS, middleGripType: "none", middleBareDia: 0.75, middleDepth: 1.5 };
+  const z = MS.holeSizing({ ...base, middleDd: "yes" }, "middle");
+  assert.equal(z.dd.n, 2); assert.ok(z.dd.concentric);
+  assert.deepEqual(z.dd.holes.map(h => [h.to, h.dia, h.shift]), [[0.75, 0.75, 0], [1.5, 0.75, 0]]);
+  // same circle on the same center removes exactly what one round hole does
+  z.profile.forEach(p => near(p.dia, 0.75, 1e-12, "same circle"));
+  // 3 stepped holes, lower one 1/32 smaller, 1 mm per step
+  const s = MS.holeSizing({ ...base, middleDd: "yes", middleDdCount: 3, middleDdUpperDepth: 0.5, middleDdLowerDelta: -1 / 32, middleDdShiftMm: 1 }, "middle");
+  assert.deepEqual(s.dd.holes.map(h => +h.to.toFixed(4)), [0.5, 1, 1.5]);
+  near(s.dd.holes[2].dia, 0.75 - 1 / 32, 1e-12, "lowest hole size");
+  near(s.dd.holes[2].shift, 2 / 25.4, 1e-12, "two steps of 1 mm");
+  // top segment: the union of all three holes (stretched over 2 mm) is larger than the bottom one
+  assert.ok(s.profile[0].dia > s.profile[2].dia && s.profile[2].dia === 0.75 - 1 / 32, JSON.stringify(s.profile));
   const { l, frame } = layoutFor();
   const run = m => D.drilledProperties({ layout: l, frame, rgLow: 2.5, differential: 0.04, weightLb: 15, topWeightOz: 2, densityGcc: 1.0,
     grip: MS.gripSpec({ ...MS.DEFAULTS, ...m }, { bowlingStyle: "oneHand" }) }).massAfter;
-  assert.ok(run({ thumbSolid: "no", thumbOval: "both", thumbOvalMm: 2 }) < run({ thumbSolid: "no" }), "oval thumb removes more");
+  near(run({ thumbSolid: "no", thumbDd: "yes" }), run({ thumbSolid: "no" }), 2e-3, "concentric same-size double drill = one hole");
+  assert.ok(run({ thumbSolid: "no", thumbDd: "yes", thumbDdLowerDelta: -1 / 16 }) > run({ thumbSolid: "no" }), "smaller lower hole removes less");
+});
+
+test("oval thumb: Jayhawk table moves, added area, span kept when cut to the back", () => {
+  const z = MS.holeSizing({ ...MS.DEFAULTS, thumbSolid: "no", thumbInner: 1, thumbOval: "yes", thumbOvalMm: 2.286, thumbOvalAngle: 45 }, "thumb");
+  // .090" at 45°: equal X and Y moves, passes of at most .030"
+  near(z.oval.extra, 0.09, 1e-6); near(z.oval.moveX, z.oval.moveY, 1e-12); assert.equal(z.oval.passes, 3);
+  near(z.oval.passX, 0.0212, 1e-4, "≈ .021 per pass (Jayhawk example)");
+  near(z.oval.long, 1.09, 1e-6);
+  near(Math.PI * z.profile[0].dia ** 2 / 4, Math.PI / 4 + 0.09, 1e-9, "slot area");
+  const sp = m => D.gripSpans(sheetHoles({ thumbSolid: "no", thumbOval: "yes", thumbOvalMm: 3, thumbOvalAngle: 60, ...m }).h);
+  near(sp({}).middle.actual, MS.DEFAULTS.middleSpan, 1e-4, "cut to the back: span as on the sheet");
+  near(sp({ thumbOvalSide: "front" }).middle.actual, MS.DEFAULTS.middleSpan, 1e-4, "front cut: still laid out to the sheet span");
+  // the same hole centers measured with a round thumb: the front cut moved the edge forward
+  const a = sheetHoles({ thumbSolid: "no" }).h, b = sheetHoles({ thumbSolid: "no", thumbOval: "yes", thumbOvalMm: 3, thumbOvalAngle: 60, thumbOvalSide: "front" }).h;
+  const cc = h => L.vec.norm(L.vec.sub(byName(h, "thumb").center, byName(h, "middle").center)) * R;
+  assert.ok(cc(b) > cc(a) + 0.05, "front cut: centers farther apart for the same span");
+});
+
+test("span mode: edge to grip adds the grip wall and the inner-shape lift", () => {
+  const m = { middleGripType: "semi", middleGripOuter: 31 / 32, middleGripInner: 3 / 4 };
+  const a = sheetHoles(m).h, b = sheetHoles({ ...m, spanMode: "e2g" }).h;
+  const sa = D.gripSpans(a), sb = D.gripSpans(b);
+  near(sb.middle.e2g.actual, MS.DEFAULTS.middleSpan, 1e-4, "e2g span = sheet");
+  const wall = (31 / 32 - 3 / 4) / 2, lift = MS.gripType("semi").lift;
+  // the edge moves by wall + lift on the surface; the span is a straight chord, which
+  // grows by cos(half the span angle) of that (≈ 0.88 at a 4" span)
+  const chordK = Math.cos(Math.asin(MS.DEFAULTS.middleSpan / (2 * R)));
+  near(sb.middle.e2g.actual - sb.middle.e2e.actual, (wall + lift) * chordK, 4e-3, "difference = wall + lift");
+  near(sa.middle.e2e.actual, MS.DEFAULTS.middleSpan, 1e-4);
+  // per-hole lift overrides the shape's estimate
+  const c = D.gripSpans(sheetHoles({ ...m, spanMode: "e2g", middleGripLift: 0 }).h);
+  near(c.middle.e2g.actual - c.middle.e2e.actual, wall * chordK, 4e-3, "lift 0");
+});
+
+test("marking plan: hole positions from the layout GC, grip-line tilt under offset", () => {
+  const { l, h } = sheetHoles({ thumbOffset: 0.25, pinky: "yes" });
+  const mp = D.markingPlan(h, l);
+  const row = n => mp.rows.find(r => r.name === n);
+  near(row("thumb").across, 0, 1e-9, "thumb on the centerline");
+  // GC is the midpoint of the grip line: thumb and the middle/ring midpoint equidistant
+  near(-row("thumb").along, (row("middle").along + row("ring").along) / 2, 0.01, "GC midway");
+  assert.ok(row("middle").across < 0 && row("ring").across > 0, "middle on the non-dominant side");
+  assert.ok(Math.abs(mp.tilt) > 1 && mp.gcShift.dist > 0.05, JSON.stringify([mp.tilt, mp.gcShift]));
+  const p0 = D.markingPlan(sheetHoles({}).h, l);
+  near(p0.tilt, 0, 1e-6, "no offset: no tilt"); near(p0.gcShift.dist, 0, 1e-6);
+  assert.ok(mp.pairs.find(p => p.b === "pinky").edges > 0.2, "ring–pinky bridge");
 });

@@ -161,17 +161,17 @@ Mobile first. The palette and component CSS come from the first version (`534f65
   - Per hole: a pitch cross with four arrows. The arrow points where the hole bottom points, and the value sits in that arrow's arm. A tap steps 1/16″ that way (through zero).
   - Finger forward = ↓ (toward the thumb); thumb forward = ↑; lateral + = toward the bowler's hand (→ for a right-hander).
   - On the form: hole size in each circle, depth, bridge (arrow between the openings), spans (arrows to the thumb), thumb solid, thumb depth, thumb offset.
-  - Cards per hole: exact pitch, grip type and outer, thumb solid, thumb inner, thumb offset, double drill.
+  - Cards per hole: exact pitch, grip type and outer, grip inner-shape lift (edge to grip), thumb solid, thumb inner, thumb offset, oval (thumb), double drill.
+  - Top row: span measuring mode (`spanMode`).
   - Left-handed mirrors the finger columns and the lateral directions. A thumbless sheet shows the no-thumb offsets instead of the spans and thumb.
 - **Thumb offset** (`thumbOffset`, ±1″, 1/16″): the spans are laid out from the centerline thumb, then the thumb alone moves sideways (+ = toward the handed side). The fingers stay.
-- **Double drill** (`<hole>Oval` none / one / both, `<hole>OvalMm` 0.5–6 mm, `<hole>OvalAngle` 0–175° from the hole's horizontal line).
-  - The oval adds shift × (1 or 2) to the length.
-  - Mass uses a round hole of the same area: `massDia` for a bare hole, `innerMassDia` for the insert of a gripped hole.
-  - Sources: see docs/PROSHOP-GUIDE.md.
+- **Span mode** (`spanMode` e2e / e2g). Finger edge radius: e2e = opening (drillDia/2); e2g = `gripEdge` = innerDia/2 − lift (the inner shape stands in on the gripping side, moving the pad away from the thumb). `MeasureSheet.GRIP_TYPES[].lift` holds estimates; `<finger>GripLift` overrides (−1 = from the shape). The layout uses the selected mode; `span` carries both (`span.e2e`, `span.e2g`).
+- **Double drill** (`<hole>Dd` yes/no, `DdCount` 2–5, `DdUpperDepth`, `DdLowerDelta` (lowest hole − upper), `DdShiftMm` per step, `DdShiftAngle` 0 = handed side, 90 = fingers). Hole i reaches z_i (upper depth … full depth, evenly), diameter d + Δ·i/(n−1), shift i·step. `holeSizing().profile` = same-area diameters by depth (union of the holes that reach each depth, estimated as the largest stretched over the shifts); computeHoles integrates the segments (`holeMassProps` `from`). With an insert the profile applies inside the insert.
+- **Oval thumb** (`thumbOval` yes/no, `thumbOvalMm` added width, `thumbOvalAngle` from the horizontal line, `thumbOvalSide` back/front). Jayhawk: table moves X = W cos θ, Y = W sin θ, passes ≤ .030″ (`oval.moveX/moveY/passes`). Full depth; area πd²/4 + dW. A front cut moves the thumb edge toward the fingers by W·max(0, u·v) (slot support), which the span solve includes.
 - **Grip center** (`DrillPhysics.gripCenterOf`): grip line = thumb-hole center → midpoint of the middle and ring holes (`gcFingers: "all"` adds the pinky); GC = its midpoint. Without a thumb hole, GC = bridge center. `gripHolesFromSheet` lays the holes out, then rotates them rigidly (`frameMap`) so the defined GC and grip line land on the layout's GC and centerline. An offset thumb therefore tilts the grip line and moves the GC.
-- **Spans as drilled** (`DrillPhysics.gripSpans`): per finger `{sheet, actual}`. Sheet = from the centerline thumb, actual = from the moved thumb. Shown under each span on the sheet and drawn on the 3D ball (layer `spans`, view button "グリップ側から").
-- **Pinky hole** (`pinky` yes/no, `pinkyBareDia`, `pinkyDepth`, `pinkySpan`, `pinkyGap` to the ring opening, pitches, `pinkyNoThumbOffset`, oval). Solved on the sphere like the ring finger (span + gap by bisection).
-- **Double drill taper**: both cuts aim at the same center (`MeasureSheet.AIM_DEPTH` ≈ R below the surface). Extra width at depth z = extra·(1 − z/AIM_DEPTH); mass uses the depth-mean area.
+- **Spans as drilled** (`DrillPhysics.gripSpans`): per finger `{mode, sheet, actual, e2e, e2g}`. Sheet = from the centerline thumb, actual = from the moved thumb. Shown under each span on the sheet and drawn on the 3D ball (layer `spans`, view button "グリップ側から").
+- **Pinky hole** (`pinky` yes/no, `pinkyBareDia`, `pinkyDepth`, `pinkySpan`, `pinkyGap` = ring–pinky bridge, pitches, `pinkyNoThumbOffset`, double drill). Solved on the sphere like the ring finger (span + bridge by bisection).
+- **Marking plan** (`DrillPhysics.markingPlan(holes, layout)`): each hole center as surface distances from the layout GC along the centerline (+ fingers) and across (+ handed side); thumb-to-hole center chords (divider); bridges (edges and centers); with an offset thumb, the tilt between the sheet grip line (centerline thumb) and the drilled one, and the GC shift. Shown in the layout tab card "作図".
 - **Customer search**: only matches are listed (no browsing list); with an empty search the screen shows the number of customers.
 - **3D view**: sticky at the top of the layout tab (`3Dを小さく` toggles its height).
   - Markers: PIN, CG, PAP, GC, MB. PSA is not drawn; MB is the mark used in shops.
