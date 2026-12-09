@@ -196,9 +196,10 @@
     box.innerHTML = `
       <div class="field txt"><div class="row"><label for="measSel">メジャーシート</label><span class="unit">${ms.length}件</span></div>
         <select id="measSel">${ms.map((x, i) => `<option value="${x.id}"${x.id === m.id ? " selected" : ""}>${esc(sheetLabel(x))}${i === 0 ? "（最新）" : ""}</option>`).join("")}</select></div>
+      <details class="more" id="dMeasInfo"><summary>測定日・メモ・印刷・再測定</summary>
       <div id="measInfo">${txt("date", "測定日", m.date, { type: "date" })}${txt("notes", "シートのメモ（カット・ベベル・テープなど）", m.notes, { area: true })}</div>
       <div class="btnrow"><button class="btn" id="btnMeasNew" type="button" title="今のシートを元に、今日の日付の新しいシートを作ります（前のシートは履歴として残ります）">再測定（新しいシート）</button>
-        <button class="btn" id="btnMeasPrint" type="button">メジャーシートを印刷</button>${ms.length > 1 ? `<button class="btn" id="btnMeasDel" type="button">このシートを削除</button>` : ""}</div>`;
+        <button class="btn" id="btnMeasPrint" type="button">メジャーシートを印刷</button>${ms.length > 1 ? `<button class="btn bad" id="btnMeasDel" type="button">このシートを削除</button>` : ""}</div></details>`;
     $("#measSel").addEventListener("change", e => { ui.measureId = e.target.value; ui.itemId = null; loadSheet(); renderAll(); });
     bind($("#measInfo"), (k, v) => { store.updateMeasure(c.id, m.id, { [k]: v }); if (k === "date") { renderCustomer(); renderSheetBox(); } });
     $("#btnMeasNew").addEventListener("click", () => {

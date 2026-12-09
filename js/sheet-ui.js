@@ -334,7 +334,7 @@
     const st = ST(), thumb = MS.hasThumbHole(st);
     const top = k => `<div class="ctl"><label class="frow"><span class="n">${{ handedness: "利き手", bowlingStyle: "投球スタイル", twoHandThumbUse: "両手投げのサム", spanMode: "スパンの測り方" }[k]}</span><select class="fsel" data-k="${k}"></select></label></div>`;
     box.innerHTML = `
-      <div class="ms-top">${top("handedness")}${top("bowlingStyle")}<div data-show="two-hand">${top("twoHandThumbUse")}</div>${thumb ? top("spanMode") : ""}</div>
+      <div class="ms-top">${top("handedness")}${top("bowlingStyle")}<div data-show="two-hand">${top("twoHandThumbUse")}</div>${thumb ? `<div class="ms-span">${top("spanMode")}</div>` : ""}</div>
       <div class="ms-key"><span><i style="background:var(--c-fmid)"></i>中指</span><span><i style="background:var(--c-fring)"></i>薬指</span>${thumb ? `<span><i style="background:var(--c-fthumb)"></i>サム</span>` : ""}<span><i style="background:var(--c-dist)"></i>スパン・ブリッジ</span></div>
       <div class="paper${thumb ? "" : " nothumb"}" id="msPaper"></div>
       <div class="ms-cards" id="msCards"></div>
