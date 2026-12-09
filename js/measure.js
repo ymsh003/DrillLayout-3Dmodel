@@ -192,10 +192,10 @@
     thumbOval: "no", thumbOvalMm: 1.5, thumbOvalAngle: 45, thumbOvalSide: "both", thumbOvalDepth: -1,
     // ダブルドリル: bits from the surface, each to its own depth; size = first bit + delta;
     // lined up on the lower edge (下端) / concentric / upper edge
-    thumbDd: "no", thumbDdCount: 2, thumbDdAlign: "bottom", thumbDd1Depth: 1, thumbDd2Depth: 1.75, thumbDd3Depth: 2.25, thumbDd2Delta: 0, thumbDd3Delta: 0, thumbDd4Delta: 0,
-    middleDd: "no", middleDdCount: 2, middleDdAlign: "bottom", middleDd1Depth: 0.5, middleDd2Depth: 1, middleDd3Depth: 1.25, middleDd2Delta: 0, middleDd3Delta: 0, middleDd4Delta: 0,
-    ringDd: "no", ringDdCount: 2, ringDdAlign: "bottom", ringDd1Depth: 0.5, ringDd2Depth: 1, ringDd3Depth: 1.25, ringDd2Delta: 0, ringDd3Delta: 0, ringDd4Delta: 0,
-    pinkyDd: "no", pinkyDdCount: 2, pinkyDdAlign: "bottom", pinkyDd1Depth: 0.375, pinkyDd2Depth: 0.625, pinkyDd3Depth: 0.875, pinkyDd2Delta: 0, pinkyDd3Delta: 0, pinkyDd4Delta: 0,
+    thumbDd: "no", thumbDdCount: 2, thumbDdAlign: "center", thumbDd1Depth: 1, thumbDd2Depth: 1.75, thumbDd3Depth: 2.25, thumbDd2Delta: 0, thumbDd3Delta: 0, thumbDd4Delta: 0,
+    middleDd: "no", middleDdCount: 2, middleDdAlign: "center", middleDd1Depth: 0.5, middleDd2Depth: 1, middleDd3Depth: 1.25, middleDd2Delta: 0, middleDd3Delta: 0, middleDd4Delta: 0,
+    ringDd: "no", ringDdCount: 2, ringDdAlign: "center", ringDd1Depth: 0.5, ringDd2Depth: 1, ringDd3Depth: 1.25, ringDd2Delta: 0, ringDd3Delta: 0, ringDd4Delta: 0,
+    pinkyDd: "no", pinkyDdCount: 2, pinkyDdAlign: "center", pinkyDd1Depth: 0.375, pinkyDd2Depth: 0.625, pinkyDd3Depth: 0.875, pinkyDd2Delta: 0, pinkyDd3Delta: 0, pinkyDd4Delta: 0,
     // span measuring: edge to edge / edge to grip; grip inner-shape lift (-1 = from the shape)
     spanMode: "e2e", middleGripLift: -1, ringGripLift: -1,
     // 小指 (pinky) hole, off by default
@@ -236,8 +236,8 @@
   }
 
   const DD_ALIGN = [
-    { value: "bottom", label: "下端を揃える（階段状）" },
     { value: "center", label: "同心" },
+    { value: "bottom", label: "下端を揃える（階段状）" },
     { value: "top", label: "上端を揃える" }
   ];
   const OVAL_SIDES = [
@@ -277,7 +277,7 @@
   function doubleDrillOf(s, hole, d, depth) {
     if (!isOn(s[hole + "Dd"])) return null;
     const n = Math.max(2, Math.min(4, Math.round(+s[hole + "DdCount"] || 2)));
-    const align = ["bottom", "center", "top"].includes(s[hole + "DdAlign"]) ? s[hole + "DdAlign"] : "bottom";
+    const align = ["bottom", "center", "top"].includes(s[hole + "DdAlign"]) ? s[hole + "DdAlign"] : "center";
     const bits = [];
     for (let i = 1; i <= n; i++) {
       const dia = Math.max(1 / 8, d + (i === 1 ? 0 : +s[hole + "Dd" + i + "Delta"] || 0));

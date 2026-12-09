@@ -8,12 +8,12 @@
 (function (root, factory) {
   const isNode = typeof module === "object" && module.exports;
   const deps = isNode
-    ? [require("./layout-core.js"), require("./drill-physics.js"), require("./lane-sim.js"), require("./measure.js")]
-    : [root.DrillLayout, root.DrillPhysics, root.LaneSim, root.MeasureSheet];
+    ? [require("./layout-core.js"), require("./drill-physics.js"), require("./lane-sim.js"), require("./measure.js"), require("./oil-pattern.js")]
+    : [root.DrillLayout, root.DrillPhysics, root.LaneSim, root.MeasureSheet, root.OilPattern];
   const api = factory(...deps);
   if (isNode) module.exports = api;
   else root.Evaluate = api;
-})(typeof self !== "undefined" ? self : this, function (L, D, LS, MS) {
+})(typeof self !== "undefined" ? self : this, function (L, D, LS, MS, OP) {
   "use strict";
 
   const DEFAULTS = {
@@ -31,8 +31,19 @@
     // Customer's bowling style decides whether a thumb hole is drilled
     bowlingStyle: "oneHand", twoHandThumbUse: "yes",
     speed: 17, rpm: 350, axisRot: 45, axisTilt: 10, launch: 1.5, release: 15,
-    patLen: 53, patVol: 1, house: "flat", muDry: 0.28, cover: true
+    patLen: 53, patVol: 1, house: "flat", oilPattern: "", muDry: 0.28, cover: true
   };
+
+  /**
+   * Lane pattern for the simulation: a library pattern (Kegel load table → board ×
+   * distance grid) when `oilPattern` names one, else the length / volume / house
+   * profile.
+   */
+  function patternOf(st) {
+    const g = OP && st.oilPattern ? OP.gridFor(st.oilPattern) : null;
+    if (g) return { length: g.length, volume: 1, grid: g, id: st.oilPattern, muDry: st.muDry };
+    return { length: st.patLen, volume: st.patVol, house: st.house === "house", muDry: st.muDry };
+  }
 
   const PITCH_KEYS = ["thumbPitchFwd", "thumbPitchLat", "middlePitchFwd", "middlePitchLat", "ringPitchFwd", "ringPitchLat"];
 
@@ -74,7 +85,7 @@
   function laneInputs(c) {
     const { st, layout: lay, drill: d, R } = c;
     const shot = { speedMph: st.speed, axisRotation: st.axisRot, axisTilt: st.axisTilt, launchAngle: st.launch, releaseBoard: st.release };
-    const pattern = { length: st.patLen, volume: st.patVol, house: st.house === "house", muDry: st.muDry };
+    const pattern = patternOf(st);
     const common = { handedness: st.handedness, pattern, cover: { enabled: st.cover !== false }, dt: 5e-4, sampleEvery: 4 };
     const c0 = lay.cg ? L.vec.scale(lay.cg, st.topWeight * R / d.massBefore) : [0, 0, 0];
     return {
@@ -124,5 +135,5 @@
     };
   }
 
-  return { DEFAULTS, PITCH_KEYS, effectiveCgAngle, core, laneInputs, evaluate, summary };
+  return { DEFAULTS, PITCH_KEYS, effectiveCgAngle, core, laneInputs, evaluate, summary, patternOf };
 });

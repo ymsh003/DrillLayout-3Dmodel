@@ -243,18 +243,18 @@ test("pinky hole: gap to the ring opening and span from the thumb hold", () => {
   near(L.vec.norm(L.vec.sub(edge(q.center, k.center, q.dia / 2), edge(k.center, q.center, k.dia / 2))) * R, 5 / 16, 1e-3, "gap");
 });
 
-test("double drill (段掘り): bits from the surface to their own depths, lined up on the lower edge", () => {
+test("double drill (段掘り): bits from the surface to their own depths, concentric by default, lower edge when chosen", () => {
   const base = { ...MS.DEFAULTS, middleGripType: "none", middleBareDia: 0.75, middleDepth: 1.5 };
   const z = MS.holeSizing({ ...base, middleDd: "yes" }, "middle");
   assert.equal(z.dd.n, 2); assert.ok(z.dd.concentric);
   assert.deepEqual(z.dd.bits.map(b => [b.to, b.dia, b.cy]), [[0.5, 0.75, 0], [1.5, 0.75, 0]]);
   // 3 bits, each 1/32 smaller, own depths; lower edge (下端, -y) stays put
-  const s = MS.holeSizing({ ...base, middleDd: "yes", middleDdCount: 3, middleDd1Depth: 0.5, middleDd2Depth: 1, middleDd2Delta: -1 / 32, middleDd3Delta: -1 / 16 }, "middle");
+  const s = MS.holeSizing({ ...base, middleDd: "yes", middleDdCount: 3, middleDdAlign: "bottom", middleDd1Depth: 0.5, middleDd2Depth: 1, middleDd2Delta: -1 / 32, middleDd3Delta: -1 / 16 }, "middle");
   assert.deepEqual(s.dd.bits.map(b => b.to), [0.5, 1, 1.5]);
   for (const b of s.dd.bits) near(b.cy - b.dia / 2, -0.375, 1e-12, "lower edge lined up");
   assert.deepEqual(s.sections.map(q => [q.from, q.to, q.shapes.length]), [[0, 0.5, 3], [0.5, 1, 2], [1, 1.5, 1]]);
   near(MS.areaOf(s.sections[2].shapes), Math.PI * (0.75 - 1 / 16) ** 2 / 4, 2e-3, "bottom = smallest bit");
-  const c = MS.holeSizing({ ...base, middleDd: "yes", middleDdAlign: "center", middleDd2Delta: -1 / 16 }, "middle");
+  const c = MS.holeSizing({ ...base, middleDd: "yes", middleDd2Delta: -1 / 16 }, "middle");
   assert.equal(c.dd.bits[1].cy, 0, "concentric");
   // mass: same bits on the same center = one hole; a smaller lower bit removes less
   const { l, frame } = layoutFor();

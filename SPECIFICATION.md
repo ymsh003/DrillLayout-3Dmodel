@@ -25,6 +25,9 @@ Verification against primary sources (MoRich, USBC) and against rigid-body physi
 | `js/layout-core.js` | Pure geometry and physics (no DOM). Works as a browser global `DrillLayout` or as a CommonJS module |
 | `js/drill-physics.js` | Drilled mass properties: gripping holes → RG / differential / PIN′ / PSA′ / static weights, USBC hole and balance checks (`DrillPhysics`) |
 | `js/lane-sim.js` | Rigid-body lane simulation with oil-dependent friction and the coverstock oil-ring (flare) model (`LaneSim`) |
+| `js/oil-pattern.js` | Kegel load tables → board × distance oil grid (µL/board/ft → model units), totals, ratio; library registry (`OilPattern`) |
+| `js/data/oil-patterns.js` | Kegel Pattern Library load tables (1,347 patterns, each with its page URL), loaded on first use of the simulation tab |
+| `js/lane-view.js` | 3D lane view (USBC lane, oil, arrows, dots, pins) with the simulated ball animated in its real orientation (`LaneView`) |
 | `js/evaluate.js` | One-call pipeline (layout → true axes → drilled specs → rev-rate adjustment → lane simulation → optional mark tolerance) and the shared designer defaults (`Evaluate`) |
 | `js/store.js` | Pro-shop data store: customers, measurement sheets, ball catalog (with per-weight specs), arsenal. Browser localStorage only, plus JSON export/import (`ProStore`) |
 | `js/app.js` | Layout designer: UI, 3D view (canvas, orthographic, trackball), 2D layout map, physics, drilled-spec and lane panels. Exposes `window.DesignerAPI` |
@@ -145,7 +148,7 @@ const r = S.simulateShot({
 // r.events {fit (skid/hook/roll transitions), breakpoint, atPins {board, entryAngle}, speedLoss13to60, …}
 ```
 
-The friction is μ(u) = μ_lub + (μ_dry − μ_lub)·exp(−u/u0), where u = lane oil + κ·(coverstock film). The model is calibrated to the USBC Harry test; see `docs/FIELD-IMPROVEMENTS.md` for validation and known gaps.
+The friction is μ(u) = μ_lub + (μ_dry − μ_lub)·exp(−u/u0), where u = lane oil + κ·(coverstock film). Lane oil comes from the length/volume profile, or from a board × distance grid (`pattern.grid`, `OilPattern.gridOf`) when a library pattern is chosen (`oilPattern` id; `Evaluate.patternOf`). Grid: each load row puts T.OIL / boards µL on every board from start to stop, spread evenly over its distance window, 0.5 ft cells, smoothed [¼ ½ ¼] across boards and ±1 ft along; 1 µL/board/ft ≈ 1.4 units (estimate from the USBC study profile vs a 25 mL pattern). Samples carry the orientation quaternion `q` (body → world) for the lane view. The model is calibrated to the USBC Harry test; see `docs/FIELD-IMPROVEMENTS.md` for validation and known gaps.
 
 ## Inch Display
 
@@ -191,7 +194,7 @@ Mobile first. The palette and component CSS come from the first version (`534f65
   - The shape is visual only. See `docs/CORE-SHAPES.md`.
 - Measure sheet: the paper form with every value as a labelled, colour-coded pill at its place (tap = native picker), plus a summary in words.
 - Coverstock: `Catalog.coverTypeOf(cover)` → solid / pearl / hybrid / reactive / urethane / polyester / unknown; cover name, type, box finish and hardness are kept in the arsenal snapshot.
-- Layout tab results are folded sections (`details.acc`). Delivery inputs (speed, rpm, axis rotation, axis tilt, launch angle, release board) and the lane condition live in their own tab (5 投球). The layout tab groups: 穴（メジャーシートから）, ドリル後の性能, 表示・その他.
+- Tabs: お客様 → メジャー → モデル → アーセナル → シミュレーション. The model tab picks the ball shown (標準 = designer defaults for the ball keys, or one of the customer's arsenal balls). The arsenal tab holds the ball picker (maker → ball → weight), RG・Diff, marks and the item record; tapping a card loads it for editing. The simulation tab shows the 3D lane (後ろから / 追いかける / 上から = the 2D board chart), playback, results, the oil pattern and the delivery inputs.
 - State is kept in the URL hash (share link). The result can be copied as JSON.
 
 port.

@@ -18,7 +18,7 @@
   const NAME = { thumb: "サム", middle: "中指", ring: "薬指", pinky: "小指" };
 
   // ===================================================================== tabs
-  const TABS = ["customer", "measure", "ball", "layout", "sim", "arsenal"];
+  const TABS = ["customer", "measure", "layout", "arsenal", "sim"];
   function go(tab, { scroll = true } = {}) {
     if (!TABS.includes(tab)) tab = "customer";
     document.querySelectorAll(".tab-btn").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
@@ -337,14 +337,8 @@
       <div class="ms-top">${top("handedness")}${top("bowlingStyle")}<div data-show="two-hand">${top("twoHandThumbUse")}</div>${thumb ? top("spanMode") : ""}</div>
       <div class="ms-key"><span><i style="background:var(--c-fmid)"></i>中指</span><span><i style="background:var(--c-fring)"></i>薬指</span>${thumb ? `<span><i style="background:var(--c-fthumb)"></i>サム</span>` : ""}<span><i style="background:var(--c-dist)"></i>スパン・ブリッジ</span></div>
       <div class="paper${thumb ? "" : " nothumb"}" id="msPaper"></div>
-      <p class="note ms-how">値の枠をタップして選びます。ピッチは十字の矢印をタップすると 1/16″ ずつ、その向きに傾きます（反対の矢印で戻ります）。正確な値・グリップ・ダブルドリルは下のカードで選べます。</p>
       <div class="ms-cards" id="msCards"></div>
       <table class="ms-sum" id="msSum"></table>
-      <p class="note ms-def">
-        <b>スパン</b>：「エッジtoエッジ」はサム内径の端 → 指穴の開口（グリップ外径）の端、「エッジtoグリップ」はサム内径の端 → グリップ内径の端（開口の端 ＋ グリップの肉厚（外径−内径）/2 ＋ 内径形状の張り出し）。サムオフセットがあるときは、センターライン上のサム位置から測った値です。<b>ブリッジ</b>：2つの指穴の開口どうしの最短距離（小指は薬指–小指ブリッジ）。<br>
-        <b>ピッチ</b>：矢印は穴の底が向く方向です。指穴は ↓（サム側）がフォワード、サムは ↑（指穴側）がフォワード。左右は投げる人から見た向き。<br>
-        <b>グリップセンター（GC）</b>：サム穴の中心と、中指穴・薬指穴の中点を結ぶ線（グリップライン）の中間。サムオフセットではこの線が傾き、GCも動きます。サムを使わないときはブリッジの中心。<br><b>サムオフセット</b>：スパンを決めたあと、サムだけを左右にずらす量。スパン欄の下の「実測」は、ずらした後のサムから測った値です。<b>ダブルドリル</b>：上穴と下穴の2つ（または数個を階段状に）あけること。原則は同じ円を同心で。下穴の径の差・ずらし量（mm/段）・向きを指定できます（破線が下穴）。<b>オーバル</b>（サム）：真円の穴をあけたあと、オーバル角度の方向にテーブルを動かして削り、幅を足します（1回 .030″ まで）。角度は穴の横線から測り、45° が標準です（左投げは左右反転）。
-      </p>
       <div class="ms-warn" id="sheetWarn"></div>`;
     signature = sig();
     drawPaper();
@@ -426,9 +420,8 @@
     const row = (key, label) => `<div class="ctl"><label class="frow"><span class="n">${label}</span><select class="fsel" data-key="${key}"></select></label></div>`;
     const ddRows = h => `${row(h + "Dd", "ダブルドリル（段掘り）")}<div data-dd="${h}">${row(h + "DdCount", "ビットの数")}${row(h + "DdAlign", "揃え方")}
       ${row(h + "Dd1Depth", "1本目（シートのサイズ）の深さ")}
-      ${[2, 3, 4].map(i => `<div data-ddbit="${h}:${i}">${row(h + "Dd" + i + "Delta", i + "本目の径")}<div data-dddepth="${h}:${i}">${row(h + "Dd" + i + "Depth", i + "本目の深さ")}</div></div>`).join("")}
-      <p class="note">ビットはすべて表面から、それぞれの深さまであけます（最後のビットは穴の深さまで）。「下端を揃える」はシートの下側の縁（サムは手のひら側、指穴はサム側）を一定にして、径の違うビットを階段状にずらします。同じ径なら同心の1つの穴と同じです。</p></div>`;
-    const ovalRows = () => `${row("thumbOval", "オーバル")}<div data-oval>${row("thumbOvalMm", "幅（下穴に足す分）")}${row("thumbOvalAngle", "オーバル角度（横線から）")}${row("thumbOvalSide", "広げる向き")}${row("thumbOvalDepth", "削る深さ")}<p class="note" data-ovalmoves></p><p class="note">真円の下穴（サム内径＝オーバルの短い方）をあけたあと、オーバル角度の方向にミルのテーブルを動かし、ビットをエンドミルのように使って広げます（X＝量×cos角度、Y＝量×sin角度、1回 .030″ まで）。両端に広げるときは、片側ずつ幅の半分です。</p></div>`;
+      ${[2, 3, 4].map(i => `<div data-ddbit="${h}:${i}">${row(h + "Dd" + i + "Delta", i + "本目の径")}<div data-dddepth="${h}:${i}">${row(h + "Dd" + i + "Depth", i + "本目の深さ")}</div></div>`).join("")}</div>`;
+    const ovalRows = () => `${row("thumbOval", "オーバル")}<div data-oval>${row("thumbOvalMm", "幅（下穴に足す分）")}${row("thumbOvalAngle", "オーバル角度（横線から）")}${row("thumbOvalSide", "広げる向き")}${row("thumbOvalDepth", "削る深さ")}<p class="note" data-ovalmoves></p></div>`;
     const card = h => `<details class="acc hcard ${COLOR[h]}" data-card="${h}"><summary><b>${NAME[h]}</b><span class="hc-sum"></span></summary><div class="acc-b">
       ${h === "thumb" ? row("thumbSolidPick", "サムソリッド") + row("thumbInner", "サム内径") + row("thumbOffset", "サムオフセット")
         : h === "pinky" ? row("pinky", "小指穴") : row(h + "GripType", "グリップ") + `<div data-grip="${h}">${row(h + "GripOuter", "グリップ外径（ドリル径）")}<div data-lift>${row(h + "GripLift", "内径形状の張り出し（エッジtoグリップ用）")}</div></div>`}
@@ -436,7 +429,7 @@
       ${row(h + "PitchFwd", "ピッチ 前後（↑↓）")}${row(h + "PitchLat", "ピッチ 左右（←→）")}
       ${h === "thumb" ? ovalRows() : ""}${h !== "pinky" ? ddRows(h) : `<div data-pinky-dd>${ddRows(h)}</div>`}
       <div class="sx" data-sx="${h}"></div>
-      ${h === "pinky" ? `${row("gcFingers", "グリップセンターの指側の基準")}<p class="note">グリップセンターは「中指穴と薬指穴の中点」と「サム穴の中心」を結ぶ線の中間です。小指穴を含める定義は資料では確認できませんでした。お店の決め方に合わせて選んでください。</p></div>` : ""}
+      ${h === "pinky" ? `${row("gcFingers", "グリップセンターの指側の基準")}</div>` : ""}
     </div></details>`;
     $("#msCards").innerHTML = ["middle", "ring", "pinky", ...(thumb ? ["thumb"] : [])].map(card).join("");
   }
@@ -548,7 +541,7 @@
   // ===================================================================== PAP (個人PAP・回転軸)
   const papBox = $("#papBox");
   papBox.innerHTML = ["papOver", "papUp"].map(k => `<div class="ctl"><label class="frow" for="pap_${k}"><span class="n">${k === "papOver" ? "左右（GCから）" : "上下（GCから）"}</span><select class="fsel" id="pap_${k}" data-pap="${k}"></select></label></div>`).join("")
-    + `<p class="note">GCからPAPまでの距離（1/16″刻み）。</p>`;
+    ;
   let papSig = "";
   function refreshPap() {
     const st = ST(), sig = String(hand());

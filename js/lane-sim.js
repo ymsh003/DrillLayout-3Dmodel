@@ -57,6 +57,7 @@
   // --------------------------------------------------------------- friction field
   /** Oil units at lane position (ft, in-from-right-gutter). */
   function oilAt(x, y, p) {
+    if (p.grid) return gridSample(p.grid, x, (LANE.width - y) / BOARD) * (p.volume == null ? 1 : p.volume);
     const prof = p.profile || USBC_STUDY_PROFILE;
     const k = p.length / prof[prof.length - 1][0];
     if (x < 0 || x >= p.length) return 0;
@@ -73,6 +74,21 @@
       u *= 1 - (1 - p.houseRatio) * t;
     }
     return u;
+  }
+  /**
+   * Board × distance grid (OilPattern.gridOf): oil units at ft from the foul line
+   * and board from the LEFT gutter (0–39, continuous). y here is from the right
+   * gutter, so board-from-left = (width − y) / board width. Left-handed shots are
+   * simulated on the real lane (release from the left), so no mirroring is needed.
+   */
+  function gridSample(g, x, bl) {
+    if (x < 0 || x >= g.length) return 0;
+    const B = g.boards;
+    const fx = Math.min(g.nx - 1.000001, Math.max(0, x / g.dx - 0.5));
+    const fb = Math.min(B - 1.000001, Math.max(0, bl - 0.5));
+    const i = Math.floor(fx), k = Math.floor(fb), tx = fx - i, tb = fb - k;
+    const i2 = Math.min(g.nx - 1, i + 1), k2 = Math.min(B - 1, k + 1), d = g.data;
+    return (d[i * B + k] * (1 - tb) + d[i * B + k2] * tb) * (1 - tx) + (d[i2 * B + k] * (1 - tb) + d[i2 * B + k2] * tb) * tx;
   }
   /** μ for an oil volume at the interface (lane units + κ·ball-surface units). */
   function muOfOil(u, p) { return p.muLub + (p.muDry - p.muLub) * Math.exp(-u / p.u0); }
@@ -264,7 +280,8 @@
         latAcc: s * d.F[1] / M, // toward the hook side (+y for RH, −y for LH) → positive
         axisRotation: Math.atan2(-papW[0], Math.abs(papW[1])) / L.DEG,
         axisTilt: Math.asin(Math.max(-1, Math.min(1, papW[2]))) / L.DEG,
-        energy: ke + M * G * cw[2]
+        energy: ke + M * G * cw[2],
+        q: st.q.slice() // body → world orientation (lane view animation)
       });
       track.push(normalize(mtv(Q, [0, 0, -1])));
       axisPath.push(normalize(mtv(Q, papW)));
@@ -389,5 +406,5 @@
     };
   }
 
-  return { LANE, BOARD, USBC_STUDY_PROFILE, AIR, DEFAULT_PATTERN, DEFAULT_SHOT, DEFAULT_COVER, frictionAt, muOfOil, oilAt, simulateShot, papWorld, threePhaseFit, polyfit, units: { IN, FT, MPH, OZ, G } };
+  return { LANE, BOARD, USBC_STUDY_PROFILE, AIR, DEFAULT_PATTERN, DEFAULT_SHOT, DEFAULT_COVER, frictionAt, muOfOil, oilAt, simulateShot, papWorld, threePhaseFit, polyfit, qToM, units: { IN, FT, MPH, OZ, G } };
 });

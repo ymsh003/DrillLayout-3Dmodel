@@ -83,9 +83,10 @@
       F({ key: "release", label: "リリース位置", kind: "num", min: 3, max: 36, step: 0.5, digits: 1, unitLabel: "枚目" })
     ],
     lane: [
-      F({ key: "patLen", label: "オイル長", kind: "num", min: 30, max: 56, step: 1, digits: 0, unitLabel: "ft" }),
-      F({ key: "muDry", label: "カバー摩擦 μ_dry", kind: "num", min: 0.10, max: 0.32, step: 0.005, digits: 3,
-          sub: () => "乾いたレーンでのボール–レーン摩擦。USBC上限: ボール 0.320" })
+      F({ key: "patLen", label: "オイル長", kind: "num", min: 30, max: 56, step: 1, digits: 0, unitLabel: "ft" })
+    ],
+    mu: [
+      F({ key: "muDry", label: "カバー摩擦 μ_dry", kind: "num", min: 0.10, max: 0.32, step: 0.005, digits: 3 })
     ],
     laneMore: [
       F({ key: "patVol", label: "オイル量", kind: "num", min: 0.3, max: 2, step: 0.05, digits: 2, unitLabel: "×" })
@@ -167,7 +168,7 @@
       const id = "f_" + f.key;
       wrap.innerHTML = `
         <label class="frow" for="${id}"><span class="n">${f.label}</span><select class="fsel" id="${id}"></select></label>
-        ${f.sub ? `<p class="fsub"></p>` : ""}<p class="fnote"></p>`;
+        <p class="fnote"></p>`;
       container.appendChild(wrap);
       const sel = wrap.querySelector("select");
       sel.addEventListener("change", () => { const v = +sel.value; if (Number.isFinite(v)) set(f.key, Math.min(f.max, Math.max(f.min, v))); });
@@ -234,7 +235,7 @@
   function simInputs() {
     const m = model, lay = m.layout, d = m.drill;
     const shot = { speedMph: state.speed, axisRotation: state.axisRot, axisTilt: state.axisTilt, launchAngle: state.launch, releaseBoard: state.release };
-    const pattern = { length: state.patLen, volume: state.patVol, house: state.house === "house", muDry: state.muDry };
+    const pattern = window.Evaluate.patternOf(state);
     const common = { handedness: state.handedness, pattern, cover: { enabled: state.cover }, dt: 5e-4, sampleEvery: 4 };
     const c0 = lay.cg ? scale(lay.cg, state.topWeight * m.R / d.massBefore) : [0, 0, 0];
     return {
@@ -272,6 +273,7 @@
       console.error(err);
     }
     drawLane();
+    updateLaneView();
     updateLaneTable();
     requestDraw();
     emit("sim");
@@ -845,14 +847,12 @@
     const off = T && mp.gcShift && mp.gcShift.dist > 1 / 128;
     el.innerHTML = `
       <ol class="steps">
-        <li>デュアルアングルで決めた <b>GC</b> と <b>センターライン</b>（PIN・PAPから引いた線）をボールに書きます。</li>
-        <li>センターラインを<b>グリップライン</b>（サム穴の中心と、中指・薬指の穴の中点を結ぶ線）とみなし、GCをその中点とします。${T ? "" : "サムがないので GC はブリッジの中心です。"}</li>
-        <li>下の表の「縦」をセンターラインに沿って、「横」をセンターラインに直角に、ボールの表面で（柔らかい定規で）測って各穴の中心を打ちます。</li>
-        <li>確認：ディバイダーを「サムからの中心間」に開いてサムの中心から弧を引き、指穴の中心が弧の上にあるか見ます。最後にスパン定規で「実測スパン」を確かめます。</li>
+        <li>GCとセンターラインを書く${T ? "" : "（サムなし：GC＝ブリッジの中心）"}</li>
+        <li>縦（ライン沿い）・横（直角）を表面で測って穴の中心を打つ</li>
+        <li>サムから中心間をディバイダーで確認、スパン定規で実測スパンを確認</li>
       </ol>
-      ${off ? `<p class="note">サムオフセットがあるので、シートどおりに（センターライン上のサムから）並べたときのグリップラインに対して、実際のグリップラインは <b>${Math.abs(mp.tilt).toFixed(1)}°</b> 傾き、GCは <b>${f32(mp.gcShift.dist)}</b> 動きます。作図では、動いた後のGCをデュアルアングルのGCに合わせ、穴全体をこの角度だけ回して置いています（表の値はその結果）。実測スパンはこの配置から逆算した値です。</p>` : ""}
-      <table class="data mark"><tbody>${rowH}${pairs}</tbody></table>
-      <p class="note">縦はGCからセンターラインに沿って（↑指側・↓サム側）、横はセンターラインから直角に。距離はすべてボール表面に沿った長さ（1/32″に丸め）。中心間はディバイダーで測る直線距離。E-E＝エッジtoエッジ（サム内径の端 → 指穴の開口の端）、E-G＝エッジtoグリップ（→ グリップ内径の端）。</p>`;
+      ${off ? `<p class="note">サムオフセット：グリップライン ${Math.abs(mp.tilt).toFixed(1)}° 傾き・GC ${f32(mp.gcShift.dist)} 移動（反映済み）</p>` : ""}
+      <table class="data mark"><tbody>${rowH}${pairs}</tbody></table>`;
   }
   // Spans on the ball: thumb inner edge → finger edge (edge to edge: the opening;
   // edge to grip: the grip's gripping edge), from the drilled thumb. With a thumb
@@ -1004,9 +1004,7 @@
     const s = state.handedness === "left" ? -1 : 1;
     const fiu = v => `${L.formatInches(v, { unit: false })} in`;
     const dsym = (v, p, n) => `${L.formatInches(Math.abs(v), { unit: false })} ${v < 0 ? n : p}`;
-    $("#coreLabel").textContent = asym ? "モーフ-ウイング" : "セントリピタル";
     $("#handednessLabel").textContent = s > 0 ? "右利き" : "左利き";
-    $("#pinCgLabel").textContent = fiu(d.pinToCg);
     $("#papNotationLabel").textContent = `${dsym(state.papOver, s > 0 ? "→" : "←", s > 0 ? "←" : "→")} × ${dsym(state.papUp, "↑", "↓")}`;
     $("#sumLabel").textContent = `${d.angleSum}°`;
     $("#sumLabel").className = "r" + (d.angleSum < 30 || d.angleSum > 160 ? " warn" : "");
@@ -1128,7 +1126,7 @@
     const padL = 30, padR = 10, laneTop = 16, laneH = h * 0.58, muTop = laneTop + laneH + 34, muH = h - muTop - 8;
     const X = ft => padL + ft / 60 * (w - padL - padR);
     const Yb = bd => laneTop + laneH - bd / 39 * laneH; // board from dominant gutter (bottom)
-    const pat = sim ? sim.pattern : { length: state.patLen, volume: state.patVol, house: state.house === "house" };
+    const pat = sim ? sim.pattern : window.Evaluate.patternOf(state);
     const P = { ...LS.DEFAULT_PATTERN, ...pat };
     const hand = state.handedness;
     // lane & oil
@@ -1253,7 +1251,7 @@
     middleGripType: "mgt", middleGripOuter: "mgo", middleGripInner: "mgi", middleBareDia: "mbd", middleDepth: "mh",
     ringGripType: "rgt", ringGripOuter: "rgo", ringGripInner: "rgi", ringBareDia: "rbd", ringDepth: "rh",
     thumbInner: "ti", thumbSolid: "ts", thumbSolidOuter: "tso", thumbDepth: "th",
-    speed: "sp", rpm: "rpm", axisRot: "ar", axisTilt: "at", launch: "la", release: "rb", patLen: "pl", patVol: "pv", house: "hs", muDry: "mu", cover: "cv" };
+    speed: "sp", rpm: "rpm", axisRot: "ar", axisTilt: "at", launch: "la", release: "rb", patLen: "pl", patVol: "pv", house: "hs", oilPattern: "op", muDry: "mu", cover: "cv" };
   function toHash() {
     const p = new URLSearchParams();
     for (const [k, h] of Object.entries(HASH_KEYS)) if (state[k] !== DEFAULTS[k]) p.set(h, state[k]);
@@ -1268,6 +1266,7 @@
       else if (k === "coreType" && ["symmetric", "asymmetric"].includes(raw)) state[k] = raw;
       else if (k === "handedness" && ["right", "left"].includes(raw)) state[k] = raw;
       else if (k === "house" && ["flat", "house"].includes(raw)) state[k] = raw;
+      else if (k === "oilPattern" && /^[a-z0-9-]{0,80}$/.test(raw)) state[k] = raw;
       else if (k === "cgInput" && ["angle", "measured"].includes(raw)) state[k] = raw;
       else if (k === "cover") state[k] = raw !== "false";
       else if (/GripType$/.test(k) && MS.GRIP_TYPES.some(t => t.value === raw)) state[k] = raw;
@@ -1280,6 +1279,102 @@
     }
   }
 
+
+  // ================================================================= oil pattern picker
+  const OP = window.OilPattern;
+  const oilSel = $("#selOilPattern"), oilQ = $("#oilQ");
+  const normQ = v => String(v || "").toLowerCase().replace(/[\s'’\-_.()#]+/g, "");
+  function fillOil() {
+    const q = normQ(oilQ.value), lib = OP ? OP.library() : [];
+    const groups = new Map();
+    for (const p of lib) {
+      if (q && !normQ(p.name + p.group).includes(q)) continue;
+      const g = p.group || "その他";
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(p);
+    }
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const opt = p => `<option value="${p.id}">${esc(p.name)}（${p.length}ft）</option>`;
+    const cur = state.oilPattern && OP && OP.find(state.oilPattern);
+    oilSel.innerHTML = `<option value="">長さ・量で指定</option>`
+      + (q ? "" : `<optgroup label="簡易">${LANE_PRESETS.map((p, i) => `<option value="preset:${i}">${p.label}</option>`).join("")}</optgroup>`)
+      + [...groups].sort((a, b) => a[0].localeCompare(b[0], "en")).map(([g, ps]) => `<optgroup label="${esc(g)}（${ps.length}）">${ps.map(opt).join("")}</optgroup>`).join("")
+      + (cur && q && !normQ(cur.name + cur.group).includes(q) ? opt(cur) : "");
+    oilSel.value = state.oilPattern || "";
+  }
+  function syncOil() {
+    if (!oilSel) return;
+    if (state.oilPattern && OP && !OP.library().length) loadOilLibrary();
+    if (oilSel.value !== (state.oilPattern || "") && document.activeElement !== oilSel) fillOil();
+    const p = state.oilPattern && OP ? OP.find(state.oilPattern) : null;
+    $("#oilCustom").hidden = !!p;
+    $("#oilInfo").innerHTML = p ? `<div class="kv">
+        <span>距離</span><b>${p.length} ft</b><span>オイル量</span><b>${p.volume} mL（前 ${p.forward_ml}・後 ${p.reverse_ml}）</b>
+        <span>比</span><b>${p.ratio || "—"}</b><span>出典</span><b><a href="${p.url}" target="_blank" rel="noopener">Kegel Pattern Library</a></b></div>` : "";
+  }
+  // The Kegel library (≈1.2 MB) loads when the simulation tab is first opened, or at
+  // start when the saved state names a library pattern.
+  let oilLoading = null;
+  function loadOilLibrary() {
+    if (!OP || OP.library().length || oilLoading) return oilLoading;
+    oilLoading = new Promise(resolve => {
+      const sc = document.createElement("script");
+      sc.src = "js/data/oil-patterns.js";
+      sc.onload = () => { fillOil(); if (state.oilPattern) update(); else syncOil(); resolve(); };
+      sc.onerror = () => { oilLoading = null; resolve(); };
+      document.body.appendChild(sc);
+    });
+    return oilLoading;
+  }
+  document.addEventListener("click", e => { if (e.target.closest('[data-tab="sim"], [data-go="sim"]')) loadOilLibrary(); });
+  if (oilSel) {
+    oilSel.addEventListener("focus", loadOilLibrary);
+    fillOil();
+    oilQ.addEventListener("input", fillOil);
+    oilSel.addEventListener("change", () => {
+      const v = oilSel.value;
+      if (v.startsWith("preset:")) { const { label, ...vals } = LANE_PRESETS[+v.slice(7)]; Object.assign(state, vals, { oilPattern: "" }); update(); return; }
+      state.oilPattern = v; update();
+    });
+  }
+
+  // ================================================================= 3D lane view
+  const laneView = window.LaneView ? window.LaneView.create($("#laneView"), {
+    colors: { skid: css("--c-skid"), hook: css("--c-hook"), roll: css("--c-roll"), box: css("--c-box") }
+  }) : null;
+  function updateLaneView() {
+    if (!laneView) return;
+    if (!sim) { laneView.setData(null); return; }
+    const P = { ...LS.DEFAULT_PATTERN, ...sim.pattern };
+    const lay = model.layout, R = model.R;
+    const marks = [
+      ...model.drill.holes.map(h => ({ dir: normalize(h.center), ang: h.dia / 2 / R, fill: "rgba(8,10,14,.92)", stroke: "rgba(255,255,255,.35)" })),
+      { dir: lay.pin, ang: 0.28 / R, fill: "#ffd84d" },
+      { dir: lay.pap, ang: 0.3 / R, fill: "#4cc2ff" }
+    ];
+    laneView.setData({
+      sim: sim.drilled, box: sim.box, hand: state.handedness, radius: R, marks,
+      oil: { length: P.length, at: (ft, y) => LS.oilAt(ft, y, P) },
+      key: [P.id || "", P.length, P.volume, P.house].join(",")
+    });
+  }
+  if (laneView) {
+    const playBtn = $("#btnPlay"), slider = $("#laneT");
+    laneView.onTick((t, end, playing) => {
+      playBtn.textContent = playing ? "❚❚ 止める" : "▶ 投げる";
+      if (document.activeElement !== slider) slider.value = end ? Math.round(t / end * 1000) : 1000;
+    });
+    playBtn.addEventListener("click", () => laneView.toggle());
+    slider.addEventListener("input", () => { laneView.pause(); laneView.seek(+slider.value / 1000 * laneView.duration()); });
+    $("#selLaneSpeed").addEventListener("change", e => laneView.setSpeed(+e.target.value));
+    $("#selLaneView").addEventListener("change", e => {
+      const top = e.target.value === "top";
+      $("#laneView").hidden = top; $("#lane").hidden = !top;
+      if (top) drawLane(); else laneView.setView(e.target.value);
+    });
+    new ResizeObserver(() => laneView.draw()).observe($("#laneView"));
+  }
+
   // ================================================================= update loop
   let hashTimer = 0;
   function update() {
@@ -1287,6 +1382,7 @@
     syncFields();
     updatePanels();
     drawMap();
+    syncOil();
     scheduleSim();
     if (currentView !== "free" && !anim) setView(currentView, false);
     else requestDraw();
@@ -1304,7 +1400,7 @@
     getState: () => ({ ...state, cgAngle: model ? +model.cgAngle.toFixed(2) : state.cgAngle }),
     /** Merge values into the designer (unknown keys are ignored) and recompute. */
     apply(partial) {
-      for (const [k, v] of Object.entries(partial || {})) if (k in DEFAULTS && v != null && v !== "") state[k] = v;
+      for (const [k, v] of Object.entries(partial || {})) if (k in DEFAULTS && v != null && (v !== "" || k === "oilPattern")) state[k] = v;
       update();
     },
     getModel: () => model,
@@ -1340,8 +1436,9 @@
   buildFields($("#physicsFields"), FIELDS.physics);
   buildFields($("#laneFields"), FIELDS.lane);
   buildFields($("#laneMoreFields"), FIELDS.laneMore);
+  buildFields($("#muFields"), FIELDS.mu);
   // Pattern / surface presets as selects (the first version uses selects for choices)
-  for (const [sel, list] of [["#selLanePreset", LANE_PRESETS], ["#selSurface", SURFACE_PRESETS]]) {
+  for (const [sel, list] of [["#selSurface", SURFACE_PRESETS]]) {
     const el = $(sel);
     list.forEach((p, i) => { const o = document.createElement("option"); o.value = i; o.textContent = p.label; el.appendChild(o); });
     el.addEventListener("change", () => {
