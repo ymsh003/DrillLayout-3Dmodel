@@ -536,9 +536,29 @@
       if (g.target) ui.target = g.target;
       ui.cmp = legendHtml(series) + laneSvg(series, pattern, c.handedness)
         + `<table class="data cmp tight"><tr><th>ボール</th><th>フレア</th><th>BP</th><th>曲がり</th><th>入射角</th></tr>${rows.map(r => `<tr><td><span class="dot" style="background:${r.color}"></span>${esc(ballName(itemBall(r.it)))}</td>`
-          + (r.sum ? `<td>${fx(r.sum.flarePerRev, 2)}″</td><td>${fx(r.sum.breakpointFt, 0)}ft</td><td>${r.sum.gutter ? "ガター" : fx(r.sum.hookBoards) + "枚"}</td><td>${fx(r.sum.entryAngle)}°</td>` : `<td colspan="4">計算エラー</td>`) + `</tr>`).join("")}</table>` + g.html;
+          + (r.sum ? `<td>${fx(r.sum.flarePerRev, 2)}″</td><td>${fx(r.sum.breakpointFt, 0)}ft</td><td>${r.sum.gutter ? "ガター" : fx(r.sum.hookBoards) + "枚"}</td><td>${fx(r.sum.entryAngle)}°</td>` : `<td colspan="4">計算エラー</td>`) + `</tr>`).join("")}</table>` + g.html
+        + `<h3 class="sub">ストライクライン（ポケット 17.5 枚目・入射 6°）</h3><div id="arStrike"><p class="note">計算中…</p></div>`;
       renderArsenal(); renderCandidates();
+      strikeLines(rows.filter(r => r.sum)).then(html => {
+        if (html == null) return;
+        ui.cmp = ui.cmp.replace(/<div id="arStrike">[\s\S]*<\/div>$/, `<div id="arStrike">${html}</div>`);
+        const box = $("#arStrike"); if (box) box.innerHTML = html;
+      });
     });
+  }
+  /** Where each ball has to be thrown to reach the pocket at the best entry angle (Evaluate.strikePlanner), computed ball by ball between frames. */
+  let strikeRun = 0;
+  async function strikeLines(rows) {
+    const run = ++strikeRun, tick = () => new Promise(res => setTimeout(res, 0)), out = [];
+    for (const r of rows) {
+      const P = E.strikePlanner(itemState(r.it)), got = [];
+      for (const rel of P.rels) { await tick(); if (run !== strikeRun) return null; const x = P.rowAt(rel, false); if (x) got.push(x); }
+      const rel = P.pick(got); await tick(); if (run !== strikeRun) return null;
+      out.push({ r, b: rel == null ? null : (P.rowAt(rel, true) || P.rowAt(Math.round(rel), true)) });
+    }
+    return `<table class="data cmp tight"><tr><th>ボール</th><th>リリース</th><th>スパット</th><th>BP</th><th>入射角</th></tr>${out.map(({ r, b }) => `<tr><td><span class="dot" style="background:${r.color}"></span>${esc(ballName(itemBall(r.it)))}</td>`
+      + (b ? `<td>${fx(b.release)}枚</td><td>${fx(b.spat)}枚</td><td>${fx(b.bp.board)}枚・${fx(b.bp.x, 0)}ft</td><td>${fx(b.entry)}°</td>` : `<td colspan="4">届くラインなし</td>`) + `</tr>`).join("")}</table>`
+      + `<p class="note">ボールの球速・回転数・軸は現在の「投球」の値です。</p>`;
   }
   function gapAnalysis(rows) {
     if (rows.length < 2) return { html: `<p class="note">2球以上で役割の重複と隙間を判定します。</p>`, target: null };

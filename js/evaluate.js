@@ -31,8 +31,6 @@
     // Customer's bowling style decides whether a thumb hole is drilled
     bowlingStyle: "oneHand", twoHandThumbUse: "yes",
     speed: 17, rpm: 350, axisRot: 45, axisTilt: 10, launch: 1.5, release: 15,
-    // aim, derived from the simulated path (board at the arrows, breakpoint board); editing one solves the launch angle
-    spat: 12.5, bpBoard: 9,
     patLen: 53, patVol: 1, house: "flat", oilPattern: "", muDry: 0.28, cover: true
   };
 
@@ -117,6 +115,85 @@
     return out;
   }
 
+  /**
+   * Strike line for a ball: where to stand and aim so it enters the pocket at the
+   * target angle. Pocket = board 17.5 (from the dominant-side gutter) at the pins,
+   * target entry angle 6° (figures attributed to USBC pin-carry research; secondary
+   * sources).
+   *
+   * For each release board the launch angle is solved so the ball reaches the
+   * pocket board at 60 ft (regula falsi on the simulated path). Moving the release
+   * deeper (more inside) with a more outward launch gives more entry angle, so the
+   * entry angle is a function of the release; the release whose entry angle is
+   * nearest the target wins. Shots that leave the lane, or whose breakpoint is
+   * nearer than 2 boards to the gutter, are rejected.
+   *
+   * Returns { best, rows[], pocket, entry } with rows of
+   *  { release, launch, spat (board at 15 ft), bp {x, board}, entry, pins }.
+   */
+  const SPAT_FT = 15;
+  function boardAtFt(S, ft) {
+    const i = S.findIndex(p => p.x >= ft);
+    if (i < 0) return null;
+    if (i === 0) return S[0].board;
+    const a = S[i - 1], b = S[i];
+    return a.board + (b.board - a.board) * (ft - a.x) / Math.max(1e-9, b.x - a.x);
+  }
+  /** Root of f on [lo, hi] (f decreasing): bracket widening, then regula falsi (Illinois). */
+  function solveRoot(f, x0, lo, hi, tol = 0.05) {
+    const clamp = x => Math.max(lo, Math.min(hi, x));
+    let a = clamp(x0 - 1), b = clamp(x0 + 1), fa = f(a), fb = f(b), n = 0;
+    while (!(fa * fb <= 0) && n++ < 8) {
+      if (!Number.isFinite(fa) || (Number.isFinite(fb) && Math.abs(fa) > Math.abs(fb))) { b = clamp(b + 2 * (b - a)); fb = f(b); }
+      else { a = clamp(a - 2 * (b - a)); fa = f(a); }
+      if (a === lo && b === hi) break;
+    }
+    if (!(fa * fb <= 0)) return null;
+    let side = 0;
+    for (let k = 0; k < 12; k++) {
+      const x = (a * fb - b * fa) / (fb - fa), fx = f(x);
+      if (Math.abs(fx) < tol) return x;
+      if (fx * fb > 0) { b = x; fb = fx; if (side === -1) fa /= 2; side = -1; }
+      else { a = x; fa = fx; if (side === 1) fb /= 2; side = 1; }
+    }
+    return (a + b) / 2;
+  }
+  /** Step-wise strike-line search (the UI runs the steps between frames). */
+  function strikePlanner(state, { pocket = 17.5, entry = 6, releases = null, core: cc = null } = {}) {
+    const c = cc || core(state);
+    const base = laneInputs(c).drilled;
+    const run = (rel, la, fine) => LS.simulateShot({ ...base, dt: fine ? 5e-4 : 1e-3, shot: { ...base.shot, releaseBoard: rel, launchAngle: la } });
+    // board at the pins (60 ft); a gutter ball counts as the gutter it fell into
+    const pinsOf = r => (r.gutter ? (r.samples[r.samples.length - 1].board < 19.5 ? -10 : 50) : r.events.atPins.board);
+    const rowAt = (rel, fine) => {
+      const la = solveRoot(x => pinsOf(run(rel, x, fine)) - pocket, Math.atan((rel - pocket * 0.6) * LS.BOARD / 600) / L.DEG, -8, 14, fine ? 0.02 : 0.08);
+      if (la == null) return null;
+      const r = run(rel, la, fine), e = r.events;
+      if (r.gutter || !e.atPins || !e.breakpoint || e.breakpoint.board < 2) return null;
+      return { release: rel, launch: la, spat: boardAtFt(r.samples, SPAT_FT), bp: { x: e.breakpoint.x, board: e.breakpoint.board }, entry: e.atPins.entryAngle, pins: e.atPins.board };
+    };
+    const rels = releases || [8, 12, 16, 20, 24, 28, 32, 36];
+    /** Release for the target angle: interpolated between the bracketing rows, else the nearest row. */
+    const pick = rows => {
+      rows = rows.filter(Boolean).sort((a, b) => a.release - b.release);
+      if (!rows.length) return null;
+      let rel = rows.reduce((m, r) => (Math.abs(r.entry - entry) < Math.abs(m.entry - entry) ? r : m)).release;
+      for (let i = 1; i < rows.length; i++) {
+        const a = rows[i - 1], b = rows[i];
+        if ((a.entry - entry) * (b.entry - entry) <= 0 && a.entry !== b.entry) { rel = a.release + (entry - a.entry) * (b.release - a.release) / (b.entry - a.entry); break; }
+      }
+      return Math.round(rel * 2) / 2;
+    };
+    return { rels, rowAt, pick, pocket, entry };
+  }
+  function strikeLine(state, opts = {}) {
+    const P = strikePlanner(state, opts);
+    const rows = P.rels.map(r => P.rowAt(r, false)).filter(Boolean);
+    const rel = P.pick(rows);
+    const best = rel == null ? null : (P.rowAt(rel, true) || P.rowAt(Math.round(rel), true));
+    return { best, rows, pocket: P.pocket, entry: P.entry };
+  }
+
   /** Compact numbers worth storing with an arsenal item or showing in a comparison. */
   function summary(ev) {
     const d = ev.drill, e = ev.sim ? ev.sim.drilled.events : null;
@@ -137,5 +214,5 @@
     };
   }
 
-  return { DEFAULTS, PITCH_KEYS, effectiveCgAngle, core, laneInputs, evaluate, summary, patternOf };
+  return { DEFAULTS, PITCH_KEYS, effectiveCgAngle, core, laneInputs, evaluate, summary, patternOf, strikeLine, strikePlanner, boardAtFt, solveRoot, SPAT_FT };
 });

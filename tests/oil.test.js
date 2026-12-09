@@ -75,3 +75,22 @@ test("a library pattern drives the simulation through evaluate (oilPattern id)",
   // every bundled pattern parses: volume from the loads matches the sheet
   for (const q of lib) near(OP.totals(q).volume, q.volume, 0.06, q.name); // T.OIL rows add up to the sheet volume
 });
+
+test("strike line: the proposed release reaches the pocket at the entry angle nearest the target", () => {
+  const st = { ...E.DEFAULTS };
+  const { best, rows, pocket, entry } = E.strikeLine(st);
+  assert.ok(best, "a line exists on the default flat pattern");
+  near(best.pins, pocket, 0.3, "ball arrives at the 17.5 board");
+  // no other release board scanned gives an entry angle closer to the target
+  const gap = Math.abs(best.entry - entry);
+  for (const r of rows) assert.ok(gap <= Math.abs(r.entry - entry) + 0.15, `release ${r.release}: ${r.entry.toFixed(2)}° vs ${best.entry.toFixed(2)}°`);
+  // the spat and breakpoint come from the same path
+  assert.ok(best.spat > best.bp.board && best.bp.x > 15 && best.bp.x < 60);
+  // pure rolling at the pins: rpm = v / circumference (the rev rise in the dry backend is the ball rolling, not extra spin)
+  const base = E.laneInputs(E.core(st)).drilled;
+  const r = LS.simulateShot({ ...base, shot: { ...base.shot, releaseBoard: best.release, launchAngle: best.launch } });
+  const last = r.events.atPins, s = r.samples.find(q => q.x >= 55);
+  const vIn = s.speedMph * 17.6; // in/s
+  near(s.rpm, (vIn / (2 * Math.PI * 4.25)) * 60, 25, "rpm ≈ pure-roll rpm");
+  assert.ok(last);
+});

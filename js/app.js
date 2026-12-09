@@ -79,12 +79,8 @@
           sub: () => "回転軸を<b>上から見た</b>向き（進行方向に対する横向きの角度）。0° = 縦回転、90° = 真横の回転" }),
       F({ key: "axisTilt", label: "アクシスティルト", kind: "deg", min: 0, max: 45, step: 1,
           sub: () => "回転軸を<b>後ろから見た</b>傾き（水平からの角度）。0° = 水平、大きいほどスピナー" }),
-    ],
-    aim: [
-      F({ key: "release", label: "リリース位置", kind: "num", min: 3, max: 36, step: 0.5, digits: 1, unitLabel: "枚目" }),
-      F({ key: "spat", label: "スパット（15 ft）", kind: "num", min: 1, max: 39, step: 0.5, digits: 1, unitLabel: "枚目" }),
-      F({ key: "bpBoard", label: "ブレイクポイント", kind: "num", min: 1, max: 39, step: 0.5, digits: 1, unitLabel: "枚目" }),
-      F({ key: "launch", label: "投射角（外向き）", kind: "num", min: -6, max: 12, step: 0.1, digits: 1, unitLabel: "°" })
+      F({ key: "release", label: "リリース位置", kind: "num", min: 3, max: 39, step: 0.5, digits: 1, unitLabel: "枚目" }),
+      F({ key: "launch", label: "投射角（外向き）", kind: "num", min: -8, max: 14, step: 0.1, digits: 1, unitLabel: "°" })
     ],
     lane: [
       F({ key: "patLen", label: "オイル長", kind: "num", min: 30, max: 56, step: 1, digits: 0, unitLabel: "ft" })
@@ -219,7 +215,6 @@
       state.cgSide = model.cgAngle < 0 ? -1 : 1;
     }
     state[key] = value;
-    if (key === "release" || key === "spat" || key === "bpBoard") aim(key);
     update();
   }
 
@@ -250,58 +245,62 @@
         ball: { radiusIn: m.R, massOz: d.massAfter, inertia: d.inertia, cgOffsetIn: d.cgOffset, pap: lay.pap, gc: lay.gripCenter } }
     };
   }
-  // ----------------------------------------------------------------- aim
-  // Release board, board at the arrows (15 ft) and breakpoint board are tied by the
-  // launch angle. Editing one solves the launch angle on the simulated path:
-  //   release → keep the spat;  spat → keep the release;  breakpoint → keep the release.
-  // The breakpoint distance follows from speed, revs and oil, and is shown as a result.
-  const SPAT_FT = 15;
-  function boardAtFt(S, ft) {
-    const i = S.findIndex(p => p.x >= ft);
-    if (i <= 0) return i === 0 ? S[0].board : null;
-    const a = S[i - 1], b = S[i];
-    return a.board + (b.board - a.board) * (ft - a.x) / Math.max(1e-9, b.x - a.x);
+  const SPAT_FT = window.Evaluate.SPAT_FT;
+
+  // ----------------------------------------------------------------- strike line proposal
+  // Where to stand and aim so this ball enters the pocket (17.5 board) at the target
+  // entry angle. The search (Evaluate.strikePlanner) runs a few simulations per
+  // release board; the steps run between frames so the page stays responsive.
+  let strikeJob = 0, strike = null, strikeKey = "";
+  function scheduleStrike() {
+    const { release, launch, ...rest } = state;
+    const key = JSON.stringify(rest) + $("#selEntry").value;
+    if (key === strikeKey && strike) return;
+    strikeKey = key;
+    const job = ++strikeJob;
+    if (document.body.dataset.tab !== "sim") { strike = null; renderStrike("pending"); return; }
+    renderStrike("busy");
+    setTimeout(() => runStrike(job), 400);
   }
-  function aim(key) {
-    if (!model) return;
-    const inp = simInputs().drilled;
-    const run = (la, stop) => LS.simulateShot({ ...inp, shot: { ...inp.shot, launchAngle: la }, ...(stop ? { stopAtFt: stop } : {}) });
-    const spatOf = la => boardAtFt(run(la, SPAT_FT + 0.5).samples, SPAT_FT);
-    const bpOf = la => { const e = run(la).events; return e.breakpoint ? e.breakpoint.board : null; };
-    const f = key === "bpBoard" ? la => bpOf(la) - state.bpBoard : la => spatOf(la) - state.spat;
-    // start from the straight line release → spat; boards fall as the angle opens outward
-    const geo = key === "bpBoard" ? state.launch : Math.atan((state.release - state.spat) * LS.BOARD / (SPAT_FT * 12)) / L.DEG;
-    const r = solveAngle(f, Number.isFinite(geo) ? geo : state.launch, -6, 12);
-    state.launch = Math.round(r.x * 100) / 100;
-    if (!r.ok) toast(key === "bpBoard" ? "そのブレイクポイントには届きません（いちばん近い角度にしました）" : "そのスパットには届きません");
-  }
-  /** Root of a decreasing f on [lo, hi]: secant steps kept inside a bracket (regula falsi, Illinois). */
-  function solveAngle(f, x0, lo, hi) {
-    const clamp = x => Math.max(lo, Math.min(hi, x));
-    let a = clamp(x0 - 1), b = clamp(x0 + 1), fa = f(a), fb = f(b), n = 2;
-    // widen until the sign changes
-    while (fa * fb > 0 && n < 10) {
-      if (Math.abs(fa) < Math.abs(fb)) { a = clamp(a - 2 * (b - a)); fa = f(a); } else { b = clamp(b + 2 * (b - a)); fb = f(b); }
-      n++;
-      if ((a === lo && b === hi)) break;
+  async function runStrike(job) {
+    const target = +$("#selEntry").value || 6;
+    const P = window.Evaluate.strikePlanner(state, { entry: target });
+    const rows = [];
+    for (const r of P.rels) {
+      await new Promise(res => setTimeout(res, 0));
+      if (job !== strikeJob) return;
+      const row = P.rowAt(r, false); if (row) rows.push(row);
     }
-    if (!(fa * fb <= 0)) return { x: Math.abs(fa) < Math.abs(fb) ? a : b, ok: false };
-    let side = 0;
-    for (let k = 0; k < 10; k++) {
-      const x = (a * fb - b * fa) / (fb - fa), fx = f(x);
-      if (Math.abs(fx) < 0.03) return { x, ok: true };
-      if (fx * fb > 0) { b = x; fb = fx; if (side === -1) fa /= 2; side = -1; }
-      else { a = x; fa = fx; if (side === 1) fb /= 2; side = 1; }
-    }
-    return { x: (a + b) / 2, ok: true };
+    const rel = P.pick(rows);
+    await new Promise(res => setTimeout(res, 0));
+    if (job !== strikeJob) return;
+    const best = rel == null ? null : (P.rowAt(rel, true) || P.rowAt(Math.round(rel), true));
+    strike = { best, rows, target, pocket: P.pocket };
+    renderStrike();
   }
-  /** After a run: show the spat and breakpoint boards of the simulated path. */
-  function syncAim() {
-    if (!sim) return;
-    const S = sim.drilled.samples, sp = boardAtFt(S, SPAT_FT), bp = sim.drilled.events.breakpoint;
-    if (sp != null) state.spat = Math.round(sp * 10) / 10 + 0;
-    if (bp) state.bpBoard = Math.max(0, Math.round(bp.board * 10) / 10) + 0;
-    syncFields();
+  document.querySelectorAll('[data-tab="sim"],[data-go="sim"]').forEach(b => b.addEventListener("click", () => setTimeout(() => { if (!strike) scheduleStrike(); }, 0)));
+  $("#selEntry").addEventListener("change", scheduleStrike);
+  function renderStrike(mode) {
+    const box = $("#strikeBox"); if (!box) return;
+    if (mode === "busy") { box.innerHTML = `<p class="note">計算中…</p>`; return; }
+    if (mode === "pending" || !strike) { box.innerHTML = `<div class="btnrow"><button class="btn" type="button" id="btnStrikeRun">提案を計算</button></div>`; $("#btnStrikeRun").onclick = () => { strikeJob++; renderStrike("busy"); runStrike(strikeJob); }; return; }
+    const b = strike.best, f1 = v => v.toFixed(1);
+    if (!b) { box.innerHTML = `<p class="note warn">この投球・レーンでは、ガターに落ちずにポケット（${strike.pocket}枚目）へ届くラインが見つかりません。</p>`; return; }
+    const ents = strike.rows.map(r => r.entry), lo = Math.min(...ents), hi = Math.max(...ents);
+    box.innerHTML = `<div class="kv strike">
+        <span>リリース</span><b>${f1(b.release)} 枚目</b>
+        <span>スパット（15 ft）</span><b>${f1(b.spat)} 枚目</b>
+        <span>ブレイクポイント</span><b>${f1(b.bp.board)} 枚目・${b.bp.x.toFixed(0)} ft</b>
+        <span>入射角</span><b class="${Math.abs(b.entry - strike.target) > 0.5 ? "warn" : ""}">${b.entry.toFixed(1)}°・${f1(b.pins)} 枚目</b>
+        <span>投射角</span><b>${b.launch.toFixed(1)}°</b>
+      </div>
+      ${Math.abs(b.entry - strike.target) > 0.5 ? `<p class="note warn">このボールで出せる入射角は ${lo.toFixed(1)}–${hi.toFixed(1)}° です。</p>` : ""}
+      <div class="btnrow"><button class="btn primary" type="button" id="btnStrikeUse">このラインで投げる</button></div>`;
+    $("#btnStrikeUse").onclick = () => {
+      Object.assign(state, { release: b.release, launch: Math.round(b.launch * 100) / 100 });
+      update();
+      setTimeout(() => { if (laneView) { laneView.seek(0); laneView.play(); } window.scrollTo({ top: 0, behavior: "smooth" }); }, 500);
+    };
   }
 
   function scheduleSim() {
@@ -331,7 +330,6 @@
       $("#laneStatus").textContent = "計算エラー";
       console.error(err);
     }
-    syncAim();
     drawLane();
     updateLaneView();
     updateLaneTable();
@@ -1413,7 +1411,7 @@
       { dir: lay.pap, ang: 0.3 / R, fill: "#4cc2ff" }
     ];
     laneView.setData({
-      sim: sim.drilled, box: sim.box, hand: state.handedness, radius: R, marks, spat: { ft: SPAT_FT, board: state.spat },
+      sim: sim.drilled, box: sim.box, hand: state.handedness, radius: R, marks, spat: { ft: SPAT_FT, board: window.Evaluate.boardAtFt(sim.drilled.samples, SPAT_FT) },
       oil: { length: P.length, at: (ft, y) => LS.oilAt(ft, y, P) },
       key: [P.id || "", P.length, P.volume, P.house].join(",")
     });
@@ -1444,6 +1442,7 @@
     drawMap();
     syncOil();
     scheduleSim();
+    scheduleStrike();
     if (currentView !== "free" && !anim) setView(currentView, false);
     else requestDraw();
     clearTimeout(hashTimer);
@@ -1486,7 +1485,6 @@
   // ================================================================= init & events
   buildFields($("#layoutFields"), FIELDS.layout);
   buildFields($("#gripMoreFields"), FIELDS.gripMore);
-  buildFields($("#aimFields"), FIELDS.aim);
   buildFields($("#deliveryFields"), FIELDS.delivery);
   // canvases inside folded sections have no size until opened
   document.querySelectorAll("details").forEach(d => d.addEventListener("toggle", () => { if (d.open) { drawMap(); drawLane(); } }));
