@@ -20,21 +20,28 @@
  *    fingers stay and the actual thumb-to-finger distances change (the sheet span
  *    and the actual span differ). ±1″ in 1/16″ steps; + = toward the bowler's
  *    handed side, like lateral pitch.
- *  - Double drill (ダブルドリル) per hole: the hole is drilled as an upper hole and a
- *    lower hole (2–5 holes in steps). In principle they are the same round hole on
- *    the same center; the lower hole(s) can be a different size (Δ diameter) and be
- *    shifted on purpose, each step by the same amount in one direction (stepped /
- *    階段状). Recorded as: number of holes, depth of the upper hole, Δ diameter of
- *    the lowest hole, shift per step (mm) and its direction. The opening on the
- *    surface is the upper hole, so spans are not changed by the lower holes.
- *  - Oval thumb (オーバル): after the round hole the table is moved along the oval
- *    angle and the hole cut again, in passes of at most .030″ (Jayhawk Oval Fitting
- *    System): table moves X = W·cos θ, Y = W·sin θ for an added width W; the round
- *    hole + W is the oval's long size, the full depth (parallel cut). θ is measured
- *    from the hole's horizontal line (BallReviews: "the horizontal line vs the
- *    direction of the widest part of your thumb"); 45° is the standard starting
- *    point. Mirrored for left-handers. The cut is made to the back (palm) side so
- *    the span stays, or to the front (fingers) side, which shortens the span.
+ *  - Double drill (ダブルドリル / 段掘り) per hole: the hole is drilled with 2–4 bits,
+ *    each from the surface to its own depth (the last one to the hole depth). In
+ *    principle the same round hole on the same center. Stepped (階段状): bits of
+ *    other sizes, lined up on one edge — by default the lower edge on the sheet
+ *    (下端: the palm side of the thumb, the thumb side of a finger hole) stays the
+ *    same — or concentric, or lined up on the upper edge. Recorded per bit: the
+ *    size difference from the first bit and its depth.
+ *  - Oval thumb (オーバル): a round pilot hole (下穴, the short size of the oval),
+ *    then the hole is widened along the oval angle by moving the mill table and
+ *    cutting with the bit like an end mill (Jayhawk Oval Maker II / Tri-Oval:
+ *    "drills taper free ovals", their own bits instead of end mills). The table
+ *    moves for a width Z at angle α are X = Z·cos α, Y = Z·sin α (Ebonite mill-drill
+ *    manual "Oval drilling guide", Jayhawk Oval Fitting System), in passes of at
+ *    most .030″ (Jayhawk). Cut to both ends (±Z/2, the default), or to one end:
+ *    the back (palm) end keeps the span, the front (finger) end shortens it.
+ *    α is measured from the horizontal line through the thumb center (Maverick
+ *    wiki "Degree of oval"); 45° is the standard starting point. Mirrored for
+ *    left-handers. The cut depth can be the whole hole or less.
+ *  - Every hole is described as sections by depth, each a union of slots (a
+ *    circle is a slot of zero length) in the hole's own plane: x toward the
+ *    bowler's handed side, y up the sheet (toward the fingers). Mass, spans, the
+ *    3D cavity and the section drawing all use this one description.
  *  - Span measuring (spanMode): "e2e" edge to edge = thumb inner edge → finger
  *    hole opening edge (the drilled hole / grip outer diameter); "e2g" edge to
  *    grip = thumb inner edge → the grip's inner (gripping) edge, i.e. the opening
@@ -139,26 +146,35 @@
     thumbOvalAngle: ["サム オーバル角度", 0, 175, 5],
     middleGripLift: ["中指 内径形状の張り出し", 0, 1 / 16, 1 / 128],
     ringGripLift: ["薬指 内径形状の張り出し", 0, 1 / 16, 1 / 128],
-    thumbDdCount: ["サム ダブルドリル 穴数", 2, 5, 1],
-    thumbDdUpperDepth: ["サム 上穴の深さ", 1 / 4, 3, 1 / 16],
-    thumbDdLowerDelta: ["サム 下穴径の差", -1 / 8, 1 / 8, 1 / 64],
-    thumbDdShiftMm: ["サム 下穴のずらし量 (mm/段)", 0, 3, 0.25],
-    thumbDdShiftAngle: ["サム ずらす向き", 0, 345, 15],
-    middleDdCount: ["中指 ダブルドリル 穴数", 2, 5, 1],
-    middleDdUpperDepth: ["中指 上穴の深さ", 1 / 4, 3, 1 / 16],
-    middleDdLowerDelta: ["中指 下穴径の差", -1 / 8, 1 / 8, 1 / 64],
-    middleDdShiftMm: ["中指 下穴のずらし量 (mm/段)", 0, 3, 0.25],
-    middleDdShiftAngle: ["中指 ずらす向き", 0, 345, 15],
-    ringDdCount: ["薬指 ダブルドリル 穴数", 2, 5, 1],
-    ringDdUpperDepth: ["薬指 上穴の深さ", 1 / 4, 3, 1 / 16],
-    ringDdLowerDelta: ["薬指 下穴径の差", -1 / 8, 1 / 8, 1 / 64],
-    ringDdShiftMm: ["薬指 下穴のずらし量 (mm/段)", 0, 3, 0.25],
-    ringDdShiftAngle: ["薬指 ずらす向き", 0, 345, 15],
-    pinkyDdCount: ["小指 ダブルドリル 穴数", 2, 5, 1],
-    pinkyDdUpperDepth: ["小指 上穴の深さ", 1 / 4, 3, 1 / 16],
-    pinkyDdLowerDelta: ["小指 下穴径の差", -1 / 8, 1 / 8, 1 / 64],
-    pinkyDdShiftMm: ["小指 下穴のずらし量 (mm/段)", 0, 3, 0.25],
-    pinkyDdShiftAngle: ["小指 ずらす向き", 0, 345, 15],
+    thumbDdCount: ["サム ダブルドリル ビット数", 2, 4, 1],
+    thumbDd1Depth: ["サム 1本目の深さ", 1 / 8, 4.5, 1 / 16],
+    thumbDd2Depth: ["サム 2本目の深さ", 1 / 8, 4.5, 1 / 16],
+    thumbDd3Depth: ["サム 3本目の深さ", 1 / 8, 4.5, 1 / 16],
+    thumbDd2Delta: ["サム 2本目の径（1本目との差）", -1 / 4, 1 / 4, 1 / 64],
+    thumbDd3Delta: ["サム 3本目の径（1本目との差）", -1 / 4, 1 / 4, 1 / 64],
+    thumbDd4Delta: ["サム 4本目の径（1本目との差）", -1 / 4, 1 / 4, 1 / 64],
+    middleDdCount: ["中指 ダブルドリル ビット数", 2, 4, 1],
+    middleDd1Depth: ["中指 1本目の深さ", 1 / 8, 4.5, 1 / 16],
+    middleDd2Depth: ["中指 2本目の深さ", 1 / 8, 4.5, 1 / 16],
+    middleDd3Depth: ["中指 3本目の深さ", 1 / 8, 4.5, 1 / 16],
+    middleDd2Delta: ["中指 2本目の径（1本目との差）", -1 / 4, 1 / 4, 1 / 64],
+    middleDd3Delta: ["中指 3本目の径（1本目との差）", -1 / 4, 1 / 4, 1 / 64],
+    middleDd4Delta: ["中指 4本目の径（1本目との差）", -1 / 4, 1 / 4, 1 / 64],
+    ringDdCount: ["薬指 ダブルドリル ビット数", 2, 4, 1],
+    ringDd1Depth: ["薬指 1本目の深さ", 1 / 8, 4.5, 1 / 16],
+    ringDd2Depth: ["薬指 2本目の深さ", 1 / 8, 4.5, 1 / 16],
+    ringDd3Depth: ["薬指 3本目の深さ", 1 / 8, 4.5, 1 / 16],
+    ringDd2Delta: ["薬指 2本目の径（1本目との差）", -1 / 4, 1 / 4, 1 / 64],
+    ringDd3Delta: ["薬指 3本目の径（1本目との差）", -1 / 4, 1 / 4, 1 / 64],
+    ringDd4Delta: ["薬指 4本目の径（1本目との差）", -1 / 4, 1 / 4, 1 / 64],
+    pinkyDdCount: ["小指 ダブルドリル ビット数", 2, 4, 1],
+    pinkyDd1Depth: ["小指 1本目の深さ", 1 / 8, 4.5, 1 / 16],
+    pinkyDd2Depth: ["小指 2本目の深さ", 1 / 8, 4.5, 1 / 16],
+    pinkyDd3Depth: ["小指 3本目の深さ", 1 / 8, 4.5, 1 / 16],
+    pinkyDd2Delta: ["小指 2本目の径（1本目との差）", -1 / 4, 1 / 4, 1 / 64],
+    pinkyDd3Delta: ["小指 3本目の径（1本目との差）", -1 / 4, 1 / 4, 1 / 64],
+    pinkyDd4Delta: ["小指 4本目の径（1本目との差）", -1 / 4, 1 / 4, 1 / 64],
+    thumbOvalDepth: ["サム オーバルの深さ", 1 / 4, 4.5, 1 / 16],
     papOver: ["PAP 左右", -7, 7, 1 / 16],
     papUp: ["PAP 上下", -3, 3, 1 / 16]
   };
@@ -171,13 +187,15 @@
     ringGripType: "oval", ringGripOuter: 31 / 32, ringGripInner: 3 / 4, ringBareDia: 3 / 4,
     ringDepth: 1.5, ringPitchFwd: 0, ringPitchLat: 0, ringNoThumbOffset: 0,
     thumbInner: 1, thumbSolid: "yes", thumbSolidOuter: 1.25, thumbDepth: 2.5, thumbPitchFwd: 0, thumbPitchLat: 0, thumbOffset: 0,
-    // オーバル (thumb): added width (mm), angle from the horizontal line, cut side
-    thumbOval: "no", thumbOvalMm: 1.5, thumbOvalAngle: 45, thumbOvalSide: "back",
-    // ダブルドリル: upper + lower hole(s); same circle on the same center by default
-    thumbDd: "no", thumbDdCount: 2, thumbDdUpperDepth: 1, thumbDdLowerDelta: 0, thumbDdShiftMm: 0, thumbDdShiftAngle: 270,
-    middleDd: "no", middleDdCount: 2, middleDdUpperDepth: 3 / 4, middleDdLowerDelta: 0, middleDdShiftMm: 0, middleDdShiftAngle: 90,
-    ringDd: "no", ringDdCount: 2, ringDdUpperDepth: 3 / 4, ringDdLowerDelta: 0, ringDdShiftMm: 0, ringDdShiftAngle: 90,
-    pinkyDd: "no", pinkyDdCount: 2, pinkyDdUpperDepth: 1 / 2, pinkyDdLowerDelta: 0, pinkyDdShiftMm: 0, pinkyDdShiftAngle: 90,
+    // オーバル (thumb): width added to the pilot (mm), angle from the horizontal line,
+    // cut to both ends / back / front, cut depth (-1 = the whole hole)
+    thumbOval: "no", thumbOvalMm: 1.5, thumbOvalAngle: 45, thumbOvalSide: "both", thumbOvalDepth: -1,
+    // ダブルドリル: bits from the surface, each to its own depth; size = first bit + delta;
+    // lined up on the lower edge (下端) / concentric / upper edge
+    thumbDd: "no", thumbDdCount: 2, thumbDdAlign: "bottom", thumbDd1Depth: 1, thumbDd2Depth: 1.75, thumbDd3Depth: 2.25, thumbDd2Delta: 0, thumbDd3Delta: 0, thumbDd4Delta: 0,
+    middleDd: "no", middleDdCount: 2, middleDdAlign: "bottom", middleDd1Depth: 0.5, middleDd2Depth: 1, middleDd3Depth: 1.25, middleDd2Delta: 0, middleDd3Delta: 0, middleDd4Delta: 0,
+    ringDd: "no", ringDdCount: 2, ringDdAlign: "bottom", ringDd1Depth: 0.5, ringDd2Depth: 1, ringDd3Depth: 1.25, ringDd2Delta: 0, ringDd3Delta: 0, ringDd4Delta: 0,
+    pinkyDd: "no", pinkyDdCount: 2, pinkyDdAlign: "bottom", pinkyDd1Depth: 0.375, pinkyDd2Depth: 0.625, pinkyDd3Depth: 0.875, pinkyDd2Delta: 0, pinkyDd3Delta: 0, pinkyDd4Delta: 0,
     // span measuring: edge to edge / edge to grip; grip inner-shape lift (-1 = from the shape)
     spanMode: "e2e", middleGripLift: -1, ringGripLift: -1,
     // 小指 (pinky) hole, off by default
@@ -217,81 +235,126 @@
     return Number.isFinite(v) && v >= 0 ? v : t.lift || 0;
   }
 
+  const DD_ALIGN = [
+    { value: "bottom", label: "下端を揃える（階段状）" },
+    { value: "center", label: "同心" },
+    { value: "top", label: "上端を揃える" }
+  ];
+  const OVAL_SIDES = [
+    { value: "both", label: "両端に広げる" },
+    { value: "back", label: "手のひら側だけ（スパンそのまま）" },
+    { value: "front", label: "指側だけ（スパンが短くなる）" }
+  ];
+
   /**
-   * Oval thumb: added width W (in), angle θ (deg, from the horizontal line), cut
-   * side ("back" = palm side, keeps the span; "front" = finger side), the
-   * oval's long size and the table moves (Jayhawk): X = W·cos θ, Y = W·sin θ, in
-   * passes of at most .030″.
+   * Oval thumb. W = width added to the pilot (in), α = angle (deg) from the
+   * horizontal line, side, cut depth; long / short size; the mill-table moves
+   * (Ebonite chart / Jayhawk): X = Z·cos α, Y = Z·sin α for each end cut Z, in
+   * passes of at most .030″. `seg` = the cut as a segment in the hole plane
+   * (x toward the handed side, y toward the fingers), from the pilot center.
    */
-  function ovalOf(s, hole, d) {
+  function ovalOf(s, hole, d, depth) {
     if (hole !== "thumb" || !isOn(s.thumbOval)) return null;
     const mm = +s.thumbOvalMm || 0, W = mm * MM, angle = +s.thumbOvalAngle || 0;
-    const rad = angle * Math.PI / 180, passes = Math.max(1, Math.ceil(W / OVAL_PASS_MAX - 1e-9));
-    return { mm, extra: W, angle, side: s.thumbOvalSide === "front" ? "front" : "back", long: d + W, short: d,
-      moveX: W * Math.cos(rad), moveY: W * Math.sin(rad), passes, passX: W * Math.cos(rad) / passes, passY: W * Math.sin(rad) / passes };
+    const side = ["both", "back", "front"].includes(s.thumbOvalSide) ? s.thumbOvalSide : "both";
+    const rad = angle * Math.PI / 180, u = [Math.cos(rad), Math.sin(rad)];
+    // the "back" end of the long axis: the end with y < 0 (for 0°, the handed side)
+    const back = Math.sin(rad) > 1e-9 ? [-u[0], -u[1]] : u;
+    const seg = side === "both" ? [[-u[0] * W / 2, -u[1] * W / 2], [u[0] * W / 2, u[1] * W / 2]]
+      : side === "back" ? [[0, 0], [back[0] * W, back[1] * W]] : [[0, 0], [-back[0] * W, -back[1] * W]];
+    const Z = side === "both" ? W / 2 : W, passes = Math.max(1, Math.ceil(Z / OVAL_PASS_MAX - 1e-9));
+    const dRaw = +s.thumbOvalDepth;
+    const cutDepth = dRaw > 0 ? Math.min(dRaw, depth) : depth;
+    return { mm, extra: W, angle, side, long: d + W, short: d, depth: cutDepth, full: !(dRaw > 0 && dRaw < depth), seg,
+      ends: side === "both" ? 2 : 1, cut: Z, moveX: Z * Math.cos(rad), moveY: Z * Math.sin(rad), passes, passX: Z * Math.cos(rad) / passes, passY: Z * Math.sin(rad) / passes };
   }
 
   /**
-   * Double drill: holes i = 0 (upper) … n−1 (lowest). Hole i reaches depth z_i
-   * (upper: the upper depth, the lowest: the full depth, evenly between), has the
-   * diameter d + Δ·i/(n−1) and is shifted i·step along the direction (deg,
-   * 0 = toward the handed side, 90 = toward the fingers).
+   * Double drill: bits i = 1 … n, each drilled from the surface to depth z_i (the
+   * last to the hole depth), size d + Δ_i (Δ_1 = 0), center moved along y so the
+   * chosen edge lines up: bottom (下端) y_i = r_i − r_1, top y_i = r_1 − r_i, center 0.
    */
   function doubleDrillOf(s, hole, d, depth) {
     if (!isOn(s[hole + "Dd"])) return null;
-    const n = Math.max(2, Math.min(5, Math.round(+s[hole + "DdCount"] || 2)));
-    const up = Math.min(Math.max(+s[hole + "DdUpperDepth"] || 0, 1 / 64), depth);
-    const delta = +s[hole + "DdLowerDelta"] || 0, stepMm = +s[hole + "DdShiftMm"] || 0, angle = +s[hole + "DdShiftAngle"] || 0;
-    const holes = [];
-    for (let i = 0; i < n; i++) holes.push({ i, to: i === n - 1 ? depth : up + (depth - up) * i / (n - 1), dia: d + delta * i / (n - 1), shift: stepMm * MM * i });
-    return { n, upperDepth: up, delta, stepMm, angle, concentric: stepMm === 0 && delta === 0, holes };
+    const n = Math.max(2, Math.min(4, Math.round(+s[hole + "DdCount"] || 2)));
+    const align = ["bottom", "center", "top"].includes(s[hole + "DdAlign"]) ? s[hole + "DdAlign"] : "bottom";
+    const bits = [];
+    for (let i = 1; i <= n; i++) {
+      const dia = Math.max(1 / 8, d + (i === 1 ? 0 : +s[hole + "Dd" + i + "Delta"] || 0));
+      const to = i === n ? depth : Math.min(Math.max(+s[hole + "Dd" + i + "Depth"] || 0, 1 / 64), depth);
+      const dr = (dia - d) / 2;
+      bits.push({ i, dia, to, cy: align === "bottom" ? dr : align === "top" ? -dr : 0 });
+    }
+    const concentric = bits.every(b => Math.abs(b.dia - d) < 1e-9);
+    return { n, align, bits, concentric };
   }
 
   /**
-   * Profile of the hole the finger goes into, from the surface: [{from, to, dia}],
-   * dia = round hole of the same area. At a depth the hole is the union of the
-   * double-drill holes that reach it (estimated as the largest one stretched over
-   * the shifts), plus the oval's added width W over the full depth (area d·W).
+   * Sections of the finger hole by depth: [{from, to, shapes: [{cx, cy, r, ax, ay, bx, by}]}],
+   * each shape = the points within r of the segment (cx+ax, cy+ay)–(cx+bx, cy+by).
+   * At a depth the hole is the union of the bits that reach it; above the oval's
+   * cut depth each bit is stretched along the oval cut.
    */
-  function profileOf(d, depth, dd, oval) {
-    const W = oval ? oval.extra : 0;
-    const area = (dia, len) => Math.PI * dia * dia / 4 + dia * (len + W);
-    const eq = A => Math.sqrt(4 * A / Math.PI);
-    if (!dd) return [{ from: 0, to: depth, dia: eq(area(d, 0)) }];
+  function sectionsOf(d, depth, dd, oval) {
+    const bits = dd ? dd.bits : [{ i: 1, dia: d, to: depth, cy: 0 }];
+    const cuts = [...new Set([...bits.map(b => b.to), ...(oval && oval.depth < depth - 1e-9 ? [oval.depth] : [])])].filter(z => z > 1e-9).sort((a, b) => a - b);
     const out = [];
     let from = 0;
-    for (let k = 0; k < dd.holes.length; k++) {
-      const to = dd.holes[k].to;
+    for (const to of cuts) {
       if (to <= from + 1e-9) continue;
-      const live = dd.holes.slice(k);
-      const dia = Math.max(...live.map(h => h.dia)), len = live[live.length - 1].shift - live[0].shift;
-      out.push({ from, to, dia: eq(area(dia, len)) });
+      const ov = oval && to <= oval.depth + 1e-9 ? oval.seg : null;
+      const shapes = bits.filter(b => b.to >= to - 1e-9).map(b => ({ cx: 0, cy: b.cy, r: b.dia / 2,
+        ax: ov ? ov[0][0] : 0, ay: ov ? ov[0][1] : 0, bx: ov ? ov[1][0] : 0, by: ov ? ov[1][1] : 0 }));
+      out.push({ from, to, shapes });
       from = to;
     }
     return out;
   }
+  /** Is (x, y) in a section's union of slots? */
+  function inShapes(shapes, x, y) {
+    for (const s of shapes) {
+      const px = x - s.cx - s.ax, py = y - s.cy - s.ay, vx = s.bx - s.ax, vy = s.by - s.ay, L2 = vx * vx + vy * vy;
+      const t = L2 > 0 ? Math.max(0, Math.min(1, (px * vx + py * vy) / L2)) : 0;
+      const dx = px - t * vx, dy = py - t * vy;
+      if (dx * dx + dy * dy <= s.r * s.r) return true;
+    }
+    return false;
+  }
+  /** Farthest reach of shapes from the hole center in direction (ux, uy) (unit). */
+  function supportOf(shapes, ux, uy) {
+    let m = -Infinity;
+    for (const s of shapes) m = Math.max(m, (s.cx + s.ax) * ux + (s.cy + s.ay) * uy + s.r, (s.cx + s.bx) * ux + (s.cy + s.by) * uy + s.r);
+    return m;
+  }
+  /** Area of a section's union (grid; for checks and summaries). */
+  function areaOf(shapes, n = 200) {
+    let ext = 0;
+    for (const s of shapes) ext = Math.max(ext, Math.hypot(s.cx + s.ax, s.cy + s.ay) + s.r, Math.hypot(s.cx + s.bx, s.cy + s.by) + s.r);
+    const h = 2 * ext / n;
+    let c = 0;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (inShapes(shapes, -ext + (i + .5) * h, -ext + (j + .5) * h)) c++;
+    return c * h * h;
+  }
 
   /**
    * Size of one hole from the sheet.
-   *  drillDia   diameter of the drilled hole (= opening on the surface)
-   *  innerDia   diameter the finger / thumb goes into (upper hole when double drilled)
+   *  drillDia   diameter of the drilled hole (= opening on the surface; the insert's outer)
+   *  innerDia   diameter the finger / thumb goes into (first bit / pilot)
    *  insertLen  insert length (0 = no insert)
    *  gripEdge   radius from the center to the grip's gripping edge (edge-to-grip spans)
-   *  profile    same-area diameters of the finger hole by depth (double drill / oval)
+   *  sections   the finger hole by depth (see sectionsOf); in the insert when there is one
    */
   function holeSizing(m, hole) {
     const s = { ...DEFAULTS, ...m }, r = holeSizingRound(s, hole);
     const lift = gripLift(s, hole);
-    const out = { ...r, lift, gripEdge: r.insertLen > 0 && r.innerDia < r.drillDia ? r.innerDia / 2 - lift : r.drillDia / 2 };
-    const oval = ovalOf(s, hole, r.innerDia), dd = doubleDrillOf(s, hole, r.innerDia, r.depth);
+    const inIns = r.insertLen > 0 && r.innerDia < r.drillDia;
+    const out = { ...r, lift, gripEdge: inIns ? r.innerDia / 2 - lift : r.drillDia / 2 };
+    const oval = ovalOf(s, hole, r.innerDia, r.depth), dd = doubleDrillOf(s, hole, r.innerDia, r.depth);
     if (oval) out.oval = oval;
     if (dd) out.dd = dd;
-    if (oval || dd) {
-      // bare hole: cut in the ball; with an insert: cut in the insert (its length)
-      const inIns = r.insertLen > 0 && r.innerDia < r.drillDia;
-      out.profile = profileOf(r.innerDia, inIns ? r.insertLen : r.depth, dd && inIns ? { ...dd, holes: dd.holes.map(h => ({ ...h, to: Math.min(h.to, r.insertLen) })) } : dd, oval);
-      out.profileIn = inIns ? "insert" : "ball";
-    }
+    out.sections = sectionsOf(r.innerDia, r.depth, dd, oval);
+    out.shaped = !!(oval || dd);
+    out.sectionsIn = inIns ? "insert" : "ball";
     return out;
   }
   function holeSizingRound(m, hole) {
@@ -345,7 +408,7 @@
     const s = { ...DEFAULTS, ...m }, out = [];
     for (const [k, [label, min, max]] of Object.entries(NUMERIC)) {
       const v = s[k];
-      if (/GripLift$/.test(k) && v === -1) continue; // from the shape
+      if ((/GripLift$/.test(k) || k === "thumbOvalDepth") && v === -1) continue; // from the shape / the whole hole
       if (!Number.isFinite(v)) out.push({ level: "warn", text: `${label} が数値ではありません` });
       else if (v < min - 1e-9 || v > max + 1e-9) out.push({ level: "warn", text: `${label} が入力範囲 ${min}–${max} の外です` });
     }
@@ -358,13 +421,14 @@
       if (z.insertLen > 0 && z.wall < 1 / 32 - 1e-9) out.push({ level: "warn", text: `${name}：インサートの肉厚が 1/32″ 未満です` });
       if (z.insertLen > 0 && z.depth < (h === "thumb" ? THUMB_SOLID_LENGTH : FINGER_GRIP_LENGTH) - 1e-9)
         out.push({ level: "info", text: `${name}：深さ（${z.depth.toFixed(3)}″）がインサート長より浅いため、インサートは深さで切って計算します` });
-      if (z.oval && z.profileIn === "insert" && z.oval.long > z.drillDia - 1 / 32) out.push({ level: "warn", text: `${name}：オーバルの長さ（${z.oval.long.toFixed(3)}″）がソリッドの外径に近すぎます` });
-      if (z.oval && z.oval.extra > 0.12 + 1e-9) out.push({ level: "info", text: `${name}：オーバル幅 ${z.oval.mm}mm は Jayhawk の早見表の範囲（.120″ ≒ 3mm）を超えます` });
+      if (z.oval && z.sectionsIn === "insert" && z.oval.long > z.drillDia - 1 / 32) out.push({ level: "warn", text: `${name}：オーバルの長さ（${z.oval.long.toFixed(3)}″）がソリッドの外径に近すぎます` });
+      if (z.oval && z.oval.extra > 0.12 + 1e-9) out.push({ level: "info", text: `${name}：オーバル幅 ${z.oval.mm}mm は早見表（Ebonite・Jayhawk）の範囲 .120″（≒ 3mm）を超えます` });
       if (z.dd) {
-        if (z.dd.upperDepth >= z.depth - 1e-9) out.push({ level: "warn", text: `${name}：上穴の深さが穴の深さ以上です（下穴がありません）` });
-        const big = Math.max(...z.dd.holes.map(x => x.dia)), shift = z.dd.holes[z.dd.n - 1].shift;
-        if (z.profileIn === "insert" && big / 2 + shift > z.drillDia / 2 - 1 / 32) out.push({ level: "warn", text: `${name}：下穴がインサートの外径に近すぎます` });
-        if (z.dd.holes.some(x => x.i > 0 && x.dia > z.innerDia + 1e-9)) out.push({ level: "info", text: `${name}：下穴が上穴より大きいため、表面からは見えない段（アンダーカット）になります` });
+        const b = z.dd.bits;
+        for (let i = 1; i < b.length - 1; i++) if (b[i].to < b[i - 1].to - 1e-9) out.push({ level: "warn", text: `${name}：${i + 1}本目の深さが${i}本目より浅くなっています` });
+        if (b[0].to >= z.depth - 1e-9) out.push({ level: "warn", text: `${name}：1本目の深さが穴の深さ以上です（2本目以降が残りません）` });
+        if (b.some(x => Math.abs(x.cy) + x.dia / 2 > b[0].dia / 2 + 1e-9)) out.push({ level: "info", text: `${name}：2本目以降が1本目からはみ出すので、表面の開口が1本目より大きくなります（スパンはその縁から測ります）` });
+        if (z.sectionsIn === "insert" && b.some(x => Math.abs(x.cy) + x.dia / 2 > z.drillDia / 2 - 1 / 32)) out.push({ level: "warn", text: `${name}：ビットがインサートの外径に近すぎます` });
       }
       if (z.drillDia > 1.5625 + 1e-9) out.push({ level: "warn", text: `${name}の穴径がUSBC上限 1-9/16″ を超えます` });
       if (z.depth > 4.5 + 1e-9) out.push({ level: "warn", text: `${name}の深さがUSBC上限 4-1/2″ を超えます` });
@@ -377,8 +441,8 @@
 
   return {
     FINGER_GRIP_LENGTH, THUMB_SOLID_LENGTH, INSERT_DENSITY,
-    OVAL_PASS_MAX, SPAN_MODES, HOLES, GRIP_TYPES, GRIP_OUTERS, GRIP_INNER_BY_OUTER, BARE_FINGER_SIZES, THUMB_SOLID_OUTERS, BOWLING_STYLES,
+    OVAL_PASS_MAX, SPAN_MODES, DD_ALIGN, OVAL_SIDES, HOLES, GRIP_TYPES, GRIP_OUTERS, GRIP_INNER_BY_OUTER, BARE_FINGER_SIZES, THUMB_SOLID_OUTERS, BOWLING_STYLES,
     NUMERIC, DEFAULTS, KEYS, FINGERS,
-    gripType, isBare, innerOptions, hasThumbHole, holeSizing, ovalOf, doubleDrillOf, gripLift, gripSpec, validate, pick
+    gripType, isBare, innerOptions, hasThumbHole, holeSizing, ovalOf, doubleDrillOf, sectionsOf, inShapes, supportOf, areaOf, gripLift, gripSpec, validate, pick
   };
 });

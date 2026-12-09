@@ -68,7 +68,7 @@
     header.top { padding: 12px 14px 8px; background: #11161d; }
     .kicker { color: #67d8b4; font-size: 11px; font-weight: 700; letter-spacing: .14em; }
     .tabs {
-      position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+      position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
       padding: 8px 10px; background: rgba(15,18,23,.96); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px);
     }
     .tab-btn {
@@ -256,6 +256,14 @@
     .paper svg .h-in.ghost { fill: none; stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .6; }
     .paper svg .h-dd { fill: none; stroke-width: 1.5; stroke-dasharray: 3 3; opacity: .85; }
     .paper svg .h-oax { stroke: var(--c); stroke-width: 1; stroke-dasharray: 2 3; opacity: .7; }
+    .sx { margin-top: 6px; }
+    svg.sxs .sx-open { fill: rgba(255,255,255,.06); stroke: var(--c); stroke-width: 1.6; }
+    svg.sxs .sx-deep { fill: none; stroke: var(--c); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+    svg.sxs .sx-ins { fill: rgba(255,179,71,.18); stroke: rgba(255,179,71,.7); stroke-width: 1; }
+    svg.sxs .sx-hole { fill: #071012; stroke: var(--c); stroke-width: 1.2; }
+    svg.sxs .sx-surf { stroke: var(--muted); stroke-width: 1.2; }
+    svg.sxs .sx-t { fill: var(--muted); font-size: 10px; }
+    h2.group { font-size: 13px; letter-spacing: .06em; color: var(--muted); margin: 18px 2px 6px; font-weight: 700; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
     ol.steps { margin: 0 0 8px; padding-left: 1.3em; font-size: 13px; line-height: 1.55; }
     ol.steps li { margin-bottom: 3px; }
     table.mark th, table.mark td { font-size: 12.5px; vertical-align: top; line-height: 1.55; }
@@ -405,7 +413,8 @@
       <button class="tab-btn" role="tab" data-tab="measure" type="button"><b>2</b>メジャー・PAP</button>
       <button class="tab-btn" role="tab" data-tab="ball" type="button"><b>3</b>ボール</button>
       <button class="tab-btn" role="tab" data-tab="layout" type="button"><b>4</b>レイアウト・3D</button>
-      <button class="tab-btn" role="tab" data-tab="arsenal" type="button"><b>5</b>アーセナル</button>
+      <button class="tab-btn" role="tab" data-tab="sim" type="button"><b>5</b>投球</button>
+      <button class="tab-btn" role="tab" data-tab="arsenal" type="button"><b>6</b>アーセナル</button>
     </nav>
 
     <!-- 1. customer: personal information only -->
@@ -489,7 +498,24 @@
         <ul class="warnings" id="warnings"></ul>
       </fieldset>
 
-      <details class="acc" open><summary>回転軸の移動（フレア）<span class="status">トルクフリー成分</span></summary><div class="acc-b">
+      <h2 class="group">穴（メジャーシートから）</h2>
+      <details class="acc"><summary>穴の位置（レイアウト図）<span class="status">GC中心の平面図</span></summary><div class="acc-b">
+        <canvas id="map2d" aria-label="グリップセンターを中心とした平面レイアウト図"></canvas>
+        <p class="note">GC中心・指穴が上。正距方位図法（GCからの球面距離を保存）、グリッド1″間隔。黒丸はグリップ穴（橙の輪はグリップ内径、橙の短い線はピッチの向き）。</p>
+        <table class="data" id="resultTable"></table>
+      </div></details>
+      <details class="acc" id="cardMarking"><summary>作図（GCから穴をマーク）<span class="status">デュアルアングルのGC基準</span></summary><div class="acc-b">
+        <div id="markPlan"></div>
+      </div></details>
+      <p class="note">穴の形（ダブルドリルの段・オーバル・インサート）は3Dの中に実際の深さで描いています。数値と断面図はメジャーシートの各穴のカードにあります。</p>
+
+      <h2 class="group">ドリル後の性能</h2>
+      <details class="acc" id="cardDrilled" open><summary>ドリル後スペック<span class="status">RG・Diff・静的重量</span></summary><div class="acc-b">
+        <table class="data cmp" id="drillTable"></table>
+        <div class="weights" id="weights"></div>
+        <p class="note">静的重量は「グリップ中心で分けた半球どうしの重さの差」（USBC）。上限は10 lb超で各3 oz、8–10 lbでトップ2 oz・サイド/フィンガー¾ oz、8 lb未満は各¾ oz。白い縦線はドリル前。サイドは＋がPAP側、フィンガーは＋が指穴側。</p>
+      </div></details>
+      <details class="acc"><summary>回転軸の移動（フレア）<span class="status">トルクフリー成分</span></summary><div class="acc-b">
         <svg id="flare" viewBox="0 0 340 150" role="img" aria-label="PIN–PAP距離と1回転あたりの軸移動量"></svg>
         <table class="data" id="physicsTable"></table>
         <details class="explain">
@@ -498,64 +524,23 @@
           <p>実際のトラックフレアにはレーンとの摩擦トルクも加わるため、ここで示す値はコアに由来する慣性成分の目安です。下の「表示」で「オイルリング」をオンにすると、レーン計算によるフレアの出方を3Dに表示します。</p>
         </details>
       </div></details>
-      <details class="acc" id="cardDrilled"><summary>ドリル後スペック<span class="status">RG・Diff・静的重量</span></summary><div class="acc-b">
-        <table class="data cmp" id="drillTable"></table>
-        <div class="weights" id="weights"></div>
-        <p class="note">静的重量は「グリップ中心で分けた半球どうしの重さの差」（USBC）。上限は10 lb超で各3 oz、8–10 lbでトップ2 oz・サイド/フィンガー¾ oz、8 lb未満は各¾ oz。白い縦線はドリル前。サイドは＋がPAP側、フィンガーは＋が指穴側。</p>
-      </div></details>
-      <details class="acc" id="cardCandidates"><summary>レイアウト候補の比較</summary><div class="acc-b">
-        <div id="candBody"></div>
-      </div></details>
-      <details class="acc"><summary>レイアウト図・穴の位置</summary><div class="acc-b">
-        <canvas id="map2d" aria-label="グリップセンターを中心とした平面レイアウト図"></canvas>
-        <p class="note">GC中心・指穴が上。正距方位図法（GCからの球面距離を保存）、グリッド1″間隔。黒丸はグリップ穴（橙の輪はグリップ内径、橙の短い線はピッチの向き）。</p>
-        <table class="data" id="resultTable"></table>
-      </div></details>
-      <details class="acc" id="cardMarking"><summary>作図（GCから穴をマーク）<span class="status">デュアルアングルのGC基準</span></summary><div class="acc-b">
-        <div id="markPlan"></div>
-      </div></details>
       <details class="acc" id="cardTolerance"><summary>マーク精度の影響<span class="status">USBC許容 PIN ±1″・MB ±1.5″</span></summary><div class="acc-b">
         <table class="data cmp" id="tolTable"></table>
         <p class="note" id="tolNote"></p>
       </div></details>
-      <details class="acc" id="cardLaneResult"><summary>投球シミュレーション<span class="status" id="laneStatus">試作</span></summary><div class="acc-b">
-        <p class="note">投球条件はお客様のメジャーシートと一緒に保存します。ドリルレイアウトの評価とは別の、試作段階の計算です。</p>
-        <h3 class="sub">投球</h3>
-        <div id="deliveryFields"></div>
-        <h3 class="sub">レーン</h3>
-        <div class="ctl"><label class="frow" for="selLanePreset"><span class="n">オイルパターン</span><select class="fsel" id="selLanePreset"><option value="">— プリセット —</option></select></label></div>
-        <div id="laneFields"></div>
-        <details class="more"><summary>レーンと摩擦の詳細</summary>
-          <div class="ctl"><label class="frow" for="selSurface"><span class="n">カバー表面の目安</span><select class="fsel" id="selSurface"><option value="">— μ_dry —</option></select></label></div>
-          <div class="ctl"><label class="frow" for="selHouse"><span class="n">パターン形状</span><select class="fsel" id="selHouse" data-bind="house">
-            <option value="flat">フラット</option>
-            <option value="house">ハウス（外側が薄い）</option>
-          </select></label></div>
-          <label class="chk"><input type="checkbox" id="chkCover" checked> オイルリング（フレアで乾いた面が出る効果）を考慮</label>
-          <div id="laneMoreFields"></div>
-        </details>
-        <h3 class="sub">結果</h3>
-        <div class="lane-legend">
-          <span><i style="background:var(--c-skid)"></i>スキッド</span>
-          <span><i style="background:var(--c-hook)"></i>フック</span>
-          <span><i style="background:var(--c-roll)"></i>ロール</span>
-          <span><i style="background:repeating-linear-gradient(90deg,var(--c-box) 0 4px,transparent 4px 7px)"></i>箱出しスペック（穴なし）</span>
-        </div>
-        <canvas id="lane" aria-label="レーン上のボールの軌跡と摩擦係数"></canvas>
-        <table class="data cmp" id="laneTable"></table>
-        <details class="explain">
-          <summary>モデルと根拠</summary>
-          <p>剛体（慣性テンソル＋CGオフセット）が、オイル量に応じて摩擦係数が変わるレーン上を滑り・転がる運動方程式を解いています。μ = μ_lub + (μ_dry − μ_lub)·exp(−oil/u0)。カバー表面に付いたオイル（オイルリング）も追跡し、フレアで乾いた面が接地すると摩擦が上がります。</p>
-          <p>パラメータはUSBC Ball Motion Studyの実測（17 mph・375 rpm・53 ft）に合わせて較正しています。詳細は docs/FIELD-IMPROVEMENTS.md。</p>
-        </details>
+      <details class="acc" id="cardCandidates"><summary>レイアウト候補の比較</summary><div class="acc-b">
+        <div id="candBody"></div>
       </div></details>
+
+      <h2 class="group">表示・その他</h2>
+
       <details class="acc"><summary>表示・凡例</summary><div class="acc-b">
         <label for="alpha">外殻の透明度 <span class="r" id="alphaLabel">34%</span></label>
         <input id="alpha" type="range" min="15" max="70" value="34">
         <label class="chk"><input type="checkbox" data-layer="core" checked> コア</label>
         <label class="chk"><input type="checkbox" data-layer="construction" checked> 作図線</label>
-        <label class="chk"><input type="checkbox" data-layer="holes" checked> グリップ穴</label>
-        <label class="chk"><input type="checkbox" data-layer="spans" checked> スパン（サム内径の端 → 指穴の開口）</label>
+        <label class="chk"><input type="checkbox" data-layer="holes" checked> グリップ穴（段・オーバル・インサートを実際の深さで）</label>
+        <label class="chk"><input type="checkbox" data-layer="spans" checked> スパン</label>
         <label class="chk"><input type="checkbox" data-layer="drilled"> ドリル後の軸の位置（PIN′・MB′）</label>
         <label class="chk"><input type="checkbox" data-layer="rings"> USBC許容域・PINからの距離リング</label>
         <label class="chk"><input type="checkbox" data-layer="track"> オイルリング（レーン計算の結果）</label>
@@ -588,6 +573,44 @@
         <p class="note">Dual Angleの最初の工程として、PIN-MB基準線（対称コアはPIN-CG線）から利き手側へドリルアングル分だけ開いた線をPIN起点で描きます。PIN-PAP距離はその線上の球面距離、VAL角はPAPを起点にPIN-PAP線から開いた線です。GCはPAPの左右・上下指定から逆にたどり、グリップ穴はGCを基準にメジャーシートのスパン・ブリッジ・ピッチから置きます。</p>
         <p class="note">3Dは指でドラッグすると回転します（ボール全体が回ります）。ダブルタップで最初の向きに戻ります。</p>
       </div></details>
+      <button class="btn next" type="button" data-go="sim">投球シミュレーションへ</button>
+    </section>
+
+    <!-- 5. throw simulation (prototype) -->
+    <section class="tab" data-tab="sim" aria-label="投球シミュレーション">
+      <fieldset id="cardLaneResult">
+        <legend>投球シミュレーション<span class="status" id="laneStatus">試作</span></legend>
+        <p class="note">投球条件はお客様のメジャーシートと一緒に保存します。ドリルレイアウトの評価とは別の、試作段階の計算です。</p>
+        <h3 class="sub">投球</h3>
+        <div id="deliveryFields"></div>
+        <h3 class="sub">レーン</h3>
+        <div class="ctl"><label class="frow" for="selLanePreset"><span class="n">オイルパターン</span><select class="fsel" id="selLanePreset"><option value="">— プリセット —</option></select></label></div>
+        <div id="laneFields"></div>
+        <details class="more"><summary>レーンと摩擦の詳細</summary>
+          <div class="ctl"><label class="frow" for="selSurface"><span class="n">カバー表面の目安</span><select class="fsel" id="selSurface"><option value="">— μ_dry —</option></select></label></div>
+          <div class="ctl"><label class="frow" for="selHouse"><span class="n">パターン形状</span><select class="fsel" id="selHouse" data-bind="house">
+            <option value="flat">フラット</option>
+            <option value="house">ハウス（外側が薄い）</option>
+          </select></label></div>
+          <label class="chk"><input type="checkbox" id="chkCover" checked> オイルリング（フレアで乾いた面が出る効果）を考慮</label>
+          <div id="laneMoreFields"></div>
+        </details>
+        <h3 class="sub">結果</h3>
+        <div class="lane-legend">
+          <span><i style="background:var(--c-skid)"></i>スキッド</span>
+          <span><i style="background:var(--c-hook)"></i>フック</span>
+          <span><i style="background:var(--c-roll)"></i>ロール</span>
+          <span><i style="background:repeating-linear-gradient(90deg,var(--c-box) 0 4px,transparent 4px 7px)"></i>箱出しスペック（穴なし）</span>
+        </div>
+        <canvas id="lane" aria-label="レーン上のボールの軌跡と摩擦係数"></canvas>
+        <table class="data cmp" id="laneTable"></table>
+        <details class="explain">
+          <summary>モデルと根拠</summary>
+          <p>剛体（慣性テンソル＋CGオフセット）が、オイル量に応じて摩擦係数が変わるレーン上を滑り・転がる運動方程式を解いています。μ = μ_lub + (μ_dry − μ_lub)·exp(−oil/u0)。カバー表面に付いたオイル（オイルリング）も追跡し、フレアで乾いた面が接地すると摩擦が上がります。</p>
+          <p>パラメータはUSBC Ball Motion Studyの実測（17 mph・375 rpm・53 ft）に合わせて較正しています。詳細は docs/FIELD-IMPROVEMENTS.md。</p>
+        </details>
+            </fieldset>
+      <p class="note">3Dでオイルリング（このシミュレーションの結果）を見るには、レイアウト・3D タブの「表示・凡例」で「オイルリング」をオンにします。</p>
       <button class="btn next" type="button" data-go="arsenal">アーセナルで保存・管理する</button>
     </section>
 

@@ -243,41 +243,54 @@ test("pinky hole: gap to the ring opening and span from the thumb hold", () => {
   near(L.vec.norm(L.vec.sub(edge(q.center, k.center, q.dia / 2), edge(k.center, q.center, k.dia / 2))) * R, 5 / 16, 1e-3, "gap");
 });
 
-test("double drill: upper + lower holes, concentric by default, stepped option", () => {
+test("double drill (段掘り): bits from the surface to their own depths, lined up on the lower edge", () => {
   const base = { ...MS.DEFAULTS, middleGripType: "none", middleBareDia: 0.75, middleDepth: 1.5 };
   const z = MS.holeSizing({ ...base, middleDd: "yes" }, "middle");
   assert.equal(z.dd.n, 2); assert.ok(z.dd.concentric);
-  assert.deepEqual(z.dd.holes.map(h => [h.to, h.dia, h.shift]), [[0.75, 0.75, 0], [1.5, 0.75, 0]]);
-  // same circle on the same center removes exactly what one round hole does
-  z.profile.forEach(p => near(p.dia, 0.75, 1e-12, "same circle"));
-  // 3 stepped holes, lower one 1/32 smaller, 1 mm per step
-  const s = MS.holeSizing({ ...base, middleDd: "yes", middleDdCount: 3, middleDdUpperDepth: 0.5, middleDdLowerDelta: -1 / 32, middleDdShiftMm: 1 }, "middle");
-  assert.deepEqual(s.dd.holes.map(h => +h.to.toFixed(4)), [0.5, 1, 1.5]);
-  near(s.dd.holes[2].dia, 0.75 - 1 / 32, 1e-12, "lowest hole size");
-  near(s.dd.holes[2].shift, 2 / 25.4, 1e-12, "two steps of 1 mm");
-  // top segment: the union of all three holes (stretched over 2 mm) is larger than the bottom one
-  assert.ok(s.profile[0].dia > s.profile[2].dia && s.profile[2].dia === 0.75 - 1 / 32, JSON.stringify(s.profile));
+  assert.deepEqual(z.dd.bits.map(b => [b.to, b.dia, b.cy]), [[0.5, 0.75, 0], [1.5, 0.75, 0]]);
+  // 3 bits, each 1/32 smaller, own depths; lower edge (下端, -y) stays put
+  const s = MS.holeSizing({ ...base, middleDd: "yes", middleDdCount: 3, middleDd1Depth: 0.5, middleDd2Depth: 1, middleDd2Delta: -1 / 32, middleDd3Delta: -1 / 16 }, "middle");
+  assert.deepEqual(s.dd.bits.map(b => b.to), [0.5, 1, 1.5]);
+  for (const b of s.dd.bits) near(b.cy - b.dia / 2, -0.375, 1e-12, "lower edge lined up");
+  assert.deepEqual(s.sections.map(q => [q.from, q.to, q.shapes.length]), [[0, 0.5, 3], [0.5, 1, 2], [1, 1.5, 1]]);
+  near(MS.areaOf(s.sections[2].shapes), Math.PI * (0.75 - 1 / 16) ** 2 / 4, 2e-3, "bottom = smallest bit");
+  const c = MS.holeSizing({ ...base, middleDd: "yes", middleDdAlign: "center", middleDd2Delta: -1 / 16 }, "middle");
+  assert.equal(c.dd.bits[1].cy, 0, "concentric");
+  // mass: same bits on the same center = one hole; a smaller lower bit removes less
   const { l, frame } = layoutFor();
   const run = m => D.drilledProperties({ layout: l, frame, rgLow: 2.5, differential: 0.04, weightLb: 15, topWeightOz: 2, densityGcc: 1.0,
     grip: MS.gripSpec({ ...MS.DEFAULTS, ...m }, { bowlingStyle: "oneHand" }) }).massAfter;
-  near(run({ thumbSolid: "no", thumbDd: "yes" }), run({ thumbSolid: "no" }), 2e-3, "concentric same-size double drill = one hole");
-  assert.ok(run({ thumbSolid: "no", thumbDd: "yes", thumbDdLowerDelta: -1 / 16 }) > run({ thumbSolid: "no" }), "smaller lower hole removes less");
+  near(run({ thumbSolid: "no", thumbDd: "yes" }), run({ thumbSolid: "no" }), 0.01, "concentric same bits = one hole");
+  const lighter = run({ thumbSolid: "no" }), stepped = run({ thumbSolid: "no", thumbDd: "yes", thumbDd2Delta: -1 / 8 });
+  assert.ok(stepped > lighter + 0.05, `smaller lower bit removes less: ${stepped} vs ${lighter}`);
+  // stepped hole volume = sum of the sections (grid vs exact)
+  const h = D.computeHoles({ layout: l, grip: MS.gripSpec({ ...MS.DEFAULTS, thumbSolid: "no", thumbDd: "yes", thumbDd2Delta: -1 / 8 }, { bowlingStyle: "oneHand" }), densityGcc: 1 }).find(x => x.name === "thumb");
+  const exact = Math.PI / 4 * (1 * 1) + Math.PI / 4 * (0.875 ** 2) * 1.5; // to the center of the opening; the sphere clips a little
+  assert.ok(Math.abs(h.props.volume - exact) / exact < 0.03, `${h.props.volume} vs ${exact}`);
 });
 
-test("oval thumb: Jayhawk table moves, added area, span kept when cut to the back", () => {
+test("oval thumb: pilot + cut to both ends along the angle (Ebonite chart / Jayhawk), cut depth", () => {
   const z = MS.holeSizing({ ...MS.DEFAULTS, thumbSolid: "no", thumbInner: 1, thumbOval: "yes", thumbOvalMm: 2.286, thumbOvalAngle: 45 }, "thumb");
-  // .090" at 45°: equal X and Y moves, passes of at most .030"
-  near(z.oval.extra, 0.09, 1e-6); near(z.oval.moveX, z.oval.moveY, 1e-12); assert.equal(z.oval.passes, 3);
-  near(z.oval.passX, 0.0212, 1e-4, "≈ .021 per pass (Jayhawk example)");
-  near(z.oval.long, 1.09, 1e-6);
-  near(Math.PI * z.profile[0].dia ** 2 / 4, Math.PI / 4 + 0.09, 1e-9, "slot area");
+  near(z.oval.extra, 0.09, 1e-6); near(z.oval.long, 1.09, 1e-6); assert.equal(z.oval.side, "both");
+  // each end Z/2 = .045 at 45°: X = Y ≈ .032 (Ebonite chart: Z 45 → X 31.5, Y 31.5)
+  near(z.oval.moveX, 0.045 * Math.SQRT1_2, 1e-9); near(z.oval.moveX, z.oval.moveY, 1e-12); assert.equal(z.oval.passes, 2);
+  near(MS.areaOf(z.sections[0].shapes, 400), Math.PI / 4 + 0.09, 3e-3, "slot area = pilot + d·Z");
+  // chart check: 20° and Z = .120 to one end → X .113, Y .041
+  const c = MS.holeSizing({ ...MS.DEFAULTS, thumbOval: "yes", thumbOvalMm: 0.12 * 25.4, thumbOvalAngle: 20, thumbOvalSide: "back" }, "thumb");
+  near(c.oval.moveX, 0.113, 1e-3); near(c.oval.moveY, 0.041, 1e-3);
+  // cut depth: oval only to 1", round below
+  const d = MS.holeSizing({ ...MS.DEFAULTS, thumbSolid: "no", thumbOval: "yes", thumbOvalDepth: 1 }, "thumb");
+  assert.deepEqual(d.sections.map(q => [q.from, q.to]), [[0, 1], [1, MS.DEFAULTS.thumbDepth]]);
+  assert.ok(d.sections[1].shapes[0].bx === 0, "round below the cut");
   const sp = m => D.gripSpans(sheetHoles({ thumbSolid: "no", thumbOval: "yes", thumbOvalMm: 3, thumbOvalAngle: 60, ...m }).h);
-  near(sp({}).middle.actual, MS.DEFAULTS.middleSpan, 1e-4, "cut to the back: span as on the sheet");
-  near(sp({ thumbOvalSide: "front" }).middle.actual, MS.DEFAULTS.middleSpan, 1e-4, "front cut: still laid out to the sheet span");
-  // the same hole centers measured with a round thumb: the front cut moved the edge forward
-  const a = sheetHoles({ thumbSolid: "no" }).h, b = sheetHoles({ thumbSolid: "no", thumbOval: "yes", thumbOvalMm: 3, thumbOvalAngle: 60, thumbOvalSide: "front" }).h;
+  near(sp({ thumbOvalSide: "back" }).middle.actual, MS.DEFAULTS.middleSpan, 1e-4, "laid out to the sheet span");
   const cc = h => L.vec.norm(L.vec.sub(byName(h, "thumb").center, byName(h, "middle").center)) * R;
-  assert.ok(cc(b) > cc(a) + 0.05, "front cut: centers farther apart for the same span");
+  const a = sheetHoles({ thumbSolid: "no" }).h;
+  const back = sheetHoles({ thumbSolid: "no", thumbOval: "yes", thumbOvalMm: 3, thumbOvalAngle: 60, thumbOvalSide: "back" }).h;
+  const front = sheetHoles({ thumbSolid: "no", thumbOval: "yes", thumbOvalMm: 3, thumbOvalAngle: 60, thumbOvalSide: "front" }).h;
+  const both = sheetHoles({ thumbSolid: "no", thumbOval: "yes", thumbOvalMm: 3, thumbOvalAngle: 60 }).h;
+  near(cc(back), cc(a), 0.02, "back cut: span edge unchanged");
+  assert.ok(cc(front) > cc(both) + 0.02 && cc(both) > cc(a) + 0.02, "front > both > round");
 });
 
 test("span mode: edge to grip adds the grip wall and the inner-shape lift", () => {

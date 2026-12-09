@@ -167,23 +167,21 @@
     const edgeToward = (c, target, r) => L.step(c, tangent(c, target), r, R);
     const chord = (a, b) => norm(sub(a, b)) * R;
     const e2g = g.spanMode === "e2g";
-    const fEdge = (h, mode = e2g) => (mode ? h.gripEdge ?? h.drillDia / 2 : h.drillDia / 2);
-    // Thumb edge toward a finger: the round inner radius, plus the oval's added width
-    // where the oval was cut toward that finger (support of the slot shape).
-    const ov = T && T.oval;
-    const ovalDir = at => {
-      if (!ov) return null;
-      const r = tangent(at, scale(F.right, s)), u = tangent(at, F.up), th = ov.angle * Math.PI / 180;
-      let d = add(scale(r, Math.cos(th)), scale(u, Math.sin(th)));
-      const back = ov.side !== "front";
-      if (Math.sin(th) > 1e-9 ? back : !back) d = scale(d, -1);
-      return d;
+    // Edges are the reach of the opening (the top section of the hole: bits, oval)
+    // toward the other hole, in the hole plane (x = handed side, y = up the sheet).
+    const local = (c, target) => { const v = tangent(c, target); return [dot(v, tangent(c, scale(F.right, s))), dot(v, tangent(c, F.up))]; };
+    const reach = (h, c, target, round) => {
+      const top = h.sections && h.sections[0];
+      if (!top) return round;
+      const [ux, uy] = local(c, target), n = Math.hypot(ux, uy) || 1;
+      return supportOf(top.shapes, ux / n, uy / n);
     };
-    const tEdge = (tc, target) => {
-      if (!T) return 0;
-      const base = T.innerDia / 2, d = ovalDir(tc);
-      return d ? base + ov.extra * Math.max(0, dot(d, tangent(tc, target))) : base;
+    const gripped = h => h.insertLen > 0 && h.innerDia < h.drillDia;
+    const fEdgeAt = (h, c, target, mode = e2g) => {
+      if (gripped(h)) return mode ? reach(h, c, target, h.innerDia / 2) - (h.lift || 0) : h.drillDia / 2;
+      return reach(h, c, target, h.drillDia / 2);
     };
+    const tEdge = (tc, target) => (T ? reach(T, tc, target, T.innerDia / 2) : 0);
     const pos = {
       middle: { right: -s * (g.bridge / 2 + M.drillDia / 2), up: T ? g.middleSpan / 2 + M.drillDia / 2 : M.noThumbOffset || 0 },
       ring: { right: s * (g.bridge / 2 + Q.drillDia / 2), up: T ? g.middleSpan / 2 + Q.drillDia / 2 : Q.noThumbOffset || 0 }
@@ -198,7 +196,7 @@
     const spanOf = (name, up) => {
       const h = H[name], c = P(pos[name].right, up);
       const a = edgeToward(thumbC, c, tEdge(thumbC, c));
-      return chord(a, edgeToward(c, a, fEdge(h)));
+      return chord(a, edgeToward(c, a, fEdgeAt(h, c, a)));
     };
     const bridgeOf = k => {
       const cm = P(-s * (k + M.drillDia / 2), pos.middle.up), cr = P(s * (k + Q.drillDia / 2), pos.ring.up);
@@ -219,7 +217,7 @@
       const rc = () => P(pos.ring.right, pos.ring.up);
       pos.pinky = { right: pos.ring.right + s * (Q.drillDia / 2 + K.gap + K.drillDia / 2), up: T ? pos.ring.up - 0.5 : K.noThumbOffset || 0 };
       const gapOf = r => { const c = P(r, pos.pinky.up), q = rc(); return chord(edgeToward(q, c, Q.drillDia / 2), edgeToward(c, q, K.drillDia / 2)); };
-      const spanP = up => { const c = P(pos.pinky.right, up), a = edgeToward(thumbC, c, tEdge(thumbC, c)); return chord(a, edgeToward(c, a, fEdge(K))); };
+      const spanP = up => { const c = P(pos.pinky.right, up), a = edgeToward(thumbC, c, tEdge(thumbC, c)); return chord(a, edgeToward(c, a, fEdgeAt(K, c, a))); };
       for (let it = 0; it < 24; it++) {
         const r0 = pos.ring.right;
         pos.pinky.right = s > 0 ? bisect(gapOf, r0, r0 + 3, K.gap) : -bisect(r => gapOf(-r), -r0, -r0 + 3, K.gap);
@@ -246,7 +244,7 @@
       }
       return { name: d.name, label: d.label, center, axis, dia: h.drillDia, innerDia: h.innerDia, insertLen: h.insertLen,
         insertDensity: g.insertDensity, depth: h.depth, gripType: h.type, gripLabel: h.label, pitchFwd: h.pitchFwd, pitchLat: h.pitchLat,
-        profile: h.profile, profileIn: h.profileIn, oval: h.oval, dd: h.dd, gripEdge: h.gripEdge, lift: h.lift || 0, offset: h.offset || 0,
+        sections: h.sections, sectionsIn: h.sectionsIn, shaped: !!h.shaped, oval: h.oval, dd: h.dd, gripEdge: h.gripEdge, lift: h.lift || 0, offset: h.offset || 0,
         ...(d.name === "thumb" ? { sheetCenter: thumbC } : {}) };
     });
     // Grip center by definition: midpoint of the grip line (thumb-hole center → midpoint
@@ -255,7 +253,7 @@
     // GC lands on the layout's GC and the grip line on its centerline.
     // Spans: as on the sheet (from the centerline thumb) and as drilled (from the moved thumb).
     if (T) {
-      const spanFrom = (tc, h, mode) => { const a = edgeToward(tc, h.center, tEdge(tc, h.center)); return chord(a, edgeToward(h.center, a, fEdge({ drillDia: h.dia, gripEdge: h.gripEdge }, mode))); };
+      const spanFrom = (tc, h, mode) => { const a = edgeToward(tc, h.center, tEdge(tc, h.center)); return chord(a, edgeToward(h.center, a, fEdgeAt({ ...h, drillDia: h.dia }, h.center, a, mode))); };
       out = out.map(h => (h.name === "thumb" ? h : { ...h, span: {
         mode: e2g ? "e2g" : "e2e", sheet: spanFrom(thumbC, h, e2g), actual: spanFrom(thumbAt, h, e2g),
         e2e: { sheet: spanFrom(thumbC, h, false), actual: spanFrom(thumbAt, h, false) },
@@ -266,7 +264,7 @@
     const Mrot = frameMap([gc.center, up0], [F.center, F.up]);
     out = out.map(h => ({ ...h, center: normalize(mvec(Mrot, h.center)), axis: normalize(mvec(Mrot, h.axis)),
       ...(h.sheetCenter ? { sheetCenter: normalize(mvec(Mrot, h.sheetCenter)) } : {}) }));
-    return out;
+    return out.map(h => ({ ...h, ...holePlane(h.axis, F, s) }));
   }
 
 
@@ -370,6 +368,70 @@
     return { volume: V, mass: m, first: S, inertia: J };
   }
 
+
+  // Hole sections (MeasureSheet.sectionsOf): union of slots in the hole plane.
+  function inShapes(shapes, x, y) {
+    for (const s of shapes) {
+      const px = x - s.cx - s.ax, py = y - s.cy - s.ay, vx = s.bx - s.ax, vy = s.by - s.ay, L2 = vx * vx + vy * vy;
+      const t = L2 > 0 ? Math.max(0, Math.min(1, (px * vx + py * vy) / L2)) : 0;
+      const dx = px - t * vx, dy = py - t * vy;
+      if (dx * dx + dy * dy <= s.r * s.r) return true;
+    }
+    return false;
+  }
+  function supportOf(shapes, ux, uy) {
+    let m = -Infinity;
+    for (const s of shapes) m = Math.max(m, (s.cx + s.ax) * ux + (s.cy + s.ay) * uy + s.r, (s.cx + s.bx) * ux + (s.cy + s.by) * uy + s.r);
+    return m;
+  }
+
+  /**
+   * The hole's own plane, perpendicular to its axis: ex toward the bowler's handed
+   * side, ey up the sheet (toward the fingers), as the measure sheet draws it.
+   */
+  function holePlane(axis, F, s) {
+    const a = normalize(axis);
+    let ex = sub(scale(F.right, s), scale(a, dot(scale(F.right, s), a)));
+    ex = normalize(ex);
+    let ey = cross(a, ex);
+    if (dot(ey, F.up) < 0) ey = scale(ey, -1);
+    return { ex, ey };
+  }
+  /** Section of a shaped hole at depth z (null past the bottom). */
+  function sectionAt(sections, z) {
+    for (const sc of sections) if (z > sc.from - 1e-12 && z <= sc.to + 1e-12) return sc;
+    return null;
+  }
+  /**
+   * Mass properties of a region of a hole by a grid in its plane: points
+   * c + ex·x + ey·y + a·z with inside(x, y, z), clipped to the sphere.
+   */
+  function gridMassProps(h, R, densityGcc, inside, ext, z0, z1, n = 40, nz = 24) {
+    const rho = densityGcc * CC_PER_IN3 / G_PER_OZ;
+    const c = scale(h.center, R), a = normalize(h.axis), ex = h.ex, ey = h.ey;
+    const dx = 2 * ext / n, dz = (z1 - z0) / nz, dV = dx * dx * dz, dm = rho * dV;
+    let m = 0, V = 0, S = [0, 0, 0], J = zero3();
+    for (let k = 0; k < nz; k++) {
+      const z = z0 + (k + 0.5) * dz;
+      for (let i = 0; i < n; i++) {
+        const x = -ext + (i + 0.5) * dx;
+        for (let j = 0; j < n; j++) {
+          const y = -ext + (j + 0.5) * dx;
+          if (!inside(x, y, z)) continue;
+          const p = add(add(add(c, scale(a, z)), scale(ex, x)), scale(ey, y));
+          if (norm(p) > R) continue;
+          V += dV; m += dm; S = add(S, scale(p, dm)); J = madd(J, pointInertia(p, dm));
+        }
+      }
+    }
+    return { volume: V, mass: m, first: S, inertia: J };
+  }
+  const extentOf = sections => {
+    let e = 0;
+    for (const sc of sections) for (const s of sc.shapes) e = Math.max(e, Math.hypot(s.cx + s.ax, s.cy + s.ay) + s.r, Math.hypot(s.cx + s.bx, s.cy + s.by) + s.r);
+    return e;
+  };
+
   // ------------------------------------------------------------- drilled ball
   /**
    * @param {object} o
@@ -385,26 +447,26 @@
   function computeHoles(o) {
     const R = o.layout.radius;
     return [...gripHoles(o.layout, o.grip || DEFAULT_GRIP), ...(o.extraHoles || [])].map(h => {
-      // Double drill / oval: the finger hole is a stack of segments (same-area
-      // round holes by depth). Bare: cut in the ball. With an insert: cut in the
-      // insert, so the insert puts back less.
-      const seg = h.profile && h.profile.length ? h.profile : null;
+      // Shaped holes (double drill / oval) are integrated over their real section
+      // (grid in the hole plane). Bare: cut in the ball. With an insert: the ball is
+      // bored at the insert's outer diameter and the insert puts back everything
+      // in its length that is not the finger hole.
       const add3 = (A, B, k = 1) => { A.mass += k * B.mass; A.volume += k * B.volume; A.first = add(A.first, scale(B.first, k)); A.inertia = madd(A.inertia, B.inertia, k); return A; };
-      const empty = () => ({ volume: 0, mass: 0, first: [0, 0, 0], inertia: zero3() });
+      const shaped = h.shaped && h.sections && h.ex;
+      const ins = h.insertLen > 0 && h.innerDia < h.dia;
       let props;
-      if (seg && h.profileIn === "ball") {
-        props = empty();
-        for (const p of seg) add3(props, holeMassProps({ ...h, dia: p.dia, from: p.from, depth: p.to }, R, o.densityGcc, { r: 8, t: 32, z: 12 }));
+      if (shaped && !ins) {
+        const sc = h.sections, ext = extentOf(sc);
+        props = gridMassProps(h, R, o.densityGcc, (x, y, z) => { const q = sectionAt(sc, z); return !!q && inShapes(q.shapes, x, y); }, ext, 0, h.depth);
       } else props = holeMassProps(h, R, o.densityGcc);
-      // A finger grip / thumb solid puts material back: the annulus between its
-      // inner and outer diameter over the insert length.
-      if (h.insertLen > 0 && h.innerDia < h.dia) {
-        const parts = seg && h.profileIn === "insert" ? seg.map(p => ({ from: p.from, to: Math.min(p.to, h.insertLen), inner: Math.min(p.dia, h.dia) })).filter(p => p.to > p.from)
-          : [{ from: 0, to: h.insertLen, inner: h.innerDia }];
-        const ins = empty();
-        for (const p of parts) add3(ins, holeMassProps({ ...h, from: p.from, depth: p.to }, R, h.insertDensity || 1.15, { r: 4, t: 32, z: parts.length > 1 ? 12 : 16 }, p.inner / 2));
-        props.insert = ins;
-        add3(props, ins, -1);
+      if (ins) {
+        let back;
+        if (shaped) {
+          const sc = h.sections, rb = h.dia / 2, L = Math.min(h.insertLen, h.depth);
+          back = gridMassProps(h, R, h.insertDensity || 1.15, (x, y, z) => { if (x * x + y * y > rb * rb) return false; const q = sectionAt(sc, z); return !(q && inShapes(q.shapes, x, y)); }, rb, 0, L);
+        } else back = holeMassProps({ ...h, depth: h.insertLen }, R, h.insertDensity || 1.15, { r: 4, t: 32, z: 16 }, h.innerDia / 2);
+        props.insert = back;
+        add3(props, back, -1);
       }
       return { ...h, props };
     });
@@ -479,7 +541,7 @@
 
     return {
       massBefore: M0, massAfter: M, removed: M0 - M,
-      holes: holes.map(h => ({ name: h.name, label: h.label, center: h.center, axis: h.axis, dia: h.dia, span: h.span, offset: h.offset || 0, oval: h.oval, dd: h.dd, gripEdge: h.gripEdge, sheetCenter: h.sheetCenter, innerDia: h.innerDia ?? h.dia, insertLen: h.insertLen || 0,
+      holes: holes.map(h => ({ name: h.name, label: h.label, center: h.center, axis: h.axis, dia: h.dia, span: h.span, offset: h.offset || 0, oval: h.oval, dd: h.dd, gripEdge: h.gripEdge, sheetCenter: h.sheetCenter, sections: h.sections, sectionsIn: h.sectionsIn, shaped: !!h.shaped, ex: h.ex, ey: h.ey, innerDia: h.innerDia ?? h.dia, insertLen: h.insertLen || 0,
         gripType: h.gripType, gripLabel: h.gripLabel, depth: h.depth, volume: h.props.volume, mass: h.props.mass, pitchFwd: h.pitchFwd, pitchLat: h.pitchLat })),
       inertia: Icg, inertiaBefore: I0, cgOffset: c, balanceLimits: limits, holesPrecomputed: holes,
       frame: { low, mid, high },
@@ -540,5 +602,5 @@
     return { ...acc, cases: pinCases.length * psaCases.length, pinRadius, psaRadius: asym ? psaRadius : null, worstFlare: worstPin };
   }
 
-  return { USBC_DRILL, DEFAULT_GRIP, computeHoles, gripHolesFromSheet, gripCenterOf, gripSpans, frameMap, markingPlan, markTolerance, OZ_PER_LB, G_PER_OZ, CC_PER_IN3, eigSym3, gripPoint, gripHoles, holeMassProps, drilledProperties, revRateForRg, pointInertia };
+  return { USBC_DRILL, DEFAULT_GRIP, computeHoles, gripHolesFromSheet, holePlane, sectionAt, inShapes, supportOf, gripCenterOf, gripSpans, frameMap, markingPlan, markTolerance, OZ_PER_LB, G_PER_OZ, CC_PER_IN3, eigSym3, gripPoint, gripHoles, holeMassProps, drilledProperties, revRateForRg, pointInertia };
 });

@@ -622,6 +622,59 @@
     ctx.beginPath(); ctx.moveTo(r0.x, r0.y); ctx.lineTo(r1.x, r1.y); ctx.stroke(); ctx.restore();
   }
 
+
+  // ---- drilled holes as real cavities: each section of the hole (bits, oval,
+  // steps) as walls from its top to its bottom along the pitched axis, the floor
+  // of each step, and the insert (finger grip / thumb solid) as an orange sleeve.
+  function slotOutline(s, n = 28) {
+    const A = [s.cx + s.ax, s.cy + s.ay], B = [s.cx + s.bx, s.cy + s.by];
+    const L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+    const ang = L > 1e-9 ? Math.atan2(B[1] - A[1], B[0] - A[0]) : 0, pts = [];
+    const half = Math.max(4, n / 2);
+    for (let i = 0; i <= half; i++) { const t = ang - Math.PI / 2 + Math.PI * i / half; pts.push([B[0] + s.r * Math.cos(t), B[1] + s.r * Math.sin(t)]); }
+    for (let i = 0; i <= half; i++) { const t = ang + Math.PI / 2 + Math.PI * i / half; pts.push([A[0] + s.r * Math.cos(t), A[1] + s.r * Math.sin(t)]); }
+    return pts;
+  }
+  function holePoint(hl, x, y, z, clipTop) {
+    const R = model.R, a = normalize(hl.axis);
+    const q = add(add(scale(hl.center, R), scale(hl.ex, x)), scale(hl.ey, y));
+    if (clipTop) { const qa = dot(q, a), c = dot(q, q) - R * R, disc = qa * qa - c; if (disc >= 0) z = Math.max(z, -qa - Math.sqrt(disc)); }
+    return add(q, scale(a, z));
+  }
+  function cavityPanels(hl) {
+    const panels = [];
+    if (!hl.ex || !hl.ey) return panels;
+    const sections = hl.sections && hl.sections.length ? hl.sections : [{ from: 0, to: hl.depth, shapes: [{ cx: 0, cy: 0, r: (hl.innerDia || hl.dia) / 2, ax: 0, ay: 0, bx: 0, by: 0 }] }];
+    const wall = f => `rgba(${Math.round(70 + 60 * f)},${Math.round(84 + 60 * f)},${Math.round(98 + 60 * f)},.55)`;
+    const floor = "rgba(30,38,48,.8)";
+    const ins = hl.insertLen > 0 && hl.innerDia < hl.dia - 1e-6;
+    const insLen = ins ? Math.min(hl.insertLen, hl.depth) : 0;
+    const inside = (shapes, x, y, skip) => shapes.some((s, k) => k !== skip && D.inShapes([s], x, y));
+    for (const sc of sections) {
+      sc.shapes.forEach((s, k) => {
+        const o = slotOutline(s);
+        for (let i = 0; i < o.length - 1; i++) {
+          const [x0, y0] = o[i], [x1, y1] = o[i + 1];
+          if (inside(sc.shapes, (x0 + x1) / 2, (y0 + y1) / 2, k)) continue; // inner seam of the union
+          const top = sc.from < 1e-9;
+          panels.push({ pts: [holePoint(hl, x0, y0, sc.from, top), holePoint(hl, x1, y1, sc.from, top), holePoint(hl, x1, y1, sc.to), holePoint(hl, x0, y0, sc.to)], color: wall });
+        }
+        panels.push({ pts: o.map(([x, y]) => holePoint(hl, x, y, sc.to)), color: floor });
+      });
+    }
+    if (ins) { // insert sleeve: outer = the drilled bore
+      const rb = hl.dia / 2, n = 32, pt = (i, z, top) => holePoint(hl, rb * Math.cos(2 * Math.PI * i / n), rb * Math.sin(2 * Math.PI * i / n), z, top);
+      for (let i = 0; i < n; i++) panels.push({ pts: [pt(i, 0, true), pt(i + 1, 0, true), pt(i + 1, insLen), pt(i, insLen)], color: "rgba(255,179,71,.28)" });
+      if (hl.depth > insLen + 1e-6) for (let i = 0; i < n; i++) panels.push({ pts: [pt(i, insLen), pt(i + 1, insLen), pt(i + 1, hl.depth), pt(i, hl.depth)], color: wall });
+    }
+    return panels;
+  }
+  function drawCavities(front) {
+    const holes = model.drill.holes.filter(h => (dot(mat.mulV(cam, h.center), [0, 0, 1]) >= 0) === front);
+    const panels = holes.flatMap(cavityPanels);
+    if (panels.length) drawPanels(panels);
+  }
+
   // first version: dashed projection from inside the ball to the surface mark
   function drawProjection(inner, surfaceUnit, color, dash) {
     const a = P(inner), b = PS(surfaceUnit);
@@ -683,12 +736,14 @@
     };
 
     if (layers.back) drawGrid(false);
+    if (layers.holes) drawCavities(false);
     if (layers.core) {
       drawCore();
       const lay0 = model.layout;
       if (lay0.cg) drawProjection(scale(lay0.cg, .35), lay0.cg, "rgba(102,209,132,.55)", [5, 5]);
       if (lay0.mb && state.coreType === "asymmetric") drawProjection(scale(lay0.mb, 1.45), lay0.mb, "rgba(185,134,255,.55)", [4, 6]);
     }
+    if (layers.holes) drawCavities(true);
     drawShell();
     drawGrid(true);
 
@@ -820,6 +875,9 @@
     }
   }
   function drawHole(hl) {
+    if (hl.ex && hl.sections && hl.shaped) { // the opening as drilled (bits, oval)
+      for (const s of hl.sections[0].shapes) strokeSurface(slotOutline(s, 40).map(([x, y]) => normalize(holePoint(hl, x, y, 0, true))), "rgba(255,255,255,.6)", 1.2, { backAlpha: .25 });
+    }
     const ring = holeRing(hl.center, hl.dia / 2);
     const pts = ring.map(PS);
     const front = pts.every(p => p.z >= 0);
@@ -1184,10 +1242,11 @@
 
   // ================================================================= URL hash
   const HASH_KEYS = { coreType: "c", circumference: "C", pinToCg: "po", cgAngle: "ca", pinToMb: "mb", cgInput: "ci", cgToMb: "cm", cgSide: "cs",
-    thumbPitchFwd: "tpf", thumbPitchLat: "tpl", middlePitchFwd: "mpf", middlePitchLat: "mpl", ringPitchFwd: "rpf", ringPitchLat: "rpl", handedness: "h", papOver: "x", papUp: "y", drill: "d", pinPap: "p", val: "v", rgLow: "rg", diff: "df", intDiff: "id", thumbOffset: "to", thumbOval: "tov", thumbOvalMm: "tom", thumbOvalAngle: "toa", thumbOvalSide: "tos", spanMode: "sm", middleGripLift: "mgl", ringGripLift: "rgl",
-    thumbDd: "tdd", thumbDdCount: "tdn", thumbDdUpperDepth: "tdu", thumbDdLowerDelta: "tdl", thumbDdShiftMm: "tds", thumbDdShiftAngle: "tda",
-    middleDd: "mdd", middleDdCount: "mdn", middleDdUpperDepth: "mdu", middleDdLowerDelta: "mdl", middleDdShiftMm: "mds", middleDdShiftAngle: "mda",
-    ringDd: "rdd", ringDdCount: "rdn", ringDdUpperDepth: "rdu", ringDdLowerDelta: "rdl", ringDdShiftMm: "rds", ringDdShiftAngle: "rda",
+    thumbPitchFwd: "tpf", thumbPitchLat: "tpl", middlePitchFwd: "mpf", middlePitchLat: "mpl", ringPitchFwd: "rpf", ringPitchLat: "rpl", handedness: "h", papOver: "x", papUp: "y", drill: "d", pinPap: "p", val: "v", rgLow: "rg", diff: "df", intDiff: "id", thumbOffset: "to", thumbOval: "tov", thumbOvalMm: "tom", thumbOvalAngle: "toa", thumbOvalSide: "tos", thumbOvalDepth: "tod", spanMode: "sm", middleGripLift: "mgl", ringGripLift: "rgl",
+    thumbDd: "tdd", thumbDdCount: "tdn", thumbDdAlign: "tdal", thumbDd1Depth: "td1z", thumbDd2Depth: "td2z", thumbDd3Depth: "td3z", thumbDd2Delta: "td2d", thumbDd3Delta: "td3d", thumbDd4Delta: "td4d",
+    middleDd: "mdd", middleDdCount: "mdn", middleDdAlign: "mdal", middleDd1Depth: "md1z", middleDd2Depth: "md2z", middleDd3Depth: "md3z", middleDd2Delta: "md2d", middleDd3Delta: "md3d", middleDd4Delta: "md4d",
+    ringDd: "rdd", ringDdCount: "rdn", ringDdAlign: "rdal", ringDd1Depth: "rd1z", ringDd2Depth: "rd2z", ringDd3Depth: "rd3z", ringDd2Delta: "rd2d", ringDd3Delta: "rd3d", ringDd4Delta: "rd4d",
+    pinkyDd: "kdd", pinkyDdCount: "kdn", pinkyDdAlign: "kdal", pinkyDd1Depth: "kd1z", pinkyDd2Depth: "kd2z", pinkyDd3Depth: "kd3z", pinkyDd2Delta: "kd2d", pinkyDd3Delta: "kd3d", pinkyDd4Delta: "kd4d",
     pinErr: "pe", pinErrDir: "pd", psaErr: "se", psaErrDir: "sd",
     weightLb: "w", topWeight: "tw", density: "rho", bowlingStyle: "bs", twoHandThumbUse: "tu",
     middleSpan: "sm", ringSpanOffset: "so", bridge: "br", middleNoThumbOffset: "mo", ringNoThumbOffset: "ro",
@@ -1213,7 +1272,8 @@
       else if (k === "cover") state[k] = raw !== "false";
       else if (/GripType$/.test(k) && MS.GRIP_TYPES.some(t => t.value === raw)) state[k] = raw;
       else if ((k === "thumbOval" || /Dd$/.test(k)) && ["yes", "no"].includes(raw)) state[k] = raw;
-      else if (k === "thumbOvalSide" && ["back", "front"].includes(raw)) state[k] = raw;
+      else if (k === "thumbOvalSide" && ["both", "back", "front"].includes(raw)) state[k] = raw;
+      else if (/DdAlign$/.test(k) && ["bottom", "center", "top"].includes(raw)) state[k] = raw;
       else if (k === "spanMode" && MS.SPAN_MODES.some(t => t.value === raw)) state[k] = raw;
       else if (k === "bowlingStyle" && MS.BOWLING_STYLES.some(t => t.value === raw)) state[k] = raw;
       else if ((k === "thumbSolid" || k === "twoHandThumbUse") && ["yes", "no"].includes(raw)) state[k] = raw;
