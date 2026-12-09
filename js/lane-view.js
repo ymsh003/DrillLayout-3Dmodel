@@ -303,6 +303,11 @@
       else { drawScene(); drawPins(); }
       if (!S) return;
       if (data.box) drawTrace(data.box, Infinity, true);
+      if (data.spat) { // aim point at the arrows
+        const yb = data.hand === "left" ? 39 - data.spat.board : data.spat.board;
+        const p = proj([data.spat.ft * FT, (yb - 0.5) * BOARD + BOARD / 2, 0.06]);
+        if (p) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(p.x, p.y, Math.max(3, 1.6 * p.s), Math.max(1.5, 0.7 * p.s), 0, 0, 7); ctx.stroke(); }
+      }
       drawTrace(S, t, false);
       drawBall(st);
       hud(st);

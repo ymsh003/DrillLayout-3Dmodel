@@ -148,7 +148,9 @@ const r = S.simulateShot({
 // r.events {fit (skid/hook/roll transitions), breakpoint, atPins {board, entryAngle}, speedLoss13to60, …}
 ```
 
-The friction is μ(u) = μ_lub + (μ_dry − μ_lub)·exp(−u/u0), where u = lane oil + κ·(coverstock film). Lane oil comes from the length/volume profile, or from a board × distance grid (`pattern.grid`, `OilPattern.gridOf`) when a library pattern is chosen (`oilPattern` id; `Evaluate.patternOf`). Grid: each load row puts T.OIL / boards µL on every board from start to stop, spread evenly over its distance window, 0.5 ft cells, smoothed [¼ ½ ¼] across boards and ±1 ft along; 1 µL/board/ft ≈ 1.4 units (estimate from the USBC study profile vs a 25 mL pattern). Samples carry the orientation quaternion `q` (body → world) for the lane view. The model is calibrated to the USBC Harry test; see `docs/FIELD-IMPROVEMENTS.md` for validation and known gaps.
+The friction is μ(u) = μ_lub + (μ_dry − μ_lub)·exp(−u/u0), where u = lane oil + κ·(coverstock film). Lane oil comes from the length/volume profile, or from a board × distance grid (`pattern.grid`, `OilPattern.gridOf`) when a library pattern is chosen (`oilPattern` id; `Evaluate.patternOf`). Grid: each load row puts T.OIL / boards µL on every board from start to stop, spread evenly over its distance window, 0.5 ft cells, smoothed [¼ ½ ¼] across boards and ±1 ft along; 1 µL/board/ft ≈ 1.4 units (estimate from the USBC study profile vs a 25 mL pattern). Samples carry the orientation quaternion `q` (body → world) for the lane view. `stopAtFt` ends a run early.
+
+**Aim** (`app.js` `aim`): release board, spat (board at 15 ft on the simulated path) and breakpoint board are tied by the launch angle. Editing release keeps the spat, editing spat or breakpoint keeps the release; the launch angle is solved on the simulated path (regula falsi / Illinois, |error| < 0.03 board, range −6°…12°). After every run `spat` and `bpBoard` are set from the path. The model is calibrated to the USBC Harry test; see `docs/FIELD-IMPROVEMENTS.md` for validation and known gaps.
 
 ## Inch Display
 

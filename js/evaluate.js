@@ -31,6 +31,8 @@
     // Customer's bowling style decides whether a thumb hole is drilled
     bowlingStyle: "oneHand", twoHandThumbUse: "yes",
     speed: 17, rpm: 350, axisRot: 45, axisTilt: 10, launch: 1.5, release: 15,
+    // aim, derived from the simulated path (board at the arrows, breakpoint board); editing one solves the launch angle
+    spat: 12.5, bpBoard: 9,
     patLen: 53, patVol: 1, house: "flat", oilPattern: "", muDry: 0.28, cover: true
   };
 

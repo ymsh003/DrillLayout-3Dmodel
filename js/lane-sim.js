@@ -181,7 +181,7 @@
    * @param {object} o
    *  ball: { radiusIn, massOz, inertia (3x3 oz·in², body frame, about CG), cgOffsetIn (body), pap (body unit), gc (body unit) }
    *  shot: DEFAULT_SHOT-like; pattern: DEFAULT_PATTERN-like; handedness
-   *  dt (s), uSlip (m/s), maxTime (s), sampleEvery (steps)
+   *  dt (s), uSlip (m/s), maxTime (s), sampleEvery (steps), stopAtFt (stop early, e.g. at the arrows)
    */
   function simulateShot(o) {
     const hand = o.handedness === "left" ? "left" : "right";
@@ -320,7 +320,7 @@
       d = deriv(st);
       const xft = st.p[0] / FT, yin = st.p[1] / IN;
       if (yin < 0 || yin > LANE.width) { gutter = { x: xft }; record(d); break; }
-      if (xft >= LANE.length) { record(d); break; }
+      if (xft >= LANE.length || (o.stopAtFt && xft >= o.stopAtFt)) { record(d); break; }
       if (step % every === 0) record(d);
     }
     return { samples, track, axisPath, gutter, events: analyse(samples, hand, gutter), hand, pattern: pat, shot, cover: film ? { points: cpts, film: Array.from(film) } : null };
