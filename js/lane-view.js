@@ -263,7 +263,7 @@
       ctx.font = "600 12px system-ui, sans-serif"; ctx.textAlign = "left";
       const s = st.s, ph = phaseOf(s.x);
       const label = { skid: "スキッド", hook: "フック", roll: "ロール" }[ph];
-      const txt = `${s.x.toFixed(1)} ft　${s.board.toFixed(1)} 枚　${s.speedMph.toFixed(1)} mph　${Math.round(s.rpm)} rpm`;
+      const txt = `${s.x.toFixed(1)} ft　${s.board.toFixed(1)} 枚　${(s.speedMph * 1.609344).toFixed(1)} km/h　${Math.round(s.rpm)} rpm`;
       ctx.fillStyle = "rgba(11,14,18,.72)"; ctx.fillRect(6, 6, Math.min(w - 12, ctx.measureText(txt).width + 70), 22);
       ctx.fillStyle = colors[ph]; ctx.fillText(label, 12, 21);
       ctx.fillStyle = "#e7edf4"; ctx.fillText(txt, 64, 21);

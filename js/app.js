@@ -18,6 +18,7 @@
 
   // ================================================================= field definitions
   const F = (o) => o;
+  const KMH = 1.609344; // display factor: km/h per mph
   const FIELDS = {
     layout: [
       F({ key: "drill", label: "ドリルアングル", kind: "deg", min: 0, max: 120, step: 1, band: [10, 90],
@@ -72,7 +73,7 @@
     ],
     // Delivery: saved with the measure sheet
     delivery: [
-      F({ key: "speed", label: "球速", kind: "num", min: 10, max: 24, step: 0.1, digits: 1, unitLabel: "mph" }),
+      F({ key: "speed", label: "球速", kind: "num", min: 16, max: 38, step: 0.5, digits: 1, unitLabel: "km/h", k: KMH }), // stored in mph
       F({ key: "rpm", label: "回転数", kind: "num", min: 100, max: 650, step: 5, digits: 0, unitLabel: "rpm",
           sub: () => "ドリル後はPAP軸RGに応じて自動補正（USBC: 回転エネルギー一定）" }),
       F({ key: "axisRot", label: "アクシスローテーション", kind: "deg", min: 0, max: 90, step: 1,
@@ -135,7 +136,7 @@
       if (t.includes(neg)) sign = -1;
       t = t.split(pos).join("").split(neg).join("");
     }
-    t = t.replace(/(in|lb|oz|mph|rpm|ft|枚目|g\/cm³|×|°|″|")/g, "").trim();
+    t = t.replace(/(km\/h|in|lb|oz|mph|rpm|ft|枚目|g\/cm³|×|°|″|")/g, "").trim();
     if (f.kind === "in") { const v = L.parseInches(t); return Number.isFinite(v) ? sign * v : NaN; }
     const v = parseFloat(t.replace(/[−–]/g, "-"));
     return Number.isFinite(v) ? sign * v : NaN;
@@ -171,7 +172,7 @@
         <p class="fnote"></p>`;
       container.appendChild(wrap);
       const sel = wrap.querySelector("select");
-      sel.addEventListener("change", () => { const v = +sel.value; if (Number.isFinite(v)) set(f.key, Math.min(f.max, Math.max(f.min, v))); });
+      sel.addEventListener("change", () => { const v = +sel.value; if (Number.isFinite(v)) set(f.key, Math.min(f.max, Math.max(f.min, v)) / (f.k || 1)); });
       fieldEls[f.key] = { f, wrap, sel, sub: wrap.querySelector(".fsub"), note: wrap.querySelector(".fnote"), sig: null };
     }
   }
@@ -180,7 +181,7 @@
     const measured = asym && state.cgInput === "measured";
     for (const el of Object.values(fieldEls)) {
       const { f, wrap, sel, sub, note } = el;
-      const v = state[f.key];
+      const v = state[f.key] * (f.k || 1);
       fillOptions(el);
       const k = keyOfV(v);
       let off = sel.querySelector("option[data-off]");
@@ -295,7 +296,8 @@
         <span>投射角</span><b>${b.launch.toFixed(1)}°</b>
       </div>
       ${Math.abs(b.entry - strike.target) > 0.5 ? `<p class="note warn">このボールで出せる入射角は ${lo.toFixed(1)}–${hi.toFixed(1)}° です。</p>` : ""}
-      <div class="btnrow"><button class="btn primary" type="button" id="btnStrikeUse">このラインで投げる</button></div>`;
+      <div class="btnrow"><button class="btn primary" type="button" id="btnStrikeUse">このラインで投げる</button>${window.ProShop ? `<button class="btn" type="button" id="btnStrikePrint">提案シートを印刷</button>` : ""}</div>`;
+    const pr = $("#btnStrikePrint"); if (pr) pr.onclick = () => window.ProShop.printProposal(strike);
     $("#btnStrikeUse").onclick = () => {
       Object.assign(state, { release: b.release, launch: Math.round(b.launch * 100) / 100 });
       update();
@@ -320,11 +322,10 @@
   }
   function runSim() {
     try { runTolerance(); } catch (err) { console.error(err); }
-    const t0 = performance.now();
     const inp = simInputs();
     try {
       sim = { box: LS.simulateShot(inp.box), drilled: LS.simulateShot(inp.drilled), pattern: inp.box.pattern };
-      $("#laneStatus").textContent = `${Math.round(performance.now() - t0)} ms`;
+      $("#laneStatus").textContent = "";
     } catch (err) {
       sim = null;
       $("#laneStatus").textContent = "計算エラー";
@@ -1268,7 +1269,7 @@
       row("スキッド→フック", e => e.fit && e.fit.firstTransition, 0, " ft"),
       row("フック→ロール", e => e.fit && e.fit.secondTransition, 0, " ft"),
       row("リリース回転数", e => e.launchRpm, 0, ""),
-      row("速度低下 13–60 ft", e => e.speedLoss13to60, 2, " mph")
+      row("速度低下 13–60 ft", e => e.speedLoss13to60 * KMH, 1, " km/h")
     ].join("");
   }
 

@@ -409,27 +409,48 @@
     .ac-name { font-weight: 700; font-size: 14px; } .ac-name i { font-style: normal; color: var(--faint); font-weight: 400; font-size: 12px; }
     .ac-row { font-size: 12px; color: var(--text); line-height: 1.5; } .ac-row em { font-style: normal; color: var(--muted); display: inline-block; min-width: 5.5em; }
     .ac-row small { color: var(--faint); }
+
+    /* ---- product skin: one accent (green) for actions and the current step, red only for deleting ---- */
+    :root { --brand: #5fd3ad; --brand-d: #1d5c4a; --brand-b: #3a8f75; }
+    header.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    header.top h1 { font-size: 17px; }
+    .hdr-cust { flex: none; max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 7px 12px; border-radius: 999px;
+      border: 1px solid var(--brand-b); background: #12241f; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+    .hdr-cust.empty { border-style: dashed; color: var(--muted); background: transparent; }
+    .tab-btn { min-height: 54px; align-content: center; white-space: nowrap; font-size: clamp(10px, 3.2vw, 12px); letter-spacing: -.02em; }
+    .ac-row { display: grid; grid-template-columns: 5.5em 1fr; gap: 0 6px; } .ac-row em { min-width: 0; white-space: nowrap; } .ac-row small { grid-column: 2; }
+    .btn.primary { background: var(--brand-d); border-color: var(--brand-b); color: #fff; }
+    .btn.primary:hover { border-color: var(--brand); }
+    .btn.bad { background: transparent; border-color: #7a3030; color: #ff9c9c; }
+    .btn { min-height: 40px; }
+    .next { min-height: 50px; font-weight: 600; }
+    p.lead { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+    #oilQ { width: 100%; margin: 4px 0 8px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--text); font: inherit; font-size: 14px; }
+    details.more > summary { padding: 8px 0; }
+    .kv.strike b { font-size: 15px; }
+    .print-sheet table.big td { font-size: 13pt; font-weight: 700; }
+    .print-sheet svg { width: 100%; height: auto; }
   </style>
 </head>
 <body data-tab="customer">
   <div class="app">
     <header class="top">
-      <div class="kicker">DRILL LAYOUT 3D</div>
-      <h1>ボウリング ドリル設計</h1>
+      <div class="brand"><div class="kicker">DRILL LAYOUT 3D</div><h1>ボウリング ドリル設計</h1></div>
+      <button class="hdr-cust empty" id="hdrCustomer" type="button" data-go="customer">お客様を選ぶ</button>
     </header>
     <nav class="tabs" role="tablist" aria-label="作業の手順">
       <button class="tab-btn" role="tab" data-tab="customer" type="button"><b>1</b>お客様</button>
       <button class="tab-btn" role="tab" data-tab="measure" type="button"><b>2</b>メジャー</button>
       <button class="tab-btn" role="tab" data-tab="layout" type="button"><b>3</b>モデル</button>
       <button class="tab-btn" role="tab" data-tab="arsenal" type="button"><b>4</b>アーセナル</button>
-      <button class="tab-btn" role="tab" data-tab="sim" type="button"><b>5</b>シミュ<wbr>レーション</button>
+      <button class="tab-btn" role="tab" data-tab="sim" type="button"><b>5</b><span>シミュ<br>レーション</span></button>
     </nav>
 
     <!-- 1. customer: personal information only -->
     <section class="tab" data-tab="customer" aria-label="お客様">
       <fieldset id="cardCustomer">
         <legend>お客様</legend>
-        <label>選択中 <span class="r" id="hintCustomer">未選択</span></label>
+        <span id="hintCustomer" hidden></span>
         <div id="customerBody"></div>
       </fieldset>
       <button class="btn next" type="button" data-go="measure">メジャーシートへ進む</button>
@@ -483,7 +504,7 @@
       </div></details>
 
       <h2 class="group">ドリル後の性能</h2>
-      <details class="acc" id="cardDrilled" open><summary>ドリル後スペック</summary><div class="acc-b">
+      <details class="acc" id="cardDrilled"><summary>ドリル後スペック</summary><div class="acc-b">
         <table class="data cmp" id="drillTable"></table>
         <div class="weights" id="weights"></div>
       </div></details>
@@ -593,16 +614,22 @@
         <span><i style="background:repeating-linear-gradient(90deg,var(--c-box) 0 4px,transparent 4px 7px)"></i>穴なし</span>
         <span><i style="background:rgba(64,170,255,.6)"></i>オイル</span>
       </div>
-      <fieldset id="cardLaneResult">
-        <legend>結果<span class="status" id="laneStatus"></span></legend>
-        <table class="data cmp" id="laneTable"></table>
-      </fieldset>
       <fieldset>
         <legend>ストライクラインの提案</legend>
+        <p class="lead">このボールでポケット（17.5 枚目）に最適な角度で入る、立ち位置と狙いです。</p>
         <div class="ctl"><label class="frow" for="selEntry"><span class="n">目標の入射角</span><select class="fsel" id="selEntry">
           <option value="4">4°</option><option value="5">5°</option><option value="6" selected>6°（最適）</option><option value="7">7°</option>
         </select></label></div>
         <div id="strikeBox"></div>
+      </fieldset>
+      <fieldset>
+        <legend>投球</legend>
+        <div id="deliveryFields"></div>
+        <details class="more"><summary>摩擦</summary>
+          <div class="ctl"><label class="frow" for="selSurface"><span class="n">カバー表面</span><select class="fsel" id="selSurface"><option value="">— μ_dry —</option></select></label></div>
+          <div id="muFields"></div>
+          <label class="chk"><input type="checkbox" id="chkCover" checked> オイルリング</label>
+        </details>
       </fieldset>
       <fieldset>
         <legend>オイルパターン</legend>
@@ -618,15 +645,9 @@
           </select></label></div>
         </div>
       </fieldset>
-      <fieldset>
-        <legend>投球</legend>
-        <div id="deliveryFields"></div>
-        <details class="more"><summary>摩擦</summary>
-          <div class="ctl"><label class="frow" for="selSurface"><span class="n">カバー表面</span><select class="fsel" id="selSurface"><option value="">— μ_dry —</option></select></label></div>
-          <div id="muFields"></div>
-          <label class="chk"><input type="checkbox" id="chkCover" checked> オイルリング</label>
-        </details>
-      </fieldset>
+      <details class="acc" id="cardLaneResult"><summary>詳しい結果<span class="status" id="laneStatus"></span></summary><div class="acc-b">
+        <table class="data cmp" id="laneTable"></table>
+      </div></details>
     </section>
 
   </div>

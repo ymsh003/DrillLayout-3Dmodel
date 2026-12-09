@@ -125,16 +125,17 @@
     const q = (ui.search || "").trim();
     const list = q ? store.customers(q) : [];
     $("#hintCustomer").textContent = c ? nameOf(c) : "未選択";
+    const hc = $("#hdrCustomer"); if (hc) { hc.textContent = c ? `${nameOf(c)} 様` : "お客様を選ぶ"; hc.classList.toggle("empty", !c); }
     let html = `
-      <div class="field txt"><div class="row"><label for="custSearch">検索（氏名・ふりがな・登録番号・電話）</label></div>
-        <input id="custSearch" type="search" value="${esc(ui.search)}" autocomplete="off"></div>
+      <div class="field txt"><div class="row"><label for="custSearch">お客様を探す</label></div>
+        <input id="custSearch" type="search" value="${esc(ui.search)}" placeholder="氏名・ふりがな・登録番号・電話" autocomplete="off"></div>
       ${list.length ? `<table class="data cmp pick tight"><tr><th>氏名</th><th>利き手</th><th>投球</th><th>更新日</th></tr>
         ${list.slice(0, 30).map(x => `<tr data-cid="${x.id}" class="${x.id === ui.customerId ? "cur" : ""}"><td>${esc(nameOf(x))}${x.code ? ` <span style="color:var(--faint)">No.${esc(x.code)}</span>` : ""}</td>
           <td>${LABEL.hand[x.handedness]}</td><td>${esc(LABEL.style[x.bowlingStyle] || "")}</td><td>${esc((x.updatedAt || "").slice(0, 10))}</td></tr>`).join("")}</table>`
         : `<p class="note">${!store.db.customers.length ? "まだお客様が登録されていません。" : q ? "該当するお客様はいません。" : `登録 ${store.db.customers.length}名`}</p>`}
       <div class="btnrow"><button class="btn" id="btnNewCust" type="button">＋ 新規のお客様</button>
         ${c ? `<button class="btn" id="btnUnsel" type="button">選択を解除</button>` : ""}
-        ${store.db.customers.length ? "" : `<button class="btn" id="btnDemo" type="button" title="架空のお客様1名とメーカーカタログのボール3個">デモデータ</button>`}</div>`;
+        ${store.db.customers.length ? "" : `<button class="btn" id="btnDemo" type="button" title="架空のお客様1名とメーカーカタログのボール3個">デモデータで試す</button>`}</div>`;
     if (c) {
       const ms = store.sheets(c), m = sheet();
       ui.measureId = m.id;
@@ -146,11 +147,10 @@
         ${c.bowlingStyle === "twoHand" ? txt("twoHandThumbUse", "両手投げのサム", c.twoHandThumbUse, { opts: [["yes", "使用する"], ["no", "使用しない"]] }) : ""}
         ${txt("phone", "電話", c.phone, { type: "tel" })}${txt("email", "メール", c.email, { type: "email" })}
         ${txt("notes", "メモ", c.notes, { area: true })}
-        <div id="custLog">${txt("summary", "変更内容（履歴に残す）", "", { ph: "例：電話番号の変更" })}${txt("reason", "変更理由", "", { ph: "任意" })}</div>
-        <div class="btnrow"><button class="btn primary" id="btnCustSave" type="button">個人情報を保存</button><button class="btn" id="btnDelCust" type="button">このお客様を削除</button></div>
+        <details class="more" id="dCustLog"><summary>変更の記録（任意）</summary><div id="custLog">${txt("summary", "変更内容", "", { ph: "例：電話番号の変更" })}${txt("reason", "変更理由", "", { ph: "任意" })}</div></details>
+        <div class="btnrow"><button class="btn primary" id="btnCustSave" type="button">個人情報を保存</button><button class="btn bad" id="btnDelCust" type="button">このお客様を削除</button></div>
         ${c.history.length ? `<details class="more" id="dCustHist"><summary>変更履歴（${c.history.length}件）</summary><table class="data tight">${c.history.slice().reverse().map(h => `<tr><td>${esc((h.at || "").slice(0, 10))}</td><td>${esc(h.summary)}${h.reason ? `<br><span style="color:var(--faint)">${esc(h.reason)}</span>` : ""}</td></tr>`).join("")}</table></details>` : ""}
-      </div></details>
-      <div class="btnrow"><button class="btn primary" type="button" data-go="measure">${esc(nameOf(c))} 様のメジャーシートを開く</button></div>`;
+      </div></details>`;
     }
     html += `<details class="more" id="dBackup"><summary>データのバックアップ</summary><div>
         <p class="note">${store.db.customers.length}名・登録ボール${store.db.balls.length}・アーセナル${store.db.arsenal.length}。この端末だけに保存。${store.persisted ? "" : ` <span class="warn">この環境では保存できません。書き出しで保存してください。</span>`}</p>
@@ -218,7 +218,7 @@
     API.apply(S.toDesignerState({ customer: c, measure: sheet() }));
   }
   function selectCustomer(id, quiet) {
-    ui.customerId = id; ui.measureId = null; ui.itemId = null; ui.cmp = null; ui.cands = null; ui.target = null;
+    ui.customerId = id; ui.measureId = null; ui.itemId = null; ui.adding = false; ui.cmp = null; ui.cands = null; ui.target = null;
     const c = customer();
     if (c) loadSheet();
     renderAll();
@@ -407,6 +407,7 @@
     const c = customer();
     const act = $("#arsenalActions");
     if (!c) {
+      $("#ballEditor").hidden = false;
       $("#hintArsenal").textContent = "";
       box.innerHTML = `<div class="btnrow"><button class="btn" type="button" data-go="customer">お客様を選ぶ</button></div>`;
       act.innerHTML = "";
@@ -419,11 +420,14 @@
     const itB = it ? itemBall(it) : null;
     const dirty = it ? Object.entries(S.itemFieldsFromDesigner(st)).some(([k, v]) => !near(v, it[k])) : false;
     const curBall = store.resolveBall(ui.ballRef);
+    // the ball form only while adding a ball or editing one; otherwise the list stays short
+    const editing = !!it || ui.adding || !(owned.length + planned.length + retired.length);
+    $("#ballEditor").hidden = !editing;
     box.innerHTML = `
       ${owned.length ? `<h3 class="sub">所持</h3>${arsenalTable(owned)}` : ""}
       ${planned.length ? `<h3 class="sub">これから開ける</h3>${arsenalTable(planned)}` : ""}
       ${retired.length ? `<details class="more" id="dArRetired"><summary>引退（${retired.length}）</summary>${arsenalTable(retired)}</details>` : ""}
-      <div class="btnrow"><button class="btn${it || curBall ? "" : " primary"}" id="arNew" type="button">＋ ボールを追加</button></div>
+      <div class="btnrow"><button class="btn${editing ? "" : " primary"}" id="arNew" type="button">＋ ボールを追加</button>${editing && (owned.length + planned.length + retired.length) ? `<button class="btn" id="arClose" type="button">一覧だけ表示</button>` : ""}</div>
       ${owned.length + planned.length > 1 ? `<details class="more" id="dArCmp"${ui.cmp ? " open" : ""}><summary>アーセナル比較</summary><div>
         <div class="btnrow"><button class="btn" id="arCmpRun" type="button">比較を計算</button></div>
         <div id="arCmp">${ui.cmp || ""}</div>
@@ -441,12 +445,13 @@
         </div>
         <div class="btnrow"><button class="btn${dirty ? " primary" : ""}" id="arSave" type="button">保存${dirty ? "（変更あり）" : ""}</button>
           ${it.status === "planned" ? `<button class="btn" id="arDrilled" type="button">ドリル済にする</button>` : ""}
-          <button class="btn" id="arSheet" type="button">ドリルシート印刷</button><button class="btn" id="arDel" type="button">削除</button></div></fieldset>`
+          <button class="btn" id="arSheet" type="button">ドリルシート印刷</button><button class="btn bad" id="arDel" type="button">削除</button></div></fieldset>`
       : `<div class="btnrow">
         <button class="btn primary" id="arAddPlan" type="button"${curBall ? "" : " disabled"}>＋ これから開けるボールに追加</button>
         <button class="btn" id="arAddOwn" type="button"${curBall ? "" : " disabled"}>＋ 所持ボールに追加</button></div>`;
     box.querySelectorAll("[data-iid]").forEach(tr => tr.addEventListener("click", () => loadItem(tr.dataset.iid)));
-    $("#arNew").addEventListener("click", () => { ui.itemId = null; ui.ballRef = null; ui.catBrand = ""; ui.catQ = ""; resetBall(); renderAll(); $("#ballEditor").scrollIntoView({ behavior: "smooth", block: "start" }); });
+    const cl = $("#arClose"); if (cl) cl.addEventListener("click", () => { ui.itemId = null; ui.adding = false; renderArsenal(); renderModelBall(); });
+    $("#arNew").addEventListener("click", () => { ui.adding = true; ui.itemId = null; ui.ballRef = null; ui.catBrand = ""; ui.catQ = ""; resetBall(); renderAll(); $("#ballEditor").scrollIntoView({ behavior: "smooth", block: "start" }); });
     const cmpBtn = $("#arCmpRun"); if (cmpBtn) cmpBtn.addEventListener("click", () => runCompare(c));
     if (!it) {
       const add = status => {
@@ -456,7 +461,7 @@
         if (ref.ball && !CAT.get(ref.ballKey)) // USBC-only model: keep the box values entered here with the item
           ref = { ...ref, ball: { ...ref.ball, coreType: s2.coreType, specsByWeight: { [s2.weightLb]: { rgLow: s2.rgLow, diff: s2.diff, intDiff: s2.coreType === "asymmetric" ? s2.intDiff : 0 } } } };
         const n = store.addItem(c.id, ref, { ...S.itemFieldsFromDesigner(s2), status, measureId: m ? m.id : null, drilledAt: status === "owned" ? S.today() : "" });
-        ui.itemId = n.id; saveResults(n); renderArsenal(); renderModelBall(); toast(`${ballName(curBall)} を追加しました`);
+        ui.itemId = n.id; ui.adding = false; saveResults(n); renderArsenal(); renderModelBall(); toast(`${ballName(curBall)} を追加しました`);
       };
       $("#arAddPlan").addEventListener("click", () => add("planned"));
       $("#arAddOwn").addEventListener("click", () => add("owned"));
@@ -700,7 +705,7 @@
         : row("基準線オフセット 中指 / 薬指", `${f64(m.middleNoThumbOffset)} / ${f64(m.ringNoThumbOffset)}`))
       + row("ブリッジ", f64(m.bridge)) + holeRows(m, c)
       + row("PAP", `${f64(m.papOver)} ${c.handedness === "left" ? "←" : "→"} × ${f64(Math.abs(m.papUp))} ${m.papUp >= 0 ? "↑" : "↓"}`)
-      + row("球速 / 回転数 / アクシス", `${fx(m.speed)} mph / ${fx(m.rpm, 0)} rpm / ローテーション ${fx(m.axisRot, 0)}°・ティルト ${fx(m.axisTilt, 0)}°`)
+      + row("球速 / 回転数 / アクシス", `${fx(m.speed * 1.609344)} km/h / ${fx(m.rpm, 0)} rpm / ローテーション ${fx(m.axisRot, 0)}°・ティルト ${fx(m.axisTilt, 0)}°`)
       + (m.notes ? row("メモ", m.notes) : "");
   }
   function measureSheetHtml(c, m) {
@@ -730,6 +735,27 @@
       <p class="sign">ドリル担当 ＿＿＿＿＿＿　　確認 ＿＿＿＿＿＿　　ドリル日 ${esc(it.drilledAt || "＿＿＿＿")}</p>`;
   }
 
+  /** One page for the customer: the ball, the delivery and oil it was planned for, and where to throw it. */
+  function printProposal(strike) {
+    const st = API.getState(), c = customer(), it = item(), b = strike && strike.best;
+    if (!b) return;
+    const ball = it ? itemBall(it) : store.resolveBall(ui.ballRef);
+    const op = st.oilPattern && window.OilPattern ? window.OilPattern.find(st.oilPattern) : null;
+    const oil = op ? `${op.name}（${op.length} ft・${fx(op.volume, 2)} mL）` : `${st.patLen} ft・${st.house === "house" ? "ハウス" : "フラット"}`;
+    const base = E.laneInputs(E.core(st)).drilled;
+    const r = LS.simulateShot({ ...base, shot: { ...base.shot, releaseBoard: b.release, launchAngle: b.launch } });
+    const series = [{ label: "提案ライン", color: "#1f7a5c", samples: r.samples, events: r.events }];
+    const hand = c ? c.handedness : st.handedness;
+    printSheet(`<h1>ストライクラインのご提案</h1>
+      <p>${c ? esc(nameOf(c)) + " 様 · " : ""}${LABEL.hand[hand] || ""} · ${esc(S.today())}</p>
+      <div class="cols"><div><h2>ボール</h2><table>${row("ボール", ball ? ballName(ball) : "標準ボール")}${row("レイアウト", `${Math.round(st.drill)}° × ${L.formatInches(st.pinPap)} × ${Math.round(st.val)}°`)}${row("重量", `${st.weightLb} lb`)}</table>
+        <h2>投球とレーン</h2><table>${row("球速", `${fx(st.speed * 1.609344)} km/h`)}${row("回転数（リリース）", `${fx(st.rpm, 0)} rpm`)}${row("アクシス", `ローテーション ${fx(st.axisRot, 0)}°・ティルト ${fx(st.axisTilt, 0)}°`)}${row("オイル", oil)}</table></div>
+        <div><h2>狙い方</h2><table class="big">${row("立ち位置（リリース）", `${fx(b.release)} 枚目`)}${row("スパット（15 ft）", `${fx(b.spat)} 枚目`)}${row("ブレイクポイント", `${fx(b.bp.board)} 枚目・${fx(b.bp.x, 0)} ft`)}${row("ポケットへの入射角", `${fx(b.entry)}°（目標 ${strike.target}°）`)}</table>
+        <p class="note">板目は${hand === "left" ? "左" : "右"}のガターから数えています。ポケットは 17.5 枚目です。</p></div></div>
+      <h2>ボールの通り道</h2>${laneSvg(series, st, hand).replace('fill="#0d1218"', 'fill="#fff"').replace('fill="#2a2116"', 'fill="#f1e3c8"').replace("rgba(231,237,244,.3)", "#777").replace('fill="#8a98aa"', 'fill="#333"')}<p class="note">横軸：ファウルラインからの距離　縦軸：板目　●：ブレイクポイント　青：オイル</p>
+      <p class="note">ボールの性能・投球・オイルからの計算による目安です。レーンの状態（オイルの伸びや減り）で変わります。</p>`);
+  }
+
   // ===================================================================== wiring
   function renderSheetLink() {
     const c = customer(), m = sheet(), el = $("#sheetLink"); if (!el) return;
@@ -754,5 +780,5 @@
     }, 300);
   });
   renderAll();
-  window.ProShop = { store, ui, selectCustomer, loadItem };
+  window.ProShop = { store, ui, selectCustomer, loadItem, printProposal };
 })();
