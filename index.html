@@ -352,6 +352,11 @@
     #lane { width: 100%; height: 250px; display: block; border-radius: 8px; background: #0d1218; border: 1px solid var(--line); margin-top: 8px; }
     .lane-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 11px; }
     .lane-legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: 2px; }
+    .lane-legend.sk { font-size: 12px; gap: 6px 14px; margin: 6px 0 2px; }
+    .lane-legend.sk i { width: 9px; height: 9px; border-radius: 50%; vertical-align: -1px; }
+    .lane-legend.sk b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .sk-entry { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; margin: 6px 0; font-size: 12px; color: var(--muted); }
+    .sk-entry b { font-size: 18px; color: var(--brand); } .sk-entry b.warn { color: var(--warn); }
     .lane-svg { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); margin-top: 6px; }
     #map2d { width: 100%; aspect-ratio: 1 / 1; display: block; border-radius: 8px; background: #0d1218; border: 1px solid var(--line); margin-top: 4px; }
     #flare { width: 100%; height: 150px; display: block; margin-top: 4px; }
@@ -626,37 +631,21 @@
       </div>
       <fieldset>
         <legend>ストライクラインの提案</legend>
-        <p class="lead">このボールでポケット（17.5 枚目）に最適な角度で入る、立ち位置と狙いです。</p>
-        <div class="ctl"><label class="frow" for="selEntry"><span class="n">目標の入射角</span><select class="fsel" id="selEntry">
-          <option value="4">4°</option><option value="5">5°</option><option value="6" selected>6°（最適）</option><option value="7">7°</option>
-        </select></label></div>
+        <p class="lead">オイルの切れ目で「パターン長 − 31」枚目を通り、ポケット（17.5 枚目）に入るラインです。</p>
         <div id="strikeBox"></div>
       </fieldset>
       <fieldset>
         <legend>投球</legend>
         <div id="deliveryFields"></div>
-        <details class="more"><summary>摩擦</summary>
-          <div class="ctl"><label class="frow" for="selSurface"><span class="n">カバー表面</span><select class="fsel" id="selSurface"><option value="">— μ_dry —</option></select></label></div>
-          <div id="muFields"></div>
-          <label class="chk"><input type="checkbox" id="chkCover" checked> オイルリング</label>
-        </details>
       </fieldset>
       <fieldset>
         <legend>オイルパターン</legend>
         <div class="ctl"><label class="frow" for="selOilPattern"><span class="n">パターン</span><select class="fsel" id="selOilPattern"></select></label></div>
         <input id="oilQ" type="search" placeholder="パターン名で絞り込み" autocomplete="off">
         <div id="oilInfo"></div>
-        <div id="oilCustom">
-          <div id="laneFields"></div>
-          <div id="laneMoreFields"></div>
-          <div class="ctl"><label class="frow" for="selHouse"><span class="n">形</span><select class="fsel" id="selHouse" data-bind="house">
-            <option value="flat">フラット</option>
-            <option value="house">ハウス（外側が薄い）</option>
-          </select></label></div>
-        </div>
       </fieldset>
-      <details class="acc" id="cardLaneResult"><summary>詳しい結果<span class="status" id="laneStatus"></span></summary><div class="acc-b">
-        <table class="data cmp" id="laneTable"></table>
+      <details class="acc" id="cardLaneResult"><summary>計算の精度<span class="status" id="laneStatus"></span></summary><div class="acc-b">
+        <div id="laneAcc"></div>
       </div></details>
     </section>
 

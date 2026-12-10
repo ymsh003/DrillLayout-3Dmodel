@@ -101,23 +101,11 @@ test("LH shot mirrors RH shot (boards from the dominant gutter)", () => {
 });
 
 // USBC "Center of Gravity placement on a symmetrical bowling ball" (Harry test)
-const harry = x => x <= 23 ? -0.3071 * x + 14.993 : x <= 41 ? 0.0165 * x * x - 0.988 * x + 22.095 : 0.7819 * x - 23.702;
-function harryShot(extra = {}) {
-  const lo = 2.518, hi = 2.565, mid = hi - 0.009, Mh = 237.5;
-  const th = Math.acos(Math.sqrt((hi * hi - 2.554 ** 2) / (hi * hi - lo * lo)));
-  return S.simulateShot({ ball: { radiusIn: R, massOz: Mh, inertia: [[Mh * mid * mid, 0, 0], [0, Mh * hi * hi, 0], [0, 0, Mh * lo * lo]], pap: [0, Math.sin(th), Math.cos(th)], gc: [1, 0, 0] },
-    shot: { speedMph: 17, rpm: 375, axisRotation: 45, axisTilt: 5, launchAngle: 1.465, releaseBoard: 14.993 / S.BOARD }, ...extra });
-}
-
 test("calibration: reproduces the USBC Harry-test path and speed loss", () => {
-  const r = harryShot();
-  const at = x => r.samples.find(p => p.x >= x);
-  let e = 0, n = 0;
-  for (let x = 11; x <= 59; x += 2) { e += (at(x).y - harry(x)) ** 2; n++; }
-  const rms = Math.sqrt(e / n);
-  assert.ok(rms < 1.2, `path RMS ${rms} in`);
-  near(r.events.speedLoss13to49, 1.90, 0.3, "Δv 13–49 ft");
-  near(r.events.speedLoss13to60, 2.69, 0.2, "Δv 13–60 ft");
+  const h = S.harryCheck(R);
+  assert.ok(h.rms < 1.2, `path RMS ${h.rms} in`);
+  near(h.loss49.model, 1.90, 0.3, "Δv 13–49 ft");
+  near(h.loss60.model, 2.69, 0.2, "Δv 13–60 ft");
 });
 
 test("flare exposes dry coverstock: higher differential → more hook (oil-ring model)", () => {

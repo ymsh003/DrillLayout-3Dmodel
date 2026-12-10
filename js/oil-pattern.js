@@ -114,6 +114,9 @@
 
   // Library: js/data/oil-patterns.js registers the bundled patterns (browser),
   // or is required on first use (Node).
+  // Default pattern, built in so the first simulation needs no 1.2 MB library load.
+  const DEFAULT_ID = "2022-starting-house-pattern";
+  const BUILTIN = {"id":"2022-starting-house-pattern","name":"2022 Starting House Pattern","group":"House Patterns","length":43,"volume":25.4,"forward_ml":12.1,"reverse_ml":13.3,"ratio":"12.00:1","pump":"50µL","tanks":"KEGEL","features":["REVERSE DROP BRUSH"],"url":"https://patternlibrary.kegel.net/pattern/545fb956-b07e-ec11-8d21-0022480a1ca2","f":[["2L","2R",1,50,14,0,0,1850],["9L","9R",1,50,18,0,2.52,1150],["10L","10R",2,50,18,2.52,7.56,2100],["11L","11R",3,50,18,7.56,15.12,2850],["12L","12R",4,50,18,15.12,25.2,3400],["13L","13R",1,50,18,25.2,27.72,750],["2L","2R",0,50,18,27.72,38,0],["2L","2R",0,50,22,38,43,0]],"r":[["2L","2R",0,50,30,40,37,0],["12L","12R",2,50,18,37,31.96,1700],["11L","11R",2,50,18,31.96,26.92,1900],["10L","10R",3,50,18,26.92,19.36,3150],["9L","9R",3,50,18,19.36,11.8,3450],["8L","8R",1,50,18,11.8,9.28,1250],["2L","2R",1,50,18,9.28,6.76,1850],["2L","2R",0,50,18,6.76,0,0]],"forward":[{"start":"2L","stop":"2R","loads":1,"mics":50,"speed":14,"from":0,"to":0,"total":1850},{"start":"9L","stop":"9R","loads":1,"mics":50,"speed":18,"from":0,"to":2.52,"total":1150},{"start":"10L","stop":"10R","loads":2,"mics":50,"speed":18,"from":2.52,"to":7.56,"total":2100},{"start":"11L","stop":"11R","loads":3,"mics":50,"speed":18,"from":7.56,"to":15.12,"total":2850},{"start":"12L","stop":"12R","loads":4,"mics":50,"speed":18,"from":15.12,"to":25.2,"total":3400},{"start":"13L","stop":"13R","loads":1,"mics":50,"speed":18,"from":25.2,"to":27.72,"total":750},{"start":"2L","stop":"2R","loads":0,"mics":50,"speed":18,"from":27.72,"to":38,"total":0},{"start":"2L","stop":"2R","loads":0,"mics":50,"speed":22,"from":38,"to":43,"total":0}],"reverse":[{"start":"2L","stop":"2R","loads":0,"mics":50,"speed":30,"from":40,"to":37,"total":0},{"start":"12L","stop":"12R","loads":2,"mics":50,"speed":18,"from":37,"to":31.96,"total":1700},{"start":"11L","stop":"11R","loads":2,"mics":50,"speed":18,"from":31.96,"to":26.92,"total":1900},{"start":"10L","stop":"10R","loads":3,"mics":50,"speed":18,"from":26.92,"to":19.36,"total":3150},{"start":"9L","stop":"9R","loads":3,"mics":50,"speed":18,"from":19.36,"to":11.8,"total":3450},{"start":"8L","stop":"8R","loads":1,"mics":50,"speed":18,"from":11.8,"to":9.28,"total":1250},{"start":"2L","stop":"2R","loads":1,"mics":50,"speed":18,"from":9.28,"to":6.76,"total":1850},{"start":"2L","stop":"2R","loads":0,"mics":50,"speed":18,"from":6.76,"to":0,"total":0}]};
   let lib = null;
   const grids = new Map();
   function register(list) { lib = list; grids.clear(); }
@@ -121,7 +124,7 @@
     if (!lib && typeof module === "object" && module.exports) { try { lib = require("./data/oil-patterns.js"); } catch (e) { lib = []; } }
     return lib || [];
   }
-  function find(id) { return id ? library().find(p => p.id === id) || null : null; }
+  function find(id) { if (!id) return null; return library().find(p => p.id === id) || (id === DEFAULT_ID ? BUILTIN : null); }
   /** Cached grid for a library pattern id (null if unknown). */
   function gridFor(id) {
     if (!id) return null;
@@ -129,5 +132,5 @@
     return grids.get(id);
   }
 
-  return { BOARDS, UNITS_PER_UL_FT, get BRUSH_CARRY() { return BRUSH_CARRY; }, setBrushCarry(v) { BRUSH_CARRY = v; grids.clear(); }, boardOf, gridOf, sample, totals, ratioAt, register, library, find, gridFor };
+  return { DEFAULT_ID, BOARDS, UNITS_PER_UL_FT, get BRUSH_CARRY() { return BRUSH_CARRY; }, setBrushCarry(v) { BRUSH_CARRY = v; grids.clear(); }, boardOf, gridOf, sample, totals, ratioAt, register, library, find, gridFor };
 });

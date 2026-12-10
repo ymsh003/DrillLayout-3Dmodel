@@ -74,38 +74,15 @@
     // Delivery: saved with the measure sheet
     delivery: [
       F({ key: "speed", label: "球速", kind: "num", min: 16, max: 38, step: 0.5, digits: 1, unitLabel: "km/h", k: KMH }), // stored in mph
-      F({ key: "rpm", label: "回転数", kind: "num", min: 100, max: 650, step: 5, digits: 0, unitLabel: "rpm",
-          sub: () => "ドリル後はPAP軸RGに応じて自動補正（USBC: 回転エネルギー一定）" }),
+      F({ key: "rpm", label: "回転数", kind: "num", min: 100, max: 650, step: 5, digits: 0, unitLabel: "rpm" }),
       F({ key: "axisRot", label: "アクシスローテーション", kind: "deg", min: 0, max: 90, step: 1,
           sub: () => "回転軸を<b>上から見た</b>向き（進行方向に対する横向きの角度）。0° = 縦回転、90° = 真横の回転" }),
       F({ key: "axisTilt", label: "アクシスティルト", kind: "deg", min: 0, max: 45, step: 1,
           sub: () => "回転軸を<b>後ろから見た</b>傾き（水平からの角度）。0° = 水平、大きいほどスピナー" }),
       F({ key: "release", label: "リリース位置", kind: "num", min: 3, max: 39, step: 0.5, digits: 1, unitLabel: "枚目" }),
       F({ key: "launch", label: "投射角（外向き）", kind: "num", min: -8, max: 14, step: 0.1, digits: 1, unitLabel: "°" })
-    ],
-    lane: [
-      F({ key: "patLen", label: "オイル長", kind: "num", min: 30, max: 56, step: 1, digits: 0, unitLabel: "ft" })
-    ],
-    mu: [
-      F({ key: "muDry", label: "カバー摩擦 μ_dry", kind: "num", min: 0.10, max: 0.32, step: 0.005, digits: 3 })
-    ],
-    laneMore: [
-      F({ key: "patVol", label: "オイル量", kind: "num", min: 0.3, max: 2, step: 0.05, digits: 2, unitLabel: "×" })
     ]
   };
-  const LANE_PRESETS = [
-    { label: "ハウス 40ft", patLen: 40, patVol: 1, house: "house" },
-    { label: "USBC研究 53ft", patLen: 53, patVol: 1, house: "flat" },
-    { label: "スポーツ 45ft", patLen: 45, patVol: 1.2, house: "flat" },
-    { label: "ショート 35ft", patLen: 35, patVol: 0.8, house: "flat" }
-  ];
-  // Illustrative only: USBC (2008) ranks coverstock friction/roughness first, but
-  // publishes no grit→COF table. These are presets, not measured values.
-  const SURFACE_PRESETS = [
-    { label: "ポリッシュ 0.20", muDry: 0.20 },
-    { label: "箱出し 0.25", muDry: 0.25 },
-    { label: "サンディング 0.30", muDry: 0.30 }
-  ];
   const PRESETS = [
     { drill: 10, pinPap: 4, val: 20, label: "10° × 4″ × 20°" },
     { drill: 50, pinPap: 5, val: 45, label: "50° × 5″ × 45°" },
@@ -204,7 +181,6 @@
     document.querySelectorAll("[data-asym]:not(.ctl), .ctl-s[data-asym]").forEach(el => {
       el.style.display = !asym || (el.dataset.measured && !measured) ? "none" : "";
     });
-    $("#chkCover").checked = state.cover;
     document.querySelectorAll("select[data-bind]").forEach(sel => { sel.value = String(state[sel.dataset.bind]); });
   }
 
@@ -255,7 +231,7 @@
   let strikeJob = 0, strike = null, strikeKey = "";
   function scheduleStrike() {
     const { release, launch, ...rest } = state;
-    const key = JSON.stringify(rest) + $("#selEntry").value;
+    const key = JSON.stringify(rest);
     if (key === strikeKey && strike) return;
     strikeKey = key;
     const job = ++strikeJob;
@@ -264,8 +240,7 @@
     setTimeout(() => runStrike(job), 400);
   }
   async function runStrike(job) {
-    const target = +$("#selEntry").value || 6;
-    const P = window.Evaluate.strikePlanner(state, { entry: target });
+    const P = window.Evaluate.strikePlanner(state);
     const rows = [];
     for (const r of P.rels) {
       await new Promise(res => setTimeout(res, 0));
@@ -276,26 +251,65 @@
     await new Promise(res => setTimeout(res, 0));
     if (job !== strikeJob) return;
     const best = rel == null ? null : (P.rowAt(rel, true) || P.rowAt(Math.round(rel), true));
-    strike = { best, rows, target, pocket: P.pocket };
+    strike = { best, rows, pocket: P.pocket, exitTarget: P.exitTarget, exitFt: P.exitFt, band: P.band };
     renderStrike();
   }
   document.querySelectorAll('[data-tab="sim"],[data-go="sim"]').forEach(b => b.addEventListener("click", () => setTimeout(() => { if (!strike) scheduleStrike(); }, 0)));
-  $("#selEntry").addEventListener("change", scheduleStrike);
+  // Top view of the proposed line: lane 0–60 ft (left→right), boards counted from the
+  // bowling-hand gutter (1 at the bottom). Oil from the pattern's own load data.
+  const SC = { line: "#5fd3ad", spat: "#ffd84d", exit: "#ff9f43", bp: "#4cc2ff", pocket: "#e7edf4" };
+  function strikeSvg(st, b) {
+    const W = 380, H = 168, pl = 20, pr = 8, pt = 8, pb = 18;
+    const X = ft => pl + ft / 60 * (W - pl - pr), Y = bd => pt + (H - pt - pb) * (1 - bd / 39);
+    const P = { ...LS.DEFAULT_PATTERN, ...window.Evaluate.patternOf(state) }, hand = state.handedness;
+    let oil = "";
+    for (let i = 0; i < 60; i++) for (let j = 0; j < 13; j++) {
+      const bd = (j + 0.5) * 3, u = LS.oilAt(i + 0.5, (hand === "left" ? 39 - bd : bd) * LS.BOARD, P);
+      if (u > 0) oil += `<rect x="${X(i).toFixed(1)}" y="${Y((j + 1) * 3).toFixed(1)}" width="${(X(1) - X(0) + .6).toFixed(1)}" height="${(Y(0) - Y(3) + .6).toFixed(1)}" fill="rgba(76,194,255,${Math.min(.55, u / 40).toFixed(2)})"/>`;
+    }
+    const arrows = [5, 10, 15, 20, 25, 30, 35].map(bd => `<path d="M${X(14.2)} ${Y(bd) - 3}L${X(16)} ${Y(bd)}L${X(14.2)} ${Y(bd) + 3}Z" fill="rgba(231,237,244,.35)"/>`).join("");
+    const path = b.samples.filter((_, i) => i % 2 === 0).map((p, i) => `${i ? "L" : "M"}${X(p.x).toFixed(1)} ${Y(p.board).toFixed(1)}`).join("");
+    const dot = (x, bd, c, r = 4) => `<circle cx="${X(x).toFixed(1)}" cy="${Y(bd).toFixed(1)}" r="${r}" fill="${c}" stroke="#0b0f14" stroke-width="1.2"/>`;
+    const tgt = strike.exitTarget != null ? `<circle cx="${X(strike.exitFt)}" cy="${Y(strike.exitTarget)}" r="6" fill="none" stroke="${SC.exit}" stroke-width="1.5" stroke-dasharray="2 2"/>` : "";
+    const ticks = [0, 15, 30, 45].map(f => `<text x="${X(f)}" y="${H - 5}" text-anchor="middle">${f}</text>`).join("") + `<text x="${X(60)}" y="${H - 5}" text-anchor="end">60 ft</text>`
+      + [5, 20, 35].map(bd => `<text x="${pl - 3}" y="${Y(bd) + 3}" text-anchor="end">${bd}</text>`).join("");
+    return `<svg class="lane-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="提案ラインを上から見た図">
+      <rect x="${X(0)}" y="${Y(39)}" width="${X(60) - X(0)}" height="${Y(0) - Y(39)}" fill="#2a2116"/>${oil}${arrows}
+      <line x1="${X(P.length)}" y1="${Y(39)}" x2="${X(P.length)}" y2="${Y(0)}" stroke="rgba(76,194,255,.7)" stroke-dasharray="3 3"/>
+      <rect x="${X(0)}" y="${Y(39)}" width="${X(60) - X(0)}" height="${Y(0) - Y(39)}" fill="none" stroke="rgba(231,237,244,.3)"/>
+      <g fill="#8a98aa" font-size="9">${ticks}</g>
+      <path d="${path}" fill="none" stroke="${SC.line}" stroke-width="2.2" stroke-linecap="round"/>
+      ${tgt}${dot(0, b.release, SC.line)}${dot(SPAT_FT, b.spat, SC.spat)}${b.exit != null ? dot(b.exitFt, b.exit, SC.exit) : ""}${dot(b.bp.x, b.bp.board, SC.bp)}${dot(60, strike.pocket, SC.pocket, 3.5)}
+    </svg>`;
+  }
+  // Entry angle on a 0–8° scale with the USBC 4–6° band.
+  function entryGauge(e, band) {
+    const W = 380, H = 34, X = v => 10 + Math.max(0, Math.min(8, v)) / 8 * (W - 20), ok = e >= band[0] && e <= band[1];
+    return `<svg class="lane-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="入射角 ${e.toFixed(1)}°">
+      <rect x="${X(0)}" y="10" width="${X(8) - X(0)}" height="8" rx="4" fill="#1c2430"/>
+      <rect x="${X(band[0])}" y="10" width="${X(band[1]) - X(band[0])}" height="8" fill="rgba(95,211,173,.45)"/>
+      <path d="M${X(e)} 21L${X(e) - 5} 30L${X(e) + 5} 30Z" fill="${ok ? "#5fd3ad" : "#ff9f43"}"/>
+      <rect x="${X(e) - 1.5}" y="6" width="3" height="16" fill="${ok ? "#5fd3ad" : "#ff9f43"}"/>
+      <g fill="#8a98aa" font-size="9">${[0, 2, 4, 6, 8].map(v => `<text x="${X(v)}" y="8" text-anchor="middle" dy="-0">${v}°</text>`).join("")}</g>
+    </svg>`;
+  }
   function renderStrike(mode) {
     const box = $("#strikeBox"); if (!box) return;
     if (mode === "busy") { box.innerHTML = `<p class="note">計算中…</p>`; return; }
     if (mode === "pending" || !strike) { box.innerHTML = `<div class="btnrow"><button class="btn" type="button" id="btnStrikeRun">提案を計算</button></div>`; $("#btnStrikeRun").onclick = () => { strikeJob++; renderStrike("busy"); runStrike(strikeJob); }; return; }
-    const b = strike.best, f1 = v => v.toFixed(1);
-    if (!b) { box.innerHTML = `<p class="note warn">この投球・レーンでは、ガターに落ちずにポケット（${strike.pocket}枚目）へ届くラインが見つかりません。</p>`; return; }
-    const ents = strike.rows.map(r => r.entry), lo = Math.min(...ents), hi = Math.max(...ents);
-    box.innerHTML = `<div class="kv strike">
-        <span>リリース</span><b>${f1(b.release)} 枚目</b>
-        <span>スパット（15 ft）</span><b>${f1(b.spat)} 枚目</b>
-        <span>ブレイクポイント</span><b>${f1(b.bp.board)} 枚目・${b.bp.x.toFixed(0)} ft</b>
-        <span>入射角</span><b class="${Math.abs(b.entry - strike.target) > 0.5 ? "warn" : ""}">${b.entry.toFixed(1)}°・${f1(b.pins)} 枚目</b>
-        <span>投射角</span><b>${b.launch.toFixed(1)}°</b>
+    const b = strike.best, r0 = v => Math.round(v);
+    if (!b) { box.innerHTML = `<p class="note warn">この投球・オイルでは、ガターに頼らずポケット（${strike.pocket}枚目）へ届くラインがありません。</p>`; return; }
+    const ok = b.entry >= strike.band[0] && b.entry <= strike.band[1];
+    const key = (c, t, v) => `<span><i style="background:${c}"></i>${t} <b>${v}</b></span>`;
+    box.innerHTML = strikeSvg(state, b)
+      + `<div class="lane-legend sk">
+        ${key(SC.line, "リリース", `${r0(b.release)}枚目`)}
+        ${key(SC.spat, "スパット", `${r0(b.spat)}枚目`)}
+        ${b.exit != null ? key(SC.exit, "オイル出口", `${r0(b.exit)}枚目${strike.exitTarget != null ? `（目安 ${strike.exitTarget}）` : ""}`) : ""}
+        ${key(SC.bp, "ブレイク", `${r0(b.bp.x)}ft・${r0(b.bp.board)}枚目`)}
       </div>
-      ${Math.abs(b.entry - strike.target) > 0.5 ? `<p class="note warn">このボールで出せる入射角は ${lo.toFixed(1)}–${hi.toFixed(1)}° です。</p>` : ""}
+      <div class="sk-entry"><span>入射角 <b class="${ok ? "" : "warn"}">${b.entry.toFixed(1)}°</b></span>${entryGauge(b.entry, strike.band)}</div>
+      ${ok ? "" : `<p class="note warn">推奨（緑：4–6°）より${b.entry < strike.band[0] ? "浅い角度です。このボール・投球ではピンアクションが弱くなりやすいライン" : "深い角度です。曲がりすぎて割れ（スプリット）が出やすいライン"}です。</p>`}
       <div class="btnrow"><button class="btn primary" type="button" id="btnStrikeUse">このラインで投げる</button>${window.ProShop ? `<button class="btn" type="button" id="btnStrikePrint">提案シートを印刷</button>` : ""}</div>`;
     const pr = $("#btnStrikePrint"); if (pr) pr.onclick = () => window.ProShop.printProposal(strike);
     $("#btnStrikeUse").onclick = () => {
@@ -1147,8 +1161,7 @@
       row("トータルDiff", b.diff, a.diff),
       asym ? row("中間Diff", b.intDiff, a.intDiff) : "",
       row("PAP軸まわりRG", b.rgPap, a.rgPap),
-      row("重量", d.massBefore, d.massAfter, 2, " oz"),
-      row("回転数（推定）", state.rpm, model.rpmDrilled, 0, "")
+      row("重量", d.massBefore, d.massAfter, 2, " oz")
     ].join("") +
       `<tr><td>PINの移動 / MB（高RG軸）の移動</td><td colspan="3">${fi(d.pinShift)} / ${d.psaShift == null ? "—" : fi(d.psaShift)}</td></tr>`;
     const LIM = d.balanceLimits, span = 4.5;
@@ -1266,28 +1279,29 @@
       if (dry) { lctx.strokeStyle = "rgba(76,194,255,.4)"; lctx.setLineDash([2, 3]); lctx.beginPath(); lctx.moveTo(X(dry.x), muTop); lctx.lineTo(X(dry.x), muTop + muH); lctx.stroke(); lctx.setLineDash([]); }
     }
   }
+  // Accuracy: the model against the one published measured path (USBC Harry test).
+  let harry = null;
   function updateLaneTable() {
-    const t = $("#laneTable");
-    if (!sim) { t.innerHTML = ""; return; }
-    const a = sim.box.events, b = sim.drilled.events;
-    const fmt = (v, n, u = "") => (v == null || !Number.isFinite(v) ? "—" : v.toFixed(n) + u);
-    const row = (k, f, n, u) => {
-      const x = f(a), y = f(b);
-      const dv = x != null && y != null ? y - x : null;
-      return `<tr><td>${k}</td><td>${fmt(x, n, u)}</td><td>${fmt(y, n, u)}</td><td class="${dv == null || Math.abs(dv) < 10 ** -n ? "" : dv > 0 ? "up" : "down"}">${dv == null ? "—" : sgn(dv, n)}</td></tr>`;
-    };
-    t.innerHTML = `<tr><th></th><th>箱出し</th><th>ドリル後</th><th>差</th></tr>` + [
-      row("ブレイクポイント距離", e => e.breakpoint && e.breakpoint.x, 1, " ft"),
-      row("ブレイクポイント板目", e => e.breakpoint && e.breakpoint.board, 1, ""),
-      row("ピン到達板目（17.5=ポケット）", e => e.atPins && e.atPins.board, 1, ""),
-      row("進入角", e => e.atPins && e.atPins.entryAngle, 2, "°"),
-      row("トータルフック量", e => e.totalHookBoards, 1, " 枚"),
-      row("スキッド→フック", e => e.fit && e.fit.firstTransition, 0, " ft"),
-      row("フック→ロール", e => e.fit && e.fit.secondTransition, 0, " ft"),
-      row("リリース回転数", e => e.launchRpm, 0, ""),
-      row("速度低下 13–60 ft", e => e.speedLoss13to60 * KMH, 1, " km/h")
-    ].join("");
+    const box = $("#laneAcc"); if (!box || !$("#cardLaneResult").open) return;
+    if (!harry) harry = LS.harryCheck(model.R);
+    const h = harry, W = 380, H = 150, pl = 26, pr = 8, pt = 8, pb = 18;
+    const xs = h.pts.map(p => p.x), ys = h.pts.flatMap(p => [p.measured, p.model]);
+    const x0 = 10, x1 = 60, y0 = Math.floor(Math.min(...ys) - 1), y1 = Math.ceil(Math.max(...ys) + 1);
+    const X = x => pl + (x - x0) / (x1 - x0) * (W - pl - pr), Y = y => pt + (1 - (y - y0) / (y1 - y0)) * (H - pt - pb);
+    const line = k => h.pts.map((p, i) => `${i ? "L" : "M"}${X(p.x).toFixed(1)} ${Y(p[k]).toFixed(1)}`).join("");
+    const cm = v => (v * 2.54).toFixed(1);
+    box.innerHTML = `<svg class="lane-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="USBC実測と計算の軌跡">
+        <rect x="${pl}" y="${pt}" width="${W - pl - pr}" height="${H - pt - pb}" fill="#0d1218" stroke="rgba(231,237,244,.15)"/>
+        <path d="${line("measured")}" fill="none" stroke="#e7edf4" stroke-width="2" stroke-dasharray="5 4"/>
+        <path d="${line("model")}" fill="none" stroke="#5fd3ad" stroke-width="2"/>
+        <g fill="#8a98aa" font-size="9">${[10, 20, 30, 40, 50, 60].map(x => `<text x="${X(x)}" y="${H - 5}" text-anchor="middle">${x}${x === 60 ? " ft" : ""}</text>`).join("")}
+        <text x="${pl - 3}" y="${Y(y1) + 8}" text-anchor="end">${y1}″</text><text x="${pl - 3}" y="${Y(y0)}" text-anchor="end">${y0}″</text></g></svg>
+      <div class="lane-legend"><span><i style="background:#e7edf4"></i>USBC実測（Harryテスト）</span><span><i style="background:#5fd3ad"></i>この計算</span></div>
+      <div class="kv"><span>軌跡のずれ（平均）</span><b>${cm(h.rms)} cm</b>
+        <span>減速 13–60 ft</span><b>実測 ${(h.loss60.measured * KMH).toFixed(1)} / 計算 ${(h.loss60.model * KMH).toFixed(1)} km/h</b></div>
+      <p class="note">摩擦の係数はこの1本の実測に合わせています。オイルはKegel公開データ、狙いの目安は「パターン長 − 31」（経験則）です。曲がり始めの位置は実測より数 ft 遅く出ます。</p>`;
   }
+
 
   function drawFlare() {
     const svg = $("#flare");
@@ -1371,18 +1385,17 @@
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     const opt = p => `<option value="${p.id}">${esc(p.name)}（${p.length}ft）</option>`;
     const cur = state.oilPattern && OP && OP.find(state.oilPattern);
-    oilSel.innerHTML = `<option value="">長さ・量で指定</option>`
-      + (q ? "" : `<optgroup label="簡易">${LANE_PRESETS.map((p, i) => `<option value="preset:${i}">${p.label}</option>`).join("")}</optgroup>`)
+    const def = OP.find(OP.DEFAULT_ID);
+    oilSel.innerHTML = (lib.length ? "" : opt(def))
       + [...groups].sort((a, b) => a[0].localeCompare(b[0], "en")).map(([g, ps]) => `<optgroup label="${esc(g)}（${ps.length}）">${ps.map(opt).join("")}</optgroup>`).join("")
       + (cur && q && !normQ(cur.name + cur.group).includes(q) ? opt(cur) : "");
-    oilSel.value = state.oilPattern || "";
+    oilSel.value = state.oilPattern || OP.DEFAULT_ID;
   }
   function syncOil() {
     if (!oilSel) return;
     if (state.oilPattern && OP && !OP.library().length) loadOilLibrary();
-    if (oilSel.value !== (state.oilPattern || "") && document.activeElement !== oilSel) fillOil();
-    const p = state.oilPattern && OP ? OP.find(state.oilPattern) : null;
-    $("#oilCustom").hidden = !!p;
+    if (oilSel.value !== (state.oilPattern || OP.DEFAULT_ID) && document.activeElement !== oilSel) fillOil();
+    const p = OP ? OP.find(state.oilPattern || OP.DEFAULT_ID) : null;
     $("#oilInfo").innerHTML = p ? `<div class="kv">
         <span>距離</span><b>${p.length} ft</b><span>オイル量</span><b>${p.volume} mL（前 ${p.forward_ml}・後 ${p.reverse_ml}）</b>
         <span>比</span><b>${p.ratio || "—"}</b><span>出典</span><b><a href="${p.url}" target="_blank" rel="noopener">Kegel Pattern Library</a></b></div>` : "";
@@ -1408,7 +1421,6 @@
     oilQ.addEventListener("input", fillOil);
     oilSel.addEventListener("change", () => {
       const v = oilSel.value;
-      if (v.startsWith("preset:")) { const { label, ...vals } = LANE_PRESETS[+v.slice(7)]; Object.assign(state, vals, { oilPattern: "" }); update(); return; }
       state.oilPattern = v; update();
     });
   }
@@ -1505,24 +1517,12 @@
   buildFields($("#deliveryFields"), FIELDS.delivery);
   // canvases inside folded sections have no size until opened
   document.querySelectorAll("details").forEach(d => d.addEventListener("toggle", () => { if (d.open) { drawMap(); drawLane(); } }));
+  $("#cardLaneResult").addEventListener("toggle", updateLaneTable);
   buildFields($("#weightFields"), FIELDS.weight);
   buildFields($("#ballFields"), FIELDS.ball);
   buildFields($("#cgFields"), FIELDS.cg);
   buildFields($("#markFields"), FIELDS.marks);
   buildFields($("#physicsFields"), FIELDS.physics);
-  buildFields($("#laneFields"), FIELDS.lane);
-  buildFields($("#laneMoreFields"), FIELDS.laneMore);
-  buildFields($("#muFields"), FIELDS.mu);
-  // Pattern / surface presets as selects (the first version uses selects for choices)
-  for (const [sel, list] of [["#selSurface", SURFACE_PRESETS]]) {
-    const el = $(sel);
-    list.forEach((p, i) => { const o = document.createElement("option"); o.value = i; o.textContent = p.label; el.appendChild(o); });
-    el.addEventListener("change", () => {
-      if (el.value === "") return;
-      const { label, ...v } = list[+el.value]; Object.assign(state, v); el.value = ""; update();
-    });
-  }
-  $("#chkCover").addEventListener("change", e => set("cover", e.target.checked));
   document.querySelectorAll("select[data-bind]").forEach(sel => sel.addEventListener("change", () => set(sel.dataset.bind, sel.dataset.num ? +sel.value : sel.value)));
   // Shell transparency (view only, as in the first version of the app).
   const alphaEl = $("#alpha");
@@ -1550,7 +1550,6 @@
         staticWeightsOz: model.drill.staticWeights, removedOz: +model.drill.removed.toFixed(3),
         pinAfter: v(model.drill.frame.low), highAxisAfter: v(model.drill.frame.high),
         holes: model.drill.holes.map(h => ({ name: h.name, center: v(h.center), dia: h.dia, depth: h.depth, massOz: +h.mass.toFixed(3) })),
-        rpmAdjusted: +model.rpmDrilled.toFixed(1)
       },
       lane: sim ? { box: sim.box.events, drilled: sim.drilled.events } : null,
       warnings: [...lay.warnings, ...physicsWarnings(), ...model.drill.warnings].map(w => w.text)

@@ -406,5 +406,28 @@
     };
   }
 
-  return { LANE, BOARD, USBC_STUDY_PROFILE, AIR, DEFAULT_PATTERN, DEFAULT_SHOT, DEFAULT_COVER, frictionAt, muOfOil, oilAt, simulateShot, papWorld, threePhaseFit, polyfit, qToM, units: { IN, FT, MPH, OZ, G } };
+  /**
+   * The one measured ball path the model is calibrated on: USBC "Center of Gravity
+   * placement on a symmetrical bowling ball" (Harry test), 17 mph, 375 rpm, 45° axis
+   * rotation, 5° tilt, on the USBC study lane. Path fit: lateral position (in from the
+   * right gutter) vs distance (ft), 11–59 ft; speed loss 13–49 ft 1.90 mph, 13–60 ft 2.69 mph.
+   * Returns the measured and modelled points and the error.
+   */
+  const HARRY = { path: x => x <= 23 ? -0.3071 * x + 14.993 : x <= 41 ? 0.0165 * x * x - 0.988 * x + 22.095 : 0.7819 * x - 23.702, loss49: 1.90, loss60: 2.69 };
+  function harryCheck(radiusIn = 27 / (2 * Math.PI)) {
+    const lo = 2.518, hi = 2.565, mid = hi - 0.009, Mh = 237.5;
+    const th = Math.acos(Math.sqrt((hi * hi - 2.554 ** 2) / (hi * hi - lo * lo)));
+    const r = simulateShot({ ball: { radiusIn, massOz: Mh, inertia: [[Mh * mid * mid, 0, 0], [0, Mh * hi * hi, 0], [0, 0, Mh * lo * lo]], pap: [0, Math.sin(th), Math.cos(th)], gc: [1, 0, 0] },
+      shot: { speedMph: 17, rpm: 375, axisRotation: 45, axisTilt: 5, launchAngle: 1.465, releaseBoard: 14.993 / BOARD } });
+    const pts = [];
+    let e = 0;
+    for (let x = 11; x <= 59; x += 2) {
+      const p = r.samples.find(q => q.x >= x); if (!p) break;
+      pts.push({ x, measured: HARRY.path(x), model: p.y });
+      e += (p.y - HARRY.path(x)) ** 2;
+    }
+    return { pts, rms: Math.sqrt(e / pts.length), loss49: { measured: HARRY.loss49, model: r.events.speedLoss13to49 }, loss60: { measured: HARRY.loss60, model: r.events.speedLoss13to60 }, result: r };
+  }
+
+  return { LANE, BOARD, HARRY, harryCheck, USBC_STUDY_PROFILE, AIR, DEFAULT_PATTERN, DEFAULT_SHOT, DEFAULT_COVER, frictionAt, muOfOil, oilAt, simulateShot, papWorld, threePhaseFit, polyfit, qToM, units: { IN, FT, MPH, OZ, G } };
 });

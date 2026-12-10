@@ -102,9 +102,8 @@ test("maker catalog: per-weight values, nearest-weight fallback, friction estima
   const s = BC.specAt(b, 14);
   assert.equal(s.weight, 16); assert.equal(s.exact, false);
   assert.equal(BC.specAt(b, 16).exact, true);
-  assert.equal(BC.estimateMuDry("Clear Poly", "3500 Grit Polished"), 0.15);
-  assert.equal(BC.estimateMuDry("Reactor Solid", "500 Grit"), 0.30);
-  assert.equal(BC.estimateMuDry("Hybrid", "4K-Fast"), 0.24);
+  // no published grit→friction data: nothing is estimated
+  assert.equal(BC.estimateMuDry("Reactor Solid", "500 Grit"), null);
   require("../js/data/usbc-approved-ball-catalog.js");
   const full = BC.createCatalog(window.BALL_SPEC_CATALOG, window.USBC_APPROVED_BALL_CATALOG);
   assert.ok(full.usbc("900 Global", "Alibi"), "name on the USBC Approved Ball List");

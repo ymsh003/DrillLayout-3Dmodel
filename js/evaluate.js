@@ -31,7 +31,7 @@
     // Customer's bowling style decides whether a thumb hole is drilled
     bowlingStyle: "oneHand", twoHandThumbUse: "yes",
     speed: 17, rpm: 350, axisRot: 45, axisTilt: 10, launch: 1.5, release: 15,
-    patLen: 53, patVol: 1, house: "flat", oilPattern: "", muDry: 0.20, cover: true
+    patLen: 53, patVol: 1, house: "flat", oilPattern: "2022-starting-house-pattern", muDry: 0.20, cover: true
   };
 
   /**
@@ -40,8 +40,9 @@
    * profile.
    */
   function patternOf(st) {
-    const g = OP && st.oilPattern ? OP.gridFor(st.oilPattern) : null;
-    if (g) return { length: g.length, volume: 1, grid: g, id: st.oilPattern, muDry: st.muDry };
+    const id = st.oilPattern || (OP && OP.DEFAULT_ID);
+    const g = OP && id ? OP.gridFor(id) : null;
+    if (g) return { length: g.length, volume: 1, grid: g, id, muDry: st.muDry };
     return { length: st.patLen, volume: st.patVol, house: st.house === "house", muDry: st.muDry };
   }
 
@@ -74,7 +75,8 @@
     const grip = MS.gripSpec(st, st);
     const drill = D.drilledProperties({ layout, frame: Fr, rgLow: st.rgLow, differential: st.diff, intermediateDifferential: asym ? st.intDiff : 0,
       weightLb: st.weightLb, topWeightOz: st.topWeight, densityGcc: st.density, grip });
-    const rpmDrilled = D.revRateForRg(st.rpm, drill.before.rgPap, drill.after.rgPap);
+    // The bowler's rev rate is measured with a drilled ball; no drilled-vs-box adjustment is applied.
+    const rpmDrilled = st.rpm;
     const momAfter = L.principalMoments({ rgLow: drill.after.low, differential: drill.after.diff, intermediateDifferential: drill.after.intDiff });
     const flare = L.spinDynamics(layout.pap, drill.frame, momAfter, R);
     const cgTriangle = asym ? { cgAngle, cgToMb: L.cgToMbDistance(st.pinToCg, st.pinToMb, cgAngle, R),

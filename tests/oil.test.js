@@ -76,20 +76,24 @@ test("a library pattern drives the simulation through evaluate (oilPattern id)",
   const p = lib.find(x => x.length >= 40) || lib[0];
   const pat = E.patternOf({ ...E.DEFAULTS, oilPattern: p.id });
   assert.ok(pat.grid && pat.length === OP.gridFor(p.id).length);
-  const flat = E.patternOf({ ...E.DEFAULTS, oilPattern: "" });
-  assert.ok(!flat.grid && flat.length === E.DEFAULTS.patLen);
+  // no pattern named → the built-in default (a real Kegel house pattern), never a made-up one
+  const def = E.patternOf({ ...E.DEFAULTS, oilPattern: "" });
+  assert.equal(def.id, OP.DEFAULT_ID);
+  assert.ok(def.grid && def.length === 43);
   // every bundled pattern parses: volume from the loads matches the sheet
   for (const q of lib) near(OP.totals(q).volume, q.volume, 0.06, q.name); // T.OIL rows add up to the sheet volume
 });
 
-test("strike line: the proposed release reaches the pocket at the entry angle nearest the target", () => {
+test("strike line: reaches the pocket and leaves the oil nearest the Rule of 31 exit board", () => {
   const st = { ...E.DEFAULTS };
-  const { best, rows, pocket, entry } = E.strikeLine(st);
-  assert.ok(best, "a line exists on the default flat pattern");
+  const { best, rows, pocket, exitTarget, exitFt } = E.strikeLine(st);
+  assert.ok(best, "a line exists on the default house pattern");
+  assert.equal(exitFt, 43); assert.equal(exitTarget, 12); // 43 ft pattern − 31
   near(best.pins, pocket, 0.3, "ball arrives at the 17.5 board");
-  // no other release board scanned gives an entry angle closer to the target
-  const gap = Math.abs(best.entry - entry);
-  for (const r of rows) assert.ok(gap <= Math.abs(r.entry - entry) + 0.15, `release ${r.release}: ${r.entry.toFixed(2)}° vs ${best.entry.toFixed(2)}°`);
+  // no other release board scanned leaves the pattern closer to the target exit board
+  const gap = Math.abs(best.exit - exitTarget);
+  for (const r of rows) assert.ok(gap <= Math.abs(r.exit - exitTarget) + 0.3, `release ${r.release}: exit ${r.exit.toFixed(2)} vs ${best.exit.toFixed(2)}`);
+  for (const r of rows) assert.ok(r.bp.board >= 3, "no line that needs the gutter edge");
   // the spat and breakpoint come from the same path
   assert.ok(best.spat > best.bp.board && best.bp.x > 15 && best.bp.x < 60);
   // pure rolling at the pins: rpm = v / circumference (the rev rise in the dry backend is the ball rolling, not extra spin)

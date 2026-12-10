@@ -67,23 +67,11 @@
   }
 
   /**
-   * Coverstock friction μ_dry estimated from the cover name and the box finish.
-   * Illustrative presets only: makers publish no friction coefficients.
+   * Coverstock friction from the cover name / finish: makers publish no friction
+   * coefficients and no grit→μ table exists, so there is nothing to estimate from.
+   * Always null; the lane model uses its calibrated μ_dry (0.20, USBC Harry test).
    */
-  function estimateMuDry(cover, surface) {
-    const c = String(cover || "").toLowerCase(), s = String(surface || "").toLowerCase();
-    if (/poly|plastic|ポリ/.test(c)) return 0.15;
-    if (/urethane|ウレタン/.test(c)) return 0.22;
-    if (/polish|gloss|compound|power edge|shine|ポリッシュ/.test(s)) return 0.22;
-    const nums = (s.replace(/(\d+)\s*k\b/g, (_, n) => n + "000").match(/\d{3,5}/g) || []).map(Number);
-    const grit = nums.length ? nums[nums.length - 1] : null;
-    if (grit == null) return 0.25;
-    if (grit <= 500) return 0.30;
-    if (grit <= 1000) return 0.29;
-    if (grit <= 2000) return 0.27;
-    if (grit <= 3000) return 0.25;
-    return 0.24;
-  }
+  function estimateMuDry() { return null; }
 
   /**
    * RG / differentials of a ball at a weight.

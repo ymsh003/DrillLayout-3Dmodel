@@ -442,7 +442,7 @@
           ${txt("drilledAt", "ドリル日", it.drilledAt, { type: "date" })}${txt("acquiredAt", "購入日", it.acquiredAt, { type: "date" })}
           ${txt("serial", "シリアル", it.serial)}${txt("surface", "現在の表面", it.surface, { ph: "例：2000 Grit" })}
           ${it.ballKey && CAT.get(it.ballKey) ? "" : `${txt("b_coverType", "カバーの種類", coverTypeOf(itB), { opts: Object.entries(COVER) })}${txt("b_cover", "カバー名", (itB && itB.cover) || "")}`}
-          ${txt("muDry", "μ_dry（空欄＝推定）", it.muDry ?? "", { type: "number" })}${txt("notes", "メモ", it.notes, { area: true })}
+          ${txt("notes", "メモ", it.notes, { area: true })}
         </div>
         <div class="btnrow"><button class="btn${dirty ? " primary" : ""}" id="arSave" type="button">保存${dirty ? "（変更あり）" : ""}</button>
           ${it.status === "planned" ? `<button class="btn" id="arDrilled" type="button">ドリル済にする</button>` : ""}
@@ -541,9 +541,8 @@
       const g = gapAnalysis(rows.filter(r => r.sum && !r.sum.gutter));
       if (g.target) ui.target = g.target;
       ui.cmp = legendHtml(series) + laneSvg(series, pattern, c.handedness)
-        + `<table class="data cmp tight"><tr><th>ボール</th><th>フレア</th><th>BP</th><th>曲がり</th><th>入射角</th></tr>${rows.map(r => `<tr><td><span class="dot" style="background:${r.color}"></span>${esc(ballName(itemBall(r.it)))}</td>`
-          + (r.sum ? `<td>${fx(r.sum.flarePerRev, 2)}″</td><td>${fx(r.sum.breakpointFt, 0)}ft</td><td>${r.sum.gutter ? "ガター" : fx(r.sum.hookBoards) + "枚"}</td><td>${fx(r.sum.entryAngle)}°</td>` : `<td colspan="4">計算エラー</td>`) + `</tr>`).join("")}</table>` + g.html
-        + `<h3 class="sub">ストライクライン（ポケット 17.5 枚目・入射 6°）</h3><div id="arStrike"><p class="note">計算中…</p></div>`;
+        + hookBars(rows) + g.html
+        + `<h3 class="sub">ボール別の狙い方（ポケット 17.5 枚目へ）</h3><div id="arStrike"><p class="note">計算中…</p></div>`;
       renderArsenal(); renderCandidates();
       strikeLines(rows.filter(r => r.sum)).then(html => {
         if (html == null) return;
@@ -562,9 +561,42 @@
       const rel = P.pick(got); await tick(); if (run !== strikeRun) return null;
       out.push({ r, b: rel == null ? null : (P.rowAt(rel, true) || P.rowAt(Math.round(rel), true)) });
     }
-    return `<table class="data cmp tight"><tr><th>ボール</th><th>リリース</th><th>スパット</th><th>BP</th><th>入射角</th></tr>${out.map(({ r, b }) => `<tr><td><span class="dot" style="background:${r.color}"></span>${esc(ballName(itemBall(r.it)))}</td>`
-      + (b ? `<td>${fx(b.release)}枚</td><td>${fx(b.spat)}枚</td><td>${fx(b.bp.board)}枚・${fx(b.bp.x, 0)}ft</td><td>${fx(b.entry)}°</td>` : `<td colspan="4">届くラインなし</td>`) + `</tr>`).join("")}</table>`
-      + `<p class="note">ボールの球速・回転数・軸は現在の「投球」の値です。</p>`;
+    return standChart(out, rows.length ? itemState(rows[0].it).handedness : "right")
+      + `<p class="note">球速・回転数・軸は現在の「投球」の値です。</p>`;
+  }
+  /** Hook (boards) per ball as bars, breakpoint distance at the bar end. */
+  function hookBars(rows) {
+    const ok = rows.filter(r => r.sum && !r.sum.gutter), max = Math.max(10, ...ok.map(r => r.sum.hookBoards));
+    const W = 380, rowH = 22, H = rows.length * rowH + 16, x0 = 6, X = v => x0 + v / max * (W - x0 - 112);
+    const bars = rows.map((r, i) => {
+      const y = 4 + i * rowH;
+      if (!r.sum) return `<text x="${x0}" y="${y + 14}" fill="#8a98aa">計算エラー</text>`;
+      if (r.sum.gutter) return `<text x="${x0}" y="${y + 14}" fill="#ffb347">ガター</text>`;
+      return `<rect x="${x0}" y="${y + 4}" width="${(X(r.sum.hookBoards) - x0).toFixed(1)}" height="12" rx="3" fill="${r.color}"/>`
+        + `<text x="${(X(r.sum.hookBoards) + 5).toFixed(1)}" y="${y + 14}" fill="#e7edf4">${Math.round(r.sum.hookBoards)}枚・BP ${Math.round(r.sum.breakpointFt)}ft</text>`;
+    }).join("");
+    return `<h3 class="sub">曲がり幅（同じ投球・同じオイル）</h3><svg class="lane-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="ボール別の曲がり幅" font-size="11">${bars}
+      <text x="${x0}" y="${H - 2}" fill="#8a98aa" font-size="9">0</text><text x="${X(max)}" y="${H - 2}" fill="#8a98aa" font-size="9" text-anchor="middle">${Math.round(max)}枚</text></svg>`;
+  }
+  /** Per ball: where to release and where the ball breaks, across the lane width (boards, bowler's view), with the entry angle. */
+  function standChart(out, hand) {
+    const W = 380, rowH = 30, H = out.length * rowH + 18, x0 = 6, x1 = W - 52;
+    const X = bd => hand === "left" ? x0 + bd / 39 * (x1 - x0) : x1 - bd / 39 * (x1 - x0);
+    const grid = [5, 10, 15, 20, 25, 30, 35].map(bd => `<line x1="${X(bd)}" y1="0" x2="${X(bd)}" y2="${H - 14}" stroke="rgba(231,237,244,.08)"/><text x="${X(bd)}" y="${H - 3}" text-anchor="middle" fill="#8a98aa" font-size="9">${bd}</text>`).join("")
+      + `<line x1="${X(17.5)}" y1="0" x2="${X(17.5)}" y2="${H - 14}" stroke="rgba(231,237,244,.35)" stroke-dasharray="2 3"/>`;
+    const rowsSvg = out.map(({ r, b }, i) => {
+      const y = 6 + i * rowH, cy = y + 10;
+      if (!b) return `<text x="${x0}" y="${cy + 4}" fill="#ffb347" font-size="11">届くラインなし</text>`;
+      const ok = b.entry >= 4 && b.entry <= 6;
+      return `<rect x="${x0}" y="${cy - 5}" width="${x1 - x0}" height="10" rx="5" fill="#2a2116"/>`
+        + `<line x1="${X(b.release)}" y1="${cy}" x2="${X(b.bp.board)}" y2="${cy}" stroke="${r.color}" stroke-width="3"/>`
+        + `<circle cx="${X(b.release)}" cy="${cy}" r="5" fill="${r.color}" stroke="#0b0f14"/><circle cx="${X(b.bp.board)}" cy="${cy}" r="4" fill="#4cc2ff" stroke="#0b0f14"/>`
+        + `<text x="${X(b.release)}" y="${cy + 16}" text-anchor="middle" fill="#e7edf4" font-size="9">${Math.round(b.release)}</text>`
+        + `<text x="${X(b.bp.board)}" y="${cy + 16}" text-anchor="middle" fill="#4cc2ff" font-size="9">${Math.round(b.bp.board)}</text>`
+        + `<text x="${W - 4}" y="${cy + 4}" text-anchor="end" font-size="12" font-weight="700" fill="${ok ? "#5fd3ad" : "#ffb347"}">${b.entry.toFixed(1)}°</text>`;
+    }).join("");
+    return `<svg class="lane-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="ボール別のリリースとブレイクポイント">${grid}${rowsSvg}</svg>
+      <div class="lane-legend sk"><span><i style="background:#e7edf4"></i>リリース板目</span><span><i style="background:#4cc2ff"></i>ブレイク板目</span><span>右端：入射角（緑＝4–6°）</span></div>`;
   }
   function gapAnalysis(rows) {
     if (rows.length < 2) return { html: `<p class="note">2球以上で役割の重複と隙間を判定します。</p>`, target: null };
@@ -741,8 +773,8 @@
     const st = API.getState(), c = customer(), it = item(), b = strike && strike.best;
     if (!b) return;
     const ball = it ? itemBall(it) : store.resolveBall(ui.ballRef);
-    const op = st.oilPattern && window.OilPattern ? window.OilPattern.find(st.oilPattern) : null;
-    const oil = op ? `${op.name}（${op.length} ft・${fx(op.volume, 2)} mL）` : `${st.patLen} ft・${st.house === "house" ? "ハウス" : "フラット"}`;
+    const op = window.OilPattern ? window.OilPattern.find(st.oilPattern || window.OilPattern.DEFAULT_ID) : null;
+    const oil = op ? `${op.name}（${op.length} ft・${fx(op.volume, 2)} mL）` : "";
     const base = E.laneInputs(E.core(st)).drilled;
     const r = LS.simulateShot({ ...base, shot: { ...base.shot, releaseBoard: b.release, launchAngle: b.launch } });
     const series = [{ label: "提案ライン", color: "#1f7a5c", samples: r.samples, events: r.events }];
@@ -751,7 +783,7 @@
       <p>${c ? esc(nameOf(c)) + " 様 · " : ""}${LABEL.hand[hand] || ""} · ${esc(S.today())}</p>
       <div class="cols"><div><h2>ボール</h2><table>${row("ボール", ball ? ballName(ball) : "標準ボール")}${row("レイアウト", `${Math.round(st.drill)}° × ${L.formatInches(st.pinPap)} × ${Math.round(st.val)}°`)}${row("重量", `${st.weightLb} lb`)}</table>
         <h2>投球とレーン</h2><table>${row("球速", `${fx(st.speed * 1.609344)} km/h`)}${row("回転数（リリース）", `${fx(st.rpm, 0)} rpm`)}${row("アクシス", `ローテーション ${fx(st.axisRot, 0)}°・ティルト ${fx(st.axisTilt, 0)}°`)}${row("オイル", oil)}</table></div>
-        <div><h2>狙い方</h2><table class="big">${row("立ち位置（リリース）", `${fx(b.release)} 枚目`)}${row("スパット（15 ft）", `${fx(b.spat)} 枚目`)}${row("ブレイクポイント", `${fx(b.bp.board)} 枚目・${fx(b.bp.x, 0)} ft`)}${row("ポケットへの入射角", `${fx(b.entry)}°（目標 ${strike.target}°）`)}</table>
+        <div><h2>狙い方</h2><table class="big">${row("リリース", `${fx(b.release, 0)} 枚目`)}${row("スパット（15 ft）", `${fx(b.spat, 0)} 枚目`)}${b.exit != null ? row(`オイル出口（${fx(b.exitFt, 0)} ft）`, `${fx(b.exit, 0)} 枚目（目安 ${strike.exitTarget}）`) : ""}${row("ブレイクポイント", `${fx(b.bp.board, 0)} 枚目・${fx(b.bp.x, 0)} ft`)}${row("ポケットへの入射角", `${fx(b.entry)}°（推奨 4–6°）`)}</table>
         <p class="note">板目は${hand === "left" ? "左" : "右"}のガターから数えています。ポケットは 17.5 枚目です。</p></div></div>
       <h2>ボールの通り道</h2>${laneSvg(series, st, hand).replace('fill="#0d1218"', 'fill="#fff"').replace('fill="#2a2116"', 'fill="#f1e3c8"').replace("rgba(231,237,244,.3)", "#777").replace('fill="#8a98aa"', 'fill="#333"')}<p class="note">横軸：ファウルラインからの距離　縦軸：板目　●：ブレイクポイント　青：オイル</p>
       <p class="note">ボールの性能・投球・オイルからの計算による目安です。レーンの状態（オイルの伸びや減り）で変わります。</p>`);
