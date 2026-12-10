@@ -553,54 +553,5 @@
     };
   }
 
-  /**
-   * USBC Bowling Technology Study: rev rate follows constant rotational energy,
-   * E = ½ I ω² → ω ∝ 1 / RG (same ball weight).
-   */
-  function revRateForRg(rpmRef, rgRef, rg) { return rpmRef * rgRef / rg; }
-
-  /**
-   * Effect of USBC mark tolerances. The driller lays out from the marks, but the
-   * true low-RG axis may lie anywhere within `pinRadius` (USBC 1") of the pin and
-   * the true high-RG axis within `psaRadius` (USBC 1.5") of the PSA mark. This
-   * sweeps the true axes over those discs (rings at full and half radius, `n`
-   * directions each) and returns min / max of the quantities that set ball motion.
-   *  o: drilledProperties inputs + { pin, psaMark, baseRef } marks (ball frame).
-   */
-  function markTolerance(o, { pinRadius = L.USBC.pinToLowRgAxisMax, psaRadius = L.USBC.psaToMarkMax, n = 12 } = {}) {
-    const lay = o.layout, R = lay.radius;
-    const holes = o.holesPrecomputed || computeHoles(o);
-    const asym = !!o.psaMark;
-    const pinCases = [[0, 0]], psaCases = [[0, 0]];
-    for (const f of [0.5, 1]) for (let i = 0; i < n; i++) {
-      pinCases.push([pinRadius * f, i * 360 / n]);
-      if (asym) psaCases.push([psaRadius * f, i * 360 / n]);
-    }
-    const keys = ["pinPap", "psaPap", "rgPap", "diff", "intDiff", "migration", "pinBuffer"];
-    const acc = Object.fromEntries(keys.map(k => [k, { min: Infinity, max: -Infinity, nominal: null }]));
-    let worstPin = null;
-    for (const [pe, pd] of pinCases) for (const [se, sd] of psaCases) {
-      const frame = L.trueAxes({ pin: o.pin, psaMark: o.psaMark, baseRef: o.baseRef, radius: R, pinErr: pe, pinErrDeg: pd, psaErr: se, psaErrDeg: sd });
-      const d = drilledProperties({ ...o, frame, holesPrecomputed: holes });
-      const mom = L.principalMoments({ rgLow: d.after.low, differential: d.after.diff, intermediateDifferential: d.after.intDiff });
-      const sp = L.spinDynamics(lay.pap, d.frame, mom, R);
-      // Pin buffer against the true axis: distance of the true pin from the VAL great circle.
-      const buf = Math.abs(Math.asin(Math.max(-1, Math.min(1, dot(d.frame.low, lay.valAxis.normal))))) * R;
-      const v = {
-        pinPap: L.arc(d.frame.low, lay.pap, R), psaPap: asym ? L.arc(d.frame.high, lay.pap, R) : null,
-        rgPap: d.after.rgPap, diff: d.after.diff, intDiff: d.after.intDiff, migration: sp.migrationPerRev, pinBuffer: buf
-      };
-      for (const k of keys) {
-        if (v[k] == null) continue;
-        const a = acc[k];
-        if (pe === 0 && se === 0) a.nominal = v[k];
-        if (v[k] < a.min) a.min = v[k];
-        if (v[k] > a.max) { a.max = v[k]; if (k === "migration") worstPin = { pinErr: pe, pinErrDeg: pd, psaErr: se, psaErrDeg: sd }; }
-      }
-    }
-    for (const k of keys) if (acc[k].nominal == null) delete acc[k];
-    return { ...acc, cases: pinCases.length * psaCases.length, pinRadius, psaRadius: asym ? psaRadius : null, worstFlare: worstPin };
-  }
-
-  return { USBC_DRILL, DEFAULT_GRIP, computeHoles, gripHolesFromSheet, holePlane, sectionAt, inShapes, supportOf, gripCenterOf, gripSpans, frameMap, markingPlan, markTolerance, OZ_PER_LB, G_PER_OZ, CC_PER_IN3, eigSym3, gripPoint, gripHoles, holeMassProps, drilledProperties, revRateForRg, pointInertia };
+  return { USBC_DRILL, DEFAULT_GRIP, computeHoles, gripHolesFromSheet, holePlane, sectionAt, inShapes, supportOf, gripCenterOf, gripSpans, frameMap, markingPlan, OZ_PER_LB, G_PER_OZ, CC_PER_IN3, eigSym3, gripPoint, gripHoles, holeMassProps, drilledProperties, pointInertia };
 });

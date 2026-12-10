@@ -26,7 +26,7 @@ test("workflow: customer (personal only) → measure sheet → model → maker c
   // 2. measure sheet: original measure-sheet fields
   const m0 = st.currentMeasure(c);
   for (const k of ["middleSpan", "ringSpanOffset", "bridge", "middleGripType", "middleGripOuter", "middleGripInner", "middleBareDia",
-    "ringGripType", "thumbInner", "thumbSolid", "thumbSolidOuter", "middleDepth", "thumbPitchFwd", "papOver", "rpm"]) assert.ok(k in m0, k);
+    "ringGripType", "thumbInner", "thumbSolid", "thumbSolidOuter", "middleDepth", "thumbPitchFwd", "papOver"]) assert.ok(k in m0, k);
   st.updateMeasure(c.id, m0.id, { date: "2026-01-01", middleSpan: 4.25, ringSpanOffset: 1 / 16, ringGripType: "none", ringBareDia: 0.8, thumbSolid: "yes", thumbSolidOuter: 1.375, thumbInner: 1 });
   const m1 = st.addMeasure(c.id, { date: "2026-06-01", bridge: 5 / 16 });
   assert.equal(m1.middleSpan, 4.25, "a re-measure starts from the current sheet");
@@ -49,12 +49,11 @@ test("workflow: customer (personal only) → measure sheet → model → maker c
   assert.equal(ds.rgLow, ball.specsByWeight["15"].rgLow, "RG at the item's weight from the maker catalog");
   assert.equal(ds.diff, ball.specsByWeight["15"].diff);
   assert.equal(ds.drill, 60);
-  const ev = E.evaluate(ds, { lane: false });
+  const ev = E.core(ds);
   const ring = ev.drill.holes.find(h => h.name === "ring"), thumb = ev.drill.holes.find(h => h.name === "thumb");
   assert.equal(ring.dia, 0.8, "bare ring hole drilled at the bare diameter");
   assert.equal(thumb.dia, 1.375, "thumb drilled at the thumb solid outer diameter");
   assert.equal(thumb.innerDia, 1);
-  assert.ok(Number.isFinite(ev.flare.migrationPerRev) && ev.flare.migrationPerRev > 0, "flare from the drilled ball");
   st.markDrilled(planned.id, "2026-07-01");
   assert.equal(st.item(planned.id).status, "owned");
   st.removeCustomer(c.id);
@@ -97,13 +96,11 @@ test("grip inserts: the drilled hole uses the outer diameter, the insert puts ma
   assert.deepEqual(MS.innerOptions(31 / 32)[0], 36 / 64);
 });
 
-test("maker catalog: per-weight values, nearest-weight fallback, friction estimate, USBC list", () => {
+test("maker catalog: per-weight values, nearest-weight fallback, USBC list", () => {
   const b = CATALOG.list().find(x => Object.keys(x.specsByWeight).length === 1 && x.specsByWeight["16"]);
   const s = BC.specAt(b, 14);
   assert.equal(s.weight, 16); assert.equal(s.exact, false);
   assert.equal(BC.specAt(b, 16).exact, true);
-  // no published grit→friction data: nothing is estimated
-  assert.equal(BC.estimateMuDry("Reactor Solid", "500 Grit"), null);
   require("../js/data/usbc-approved-ball-catalog.js");
   const full = BC.createCatalog(window.BALL_SPEC_CATALOG, window.USBC_APPROVED_BALL_CATALOG);
   assert.ok(full.usbc("900 Global", "Alibi"), "name on the USBC Approved Ball List");
@@ -139,7 +136,7 @@ test("version-1 data migrates: profile → sheet, drilled diameters → bare hol
   const m = c.measures[0];
   assert.equal(m.middleSpan, 4.25); assert.equal(m.ringSpanOffset, 0.125);
   assert.equal(m.middleGripType, "none"); assert.equal(m.middleBareDia, 0.844); assert.equal(m.thumbSolid, "no");
-  assert.equal(m.papOver, 4.5); assert.equal(m.rpm, 400); assert.match(m.notes, /Vise/);
+  assert.equal(m.papOver, 4.5); assert.equal(m.rpm, undefined, "delivery data is not kept"); assert.match(m.notes, /Vise/);
   assert.equal(db.balls[0].specsByWeight[14].rgLow, 2.52); assert.equal(db.balls[0].specsByWeight[14].diff, 0.05);
   assert.equal(db.arsenal[0].status, "owned");
   const st = S.createStore({ read: () => JSON.stringify(v1), write: () => {} }, { catalog: CATALOG });
@@ -147,24 +144,16 @@ test("version-1 data migrates: profile → sheet, drilled diameters → bare hol
   assert.equal(ds.rgLow, 2.5); assert.equal(ds.middleBareDia, 0.844);
 });
 
-test("evaluate(): defaults reproduce the designer's numbers and summaries are finite", () => {
-  const ev = E.evaluate({}, { tolerance: true });
-  const s = E.summary(ev);
-  assert.ok(Math.abs(s.flarePerRev - 0.375) < 0.01, `flare ${s.flarePerRev}`); // default sheet: oval grips 31/32, thumb solid 1 1/4
-  assert.ok(Math.abs(s.diff - 0.0494) < 0.001, `diff after drilling ${s.diff}`);
-  for (const k of ["breakpointFt", "hookBoards", "entryAngle", "rpm"]) assert.ok(Number.isFinite(s[k]), k);
-  assert.equal(ev.tolerance.cases, 625);
+test("core(): defaults give the drilled holes and the drilled specs", () => {
+  const c = E.core({});
+  assert.ok(Math.abs(c.drill.after.diff - 0.0494) < 0.001, `diff after drilling ${c.drill.after.diff}`); // default sheet: oval grips 31/32, thumb solid 1 1/4
+  assert.deepEqual(c.drill.holes.map(h => h.name).sort(), ["middle", "ring", "thumb"]);
 });
 
 test("evaluate(): a different ring-finger hole changes the drilled specs", () => {
   const a = E.core({}), b = E.core({ ringGripType: "none", ringBareDia: 1.0, ringDepth: 2.25 });
   assert.ok(b.drill.massAfter < a.drill.massAfter, "bigger hole removes more mass");
   assert.notEqual(a.drill.staticWeights.side.toFixed(4), b.drill.staticWeights.side.toFixed(4));
-});
-
-test("evaluate(): layout candidates separate (lower pin-PAP near 3⅜″ flares more than 6″)", () => {
-  const near = E.core({ drill: 45, pinPap: 3.375, val: 45 }), far = E.core({ drill: 45, pinPap: 6, val: 45 });
-  assert.ok(near.flare.migrationPerRev > far.flare.migrationPerRev * 1.5);
 });
 
 test("measured CG–MB distance gives the CG angle (spherical triangle) and round-trips", () => {

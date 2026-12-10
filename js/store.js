@@ -7,10 +7,10 @@
  *      (メジャーシート)        ones stay as history): spans, bridge, finger grips (type,
  *                             outer / inner / bare diameter), thumb (inner diameter,
  *                             thumb solid used or not, solid outer diameter), depths,
- *                             pitches, PAP and the delivery (speed, rev rate, axis).
+ *                             pitches and PAP.
  *                             Field definitions: js/measure.js.
- *   3. Layout model          a measure sheet + a ball + a layout → 3D model, drilled
- *                             specs and flare (js/evaluate.js, js/app.js).
+ *   3. Layout                a measure sheet + a ball + a layout → 3D model with the
+ *                             holes and the marking steps (js/evaluate.js, js/app.js).
  *   4. Ball                  maker catalog values (js/catalog.js, read-only) or a ball
  *                             registered here when it is not in the maker catalog.
  *   5. Arsenal (アーセナル)   each customer's balls: owned (所持) and to be drilled
@@ -47,33 +47,29 @@
   /** Customer fields the layout model uses. */
   const CUSTOMER_MODEL_KEYS = ["handedness", "bowlingStyle", "twoHandThumbUse"];
 
-  /** Delivery measured with the sheet (same units as the designer). */
-  const DELIVERY_DEFAULTS = { speed: 17, rpm: 350, axisRot: 45, axisTilt: 10, launch: 1.5, release: 15 };
-  const DELIVERY_KEYS = Object.keys(DELIVERY_DEFAULTS);
-  /** 2. Measure sheet: js/measure.js fields + delivery + notes. */
-  const MEASURE_DEFAULTS = { ...MS.DEFAULTS, ...DELIVERY_DEFAULTS, notes: "" };
+  /** 2. Measure sheet: js/measure.js fields + notes. */
+  const MEASURE_DEFAULTS = { ...MS.DEFAULTS, notes: "" };
   /** Keys of a sheet that the layout model uses. */
-  const SHEET_MODEL_KEYS = [...MS.KEYS, ...DELIVERY_KEYS];
+  const SHEET_MODEL_KEYS = [...MS.KEYS];
 
   /** 4. Ball registered in this shop (not in the maker catalog). Same shape as a catalog entry. */
   const BALL_DEFAULTS = {
     source: "custom", brand: "", name: "", coreType: "asymmetric", core: "", cover: "", coverType: "unknown", surface: "", hardness: "",
-    specsByWeight: { 15: { rgLow: 2.49, diff: 0.05, intDiff: 0.016 } }, muDry: null, notes: ""
+    specsByWeight: { 15: { rgLow: 2.49, diff: 0.05, intDiff: 0.016 } }, notes: ""
   };
 
   /** 5. Arsenal item: one physical ball of one customer. */
   const ITEM_STATUS = { owned: "所持", planned: "これから開ける", retired: "引退" };
-  const ITEM_LAYOUT_KEYS = ["weightLb", "pinToCg", "cgAngle", "pinToMb", "topWeight", "pinErr", "pinErrDir", "psaErr", "psaErrDir", "drill", "pinPap", "val"];
+  const ITEM_LAYOUT_KEYS = ["weightLb", "pinToCg", "cgAngle", "pinToMb", "topWeight", "drill", "pinPap", "val"];
   const ITEM_DEFAULTS = {
     ballKey: null, ballId: null, ball: null, status: "planned", measureId: null,
     weightLb: 15, serial: "", pinToCg: 3, cgAngle: 30, pinToMb: 6.75, topWeight: 2.5,
-    pinErr: 0, pinErrDir: 0, psaErr: 0, psaErrDir: 0,
     drill: 50, pinPap: 4.5, val: 45, layoutKnown: true,
-    surface: "", muDry: null, drilledAt: "", acquiredAt: "", notes: "", results: null
+    surface: "", drilledAt: "", acquiredAt: "", notes: ""
   };
 
   function emptyDb() {
-    return { version: VERSION, customers: [], balls: [], arsenal: [], settings: { pattern: { patLen: 42, patVol: 1, house: "house" } } };
+    return { version: VERSION, customers: [], balls: [], arsenal: [] };
   }
 
   // ------------------------------------------------------------- storage backends
@@ -105,7 +101,7 @@
       m.ringInsert && `薬指インサート: ${m.ringInsert}`, m.cutNotes && `カット等: ${m.cutNotes}`].filter(Boolean).join(" / ");
     if (extra) out.notes = [out.notes, extra].filter(Boolean).join("\n");
     if (profile) {
-      for (const k of ["papOver", "papUp", ...DELIVERY_KEYS]) if (Number.isFinite(profile[k])) out[k] = profile[k];
+      for (const k of ["papOver", "papUp"]) if (Number.isFinite(profile[k])) out[k] = profile[k];
     }
     return out;
   }
@@ -128,7 +124,7 @@
     const specs = { 15: { rgLow: b.rgLow, diff: b.diff, intDiff: b.coreType === "asymmetric" ? b.intDiff || 0 : 0 } };
     for (const [w, v] of Object.entries(b.byWeight || {})) specs[w] = { ...specs[15], ...v };
     return { ...BALL_DEFAULTS, id: b.id, brand: b.brand || "", name: b.name || "", coreType: b.coreType || "symmetric",
-      cover: b.cover || "", surface: b.boxFinish || "", specsByWeight: specs, muDry: Number.isFinite(b.muDry) ? b.muDry : null, notes: b.notes || "" };
+      cover: b.cover || "", surface: b.boxFinish || "", specsByWeight: specs, notes: b.notes || "" };
   }
 
   function migrate(db) {
@@ -149,7 +145,7 @@
       if (v1) { x.status = a.status === "drilled" ? "owned" : a.status || "planned"; x.ballKey = null; }
       return x;
     });
-    out.settings = { ...base.settings, ...(db.settings || {}) };
+    delete out.settings;
     out.version = VERSION;
     return out;
   }
@@ -306,7 +302,6 @@
         return { customer: c, measure: m, ball: api.resolveBall(it), item: it };
       },
 
-      setSettings(patch) { db.settings = { ...db.settings, ...patch }; commit(); },
 
       // ======================================================= backup
       exportJson() { return JSON.stringify({ app: "DrillLayout3D", exportedAt: nowIso(), ...db }, null, 2); },
@@ -325,22 +320,17 @@
   function snapshot(b) {
     return { source: b.source || "custom", brand: b.brand, name: b.name, coreType: b.coreType, core: b.core || "", cover: b.cover || "", coverType: b.coverType || BC.coverTypeOf(b.cover), hardness: b.hardness || "",
       surface: b.surface || "", sourceLabel: b.sourceLabel || "", sourceUrl: b.sourceUrl || "",
-      specsByWeight: JSON.parse(JSON.stringify(b.specsByWeight || {})), muDry: b.muDry ?? null };
+      specsByWeight: JSON.parse(JSON.stringify(b.specsByWeight || {})) };
   }
 
   /** Spec of a ball at a weight: {rgLow, diff, intDiff, weight, exact} or null. */
   function ballSpec(ball, weightLb) { return ball ? BC.specAt(ball, weightLb ?? 15) : null; }
-  /** μ_dry of a ball: registered value, else estimated from cover and box finish. */
-  function ballMuDry(ball) {
-    if (!ball) return null;
-    return Number.isFinite(ball.muDry) ? ball.muDry : BC.estimateMuDry(ball.cover, ball.surface);
-  }
 
   /**
    * Designer (layout model) state from (customer, measure sheet, ball, arsenal item).
    * Missing pieces fall back to the designer defaults.
    */
-  function toDesignerState({ customer, measure, ball, item, settings }) {
+  function toDesignerState({ customer, measure, ball, item }) {
     const st = {};
     if (customer) for (const k of CUSTOMER_MODEL_KEYS) st[k] = customer[k];
     if (measure) for (const k of SHEET_MODEL_KEYS) if (measure[k] !== undefined) st[k] = measure[k];
@@ -348,14 +338,11 @@
       st.coreType = ball.coreType;
       const s = ballSpec(ball, item ? item.weightLb : undefined);
       if (s) Object.assign(st, { rgLow: s.rgLow, diff: s.diff, intDiff: s.intDiff });
-      const mu = ballMuDry(ball); if (mu != null) st.muDry = mu;
     }
     if (item) {
       for (const k of ITEM_LAYOUT_KEYS) st[k] = item[k];
       st.cgInput = "angle";
-      if (Number.isFinite(item.muDry)) st.muDry = item.muDry;
     }
-    if (settings && settings.pattern) Object.assign(st, settings.pattern);
     return st;
   }
 
@@ -365,9 +352,9 @@
   function sheetFieldsFromDesigner(st) { return Object.fromEntries(SHEET_MODEL_KEYS.map(k => [k, st[k]])); }
 
   return {
-    KEY, VERSION, CUSTOMER_DEFAULTS, CUSTOMER_KEYS, CUSTOMER_MODEL_KEYS, DELIVERY_DEFAULTS, DELIVERY_KEYS,
+    KEY, VERSION, CUSTOMER_DEFAULTS, CUSTOMER_KEYS, CUSTOMER_MODEL_KEYS,
     MEASURE_DEFAULTS, SHEET_MODEL_KEYS, BALL_DEFAULTS, ITEM_DEFAULTS, ITEM_STATUS, ITEM_LAYOUT_KEYS,
     createStore, memoryBackend, migrate, toDesignerState, itemFieldsFromDesigner, sheetFieldsFromDesigner,
-    ballSpec, ballMuDry, displayName, today
+    ballSpec, displayName, today
   };
 });

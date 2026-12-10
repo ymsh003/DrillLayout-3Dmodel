@@ -41,11 +41,6 @@
       --c-arc: #ffb347;
       --c-pol: #9be15d;
       --c-hole: #05080c;
-      --c-ring: #ff9f43;
-      --c-skid: #73b7ff;
-      --c-hook: #ffb347;
-      --c-roll: #66d184;
-      --c-box: #9ca8b6;
       --field: #202732;
       --faint: #6b7889;
       --accent: #73b7ff;
@@ -264,14 +259,6 @@
     svg.sxs .sx-surf { stroke: var(--muted); stroke-width: 1.2; }
     svg.sxs .sx-t { fill: var(--muted); font-size: 10px; }
     [hidden] { display: none !important; }
-    .lanebox { position: relative; margin: 0 -2px 6px; }
-    .lanebox canvas { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--line); background: #0b0e12; }
-    #laneView { height: min(62vh, 520px); }
-    #lane { height: 300px; }
-    .lanectl { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px; align-items: center; margin-bottom: 6px; }
-    .lanectl .fsel { width: auto; min-width: 0; }
-    .lanectl input[type=range] { width: 100%; }
-    #oilQ { width: 100%; margin: 4px 0 6px; }
     h2.group { font-size: 13px; letter-spacing: .06em; color: var(--muted); margin: 18px 2px 6px; font-weight: 700; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
     ol.steps { margin: 0 0 8px; padding-left: 1.3em; font-size: 13px; line-height: 1.55; }
     ol.steps li { margin-bottom: 3px; }
@@ -339,27 +326,7 @@
     table.data.pick tr.cur td { background: #1b2a3a; }
     table.data.cmp tr.best td { background: #15281c; }
     table.data .lnk { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font: inherit; }
-    .weights { display: grid; gap: 8px; margin-top: 10px; }
-    .wrow { display: grid; grid-template-columns: 112px 1fr 64px; align-items: center; gap: 8px; font-size: 12px; }
-    .wrow .k { color: var(--muted); }
-    .wrow .v { text-align: right; }
-    .wbar { position: relative; height: 10px; border-radius: 5px; background: #2b3442; }
-    .wbar .lim { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--faint); }
-    .wbar .zero { position: absolute; top: -2px; bottom: -2px; left: 50%; width: 1px; background: var(--muted); }
-    .wbar .fill { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: var(--ok); }
-    .wbar .fill.bad { background: var(--bad); }
-    .wbar .pre { position: absolute; top: -4px; width: 2px; height: 18px; background: rgba(238,243,248,.55); }
-    #lane { width: 100%; height: 250px; display: block; border-radius: 8px; background: #0d1218; border: 1px solid var(--line); margin-top: 8px; }
-    .lane-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 11px; }
-    .lane-legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: 2px; }
-    .lane-legend.sk { font-size: 12px; gap: 6px 14px; margin: 6px 0 2px; }
-    .lane-legend.sk i { width: 9px; height: 9px; border-radius: 50%; vertical-align: -1px; }
-    .lane-legend.sk b { color: var(--text); font-variant-numeric: tabular-nums; }
-    .sk-entry { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; margin: 6px 0; font-size: 12px; color: var(--muted); }
-    .sk-entry b { font-size: 18px; color: var(--brand); } .sk-entry b.warn { color: var(--warn); }
-    .lane-svg { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); margin-top: 6px; }
     #map2d { width: 100%; aspect-ratio: 1 / 1; display: block; border-radius: 8px; background: #0d1218; border: 1px solid var(--line); margin-top: 4px; }
-    #flare { width: 100%; height: 150px; display: block; margin-top: 4px; }
     .warnings { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
     .warnings li { padding: 7px 10px; border-radius: 8px; font-size: 12px; border: 1px solid; }
     .warnings li.warn { color: #ffd59a; border-color: #5a4220; background: #241b0e; }
@@ -430,11 +397,8 @@
     .btn { min-height: 40px; }
     .next { min-height: 50px; font-weight: 600; }
     p.lead { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
-    #oilQ { width: 100%; margin: 4px 0 8px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--text); font: inherit; font-size: 14px; }
     details.more > summary { padding: 8px 0; }
-    .kv.strike b { font-size: 15px; }
     .print-sheet table.big td { font-size: 13pt; font-weight: 700; }
-    .print-sheet svg { width: 100%; height: auto; }
     /* grip picker: pictures of the inner shapes */
     .gt-head { font-size: 13px; color: var(--muted); margin: 4px 0 6px; }
     .gtiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
@@ -458,7 +422,6 @@
       <button class="tab-btn" role="tab" data-tab="measure" type="button"><b>2</b>メジャー</button>
       <button class="tab-btn" role="tab" data-tab="layout" type="button"><b>3</b>モデル</button>
       <button class="tab-btn" role="tab" data-tab="arsenal" type="button"><b>4</b>アーセナル</button>
-      <button class="tab-btn" role="tab" data-tab="sim" type="button"><b>5</b><span>シミュ<br>レーション</span></button>
     </nav>
 
     <!-- 1. customer: personal information only -->
@@ -478,7 +441,6 @@
         <p class="note" id="sheetLink"></p>
         <div id="sheetBox"></div>
         <div id="measureSheet"></div>
-        <details class="more"><summary>計算の設定</summary><div id="gripMoreFields"></div></details>
       </fieldset>
       <fieldset>
         <legend>個人PAP</legend>
@@ -518,45 +480,6 @@
         <div id="markPlan"></div>
       </div></details>
 
-      <h2 class="group">ドリル後の性能</h2>
-      <details class="acc" id="cardDrilled"><summary>ドリル後スペック</summary><div class="acc-b">
-        <table class="data cmp" id="drillTable"></table>
-        <div class="weights" id="weights"></div>
-      </div></details>
-      <details class="acc"><summary>回転軸の移動（フレア）</summary><div class="acc-b">
-        <svg id="flare" viewBox="0 0 340 150" role="img" aria-label="PIN–PAP距離と1回転あたりの軸移動量"></svg>
-        <table class="data" id="physicsTable"></table>
-      </div></details>
-      <details class="acc" id="cardTolerance"><summary>マーク精度の影響<span class="status">USBC許容 PIN ±1″・MB ±1.5″</span></summary><div class="acc-b">
-        <table class="data cmp" id="tolTable"></table>
-        <p class="note" id="tolNote"></p>
-      </div></details>
-      <details class="acc" id="cardCandidates"><summary>レイアウト候補の比較</summary><div class="acc-b">
-        <div id="candBody"></div>
-      </div></details>
-
-      <h2 class="group">表示・その他</h2>
-
-      <details class="acc"><summary>表示</summary><div class="acc-b">
-        <label for="alpha">外殻の透明度 <span class="r" id="alphaLabel">34%</span></label>
-        <input id="alpha" type="range" min="15" max="70" value="34">
-        <label class="chk"><input type="checkbox" data-layer="core" checked> コア</label>
-        <label class="chk"><input type="checkbox" data-layer="construction" checked> 作図線</label>
-        <label class="chk"><input type="checkbox" data-layer="holes" checked> グリップ穴</label>
-        <label class="chk"><input type="checkbox" data-layer="spans" checked> スパン</label>
-        <label class="chk"><input type="checkbox" data-layer="drilled"> ドリル後の軸の位置（PIN′・MB′）</label>
-        <label class="chk"><input type="checkbox" data-layer="rings"> USBC許容域・PINからの距離リング</label>
-        <label class="chk"><input type="checkbox" data-layer="track"> オイルリング（レーン計算の結果）</label>
-        <label class="chk"><input type="checkbox" data-layer="polhode"> 回転軸の移動の軌跡</label>
-        <label class="chk"><input type="checkbox" data-layer="back" checked> 裏側の線</label>
-      </div></details>
-      <details class="acc"><summary>書き出し</summary><div class="acc-b">
-        <div class="btnrow">
-          <button class="btn" id="btnShare" type="button" title="現在の設定をURLとしてコピー">共有URLをコピー</button>
-          <button class="btn" id="btnJson" type="button" title="計算結果をJSONでコピー">結果JSONをコピー</button>
-          <button class="btn" id="btnReset" type="button">初期値に戻す</button>
-        </div>
-      </div></details>
       <button class="btn next" type="button" data-go="arsenal">アーセナルへ</button>
     </section>
 
@@ -597,56 +520,9 @@
           </select></label></div>
         <p class="note" id="cgNote"></p>
       </fieldset>
-      <details class="acc"><summary>マークの製造精度</summary><div class="acc-b"><div id="markFields"></div></div></details>
+
       <div id="arsenalActions"></div>
       </div>
-      <button class="btn next" type="button" data-go="sim">シミュレーションへ</button>
-    </section>
-    <!-- 5. simulation: the lane in 3D, the ball rolling on it -->
-    <section class="tab" data-tab="sim" aria-label="シミュレーション">
-      <div class="lanebox">
-        <canvas id="laneView" aria-label="レーンとボールの3D表示"></canvas>
-        <canvas id="lane" aria-label="上から見たレーン" hidden></canvas>
-      </div>
-      <div class="lanectl">
-        <button class="btn primary" id="btnPlay" type="button">▶ 投げる</button>
-        <input id="laneT" type="range" min="0" max="1000" value="1000" aria-label="時間">
-        <select class="fsel" id="selLaneView" aria-label="視点">
-          <option value="back">後ろから</option>
-          <option value="follow">追いかける</option>
-          <option value="top">上から</option>
-        </select>
-        <select class="fsel" id="selLaneSpeed" aria-label="再生速度">
-          <option value="1">1×</option>
-          <option value="0.5" selected>½×</option>
-          <option value="0.25">¼×</option>
-        </select>
-      </div>
-      <div class="lane-legend">
-        <span><i style="background:var(--c-skid)"></i>スキッド</span>
-        <span><i style="background:var(--c-hook)"></i>フック</span>
-        <span><i style="background:var(--c-roll)"></i>ロール</span>
-        <span><i style="background:repeating-linear-gradient(90deg,var(--c-box) 0 4px,transparent 4px 7px)"></i>穴なし</span>
-        <span><i style="background:rgba(64,170,255,.6)"></i>オイル</span>
-      </div>
-      <fieldset>
-        <legend>ストライクラインの提案</legend>
-        <p class="lead">オイルの切れ目で「パターン長 − 31」枚目を通り、ポケット（17.5 枚目）に入るラインです。</p>
-        <div id="strikeBox"></div>
-      </fieldset>
-      <fieldset>
-        <legend>投球</legend>
-        <div id="deliveryFields"></div>
-      </fieldset>
-      <fieldset>
-        <legend>オイルパターン</legend>
-        <div class="ctl"><label class="frow" for="selOilPattern"><span class="n">パターン</span><select class="fsel" id="selOilPattern"></select></label></div>
-        <input id="oilQ" type="search" placeholder="パターン名で絞り込み" autocomplete="off">
-        <div id="oilInfo"></div>
-      </fieldset>
-      <details class="acc" id="cardLaneResult"><summary>計算の精度<span class="status" id="laneStatus"></span></summary><div class="acc-b">
-        <div id="laneAcc"></div>
-      </div></details>
     </section>
 
   </div>
@@ -660,9 +536,6 @@
   <script src="js/catalog.js"></script>
   <script src="js/layout-core.js"></script>
   <script src="js/drill-physics.js"></script>
-  <script src="js/oil-pattern.js"></script>
-  <script src="js/lane-sim.js"></script>
-  <script src="js/lane-view.js"></script>
   <script src="js/evaluate.js"></script>
   <script src="js/store.js"></script>
   <script src="js/app.js"></script>

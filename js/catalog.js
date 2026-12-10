@@ -67,13 +67,6 @@
   }
 
   /**
-   * Coverstock friction from the cover name / finish: makers publish no friction
-   * coefficients and no grit→μ table exists, so there is nothing to estimate from.
-   * Always null; the lane model uses its calibrated μ_dry (0.20, USBC Harry test).
-   */
-  function estimateMuDry() { return null; }
-
-  /**
    * RG / differentials of a ball at a weight.
    * Returns {rgLow, diff, intDiff, weight, exact}.
    */
@@ -183,5 +176,5 @@
     };
   }
 
-  return { keyOf, usbcYm, relYm, COVER_TYPES, coverTypeOf, clean, entry, estimateMuDry, specAt, createCatalog };
+  return { keyOf, usbcYm, relYm, COVER_TYPES, coverTypeOf, clean, entry, specAt, createCatalog };
 });

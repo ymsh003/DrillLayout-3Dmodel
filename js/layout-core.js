@@ -381,67 +381,6 @@
     return principalFrame(low, hint);
   }
 
-  function applyInertia(v, F, M) {
-    return add(add(scale(F.low, M.low * dot(F.low, v)), scale(F.mid, M.mid * dot(F.mid, v))), scale(F.high, M.high * dot(F.high, v)));
-  }
-
-  /** Body-frame Euler equations, torque free: I ω' = (I ω) × ω. */
-  function eulerRate(w, F, M) {
-    const Iw = applyInertia(w, F, M);
-    const t = cross(Iw, w);
-    return add(add(scale(F.low, dot(F.low, t) / M.low), scale(F.mid, dot(F.mid, t) / M.mid)), scale(F.high, dot(F.high, t) / M.high));
-  }
-
-  /**
-   * Instantaneous rigid-body quantities for spin about the PAP axis.
-   *   angleOmegaL   : angle between ω and angular momentum L (deg)
-   *   rgAboutPap    : radius of gyration about the PAP axis (in)
-   *   migrationPerRev : torque-free drift of the spin axis over the ball surface
-   *                     during one revolution (in). For an axially symmetric core
-   *                     this equals π R sin(2θ) ΔI / I⊥ — maximal at θ = 45°
-   *                     (pin–PAP = ⅛ circumference = 3⅜″ on a 27″ ball).
-   */
-  function spinDynamics(papDir, F, M, R) {
-    const w = normalize(papDir);
-    const L = applyInertia(w, F, M);
-    const wd = eulerRate(w, F, M);
-    const tangential = sub(wd, scale(w, dot(w, wd)));
-    return {
-      angleOmegaL: angleBetween(w, L) / DEG,
-      rgAboutPap: Math.sqrt(dot(w, L)),
-      migrationPerRev: 2 * Math.PI * R * norm(tangential)
-    };
-  }
-
-  /** Torque-free polhode (body-frame path of the spin axis) from the PAP, RK4. */
-  function polhode(papDir, F, M, revolutions = 40, stepsPerRev = 48) {
-    let w = normalize(papDir);
-    const h = 2 * Math.PI / stepsPerRev;
-    const out = [w];
-    const f = x => eulerRate(x, F, M);
-    for (let i = 0; i < revolutions * stepsPerRev; i++) {
-      const k1 = f(w);
-      const k2 = f(add(w, scale(k1, h / 2)));
-      const k3 = f(add(w, scale(k2, h / 2)));
-      const k4 = f(add(w, scale(k3, h)));
-      w = add(w, scale(add(add(k1, scale(k2, 2)), add(scale(k3, 2), k4)), h / 6));
-      out.push(normalize(w));
-    }
-    return out;
-  }
-
-  /** Drift-per-revolution as a function of pin–PAP distance along the given pin tangent. */
-  function flareCurve(pin, tangent, F, M, R, samples = 60) {
-    const maxD = Math.PI * R / 2;
-    const out = [];
-    for (let i = 0; i <= samples; i++) {
-      const dIn = maxD * i / samples;
-      const pap = step(pin, tangent, dIn, R);
-      out.push({ pinPap: dIn, ...spinDynamics(pap, F, M, R) });
-    }
-    return out;
-  }
-
   // ------------------------------------------------------------ formatting
   function gcd(a, b) { return b ? gcd(b, a % b) : a; }
 
@@ -489,7 +428,7 @@
     // layout
     createBallMarks, calculateDualAngleLayout, measureInGrip, constructFromGrip,
     // physics
-    principalMoments, principalFrame, applyInertia, eulerRate, spinDynamics, polhode, flareCurve,
+    principalMoments, principalFrame,
     // formatting
     formatInches, parseInches
   };

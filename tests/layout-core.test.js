@@ -137,45 +137,6 @@ test("MoRich range warnings", () => {
 });
 
 // ---------------------------------------------------------------- physics
-test("torque-free axis migration is maximal at 3⅜″ (45°) for a symmetric core", () => {
-  const M = L.principalMoments({ rgLow: 2.5, differential: 0.05 });
-  const F = L.principalFrame([0, 0, 1], [1, 0, 0]);
-  const curve = L.flareCurve([0, 0, 1], [1, 0, 0], F, M, R27, 540);
-  const best = curve.reduce((a, b) => (b.migrationPerRev > a.migrationPerRev ? b : a));
-  near(best.pinPap, 27 / 8, 0.02, "argmax pin-PAP");
-  // analytic: π R sin2θ ΔI / I⊥
-  const analytic = Math.PI * R27 * (M.high - M.low) / M.high;
-  near(best.migrationPerRev, analytic, 1e-4);
-  // no migration with spin about a principal axis
-  near(curve[0].migrationPerRev, 0, 1e-12);
-  near(curve[curve.length - 1].migrationPerRev, 0, 1e-9);
-});
-
-test("polhode of a symmetric core keeps the pin–PAP distance constant", () => {
-  const M = L.principalMoments({ rgLow: 2.5, differential: 0.05 });
-  const F = L.principalFrame([0, 0, 1], [1, 0, 0]);
-  const pap = L.step([0, 0, 1], [1, 0, 0], 4, R27);
-  const path = L.polhode(pap, F, M, 30, 64);
-  for (const w of path) near(L.arc(w, [0, 0, 1], R27), 4, 1e-6);
-});
-
-test("polhode conserves |L| and kinetic energy (asymmetric)", () => {
-  const M = L.principalMoments({ rgLow: 2.48, differential: 0.054, intermediateDifferential: 0.018 });
-  const F = L.principalFrame([0, 0, 1], [1, 0, 0]);
-  let w = L.vec.normalize([0.6, 0.3, 0.74]);
-  const E0 = L.vec.dot(w, L.applyInertia(w, F, M)), L0 = L.vec.norm(L.applyInertia(w, F, M));
-  // integrate un-normalised to test the integrator itself
-  const h = 2 * Math.PI / 200;
-  for (let i = 0; i < 200 * 20; i++) {
-    const f = x => L.eulerRate(x, F, M);
-    const k1 = f(w), k2 = f(L.vec.add(w, L.vec.scale(k1, h / 2))), k3 = f(L.vec.add(w, L.vec.scale(k2, h / 2))), k4 = f(L.vec.add(w, L.vec.scale(k3, h)));
-    w = L.vec.add(w, L.vec.scale(L.vec.add(L.vec.add(k1, L.vec.scale(k2, 2)), L.vec.add(L.vec.scale(k3, 2), k4)), h / 6));
-  }
-  near(L.vec.dot(w, L.applyInertia(w, F, M)), E0, 1e-8, "energy");
-  near(L.vec.norm(L.applyInertia(w, F, M)), L0, 1e-8, "|L|");
-});
-
-// ---------------------------------------------------------------- formatting
 test("inch formatting and parsing", () => {
   assert.equal(L.formatInches(4.5), "4 1/2″");
   assert.equal(L.formatInches(2.8125), "2 13/16″");

@@ -18,7 +18,7 @@
   const NAME = { thumb: "サム", middle: "中指", ring: "薬指", pinky: "小指" };
 
   // ===================================================================== tabs
-  const TABS = ["customer", "measure", "layout", "arsenal", "sim"];
+  const TABS = ["customer", "measure", "layout", "arsenal"];
   function go(tab, { scroll = true } = {}) {
     if (!TABS.includes(tab)) tab = "customer";
     document.querySelectorAll(".tab-btn").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
