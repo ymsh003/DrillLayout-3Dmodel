@@ -47,8 +47,11 @@
   /** Customer fields the layout model uses. */
   const CUSTOMER_MODEL_KEYS = ["handedness", "bowlingStyle", "twoHandThumbUse"];
 
-  /** 2. Measure sheet: js/measure.js fields + notes. */
-  const MEASURE_DEFAULTS = { ...MS.DEFAULTS, notes: "" };
+  /**
+   * 2. Measure sheet: js/measure.js fields + notes + the fit record (js/fit-stats.js):
+   * grip style, hand length (AIST L02, mm) and how the drilled ball fit.
+   */
+  const MEASURE_DEFAULTS = { ...MS.DEFAULTS, notes: "", gripStyle: "", handLengthMm: null, fit: "" };
   /** Keys of a sheet that the layout model uses. */
   const SHEET_MODEL_KEYS = [...MS.KEYS];
 
@@ -230,7 +233,8 @@
         const c = find("customers", customerId); if (!c) return null;
         const base = api.currentMeasure(c) || MEASURE_DEFAULTS;
         const { id, date, ...copy } = base;
-        const m = { ...MEASURE_DEFAULTS, ...copy, ...sheetFields(fields), id: uid("m"), date: fields.date || today() };
+        // a new sheet starts unconfirmed: the fit of the previous one does not carry over
+        const m = { ...MEASURE_DEFAULTS, ...copy, fit: "", ...sheetFields(fields), id: uid("m"), date: fields.date || today() };
         c.measures.push(m); c.updatedAt = nowIso(); commit(); return m;
       },
       updateMeasure(customerId, measureId, patch) {

@@ -17,6 +17,7 @@
  */
 (function () {
   "use strict";
+  const FS = window.FitStats;
   const S = window.ProStore, E = window.Evaluate, L = window.DrillLayout, MS = window.MeasureSheet, BC = window.BallCatalog;
   const API = window.DesignerAPI;
   const store = S.createStore();
@@ -167,6 +168,34 @@
     }));
   }
   // ===================================================================== 2. measure sheet: selection, history, re-measure
+  /**
+   * Starting point from this shop's good fits (js/fit-stats.js): the span (E-G) and
+   * grip angle of customers with the same grip style, at this hand length when
+   * there are enough records with one; and this sheet's own values beside it.
+   */
+  function drawFitEst(c, m) {
+    const el = $("#fitEst"); if (!el) return;
+    const i32 = v => f64(Math.round(v * 32) / 32), deg = v => `${v.toFixed(1)}°`;
+    const cur = FS.sheetFit(m, c.handedness === "left" ? "left" : "right");
+    const curTxt = cur ? `このシート：スパン（E-G）${i32(cur.span)}・握り角 ${deg(cur.angle)}` : "";
+    if (!m.gripStyle) { el.innerHTML = `<p class="note">握り方を選ぶと、この店で「ちょうどよい」だったお客様の記録から目安を出します。</p>`; return; }
+    const style = FS.STYLES.find(x => x.value === m.gripStyle).label.replace(/（.*$/, "");
+    const e = FS.estimate(FS.records(store.db.customers, m.id), m.gripStyle, +m.handLengthMm);
+    let body;
+    if (e.mode === "reg") {
+      body = `手の長さ ${e.hand} mm の目安（${style}・記録 ${e.nHand} 件から直線で推定）<br>
+        スパン（E-G）<b>${i32(e.span.est)}</b>（ばらつき ±${i32(e.span.sd)}）・握り角 <b>${deg(e.angle.est)}</b>（±${e.angle.sd.toFixed(1)}°）<br>
+        <small>手の長さとの相関 r = ${e.span.r.toFixed(2)}（スパン）／${e.angle.r.toFixed(2)}（握り角）${e.inRange ? "" : `<span class="warn">・記録の範囲 ${e.handRange[0]}–${e.handRange[1]} mm の外です</span>`}</small>`;
+      if (cur) body += `<br><small>${curTxt}（目安との差 握り角 ${(cur.angle - e.angle.est >= 0 ? "+" : "−") + Math.abs(cur.angle - e.angle.est).toFixed(1)}°）</small>`;
+    } else if (e.mode === "dist") {
+      body = `${style}で「ちょうどよい」だった ${e.n} 件（手の長さで絞れるのは ${e.nHand} 件・${FS.MIN_REG} 件から）<br>
+        スパン（E-G）中央 <b>${i32(e.span.med)}</b>（${i32(e.span.lo)}–${i32(e.span.hi)}）・握り角 中央 <b>${deg(e.angle.med)}</b>（${deg(e.angle.lo)}–${deg(e.angle.hi)}）`;
+      if (cur) body += `<br><small>${curTxt}</small>`;
+    } else {
+      body = `${style}で「ちょうどよい」の記録が ${e.n} 件です。${FS.MIN_N} 件たまると目安が出ます。`;
+    }
+    el.innerHTML = `<p class="note">${body}</p>`;
+  }
   function renderSheetBox() {
     const box = $("#sheetBox"), c = customer();
     if (!c) { box.innerHTML = `<div class="btnrow"><button class="btn" type="button" data-go="customer">お客様を選ぶ</button></div>`; return; }
@@ -178,6 +207,12 @@
     const fresh = MS.KEYS.every(k => near(m[k], MS.DEFAULTS[k]));
     box.innerHTML = `
       ${fresh ? `<p class="note warn">まだ最初の値（見本）のままです。お客様の手を測った値に直してください。</p>` : ""}
+      <div class="fitbox" id="fitInfo">
+        ${txt("gripStyle", "握り方", m.gripStyle || "", { opts: FS.STYLES.map(x => [x.value, x.label]) })}
+        ${txt("handLengthMm", "手の長さ（手首のしわ→中指の先, mm）", m.handLengthMm ?? "", { type: "number", ph: "例：178" })}
+        <div class="fit-est" id="fitEst"></div>
+        ${txt("fit", "合い具合（投げてもらったあと）", m.fit || "", { opts: FS.FITS.map(x => [x.value, x.label]) })}
+      </div>
       ${ms.length > 1 ? `<div class="field txt"><div class="row"><label for="measSel">測った日</label></div>
         <select id="measSel">${ms.map((x, i) => `<option value="${x.id}"${x.id === m.id ? " selected" : ""}>${esc(x.date || "日付なし")}${i === 0 ? "（最新）" : ""}</option>`).join("")}</select></div>` : ""}
       <details class="more" id="dMeasInfo"><summary>${esc(m.date || "")} に測定 ・ メモ・印刷・測り直し</summary>
@@ -185,6 +220,8 @@
       <div class="btnrow"><button class="btn" id="btnMeasNew" type="button" title="今のシートを元に、今日の日付の新しいシートを作ります（前のシートは履歴として残ります）">測り直す（新しいシート）</button>
         <button class="btn" id="btnMeasPrint" type="button">印刷</button>${ms.length > 1 ? `<button class="btn bad" id="btnMeasDel" type="button">このシートを削除</button>` : ""}</div></details>`;
     if ($("#measSel")) $("#measSel").addEventListener("change", e => { ui.measureId = e.target.value; ui.itemId = null; loadSheet(); renderAll(); });
+    bind($("#fitInfo"), (k, v) => { store.updateMeasure(c.id, m.id, { [k]: k === "handLengthMm" ? (Number.isFinite(v) && v > 0 ? v : null) : v }); drawFitEst(c, sheet()); });
+    drawFitEst(c, m);
     bind($("#measInfo"), (k, v) => { store.updateMeasure(c.id, m.id, { [k]: v }); if (k === "date") { renderCustomer(); renderSheetBox(); } });
     $("#btnMeasNew").addEventListener("click", () => {
       const n = store.addMeasure(c.id, S.sheetFieldsFromDesigner(API.getState()));
