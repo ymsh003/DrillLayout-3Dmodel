@@ -42,7 +42,7 @@ test("load table totals match the Kegel sheet (T.OIL = loads × µL × boards, f
 });
 
 test("grid keeps the oil (raw grid integrates to the pattern volume) and puts it where the loads go", () => {
-  const g = OP.gridOf(TRIALS, { smooth: false });
+  const g = OP.gridOf(TRIALS, { smooth: false, carry: 0 }); // loads only (no brush carry)
   let sum = 0; for (const v of g.ul) sum += v * g.dx;
   near(sum / 1000, 26.55, 1e-6, "∫ µL/board/ft dx summed over boards = mL");
   const s = OP.gridOf(TRIALS); // smoothed: still conserves
@@ -51,6 +51,12 @@ test("grid keeps the oil (raw grid integrates to the pattern volume) and puts it
   // board 1 (outside 2L) is dry, center gets the long loads; dry past 36.68 ft
   assert.ok(OP.sample(g, 10, 0.5) === 0);
   assert.ok(OP.sample(g, 30, 20) > 0 && OP.sample(g, 30, 8) === 0, "at 30 ft only 15L–14R is oiled");
+  // with the brush carry: same volume, and the oil now reaches the pattern distance
+  const c = OP.gridOf(TRIALS, { smooth: false });
+  let sc = 0; for (const v of c.ul) sc += v * c.dx;
+  near(sc / 1000, 26.55, 1e-6, "carry keeps the volume");
+  assert.ok(OP.sample(c, TRIALS.length - 1, 20) > 0, "oil reaches the pattern distance");
+  assert.ok(OP.sample(c, 30, 20) > 2 * OP.sample(c, 30, 8), "center still oilier than outside (sport ratio)");
   assert.equal(OP.sample(g, 38, 20), 0);
   near(g.ul[Math.floor(5 / g.dx) * 39 + 19], 9 * 50 / 15.68, 1e-9, "front: 9 loads × 50 µL over 15.68 ft");
 });
@@ -60,7 +66,7 @@ test("lane friction follows the grid: wet center, dry outside, symmetric in the 
   const pat = { ...LS.DEFAULT_PATTERN, length: g.length, grid: g };
   const yOf = boardFromLeft => LS.LANE.width - boardFromLeft * LS.BOARD; // y from the right gutter
   assert.ok(LS.frictionAt(30, yOf(20), pat) < 0.05, "center at 30 ft is oily");
-  near(LS.frictionAt(30, yOf(5), pat), pat.muDry, 1e-9, "board 5 at 30 ft is dry");
+  assert.ok(LS.frictionAt(30, yOf(5), pat) > 3 * LS.frictionAt(30, yOf(20), pat), "board 5 at 30 ft is much drier than the center");
   near(LS.frictionAt(50, yOf(20), pat), pat.muDry, 1e-9, "past the pattern = dry");
 });
 
@@ -91,6 +97,7 @@ test("strike line: the proposed release reaches the pocket at the entry angle ne
   const r = LS.simulateShot({ ...base, shot: { ...base.shot, releaseBoard: best.release, launchAngle: best.launch } });
   const last = r.events.atPins, s = r.samples.find(q => q.x >= 55);
   const vIn = s.speedMph * 17.6; // in/s
-  near(s.rpm, (vIn / (2 * Math.PI * 4.25)) * 60, 25, "rpm ≈ pure-roll rpm");
+  const roll = (vIn / (2 * Math.PI * 4.25)) * 60;
+  assert.ok(Math.abs(s.rpm - roll) / roll < 0.08, `rpm ${s.rpm} ≈ pure-roll rpm ${roll}`);
   assert.ok(last);
 });

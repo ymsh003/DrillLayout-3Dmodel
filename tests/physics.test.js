@@ -115,7 +115,7 @@ test("calibration: reproduces the USBC Harry-test path and speed loss", () => {
   let e = 0, n = 0;
   for (let x = 11; x <= 59; x += 2) { e += (at(x).y - harry(x)) ** 2; n++; }
   const rms = Math.sqrt(e / n);
-  assert.ok(rms < 2.0, `path RMS ${rms} in`);
+  assert.ok(rms < 1.2, `path RMS ${rms} in`);
   near(r.events.speedLoss13to49, 1.90, 0.3, "Δv 13–49 ft");
   near(r.events.speedLoss13to60, 2.69, 0.2, "Δv 13–60 ft");
 });

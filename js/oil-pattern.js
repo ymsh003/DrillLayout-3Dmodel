@@ -27,7 +27,9 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
   const BOARDS = 39;
-  const UNITS_PER_UL_FT = 1.4;
+  const UNITS_PER_UL_FT = 1.0;
+  /** Share of each forward load the buffer brush carries from its window on to the pattern distance. */
+  let BRUSH_CARRY = 0.4;
 
   /** "2L" → 2, "2R" → 38, "20" → 20 (board counted from the left, 1–39). */
   function boardOf(s) {
@@ -38,7 +40,7 @@
   }
 
   /** Oil grid: { dx, nx, length, boards, data: Float64Array (units), ul: Float64Array (µL/board/ft) }. */
-  function gridOf(p, { dx = 0.5, smooth = true } = {}) {
+  function gridOf(p, { dx = 0.5, smooth = true, carry = BRUSH_CARRY } = {}) {
     const length = Math.max(1, Number(p.length) || 0, ...[...(p.forward || []), ...(p.reverse || [])].map(r => Math.max(r.from, r.to)));
     const nx = Math.ceil(length / dx);
     const ul = new Float64Array(nx * BOARDS);
@@ -50,14 +52,19 @@
       if (x1 - x0 < 1e-6) continue;
       const nb = Math.abs(b - a) + 1;
       const perBoard = Number.isFinite(r.total) && r.total > 0 ? r.total / nb : r.loads * r.mics; // the sheet's T.OIL wins (multi-pump rows)
-      const dens = perBoard / (x1 - x0); // µL per board per ft
-      for (let i = 0; i < nx; i++) {
-        const c0 = i * dx, c1 = c0 + dx;
-        const ov = Math.min(c1, x1) - Math.max(c0, x0);
-        if (ov <= 0) continue;
-        const v = dens * ov / dx;
-        for (let k = Math.min(a, b); k <= Math.max(a, b); k++) ul[i * BOARDS + k - 1] += v;
-      }
+      // forward pass: the brush carries a share of the oil on to the pattern distance
+      const fwd = (p.forward || []).includes(r), tail = fwd && carry > 0 && length - x1 > 0.5 ? carry : 0;
+      const put = (lo, hi, amount) => {
+        const dens = amount / (hi - lo); // µL per board per ft
+        for (let i = 0; i < nx; i++) {
+          const c0 = i * dx, c1 = c0 + dx, ov = Math.min(c1, hi) - Math.max(c0, lo);
+          if (ov <= 0) continue;
+          const v = dens * ov / dx;
+          for (let k = Math.min(a, b); k <= Math.max(a, b); k++) ul[i * BOARDS + k - 1] += v;
+        }
+      };
+      put(x0, x1, perBoard * (1 - tail));
+      if (tail) put(x1, length, perBoard * tail);
     }
     let g = ul;
     if (smooth) {
@@ -122,5 +129,5 @@
     return grids.get(id);
   }
 
-  return { BOARDS, UNITS_PER_UL_FT, boardOf, gridOf, sample, totals, ratioAt, register, library, find, gridFor };
+  return { BOARDS, UNITS_PER_UL_FT, get BRUSH_CARRY() { return BRUSH_CARRY; }, setBrushCarry(v) { BRUSH_CARRY = v; grids.clear(); }, boardOf, gridOf, sample, totals, ratioAt, register, library, find, gridFor };
 });

@@ -49,7 +49,7 @@
    * Harry test (docs/FIELD-IMPROVEMENTS.md §4).
    */
   const USBC_STUDY_PROFILE = [[0, 30], [8, 30], [32, 12], [51, 5], [53, 0]];
-  const DEFAULT_PATTERN = { length: 53, volume: 1, profile: USBC_STUDY_PROFILE, muDry: 0.28, muLub: 0.005, u0: 10, house: false, houseBoards: 10, houseRatio: 0.5 };
+  const DEFAULT_PATTERN = { length: 53, volume: 1, profile: USBC_STUDY_PROFILE, muDry: 0.20, muLub: 0.005, u0: 10, house: false, houseBoards: 10, houseRatio: 0.5 };
   const DEFAULT_SHOT = { speedMph: 17, rpm: 375, axisRotation: 45, axisTilt: 10, launchAngle: 1.5, releaseBoard: 17 };
   /** Air drag on a sphere (Re ≈ 1e5, subcritical). */
   const AIR = { rho: 1.2, cd: 0.47 };
@@ -107,7 +107,7 @@
    * interface sees u + κ·b. Track width = oil-ring width. The ball starts clean
    * (wiped). Calibration: docs/FIELD-IMPROVEMENTS.md §4.
    */
-  const DEFAULT_COVER = { enabled: true, transfer: 0.1, kappa: 1, trackWidth: 1.0, points: 2400 };
+  const DEFAULT_COVER = { enabled: true, transfer: 0.05, kappa: 0.5, trackWidth: 1.0, points: 2400 };
   function fibonacciSphere(n) {
     const pts = new Array(n), ga = Math.PI * (3 - Math.sqrt(5));
     for (let i = 0; i < n; i++) {
