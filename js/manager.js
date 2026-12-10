@@ -116,7 +116,6 @@
           <td>${LABEL.hand[x.handedness]}</td><td>${esc(LABEL.style[x.bowlingStyle] || "")}</td><td>${esc((x.updatedAt || "").slice(0, 10))}</td></tr>`).join("")}</table>`
         : `<p class="note">${!store.db.customers.length ? "まだお客様が登録されていません。" : q ? "該当するお客様はいません。" : `登録 ${store.db.customers.length}名`}</p>`}
       <div class="btnrow"><button class="btn" id="btnNewCust" type="button">＋ 新規のお客様</button>
-        ${c ? `<button class="btn" id="btnUnsel" type="button">選択を解除</button>` : ""}
         ${store.db.customers.length ? "" : `<button class="btn" id="btnDemo" type="button" title="架空のお客様1名とメーカーカタログのボール3個">デモデータで試す</button>`}</div>`;
     if (c) {
       const ms = store.sheets(c), m = sheet();
@@ -129,7 +128,6 @@
         ${c.bowlingStyle === "twoHand" ? txt("twoHandThumbUse", "両手投げのサム", c.twoHandThumbUse, { opts: [["yes", "使用する"], ["no", "使用しない"]] }) : ""}
         ${txt("phone", "電話", c.phone, { type: "tel" })}${txt("email", "メール", c.email, { type: "email" })}
         ${txt("notes", "メモ", c.notes, { area: true })}
-        <details class="more" id="dCustLog"><summary>変更の記録（任意）</summary><div id="custLog">${txt("summary", "変更内容", "", { ph: "例：電話番号の変更" })}${txt("reason", "変更理由", "", { ph: "任意" })}</div></details>
         <div class="btnrow"><button class="btn primary" id="btnCustSave" type="button">個人情報を保存</button><button class="btn bad" id="btnDelCust" type="button">このお客様を削除</button></div>
         ${c.history.length ? `<details class="more" id="dCustHist"><summary>変更履歴（${c.history.length}件）</summary><table class="data tight">${c.history.slice().reverse().map(h => `<tr><td>${esc((h.at || "").slice(0, 10))}</td><td>${esc(h.summary)}${h.reason ? `<br><span style="color:var(--faint)">${esc(h.reason)}</span>` : ""}</td></tr>`).join("")}</table></details>` : ""}
       </div></details>`;
@@ -149,16 +147,15 @@
       const d = $("#dCustInfo"); if (d) d.open = true; const f = $("#pm_familyName"); if (f) f.focus();
       toast("お客様を作成しました。個人情報を入力して保存してください");
     });
-    const un = $("#btnUnsel"); if (un) un.addEventListener("click", () => selectCustomer(null));
     const demo = $("#btnDemo"); if (demo) demo.addEventListener("click", addDemo);
     $("#btnExport").addEventListener("click", exportData);
     $("#impFile").addEventListener("change", importData);
     if (!c) return;
     $("#btnCustSave").addEventListener("click", () => {
-      const f = readForm($("#custInfo")), { summary, reason, ...personal } = f;
+      const personal = readForm($("#custInfo"));
       const changed = S.CUSTOMER_KEYS.filter(k => personal[k] !== undefined && personal[k] !== c[k]);
       if (!changed.length) { toast("変更はありません"); return; }
-      store.updateCustomer(c.id, personal, { summary: summary || "個人情報の更新", reason });
+      store.updateCustomer(c.id, personal);
       API.apply(S.toDesignerState({ customer: store.customer(c.id) }));
       renderAll(); toast("個人情報を保存しました");
     });
@@ -469,7 +466,7 @@
     const c = customer();
     const items = c ? store.arsenalOf(c.id).filter(a => a.status !== "retired") : [];
     const cur = item();
-    box.innerHTML = `<div class="ctl"><label class="frow" for="selModelBall"><span class="n">コア</span><select class="fsel" id="selModelBall">
+    box.innerHTML = `<div class="ctl"><label class="frow" for="selModelBall"><span class="n">表示するボール</span><select class="fsel" id="selModelBall">
       <option value="">標準（指定なし）</option>
       ${items.map(a => `<option value="${a.id}"${cur && cur.id === a.id ? " selected" : ""}>${esc(ballName(itemBall(a)))} ${a.weightLb} lb</option>`).join("")}
       ${!cur && ui.ballRef ? `<option value="__cur" selected>${esc(ballName(store.resolveBall(ui.ballRef)))}（追加前）</option>` : ""}

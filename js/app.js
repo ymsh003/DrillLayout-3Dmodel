@@ -859,12 +859,7 @@
     const s = state.handedness === "left" ? -1 : 1;
     const fiu = v => `${L.formatInches(v, { unit: false })} in`;
     const dsym = (v, p, n) => `${L.formatInches(Math.abs(v), { unit: false })} ${v < 0 ? n : p}`;
-    $("#handednessLabel").textContent = s > 0 ? "右利き" : "左利き";
     $("#papNotationLabel").textContent = `${dsym(state.papOver, s > 0 ? "→" : "←", s > 0 ? "←" : "→")} × ${dsym(state.papUp, "↑", "↓")}`;
-    $("#sumLabel").textContent = `${d.angleSum}°`;
-    $("#sumLabel").className = "r" + (d.angleSum < 30 || d.angleSum > 160 ? " warn" : "");
-    $("#sumLabel").title = "MoRich推奨 30°–160°（小さいほど早く動く）";
-    if ($("#cgInputLabel")) $("#cgInputLabel").textContent = state.cgInput === "measured" ? "実測値" : "角度";
     const tri = model.cgTriangle;
     $("#cgNote").innerHTML = !asym ? "" : state.cgInput === "measured"
       ? (tri.valid ? `3つの実測距離から、CGの向きは PIN→MB線から ${Math.abs(model.cgAngle).toFixed(1)}°（${model.cgAngle >= 0 ? "左" : "右"}側）。` : `<span class="warn">PIN-CG・PIN-MB・CG-MB の3つの距離が三角形になりません。実測値を確認してください（角度入力の値で計算中）。</span>`)
@@ -875,22 +870,11 @@
     const holes = model.drill.holes, thumb = holes.find(h => h.name === "thumb");
     const pinEdge = Math.min(...holes.map(h => dist(lay.pin, h.center) - h.dia / 2));
     const rows = [
-      ["PIN–GC", fi(d.pinToGc)],
-      ["PAP–GC", fi(d.papToGc)],
-      ["CG–GC", fi(dist(lay.cg, lay.gripCenter))],
-      ...(asym && lay.mb ? [["MB–GC", fi(dist(lay.mb, lay.gripCenter))]] : []),
-      ["ピンバッファ（PIN–VAL線）", fi(d.pinBuffer)],
-      ...(thumb ? [["GC–サム穴中心 / PAP–サム穴中心", `${fi(dist(lay.gripCenter, thumb.center))} / ${fi(dist(lay.pap, thumb.center))}`]] : [["サム穴", "なし（サムレス／両手投げ）"]]),
       ...holes.map(h => [`${h.label}の穴`, `${h.gripLabel || ""} ${f64(h.dia)}${h.innerDia < h.dia - 1e-6 ? `（内径 ${f64(h.innerDia)}）` : ""} × 深さ ${f64(h.depth)}`]),
-      ["PIN–いちばん近い穴の縁", `<span class="${pinEdge < 0 ? "warn" : pinEdge < 1 ? "warn" : ""}">${fi(pinEdge)}</span>`],
-      ["PIN–PAP（検算）", fi(d.pinToPap)],
-      ["PAP（GCから再計測）", gripText(d.papInGrip)],
-      ["ドリリングアングル（再計測）", `${d.drillAngleMeasured.toFixed(2)}°`],
-      ["VALアングル（再計測）", `${d.valAngleMeasured.toFixed(2)}°`],
-      ["PIN–CG", fi(d.pinToCg)],
-      ["CG位置（GC基準）", gripText(d.cgInGrip)],
-      ...(asym && lay.mb ? [["PIN–MB", fi(dist(lay.pin, lay.mb))]] : []),
-      ["GC 座標 [x, y, z] (in)", `[${P.join(", ")}]`]
+      ["PINからいちばん近い穴の縁まで", `<span class="${pinEdge < 1 ? "warn" : ""}">${fi(pinEdge)}</span>`],
+      ["ピンバッファ（PIN–VAL線）", fi(d.pinBuffer)],
+      ["CGの位置（GCから）", gripText(d.cgInGrip)],
+      ["PIN–GC", fi(d.pinToGc)]
     ];
     $("#resultTable").innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
     renderMarking(lay, holes, s);

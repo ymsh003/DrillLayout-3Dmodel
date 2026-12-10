@@ -63,7 +63,7 @@
     header.top { padding: 12px 14px 8px; background: #11161d; }
     .kicker { color: #67d8b4; font-size: 11px; font-weight: 700; letter-spacing: .14em; }
     .tabs {
-      position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+      position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
       padding: 8px 10px; background: rgba(15,18,23,.96); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px);
     }
     .tab-btn {
@@ -409,19 +409,46 @@
     .gt-ins { fill: #d08a3c; stroke: #ffb347; stroke-width: 1.5; } .gt-ball { fill: #2b4d63; } .gt-hole { fill: #05080c; stroke: #ffd59a; stroke-width: 1.2; } .gt-thumb { fill: var(--muted); }
     .gtile.on .gt-thumb { fill: var(--brand); }
     p.gt-desc { margin: 6px 0 8px; font-size: 12px; color: var(--muted); }
+
+    /* ---- readability for every user (large text, large targets, clear contrast) ---- */
+    :root { --muted: #b7c2cf; }
+    body { font-size: 16px; line-height: 1.55; }
+    h1 { font-size: clamp(16px, 5vw, 20px); white-space: nowrap; }
+    .toast { bottom: 16px !important; top: auto !important; max-width: calc(100vw - 32px); width: max-content; font-size: 16px; }
+    legend { font-size: 18px; }
+    .tab-btn { font-size: 14px; font-weight: 600; padding: 8px 2px; gap: 4px; }
+    .tab-btn b { width: 26px; height: 26px; font-size: 14px; }
+    .btn { min-height: 48px; padding: 10px 16px; font-size: 16px; border-radius: 10px; }
+    .next { min-height: 56px; font-size: 17px; }
+    .note, p.lead, .gt-head, p.gt-desc, .ms-key, .ms-warn, .warnings li { font-size: 15px; }
+    select, input, textarea, .fsel { font-size: 16px !important; min-height: 46px; }
+    label, .frow .n, .ctl .n { font-size: 15px; }
+    details.more > summary, details.acc > summary { font-size: 16px; padding: 12px 0; }
+    table.data, table.data.tight, .kv, .bc-grid, ol.steps { font-size: 15px; }
+    table.data td, table.data th { padding-top: 8px; padding-bottom: 8px; }
+    .ac-name { font-size: 17px; } .ac-row { font-size: 15px; }
+    .status { font-size: 14px; }
+    h2.group { font-size: 15px; }
+    h3.sub { font-size: 16px; }
+    .hdr-cust { font-size: 15px; min-height: 44px; }
+    .gtile span { font-size: clamp(12px, 3.4vw, 14px); }
+    #resultTable tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    #resultTable td { display: block; text-align: left !important; padding: 0 !important; border: 0 !important; }
+    #resultTable td:first-child { color: var(--muted); font-size: 14px; }
+    #resultTable td:last-child { font-size: 17px; font-weight: 600; }
   </style>
 </head>
 <body data-tab="customer">
   <div class="app">
     <header class="top">
-      <div class="brand"><div class="kicker">DRILL LAYOUT 3D</div><h1>ボウリング ドリル設計</h1></div>
+      <div class="brand"><h1>ボウリング ドリル設計</h1></div>
       <button class="hdr-cust empty" id="hdrCustomer" type="button" data-go="customer">お客様を選ぶ</button>
     </header>
     <nav class="tabs" role="tablist" aria-label="作業の手順">
       <button class="tab-btn" role="tab" data-tab="customer" type="button"><b>1</b>お客様</button>
       <button class="tab-btn" role="tab" data-tab="measure" type="button"><b>2</b>メジャー</button>
-      <button class="tab-btn" role="tab" data-tab="layout" type="button"><b>3</b>モデル</button>
-      <button class="tab-btn" role="tab" data-tab="arsenal" type="button"><b>4</b>アーセナル</button>
+      <button class="tab-btn" role="tab" data-tab="layout" type="button"><b>3</b>レイアウト</button>
+      <button class="tab-btn" role="tab" data-tab="arsenal" type="button"><b>4</b>ボール</button>
     </nav>
 
     <!-- 1. customer: personal information only -->
@@ -446,7 +473,7 @@
         <legend>個人PAP</legend>
         <div id="papBox"></div>
       </fieldset>
-      <button class="btn next" type="button" data-go="layout">モデルへ進む</button>
+      <button class="btn next" type="button" data-go="layout">レイアウトへ進む</button>
     </section>
 
     <!-- 4. layout: 3D on top, the Dual Angle inputs, then results folded by topic -->
@@ -464,9 +491,7 @@
         <legend>Dual Angle レイアウト</legend>
         <div id="layoutFields"></div>
         <div class="kv">
-          <span>利き手</span><b id="handednessLabel">右利き</b>
-          <span>PAP（メジャー）</span><b id="papNotationLabel">5 → × 1/2 ↑</b>
-          <span>2角の和</span><b id="sumLabel">95°</b>
+          <span>PAP（メジャーシート）</span><b id="papNotationLabel">5 → × 1/2 ↑</b>
         </div>
         <ul class="warnings" id="warnings"></ul>
       </fieldset>
@@ -480,13 +505,13 @@
         <div id="markPlan"></div>
       </div></details>
 
-      <button class="btn next" type="button" data-go="arsenal">アーセナルへ</button>
+      <button class="btn next" type="button" data-go="arsenal">ボールへ進む</button>
     </section>
 
     <!-- 4. arsenal: the customer's balls; pick a ball and enter its details here -->
     <section class="tab" data-tab="arsenal" aria-label="アーセナル">
       <fieldset id="cardArsenal">
-        <legend>アーセナル<span class="status" id="hintArsenal"></span></legend>
+        <legend>お持ちのボール（アーセナル）<span class="status" id="hintArsenal"></span></legend>
         <div id="arsenalBody"></div>
       </fieldset>
       <div id="ballEditor">

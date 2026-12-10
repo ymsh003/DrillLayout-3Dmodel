@@ -126,18 +126,6 @@
   const offsetTxt = v => (v ? `${(v > 0) === (hand() > 0) ? "→ 右" : "← 左"} ${FR(v)}` : "0（センター）");
   const r64 = v => Math.round(v * 64) / 64;
   const th3 = v => `.${String(Math.round(v * 1000)).padStart(3, "0")}″`;
-  const ovalTxt = st => {
-    const z = MS.holeSizing(st, "thumb");
-    if (!z.oval) return "なし";
-    const o = z.oval, side = MS.OVAL_SIDES.find(x => x.value === o.side).label.replace(/（.*$/, "");
-    return `下穴 ${FR(r64(o.short))} → ${FR(r64(o.long))}（+${o.mm}mm＝${th3(o.extra)}）・角度 ${o.angle}°・${side}・深さ ${o.full ? "穴の底まで" : FR(o.depth)}`;
-  };
-  const ddTxt = (st, h) => {
-    const z = MS.holeSizing(st, h);
-    if (!z.dd) return "なし";
-    const d = z.dd, al = MS.DD_ALIGN.find(x => x.value === d.align).label.replace(/（.*$/, "");
-    return `${d.n}本・${d.concentric ? "同じ径" : al}：` + d.bits.map(b => `${b.i}本目 ${FR(r64(b.dia))}×深さ ${FR(r64(b.to))}`).join("、");
-  };
   /** Mill-table moves of the oval cut (Ebonite chart / Jayhawk): each end, passes of at most .030″. */
   const ovalMoves = st => {
     const z = MS.holeSizing(st, "thumb"); if (!z.oval) return "";
@@ -354,11 +342,10 @@
     const st = ST(), thumb = MS.hasThumbHole(st);
     const top = k => `<div class="ctl"><label class="frow"><span class="n">${{ handedness: "利き手", bowlingStyle: "投球スタイル", twoHandThumbUse: "両手投げのサム", spanMode: "スパンの測り方" }[k]}</span><select class="fsel" data-k="${k}"></select></label></div>`;
     box.innerHTML = `
-      <div class="ms-top">${top("handedness")}${top("bowlingStyle")}<div data-show="two-hand">${top("twoHandThumbUse")}</div>${thumb ? `<div class="ms-span">${top("spanMode")}</div>` : ""}</div>
+      ${thumb ? `<div class="ms-top"><div class="ms-span">${top("spanMode")}</div></div>` : ""}
       <div class="ms-key"><span><i style="background:var(--c-fmid)"></i>中指</span><span><i style="background:var(--c-fring)"></i>薬指</span>${thumb ? `<span><i style="background:var(--c-fthumb)"></i>サム</span>` : ""}<span><i style="background:var(--c-dist)"></i>スパン・ブリッジ</span></div>
       <div class="paper${thumb ? "" : " nothumb"}" id="msPaper"></div>
       <div class="ms-cards" id="msCards"></div>
-      <table class="ms-sum" id="msSum"></table>
       <div class="ms-warn" id="sheetWarn"></div>`;
     signature = sig();
     drawPaper();
@@ -525,21 +512,6 @@
     box.querySelectorAll("[data-sx]").forEach(el => { const h = el.dataset.sx; if (h === "pinky" && st.pinky !== "yes") { el.innerHTML = ""; return; } if (h === "thumb" && !MS.hasThumbHole(st)) return; const k = JSON.stringify(MS.holeSizing(st, h).sections) + st.handedness + st[h + "GripType"]; if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = sectionSvg(st, h); } });
     box.querySelectorAll("[data-lift]").forEach(el => { el.style.display = st.spanMode === "e2g" ? "" : "none"; });
     box.querySelectorAll('[data-show="two-hand"]').forEach(el => { el.style.display = st.bowlingStyle === "twoHand" ? "" : "none"; });
-    // summary in words
-    const thumb = MS.hasThumbHole(st);
-    const pitchTxt = h => `${signedPitch(h, "Fwd", st[h + "PitchFwd"])}・${signedPitch(h, "Lat", st[h + "PitchLat"])}`.replace(/（まっすぐ）/g, "");
-    const fingerTxt = f => {
-      const z = MS.holeSizing(st, f), bare = MS.isBare(st[f + "GripType"]);
-      return `${esc(z.label)}　${bare ? `穴径 ${FR(z.drillDia)}` : `外径 ${FR(z.drillDia)} / 内径 ${FR(z.innerDia)}（肉厚 ${fr(z.wall)}″${z.lift ? `・張り出し ${fr(z.lift)}″` : ""}）`}　深さ ${FR(st[f + "Depth"])}<br>ピッチ ${pitchTxt(f)}<br>ダブルドリル ${ddTxt(st, f)}`;
-    };
-    const tz = thumb ? MS.holeSizing(st, "thumb") : null;
-    $("#msSum").innerHTML = `
-      <tr><th class="c-mid" style="color:var(--c)">中指</th><td>${fingerTxt("middle")}</td></tr>
-      <tr><th class="c-ring" style="color:var(--c)">薬指</th><td>${fingerTxt("ring")}</td></tr>
-      ${st.pinky === "yes" ? `<tr><th class="c-pinky" style="color:var(--c)">小指</th><td>素掘り 穴径 ${FR(st.pinkyBareDia)}　深さ ${FR(st.pinkyDepth)}　${thumb ? `スパン ${FR(st.pinkySpan)}` : `基準線から ${FR(st.pinkyNoThumbOffset)}`}・薬指–小指ブリッジ ${FR(st.pinkyGap)}<br>ピッチ ${pitchTxt("pinky")}<br>ダブルドリル ${ddTxt(st, "pinky")}</td></tr>` : ""}
-      ${thumb ? `<tr><th class="c-thumb" style="color:var(--c)">サム</th><td>${st.thumbSolid !== "no" ? `ソリッド 外径 ${FR(tz.drillDia)} / ` : "素掘り / "}内径 ${FR(st.thumbInner)}　深さ ${FR(st.thumbDepth)}<br>ピッチ ${pitchTxt("thumb")}<br>オフセット ${offsetTxt(st.thumbOffset)}<br>オーバル ${ovalTxt(st)}${st.thumbOval === "yes" ? `<br><small>${ovalMoves(st)}</small>` : ""}<br>ダブルドリル ${ddTxt(st, "thumb")}</td></tr>
-      <tr><th class="c-dist" style="color:var(--c)">距離</th><td>${st.spanMode === "e2g" ? "エッジtoグリップ" : "エッジtoエッジ"}：中指スパン ${FR(st.middleSpan)}・薬指スパン ${FR(st.middleSpan + st.ringSpanOffset)}・ブリッジ ${FR(st.bridge)}${sp ? `<br>実測（ドリル後）：中指 E-E ${FR(r64(sp.middle.e2e.actual))} / E-G ${FR(r64(sp.middle.e2g.actual))}・薬指 E-E ${FR(r64(sp.ring.e2e.actual))} / E-G ${FR(r64(sp.ring.e2g.actual))}` : ""}</td></tr>`
-      : `<tr><th class="c-dist" style="color:var(--c)">距離</th><td>ブリッジ ${FR(st.bridge)}・基準線から 中指 ${FR(st.middleNoThumbOffset)} / 薬指 ${FR(st.ringNoThumbOffset)}</td></tr>`}`;
     const w = MS.validate(st, st).filter(x => x.level === "warn");
     $("#sheetWarn").innerHTML = w.map(x => `<span class="warn">${esc(x.text)}</span>`).join("<br>");
     refreshPap();
