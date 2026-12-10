@@ -101,65 +101,68 @@
 
   // ===================================================================== 1. customer (personal info) + 2. sheet selection
   function renderCustomer() { const box = $("#customerBody"); keepOpen(box, () => drawCustomer(box)); }
+  // Home page. No customer chosen: the customer list. A customer chosen: their personal info.
   function drawCustomer(box) {
     const c = customer();
-    // No browsing list: only the people the search finds (and the one selected).
-    const q = (ui.search || "").trim();
-    const list = q ? store.customers(q) : [];
-    $("#hintCustomer").textContent = c ? nameOf(c) : "未選択";
-    const hc = $("#hdrCustomer"); if (hc) { hc.textContent = c ? `${nameOf(c)} 様` : "お客様を選ぶ"; hc.classList.toggle("empty", !c); }
-    let html = `
-      <div class="field txt"><div class="row"><label for="custSearch">お客様を探す</label></div>
-        <input id="custSearch" type="search" value="${esc(ui.search)}" placeholder="氏名・ふりがな・登録番号・電話" autocomplete="off"></div>
-      ${list.length ? `<table class="data cmp pick tight"><tr><th>氏名</th><th>利き手</th><th>投球</th><th>更新日</th></tr>
-        ${list.slice(0, 30).map(x => `<tr data-cid="${x.id}" class="${x.id === ui.customerId ? "cur" : ""}"><td>${esc(nameOf(x))}${x.code ? ` <span style="color:var(--faint)">No.${esc(x.code)}</span>` : ""}</td>
-          <td>${LABEL.hand[x.handedness]}</td><td>${esc(LABEL.style[x.bowlingStyle] || "")}</td><td>${esc((x.updatedAt || "").slice(0, 10))}</td></tr>`).join("")}</table>`
-        : `<p class="note">${!store.db.customers.length ? "まだお客様が登録されていません。" : q ? "該当するお客様はいません。" : `登録 ${store.db.customers.length}名`}</p>`}
-      <div class="btnrow"><button class="btn" id="btnNewCust" type="button">＋ 新規のお客様</button>
-        ${store.db.customers.length ? "" : `<button class="btn" id="btnDemo" type="button" title="架空のお客様1名とメーカーカタログのボール3個">デモデータで試す</button>`}</div>`;
-    if (c) {
-      const ms = store.sheets(c), m = sheet();
-      ui.measureId = m.id;
-      html += `
-      <details class="more" id="dCustInfo"${c.familyName || c.givenName ? "" : " open"}><summary>個人情報</summary><div id="custInfo">
-        ${txt("familyName", "苗字", c.familyName)}${txt("givenName", "名前", c.givenName)}${txt("kana", "ふりがな", c.kana)}${txt("code", "登録番号", c.code)}
-        ${txt("handedness", "利き手", c.handedness, { opts: Object.entries(LABEL.hand) })}
-        ${txt("bowlingStyle", "投球スタイル", c.bowlingStyle, { opts: Object.entries(LABEL.style) })}
-        ${c.bowlingStyle === "twoHand" ? txt("twoHandThumbUse", "両手投げのサム", c.twoHandThumbUse, { opts: [["yes", "使用する"], ["no", "使用しない"]] }) : ""}
-        ${txt("phone", "電話", c.phone, { type: "tel" })}${txt("email", "メール", c.email, { type: "email" })}
-        ${txt("notes", "メモ", c.notes, { area: true })}
-        <div class="btnrow"><button class="btn primary" id="btnCustSave" type="button">個人情報を保存</button><button class="btn bad" id="btnDelCust" type="button">このお客様を削除</button></div>
-        ${c.history.length ? `<details class="more" id="dCustHist"><summary>変更履歴（${c.history.length}件）</summary><table class="data tight">${c.history.slice().reverse().map(h => `<tr><td>${esc((h.at || "").slice(0, 10))}</td><td>${esc(h.summary)}${h.reason ? `<br><span style="color:var(--faint)">${esc(h.reason)}</span>` : ""}</td></tr>`).join("")}</table></details>` : ""}
-      </div></details>`;
+    const title = $("#appTitle"); if (title) title.textContent = !c ? "ボウリング ドリル設計" : (!c.familyName && !c.givenName) ? "新しいお客様" : `${nameOf(c)} 様`;
+    if (!c) {
+      const q = (ui.search || "").trim(), all = store.db.customers.length;
+      const list = store.customers(q);
+      box.innerHTML = `
+        <h2 class="home-h">お客様</h2>
+        ${all ? `<input id="custSearch" type="search" value="${esc(ui.search)}" placeholder="名前・ふりがな・番号・電話で探す" autocomplete="off" aria-label="お客様を探す">` : ""}
+        <div class="clist">${list.slice(0, 100).map(x => `<button type="button" class="crow" data-cid="${x.id}"><b>${esc(nameOf(x))}</b><span>${LABEL.hand[x.handedness]}</span><small>${esc(x.kana || "")}${x.code ? `　No.${esc(x.code)}` : ""}</small></button>`).join("")}</div>
+        ${all && !list.length ? `<p class="note">見つかりません。</p>` : ""}
+        ${!all ? `<p class="note">まだお客様がいません。「＋ 新しいお客様」から登録します。</p>` : ""}
+        <div class="btnrow"><button class="btn primary" id="btnNewCust" type="button">＋ 新しいお客様</button>
+          ${all ? "" : `<button class="btn" id="btnDemo" type="button">見本のデータで試す</button>`}</div>
+        <details class="more" id="dBackup"><summary>データの保存・移動</summary><div>
+          <p class="note">データはこの端末の中だけにあります。端末の故障に備えて、ときどき「書き出し」でファイルに保存してください。${store.persisted ? "" : ` <span class="warn">この環境では自動保存できません。</span>`}</p>
+          <div class="btnrow"><button class="btn" id="btnExport" type="button">書き出し</button><label class="btn" for="impFile">読み込み</label><input type="file" id="impFile" accept="application/json,.json" hidden></div>
+          <label class="sw"><input type="checkbox" id="impReplace"> 読み込むとき、今のデータと入れ替える</label>
+        </div></details>`;
+      const sb = $("#custSearch");
+      if (sb) sb.addEventListener("input", e => { ui.search = e.target.value; const pos = e.target.selectionStart; renderCustomer(); const s2 = $("#custSearch"); s2.focus(); s2.setSelectionRange(pos, pos); });
+      box.querySelectorAll("[data-cid]").forEach(b => b.addEventListener("click", () => { selectCustomer(b.dataset.cid); window.UIShell.go("measure"); }));
+      $("#btnNewCust").addEventListener("click", () => {
+        const n = store.addCustomer({});
+        ui.search = ""; selectCustomer(n.id);
+        const f = $("#pm_familyName"); if (f) f.focus();
+      });
+      const demo = $("#btnDemo"); if (demo) demo.addEventListener("click", addDemo);
+      $("#btnExport").addEventListener("click", exportData);
+      $("#impFile").addEventListener("change", importData);
+      return;
     }
-    html += `<details class="more" id="dBackup"><summary>データのバックアップ</summary><div>
-        <p class="note">${store.db.customers.length}名・登録ボール${store.db.balls.length}・アーセナル${store.db.arsenal.length}。この端末だけに保存。${store.persisted ? "" : ` <span class="warn">この環境では保存できません。書き出しで保存してください。</span>`}</p>
-        <div class="btnrow"><button class="btn" id="btnExport" type="button">書き出し（JSON）</button><label class="btn" for="impFile">読み込み</label><input type="file" id="impFile" accept="application/json,.json" hidden></div>
-        <label class="sw"><input type="checkbox" id="impReplace"> 読み込み時に今のデータを置き換える</label>
-      </div></details>`;
-    box.innerHTML = html;
-
-    $("#custSearch").addEventListener("input", e => { ui.search = e.target.value; const pos = e.target.selectionStart; renderCustomer(); const s = $("#custSearch"); s.focus(); s.setSelectionRange(pos, pos); });
-    box.querySelectorAll("tr[data-cid]").forEach(tr => tr.addEventListener("click", () => selectCustomer(tr.dataset.cid)));
-    $("#btnNewCust").addEventListener("click", () => {
-      const n = store.addCustomer({});
-      ui.search = ""; selectCustomer(n.id, true);
-      const d = $("#dCustInfo"); if (d) d.open = true; const f = $("#pm_familyName"); if (f) f.focus();
-      toast("お客様を作成しました。個人情報を入力して保存してください");
-    });
-    const demo = $("#btnDemo"); if (demo) demo.addEventListener("click", addDemo);
-    $("#btnExport").addEventListener("click", exportData);
-    $("#impFile").addEventListener("change", importData);
-    if (!c) return;
-    $("#btnCustSave").addEventListener("click", () => {
-      const personal = readForm($("#custInfo"));
+    const isNew = !c.familyName && !c.givenName;
+    box.innerHTML = `
+      <div class="btnrow"><button class="btn" id="btnBack" type="button">‹ お客様の一覧</button></div>
+      <fieldset><legend>お客様情報</legend><div id="custInfo">
+        ${txt("familyName", "苗字", c.familyName)}${txt("givenName", "名前", c.givenName)}${txt("kana", "ふりがな", c.kana)}${txt("code", "会員番号", c.code)}
+        ${txt("handedness", "利き手", c.handedness, { opts: Object.entries(LABEL.hand) })}
+        ${txt("bowlingStyle", "投げ方", c.bowlingStyle, { opts: Object.entries(LABEL.style) })}
+        ${c.bowlingStyle === "twoHand" ? txt("twoHandThumbUse", "両手投げの親指", c.twoHandThumbUse, { opts: [["yes", "入れる"], ["no", "入れない"]] }) : ""}
+        ${txt("phone", "電話", c.phone, { type: "tel" })}
+        ${txt("notes", "メモ", c.notes, { area: true })}
+      </div>
+      <div class="btnrow"><button class="btn primary" id="btnCustSave" type="button">保存</button></div></fieldset>
+      <button class="btn next" type="button" data-go="measure">メジャーシートへ</button>
+      <details class="more" id="dCustMore"><summary>そのほか</summary>
+        ${txt("email", "メール", c.email, { type: "email" })}
+        ${c.history.length ? `<p class="note">変更の記録</p><table class="data tight">${c.history.slice().reverse().slice(0, 20).map(h => `<tr><td>${esc((h.at || "").slice(0, 10))}</td><td>${esc(h.summary)}</td></tr>`).join("")}</table>` : ""}
+        <div class="btnrow"><button class="btn bad" id="btnDelCust" type="button">このお客様を削除</button></div>
+      </details>`;
+    $("#btnBack").addEventListener("click", () => selectCustomer(null));
+    const save = () => {
+      const personal = { ...readForm($("#custInfo")), ...readForm($("#dCustMore")) };
       const changed = S.CUSTOMER_KEYS.filter(k => personal[k] !== undefined && personal[k] !== c[k]);
       if (!changed.length) { toast("変更はありません"); return; }
       store.updateCustomer(c.id, personal);
       API.apply(S.toDesignerState({ customer: store.customer(c.id) }));
-      renderAll(); toast("個人情報を保存しました");
-    });
-    $("#btnDelCust").addEventListener("click", e => armed(e.currentTarget, "delc", "もう一度押すと削除（シート・アーセナルも削除）", () => {
+      renderAll(); toast("保存しました");
+    };
+    $("#btnCustSave").addEventListener("click", save);
+    $("#btnDelCust").addEventListener("click", e => armed(e.currentTarget, "delc", "もう一度押すと削除します（シート・ボールも消えます）", () => {
       store.removeCustomer(c.id); ui.customerId = null; ui.itemId = null; renderAll(); toast("削除しました");
     }));
   }
@@ -173,13 +176,13 @@
     const ms = store.sheets(c), m = sheet();
     ui.measureId = m.id;
     box.innerHTML = `
-      <div class="field txt"><div class="row"><label for="measSel">メジャーシート</label><span class="unit">${ms.length}件</span></div>
-        <select id="measSel">${ms.map((x, i) => `<option value="${x.id}"${x.id === m.id ? " selected" : ""}>${esc(sheetLabel(x))}${i === 0 ? "（最新）" : ""}</option>`).join("")}</select></div>
-      <details class="more" id="dMeasInfo"><summary>測定日・メモ・印刷・再測定</summary>
-      <div id="measInfo">${txt("date", "測定日", m.date, { type: "date" })}${txt("notes", "シートのメモ（カット・ベベル・テープなど）", m.notes, { area: true })}</div>
-      <div class="btnrow"><button class="btn" id="btnMeasNew" type="button" title="今のシートを元に、今日の日付の新しいシートを作ります（前のシートは履歴として残ります）">再測定（新しいシート）</button>
-        <button class="btn" id="btnMeasPrint" type="button">メジャーシートを印刷</button>${ms.length > 1 ? `<button class="btn bad" id="btnMeasDel" type="button">このシートを削除</button>` : ""}</div></details>`;
-    $("#measSel").addEventListener("change", e => { ui.measureId = e.target.value; ui.itemId = null; loadSheet(); renderAll(); });
+      ${ms.length > 1 ? `<div class="field txt"><div class="row"><label for="measSel">測った日</label></div>
+        <select id="measSel">${ms.map((x, i) => `<option value="${x.id}"${x.id === m.id ? " selected" : ""}>${esc(x.date || "日付なし")}${i === 0 ? "（最新）" : ""}</option>`).join("")}</select></div>` : ""}
+      <details class="more" id="dMeasInfo"><summary>${esc(m.date || "")} に測定 ・ メモ・印刷・測り直し</summary>
+      <div id="measInfo">${txt("date", "測定日", m.date, { type: "date" })}${txt("notes", "メモ（カット・ベベル・テープなど）", m.notes, { area: true })}</div>
+      <div class="btnrow"><button class="btn" id="btnMeasNew" type="button" title="今のシートを元に、今日の日付の新しいシートを作ります（前のシートは履歴として残ります）">測り直す（新しいシート）</button>
+        <button class="btn" id="btnMeasPrint" type="button">印刷</button>${ms.length > 1 ? `<button class="btn bad" id="btnMeasDel" type="button">このシートを削除</button>` : ""}</div></details>`;
+    if ($("#measSel")) $("#measSel").addEventListener("change", e => { ui.measureId = e.target.value; ui.itemId = null; loadSheet(); renderAll(); });
     bind($("#measInfo"), (k, v) => { store.updateMeasure(c.id, m.id, { [k]: v }); if (k === "date") { renderCustomer(); renderSheetBox(); } });
     $("#btnMeasNew").addEventListener("click", () => {
       const n = store.addMeasure(c.id, S.sheetFieldsFromDesigner(API.getState()));
@@ -202,7 +205,6 @@
     const c = customer();
     if (c) loadSheet();
     renderAll();
-    if (c && !quiet) toast(`${nameOf(c)} 様のメジャーシート（${sheet().date}）を読み込みました`);
   }
   /** Designer edits → the selected sheet (and the customer's handedness / style). */
   function syncToStore() {
@@ -548,12 +550,7 @@
   }
 
   // ===================================================================== wiring
-  function renderSheetLink() {
-    const c = customer(), m = sheet(), el = $("#sheetLink"); if (!el) return;
-    el.innerHTML = c ? `<b>${esc(nameOf(c))}</b> 様・${esc(m.date)} のシートを編集中（自動保存）${ui.itemId ? "・アーセナルのボールのドリル用シート" : ""}`
-      : "お客様が未選択です（ここでの編集は保存されません）。「お客様」で選ぶとそのお客様のシートを読み込み、編集は自動で保存されます。";
-  }
-  function renderAll() { renderCustomer(); renderSheetBox(); renderSheetLink(); renderCatalog(); renderArsenal(); renderModelBall(); }
+  function renderAll() { renderCustomer(); renderSheetBox(); renderCatalog(); renderArsenal(); renderModelBall(); }
   let syncTimer = 0;
   API.onUpdate(kind => {
     if (kind !== "model") return;
@@ -566,10 +563,11 @@
       const a = document.activeElement;
       if (a && (a.closest("#customerBody") || a.closest("#sheetBox") || a.closest("#arsenalBody") || a.closest("#arsenalActions") || a.closest("#catalogBox"))) return; // don't redraw under the cursor
       if (changed) { renderCustomer(); renderSheetBox(); }
-      renderSheetLink(); renderArsenal();
+      renderArsenal();
       if (ui.ballRef) renderCatalog();
     }, 300);
   });
+  $("#btnList").addEventListener("click", () => { selectCustomer(null); window.UIShell.go("customer"); });
   renderAll();
   window.ProShop = { store, ui, selectCustomer, loadItem };
 })();

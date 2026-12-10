@@ -19,12 +19,13 @@
 
   // ===================================================================== tabs
   const TABS = ["customer", "measure", "layout", "arsenal"];
+  // The customer page is the home; the three tabs open only with a customer chosen.
   function go(tab, { scroll = true } = {}) {
     if (!TABS.includes(tab)) tab = "customer";
+    if (tab !== "customer" && !(window.ProShop && window.ProShop.ui.customerId)) tab = "customer";
     document.querySelectorAll(".tab-btn").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
     document.querySelectorAll("section.tab").forEach(s => s.classList.toggle("active", s.dataset.tab === tab));
     document.body.dataset.tab = tab;
-    try { sessionStorage.setItem("drilllayout.tab", tab); } catch { /* ignore */ }
     if (scroll) window.scrollTo({ top: 0, behavior: "auto" });
     requestAnimationFrame(() => { API.redraw(); if (tab === "measure") drawConnectors(); });
   }
@@ -343,7 +344,6 @@
     const top = k => `<div class="ctl"><label class="frow"><span class="n">${{ handedness: "利き手", bowlingStyle: "投球スタイル", twoHandThumbUse: "両手投げのサム", spanMode: "スパンの測り方" }[k]}</span><select class="fsel" data-k="${k}"></select></label></div>`;
     box.innerHTML = `
       ${thumb ? `<div class="ms-top"><div class="ms-span">${top("spanMode")}</div></div>` : ""}
-      <div class="ms-key"><span><i style="background:var(--c-fmid)"></i>中指</span><span><i style="background:var(--c-fring)"></i>薬指</span>${thumb ? `<span><i style="background:var(--c-fthumb)"></i>サム</span>` : ""}<span><i style="background:var(--c-dist)"></i>スパン・ブリッジ</span></div>
       <div class="paper${thumb ? "" : " nothumb"}" id="msPaper"></div>
       <div class="ms-cards" id="msCards"></div>
       <div class="ms-warn" id="sheetWarn"></div>`;
@@ -561,8 +561,6 @@
   API.onUpdate(kind => { if (kind === "model") refresh(); });
   window.addEventListener("resize", () => drawConnectors());
   render();
-  let start = "customer";
-  try { start = sessionStorage.getItem("drilllayout.tab") || "customer"; } catch { /* ignore */ }
-  go(start, { scroll: false });
+  go("customer", { scroll: false });
   window.UIShell = { go, refresh };
 })();

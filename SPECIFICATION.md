@@ -136,7 +136,7 @@ Mixed fractions rounded to 1/16 in (`4 1/2″`, `2 13/16″`); `formatInches(v, 
 
 Mobile first. The palette and component CSS come from the first version (`534f65e`); the layout is a single column (max 760 px).
 
-- **Tabs** (`js/sheet-ui.js`, `UIShell.go(tab)`): sticky tab bar with 1 お客様, 2 メジャー・PAP, 3 ボール, 4 レイアウト・3D, 5 アーセナル.
+- **Navigation** (`js/sheet-ui.js`, `UIShell.go(tab)`): the customer page is the home (list, search, new customer, customer info, backup). Choosing a customer opens three tabs: メジャー, ボール, モデル. `go()` returns to the home when no customer is chosen; the header has 「‹ 一覧」 and 「お客様情報」.
   - Each tab is one vertical scroll ending in a "次へ" button.
   - The last tab is kept in `sessionStorage`.
 - **Measure sheet** (`#measureSheet`): laid out like the shop's paper form (P1).
@@ -175,7 +175,7 @@ Mobile first. The palette and component CSS come from the first version (`534f65
   - The shape is visual only. See `docs/CORE-SHAPES.md`.
 - Measure sheet: the paper form with every value as a labelled, colour-coded pill at its place (tap = native picker).
 - Coverstock: `Catalog.coverTypeOf(cover)` → solid / pearl / hybrid / reactive / urethane / polyester / unknown; cover name, type, box finish and hardness are kept in the arsenal snapshot.
-- Tabs: お客様 → メジャー → レイアウト → ボール. The layout tab picks the ball shown (標準 = designer defaults for the ball keys, or one of the customer's arsenal balls). The ボール tab holds the arsenal list, the ball picker (maker → ball → weight), RG・Diff, marks and the item record; tapping a card loads it for editing.
+- Home: customer list → customer info. Tabs: メジャー → ボール → モデル. The モデル tab picks the ball shown (標準 = designer defaults for the ball keys, or one of the customer's arsenal balls). The ボール tab holds the arsenal list, the ball picker (maker → ball → weight), RG・Diff, marks and the item record; tapping a card loads it for editing.
 
 port.
 

@@ -63,14 +63,13 @@
     header.top { padding: 12px 14px 8px; background: #11161d; }
     .kicker { color: #67d8b4; font-size: 11px; font-weight: 700; letter-spacing: .14em; }
     .tabs {
-      position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
       padding: 8px 10px; background: rgba(15,18,23,.96); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px);
     }
     .tab-btn {
       display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px;
       border: 1px solid var(--line); background: #171c23; color: var(--muted); font: inherit; font-size: 11px; line-height: 1.2; cursor: pointer;
     }
-    .tab-btn b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--muted); font-size: 11px; }
     .tab-btn[aria-selected="true"] { color: var(--text); border-color: #3a8f75; background: #12241f; }
     .tab-btn[aria-selected="true"] b { background: #5fd3ad; border-color: #5fd3ad; color: #0d1513; }
     section.tab { display: none; padding: 12px 12px 40px; }
@@ -386,9 +385,6 @@
     :root { --brand: #5fd3ad; --brand-d: #1d5c4a; --brand-b: #3a8f75; }
     header.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     header.top h1 { font-size: 17px; }
-    .hdr-cust { flex: none; max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 7px 12px; border-radius: 999px;
-      border: 1px solid var(--brand-b); background: #12241f; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
-    .hdr-cust.empty { border-style: dashed; color: var(--muted); background: transparent; }
     .tab-btn { min-height: 54px; align-content: center; white-space: nowrap; font-size: clamp(10px, 3.2vw, 12px); letter-spacing: -.02em; }
     .ac-row { display: grid; grid-template-columns: 5.5em 1fr; gap: 0 6px; } .ac-row em { min-width: 0; white-space: nowrap; } .ac-row small { grid-column: 2; }
     .btn.primary { background: var(--brand-d); border-color: var(--brand-b); color: #fff; }
@@ -417,7 +413,6 @@
     .toast { bottom: 16px !important; top: auto !important; max-width: calc(100vw - 32px); width: max-content; font-size: 16px; }
     legend { font-size: 18px; }
     .tab-btn { font-size: 14px; font-weight: 600; padding: 8px 2px; gap: 4px; }
-    .tab-btn b { width: 26px; height: 26px; font-size: 14px; }
     .btn { min-height: 48px; padding: 10px 16px; font-size: 16px; border-radius: 10px; }
     .next { min-height: 56px; font-size: 17px; }
     .note, p.lead, .gt-head, p.gt-desc, .ms-key, .ms-warn, .warnings li { font-size: 15px; }
@@ -430,7 +425,17 @@
     .status { font-size: 14px; }
     h2.group { font-size: 15px; }
     h3.sub { font-size: 16px; }
-    .hdr-cust { font-size: 15px; min-height: 44px; }
+    header.top { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
+    header.top h1 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .hdr-back, .hdr-cust { min-height: 44px !important; padding: 8px 12px !important; font-size: 15px !important; white-space: nowrap; flex: none; }
+    body[data-tab="customer"] .hdr-back, body[data-tab="customer"] .hdr-cust, body[data-tab="customer"] .tabs { display: none; }
+    .tab-btn { font-size: 17px; min-height: 52px; align-content: center; }
+    .clist { display: grid; gap: 8px; margin: 10px 0; }
+    .crow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; text-align: left; width: 100%; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid var(--line); background: #1a2029; color: var(--text); font: inherit; cursor: pointer; }
+    .crow b { font-size: 18px; } .crow small { color: var(--muted); font-size: 14px; } .crow > span { color: var(--muted); font-size: 14px; grid-row: 1 / 3; grid-column: 2; }
+    .home-h { font-size: 20px; margin: 6px 2px 10px; }
+    #custSearch { width: 100%; min-height: 52px; font-size: 17px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line, #3a4656); background: #1a222c; color: var(--text); margin-bottom: 10px; }
     .gtile span { font-size: clamp(12px, 3.4vw, 14px); }
     #resultTable tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
     #resultTable td { display: block; text-align: left !important; padding: 0 !important; border: 0 !important; }
@@ -441,31 +446,25 @@
 <body data-tab="customer">
   <div class="app">
     <header class="top">
-      <div class="brand"><h1>ボウリング ドリル設計</h1></div>
-      <button class="hdr-cust empty" id="hdrCustomer" type="button" data-go="customer">お客様を選ぶ</button>
+      <button class="btn hdr-back" id="btnList" type="button">‹ 一覧</button>
+      <h1 id="appTitle">ボウリング ドリル設計</h1>
+      <button class="btn hdr-cust" id="hdrCustomer" type="button" data-go="customer">お客様情報</button>
     </header>
-    <nav class="tabs" role="tablist" aria-label="作業の手順">
-      <button class="tab-btn" role="tab" data-tab="customer" type="button"><b>1</b>お客様</button>
-      <button class="tab-btn" role="tab" data-tab="measure" type="button"><b>2</b>メジャー</button>
-      <button class="tab-btn" role="tab" data-tab="layout" type="button"><b>3</b>レイアウト</button>
-      <button class="tab-btn" role="tab" data-tab="arsenal" type="button"><b>4</b>ボール</button>
+    <nav class="tabs" role="tablist" aria-label="作業">
+      <button class="tab-btn" role="tab" data-tab="measure" type="button">メジャー</button>
+      <button class="tab-btn" role="tab" data-tab="arsenal" type="button">ボール</button>
+      <button class="tab-btn" role="tab" data-tab="layout" type="button">モデル</button>
     </nav>
 
     <!-- 1. customer: personal information only -->
     <section class="tab" data-tab="customer" aria-label="お客様">
-      <fieldset id="cardCustomer">
-        <legend>お客様</legend>
-        <span id="hintCustomer" hidden></span>
-        <div id="customerBody"></div>
-      </fieldset>
-      <button class="btn next" type="button" data-go="measure">メジャーシートへ進む</button>
+      <div id="customerBody"></div>
     </section>
 
     <!-- 2. measure sheet + PAP -->
     <section class="tab" data-tab="measure" aria-label="メジャーシート・PAP">
       <fieldset id="cardGrip">
         <legend>メジャーシート</legend>
-        <p class="note" id="sheetLink"></p>
         <div id="sheetBox"></div>
         <div id="measureSheet"></div>
       </fieldset>
@@ -473,7 +472,7 @@
         <legend>個人PAP</legend>
         <div id="papBox"></div>
       </fieldset>
-      <button class="btn next" type="button" data-go="layout">レイアウトへ進む</button>
+      <button class="btn next" type="button" data-go="arsenal">ボールへ進む</button>
     </section>
 
     <!-- 4. layout: 3D on top, the Dual Angle inputs, then results folded by topic -->
@@ -496,7 +495,6 @@
         <ul class="warnings" id="warnings"></ul>
       </fieldset>
 
-      <h2 class="group">穴（メジャーシートから）</h2>
       <details class="acc"><summary>穴の位置（レイアウト図）</summary><div class="acc-b">
         <canvas id="map2d" aria-label="グリップセンターを中心とした平面レイアウト図"></canvas>
         <table class="data" id="resultTable"></table>
@@ -505,7 +503,6 @@
         <div id="markPlan"></div>
       </div></details>
 
-      <button class="btn next" type="button" data-go="arsenal">ボールへ進む</button>
     </section>
 
     <!-- 4. arsenal: the customer's balls; pick a ball and enter its details here -->
@@ -548,6 +545,7 @@
 
       <div id="arsenalActions"></div>
       </div>
+      <button class="btn next" type="button" data-go="layout">モデルで見る</button>
     </section>
 
   </div>
