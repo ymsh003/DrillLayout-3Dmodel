@@ -702,6 +702,17 @@
     if (clipTop) { const qa = dot(q, a), c = dot(q, q) - R * R, disc = qa * qa - c; if (disc >= 0) z = Math.max(z, -qa - Math.sqrt(disc)); }
     return add(q, scale(a, z));
   }
+  /**
+   * Inner shape of a finger grip in the hole's plane (MeasureSheet.gripProfile),
+   * closed, or null for bare holes, thumb solids and shaped (double-drilled) holes.
+   * Drawn with the shape's departure from a circle ×3, as on the measure sheet.
+   */
+  const GRIP_EX = 3;
+  function gripOutline(hl) {
+    if (!hl.gripType || hl.name === "thumb" || hl.gripType === "thumbSolid" || MS.isBare(hl.gripType) || hl.shaped || !(hl.insertLen > 0) || !(hl.innerDia < hl.dia - 1e-6)) return null;
+    const pts = MS.gripProfile(hl.gripType, hl.innerDia, GRIP_EX);
+    return [...pts, pts[0]];
+  }
   function cavityPanels(hl) {
     const panels = [];
     if (!hl.ex || !hl.ey) return panels;
@@ -711,14 +722,17 @@
     const ins = hl.insertLen > 0 && hl.innerDia < hl.dia - 1e-6;
     const insLen = ins ? Math.min(hl.insertLen, hl.depth) : 0;
     const inside = (shapes, x, y, skip) => shapes.some((s, k) => k !== skip && D.inShapes([s], x, y));
+    const prof = gripOutline(hl), rIn = (hl.innerDia || hl.dia) / 2;
     for (const sc of sections) {
       sc.shapes.forEach((s, k) => {
-        const o = slotOutline(s);
+        const o = prof && sections.length === 1 && sc.shapes.length === 1 ? prof : slotOutline(s);
         for (let i = 0; i < o.length - 1; i++) {
           const [x0, y0] = o[i], [x1, y1] = o[i + 1];
           if (inside(sc.shapes, (x0 + x1) / 2, (y0 + y1) / 2, k)) continue; // inner seam of the union
           const top = sc.from < 1e-9;
-          panels.push({ pts: [holePoint(hl, x0, y0, sc.from, top), holePoint(hl, x1, y1, sc.from, top), holePoint(hl, x1, y1, sc.to), holePoint(hl, x0, y0, sc.to)], color: wall });
+          // the grip's gripping feature (bump / ledge / nubs) in bright orange
+          const feat = o === prof && Math.hypot((x0 + x1) / 2, (y0 + y1) / 2) < rIn * 0.985;
+          panels.push({ pts: [holePoint(hl, x0, y0, sc.from, top), holePoint(hl, x1, y1, sc.from, top), holePoint(hl, x1, y1, sc.to), holePoint(hl, x0, y0, sc.to)], color: feat ? "rgba(255,170,60,.85)" : wall });
         }
         panels.push({ pts: o.map(([x, y]) => holePoint(hl, x, y, sc.to)), color: floor });
       });
@@ -946,7 +960,9 @@
     }
     strokeSurface(ring, "rgba(255,255,255,.45)", 1.2, { backAlpha: .25 });
     // finger grip / thumb solid: the insert's inner diameter
-    if (hl.innerDia && hl.innerDia < hl.dia - 1e-6) strokeSurface(holeRing(hl.center, hl.innerDia / 2), "rgba(255,179,71,.75)", 1.1, { backAlpha: .2 });
+    const prof = gripOutline(hl);
+    if (prof) strokeSurface(prof.map(([x, y]) => normalize(holePoint(hl, x, y, 0, true))), "rgba(255,179,71,.9)", 1.4, { backAlpha: .2 });
+    else if (hl.innerDia && hl.innerDia < hl.dia - 1e-6) strokeSurface(holeRing(hl.center, hl.innerDia / 2), "rgba(255,179,71,.75)", 1.1, { backAlpha: .2 });
   }
 
   // ================================================================= 2D map
@@ -1328,7 +1344,7 @@
       else if (k === "oilPattern" && /^[a-z0-9-]{0,80}$/.test(raw)) state[k] = raw;
       else if (k === "cgInput" && ["angle", "measured"].includes(raw)) state[k] = raw;
       else if (k === "cover") state[k] = raw !== "false";
-      else if (/GripType$/.test(k) && MS.GRIP_TYPES.some(t => t.value === raw)) state[k] = raw;
+      else if (/GripType$/.test(k) && (MS.GRIP_TYPES.some(t => t.value === raw) || MS.GRIP_ALIASES[raw])) state[k] = MS.gripType(raw).value;
       else if ((k === "thumbOval" || /Dd$/.test(k)) && ["yes", "no"].includes(raw)) state[k] = raw;
       else if (k === "thumbOvalSide" && ["both", "back", "front"].includes(raw)) state[k] = raw;
       else if (/DdAlign$/.test(k) && ["bottom", "center", "top"].includes(raw)) state[k] = raw;

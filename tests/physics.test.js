@@ -322,3 +322,20 @@ test("marking plan: hole positions from the layout GC, grip-line tilt under offs
   near(p0.tilt, 0, 1e-6, "no offset: no tilt"); near(p0.gcShift.dist, 0, 1e-6);
   assert.ok(mp.pairs.find(p => p.b === "pinky").edges > 0.2, "ring–pinky bridge");
 });
+
+test("grip types: five shapes, old names mapped, inner shape on the thumb side", () => {
+  assert.deepEqual(MS.GRIP_TYPES.map(t => t.value), ["oval", "semi", "tip", "powerNub", "none"]);
+  assert.equal(MS.gripType("powerOval").value, "oval");
+  assert.equal(MS.gripType("rubberSheet").value, "none");
+  assert.ok(MS.isBare("rubberSheet"));
+  const area = pts => Math.abs(pts.reduce((s, p, i) => { const q = pts[(i + 1) % pts.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+  const d = 0.75, r = d / 2, circle = area(MS.gripProfile("none", d, 1, 720));
+  assert.ok(Math.abs(area(MS.gripProfile("oval", d, 1, 720)) - circle) / circle < 0.002, "oval keeps the area of the nominal size");
+  for (const t of ["semi", "tip", "powerNub"]) {
+    const p = MS.gripProfile(t, d, 1, 720), lift = MS.gripType(t).lift;
+    const maxY = Math.max(...p.map(q => q[1]));
+    const toward = p.reduce((a, q) => (Math.atan2(q[1], q[0]) + Math.PI / 2) ** 2 < (Math.atan2(a[1], a[0]) + Math.PI / 2) ** 2 ? q : a); // the point straight toward the thumb
+    assert.ok(Math.abs(Math.hypot(...toward) - (r - lift)) < 1e-6, `${t}: stands in by its lift on the thumb side`);
+    assert.ok(Math.abs(maxY - r) < 1e-6, `${t}: fingertip side untouched`);
+  }
+});

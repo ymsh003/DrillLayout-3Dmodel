@@ -279,6 +279,23 @@
     const nx = -(B[1] - A[1]) / L * r, ny = (B[0] - A[0]) / L * r, f = v => v.toFixed(1);
     return `M${f(A[0] + nx)} ${f(A[1] + ny)}L${f(B[0] + nx)} ${f(B[1] + ny)}A${f(r)} ${f(r)} 0 0 0 ${f(B[0] - nx)} ${f(B[1] - ny)}L${f(A[0] - nx)} ${f(A[1] - ny)}A${f(r)} ${f(r)} 0 0 0 ${f(A[0] + nx)} ${f(A[1] + ny)}z`;
   }
+  /** Closed path of a grip profile (MeasureSheet.gripProfile points, in), px; fingers up. */
+  function profilePath(pts, cx, cy, k) {
+    const sx = hand();
+    return pts.map(([x, y], i) => `${i ? "L" : "M"}${(cx + sx * x * k).toFixed(1)} ${(cy - y * k).toFixed(1)}`).join("") + "z";
+  }
+  /**
+   * Picture of a grip type, seen from the finger opening: the insert (orange)
+   * and its inner shape, exaggerated so the shapes can be told apart; the thumb
+   * is below. "なし" is the bare drilled hole.
+   */
+  function gripTileSvg(type) {
+    const t = MS.gripType(type), c = 32;
+    const thumb = `<path d="M${c - 5} 60 L${c + 5} 60 L${c} 55 z" class="gt-thumb"/>`;
+    if (t.bare) return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="${c}" cy="${c}" r="27" class="gt-ball"/><circle cx="${c}" cy="${c}" r="20" class="gt-hole"/>${thumb}</svg>`;
+    const k = 40 / 0.75;
+    return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="${c}" cy="${c}" r="27" class="gt-ins"/><path d="${profilePath(MS.gripProfile(t.value, 0.75, 7, 180), c, c, k)}" class="gt-hole"/>${thumb}</svg>`;
+  }
   /**
    * SVG of a hole on the sheet, to scale: the opening (top section: bits, oval);
    * deeper bits dashed. Screen: fingers up.
@@ -288,7 +305,8 @@
     const ring = z.insertLen > 0 && z.innerDia < z.drillDia;
     const r = d / 2 - (ring ? 7 : 2), k = 2 * r / z.innerDia; // px per inch
     let shape;
-    if (dashed || !z.shaped) shape = `<circle cx="${cx}" cy="${cy}" r="${r}" class="h-in${dashed ? " ghost" : ""}" style="stroke:var(--c)"/>`;
+    if (ring && !dashed && !z.shaped && h !== "thumb") shape = `<path d="${profilePath(MS.gripProfile(st[h + "GripType"], z.innerDia, 3), cx, cy, k)}" class="h-in" style="stroke:var(--c)"/>`;
+    else if (dashed || !z.shaped) shape = `<circle cx="${cx}" cy="${cy}" r="${r}" class="h-in${dashed ? " ghost" : ""}" style="stroke:var(--c)"/>`;
     else {
       const top = z.sections[0].shapes;
       shape = top.map(s => `<path d="${slotPath(s, cx, cy, k)}" class="h-in" style="stroke:var(--c)"/>`).join("");
@@ -308,7 +326,9 @@
     const k = Math.min(110 / (2 * ext), 190 / Math.max(z.depth, 0.5)), Hs = z.depth * k + 30;
     const topCx = 8 + ext * k, topCy = 14 + ext * k;
     let top = ins ? `<circle cx="${topCx}" cy="${topCy}" r="${(z.drillDia / 2 * k).toFixed(1)}" class="sx-ins"/>` : "";
-    sc.forEach((q, i) => q.shapes.forEach(s => { top += `<path d="${slotPath(s, topCx, topCy, k)}" class="${i === 0 ? "sx-open" : "sx-deep"}"/>`; }));
+    const gp = ins && h !== "thumb" && !z.shaped ? MS.gripProfile(st[h + "GripType"], z.innerDia, 3) : null; // grip inner shape (×3)
+    if (gp) top += `<path d="${profilePath(gp, topCx, topCy, k)}" class="sx-open"/>`;
+    else sc.forEach((q, i) => q.shapes.forEach(s => { top += `<path d="${slotPath(s, topCx, topCy, k)}" class="${i === 0 ? "sx-open" : "sx-deep"}"/>`; }));
     top += `<text x="${topCx}" y="${topCy + ext * k + 12}" text-anchor="middle" class="sx-t">上から（↑指側）</text>`;
     // side cut along y (x = 0 line): per section the y-range of the union at x = 0
     const x0 = 8 + 2 * ext * k + 34, cyS = x0 + ext * k, ySurf = 16;
@@ -424,7 +444,10 @@
     const ovalRows = () => `${row("thumbOval", "オーバル")}<div data-oval>${row("thumbOvalMm", "幅（下穴に足す分）")}${row("thumbOvalAngle", "オーバル角度（横線から）")}${row("thumbOvalSide", "広げる向き")}${row("thumbOvalDepth", "削る深さ")}<p class="note" data-ovalmoves></p></div>`;
     const card = h => `<details class="acc hcard ${COLOR[h]}" data-card="${h}"><summary><b>${NAME[h]}</b><span class="hc-sum"></span></summary><div class="acc-b">
       ${h === "thumb" ? row("thumbSolidPick", "サムソリッド") + row("thumbInner", "サム内径") + row("thumbOffset", "サムオフセット")
-        : h === "pinky" ? row("pinky", "小指穴") : row(h + "GripType", "グリップ") + `<div data-grip="${h}">${row(h + "GripOuter", "グリップ外径（ドリル径）")}<div data-lift>${row(h + "GripLift", "内径形状の張り出し（エッジtoグリップ用）")}</div></div>`}
+        : h === "pinky" ? row("pinky", "小指穴") : `<div class="gt-head">グリップ</div><div class="gtiles" role="radiogroup" aria-label="${NAME[h]}のグリップ">${MS.GRIP_TYPES.map(t => `<button type="button" class="gtile" role="radio" data-gt="${h}:${t.value}" title="${esc(t.maker)}">${gripTileSvg(t.value)}<span>${t.label}</span></button>`).join("")}</div>
+          <p class="gt-desc" data-gtdesc="${h}"></p>
+          <div data-grip="${h}">${row(h + "GripInner", "グリップ内径（指のサイズ）")}${row(h + "GripOuter", "グリップ外径（ドリル径）")}<div data-lift>${row(h + "GripLift", "内径形状の張り出し（エッジtoグリップ用）")}</div></div>
+          <div data-bare="${h}">${row(h + "BareDia", "穴径（指のサイズ）")}</div>`}
       ${h === "pinky" ? `<div data-pinky>${row("pinkyBareDia", "穴径")}${row("pinkyDepth", "深さ")}${thumb ? row("pinkySpan", "小指スパン（サム内径の端 → 開口の端）") : row("pinkyNoThumbOffset", "基準線から")}${row("pinkyGap", "薬指–小指ブリッジ（開口どうし）")}` : ""}
       ${row(h + "PitchFwd", "ピッチ 前後（↑↓）")}${row(h + "PitchLat", "ピッチ 左右（←→）")}
       ${h === "thumb" ? ovalRows() : ""}${h !== "pinky" ? ddRows(h) : `<div data-pinky-dd>${ddRows(h)}</div>`}
@@ -491,12 +514,15 @@
     });
     box.querySelectorAll("[data-pinky]").forEach(el => { el.style.display = st.pinky === "yes" ? "" : "none"; });
     box.querySelectorAll("[data-grip]").forEach(el => { el.style.display = MS.isBare(st[el.dataset.grip + "GripType"]) ? "none" : ""; });
+    box.querySelectorAll("[data-bare]").forEach(el => { el.style.display = MS.isBare(st[el.dataset.bare + "GripType"]) ? "" : "none"; });
+    box.querySelectorAll("[data-gt]").forEach(el => { const [h, v] = el.dataset.gt.split(":"), on = MS.gripType(st[h + "GripType"]).value === v; el.classList.toggle("on", on); el.setAttribute("aria-checked", String(on)); });
+    box.querySelectorAll("[data-gtdesc]").forEach(el => { const t = MS.gripType(st[el.dataset.gtdesc + "GripType"]); el.textContent = `${t.label}（${t.maker}）：${t.desc}`; });
     box.querySelectorAll("[data-oval]").forEach(el => { el.style.display = st.thumbOval === "yes" ? "" : "none"; });
     box.querySelectorAll("[data-ovalmoves]").forEach(el => { el.textContent = ovalMoves(st); });
     box.querySelectorAll("[data-dd]").forEach(el => { el.style.display = st[el.dataset.dd + "Dd"] === "yes" ? "" : "none"; });
     box.querySelectorAll("[data-ddbit]").forEach(el => { const [h, i] = el.dataset.ddbit.split(":"); el.style.display = +i <= +st[h + "DdCount"] ? "" : "none"; });
     box.querySelectorAll("[data-dddepth]").forEach(el => { const [h, i] = el.dataset.dddepth.split(":"); el.style.display = +i < +st[h + "DdCount"] ? "" : "none"; });
-    box.querySelectorAll("[data-sx]").forEach(el => { const h = el.dataset.sx; if (h === "pinky" && st.pinky !== "yes") { el.innerHTML = ""; return; } if (h === "thumb" && !MS.hasThumbHole(st)) return; const k = JSON.stringify(MS.holeSizing(st, h).sections) + st.handedness; if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = sectionSvg(st, h); } });
+    box.querySelectorAll("[data-sx]").forEach(el => { const h = el.dataset.sx; if (h === "pinky" && st.pinky !== "yes") { el.innerHTML = ""; return; } if (h === "thumb" && !MS.hasThumbHole(st)) return; const k = JSON.stringify(MS.holeSizing(st, h).sections) + st.handedness + st[h + "GripType"]; if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = sectionSvg(st, h); } });
     box.querySelectorAll("[data-lift]").forEach(el => { el.style.display = st.spanMode === "e2g" ? "" : "none"; });
     box.querySelectorAll('[data-show="two-hand"]').forEach(el => { el.style.display = st.bowlingStyle === "twoHand" ? "" : "none"; });
     // summary in words
@@ -530,6 +556,8 @@
     put({ [key]: Number.isFinite(+v) && !/GripType$|Oval$|OvalSide$|Dd$|DdAlign$|^pinky$|gcFingers|spanMode|handedness|bowlingStyle|twoHandThumbUse/.test(key) ? +v : v });
   });
   box.addEventListener("click", e => {
+    const g = e.target.closest("[data-gt]");
+    if (g) { const [h, v] = g.dataset.gt.split(":"); put({ [h + "GripType"]: v }); return; }
     const b = e.target.closest(".pc-arm"); if (!b) return;
     const h = b.dataset.pc, d = b.dataset.dir, st = ST();
     const kind = d === "up" || d === "down" ? "Fwd" : "Lat", key = h + "Pitch" + kind;

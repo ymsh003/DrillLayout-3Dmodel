@@ -82,14 +82,14 @@
    * values are estimates, editable per hole.
    */
   const GRIP_TYPES = [
-    { value: "none", label: "使用なし（素掘り）", bare: true, lift: 0 },
-    { value: "semi", label: "Semi-Super Bump", lift: 1 / 32 },
-    { value: "tip", label: "チップグリップ / Power Lift", lift: 1 / 32 },
-    { value: "oval", label: "Perfect Oval", lift: 0 },
-    { value: "powerOval", label: "Power Oval", lift: 1 / 64 },
-    { value: "powerNub", label: "Power Nub", lift: 1 / 64 },
-    { value: "rubberSheet", label: "板ゴム", bare: true, lift: 0 }
+    { value: "oval", label: "オーバル", maker: "Perfect Oval", desc: "楕円の穴・張り出しなし", lift: 0 },
+    { value: "semi", label: "セミ", maker: "Semi-Super Bump", desc: "サム側になめらかな山", lift: 1 / 32 },
+    { value: "tip", label: "チップ", maker: "Power Lift", desc: "サム側が平らな段", lift: 1 / 32 },
+    { value: "powerNub", label: "ナブ", maker: "Power Nub", desc: "サム側に小さな粒", lift: 1 / 64 },
+    { value: "none", label: "なし", maker: "素掘り", desc: "グリップを入れない", bare: true, lift: 0 }
   ];
+  /** Earlier sheets used more names; they map onto the five above. */
+  const GRIP_ALIASES = { powerOval: "oval", rubberSheet: "none" };
   const GRIP_OUTERS = [7 / 8, 31 / 32, 63 / 64, 1 + 1 / 32];
   const GRIP_INNER_BY_OUTER = {
     "0.875": range64(34, 49),
@@ -210,7 +210,30 @@
   const FINGERS = ["middle", "ring"];
 
   const near = (a, b) => Math.abs(a - b) < 1e-6;
-  const gripType = v => GRIP_TYPES.find(t => t.value === v) || GRIP_TYPES[3];
+  const gripType = v => GRIP_TYPES.find(t => t.value === (GRIP_ALIASES[v] || v)) || GRIP_TYPES[0];
+  /**
+   * Inner opening of a finger grip as seen from the opening, in the hole's plane:
+   * x toward the bowler's handed side, y up the sheet (toward the fingertips), so
+   * the gripping side (toward the thumb) is −y. Inches; `ex` scales the shape's
+   * departure from a circle (drawings exaggerate it, the physics uses 1).
+   * Oval: wider across the finger (x) than along it, same area as the circle.
+   * Semi: a rounded bump on the gripping side. Tip: a flat ledge there.
+   * Nub: three small bumps there. The heights are the estimated lifts.
+   */
+  function gripProfile(type, innerDia, ex = 1, n = 96) {
+    const t = gripType(type), r = innerDia / 2, h = (t.lift || 0) * ex, pts = [];
+    const da = a => { let d = a + Math.PI / 2; d = Math.atan2(Math.sin(d), Math.cos(d)); return d; }; // angle from −y
+    for (let i = 0; i < n; i++) {
+      const a = 2 * Math.PI * i / n, d = da(a);
+      let rr = r;
+      if (t.value === "oval") { const e = Math.min(0.2, 0.06 * ex), ax = r * (1 + e), ay = r * r / ax; rr = 1 / Math.hypot(Math.cos(a) / ax, Math.sin(a) / ay); }
+      else if (t.value === "semi") { const w = 0.9; if (Math.abs(d) < w) rr = r - h * Math.cos(d / w * Math.PI / 2) ** 2; }
+      else if (t.value === "tip") { const yc = r - h; if (-Math.sin(a) * r > yc) rr = yc / -Math.sin(a); } // chord y = −(r − h)
+      else if (t.value === "powerNub") { for (const c of [-0.42, 0, 0.42]) { const q = (d - c) / 0.11; if (Math.abs(q) < 1) rr = Math.min(rr, r - h * Math.cos(q * Math.PI / 2) ** 2); } }
+      pts.push([rr * Math.cos(a), rr * Math.sin(a)]);
+    }
+    return pts;
+  }
   const isBare = type => !!gripType(type).bare;
   function innerOptions(outer) {
     const k = Object.keys(GRIP_INNER_BY_OUTER).find(x => near(+x, outer));
@@ -443,6 +466,6 @@
     FINGER_GRIP_LENGTH, THUMB_SOLID_LENGTH, INSERT_DENSITY,
     OVAL_PASS_MAX, SPAN_MODES, DD_ALIGN, OVAL_SIDES, HOLES, GRIP_TYPES, GRIP_OUTERS, GRIP_INNER_BY_OUTER, BARE_FINGER_SIZES, THUMB_SOLID_OUTERS, BOWLING_STYLES,
     NUMERIC, DEFAULTS, KEYS, FINGERS,
-    gripType, isBare, innerOptions, hasThumbHole, holeSizing, ovalOf, doubleDrillOf, sectionsOf, inShapes, supportOf, areaOf, gripLift, gripSpec, validate, pick
+    GRIP_ALIASES, gripType, gripProfile, isBare, innerOptions, hasThumbHole, holeSizing, ovalOf, doubleDrillOf, sectionsOf, inShapes, supportOf, areaOf, gripLift, gripSpec, validate, pick
   };
 });
