@@ -168,7 +168,7 @@ test("oval thumb: pilot + cut to both ends along the angle (Ebonite chart / Jayh
 
 test("span mode: edge to grip adds the grip wall and the inner-shape lift", () => {
   const m = { middleGripType: "semi", middleGripOuter: 31 / 32, middleGripInner: 3 / 4 };
-  const a = sheetHoles(m).h, b = sheetHoles({ ...m, spanMode: "e2g" }).h;
+  const a = sheetHoles({ ...m, spanMode: "e2e" }).h, b = sheetHoles({ ...m, spanMode: "e2g" }).h;
   const sa = D.gripSpans(a), sb = D.gripSpans(b);
   near(sb.middle.e2g.actual, MS.DEFAULTS.middleSpan, 1e-4, "e2g span = sheet");
   const wall = (31 / 32 - 3 / 4) / 2, lift = MS.gripType("semi").lift;
@@ -211,4 +211,27 @@ test("grip types: five shapes, old names mapped, inner shape on the thumb side",
     assert.ok(Math.abs(Math.hypot(...toward) - (r - lift)) < 1e-6, `${t}: stands in by its lift on the thumb side`);
     assert.ok(Math.abs(maxY - r) < 1e-6, `${t}: fingertip side untouched`);
   }
+});
+
+test("default span basis is the measured one (E-G): gripped finger drills shorter by the wall, bare finger unchanged", () => {
+  const m = { middleGripType: "oval", middleGripOuter: 31 / 32, middleGripInner: 3 / 4, ringGripType: "none", ringBareDia: 0.8 };
+  const s = D.gripSpans(sheetHoles(m).h);
+  assert.equal(s.middle.mode, "e2g");
+  near(s.middle.e2g.actual, MS.DEFAULTS.middleSpan, 1e-4, "measured E-G kept");
+  assert.ok(s.middle.e2e.actual < s.middle.e2g.actual - 0.08, "drill E-E shorter by about the wall");
+  near(s.ring.e2e.actual, s.ring.e2g.actual, 1e-9, "bare: E-G = E-E");
+});
+
+test("grip angle: central angle without pitch; forward pitch on thumb and finger opens it by about asin(p/R) each", () => {
+  const flat = D.gripAngles(sheetHoles({}).h);
+  const ang = (span) => 2 * Math.asin(span / (2 * R)) * 180 / Math.PI;
+  near(flat.middle.deg, flat.middle.flat, 1e-6, "no pitch: axes radial");
+  assert.ok(flat.middle.deg > ang(MS.DEFAULTS.middleSpan), "centers are farther apart than the span edges");
+  const p = 0.25, dp = Math.asin(p / R) * 180 / Math.PI;
+  const f1 = D.gripAngles(sheetHoles({ middlePitchFwd: p }).h), f2 = D.gripAngles(sheetHoles({ middlePitchFwd: p, thumbPitchFwd: p }).h);
+  near(f1.middle.flat, flat.middle.flat, 1e-9, "pitch does not move the holes");
+  near(Math.abs(f1.middle.deg - flat.middle.deg), dp, 0.05, "one hole");
+  near(Math.abs(f2.middle.deg - flat.middle.deg), 2 * dp, 0.1, "both holes");
+  const r1 = D.gripAngles(sheetHoles({ middlePitchFwd: -p }).h);
+  assert.ok(Math.sign(r1.middle.deg - flat.middle.deg) === -Math.sign(f1.middle.deg - flat.middle.deg), "reverse pitch goes the other way");
 });

@@ -70,7 +70,7 @@ test("customer bowling style: thumbless / two-handed without thumb drill no thum
 test("measure sheet geometry: span = thumb inner edge → finger opening edge, bridge between openings (both hands)", () => {
   const L = require("../js/layout-core.js"); const { sub, scale, dot, norm, normalize } = L.vec;
   for (const handedness of ["right", "left"]) {
-    const c = E.core({ handedness, middleSpan: 4.25, ringSpanOffset: 0.125, bridge: 0.25, ringGripType: "none", ringBareDia: 0.8, middleGripOuter: 1 + 1 / 32, middleGripInner: 55 / 64 });
+    const c = E.core({ handedness, spanMode: "e2e", middleSpan: 4.25, ringSpanOffset: 0.125, bridge: 0.25, ringGripType: "none", ringBareDia: 0.8, middleGripOuter: 1 + 1 / 32, middleGripInner: 55 / 64 });
     const R = c.R, H = Object.fromEntries(c.drill.holes.map(h => [h.name, h]));
     const tan = (a, v) => normalize(sub(v, scale(a, dot(v, a))));
     const edge = (p, t, r) => L.step(p, tan(p, t), r, R);

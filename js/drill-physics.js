@@ -329,6 +329,19 @@
     return M;
   }
   /** Spans of sheet holes: {middle: {sheet, actual}, ...} (null without a thumb hole). */
+  /**
+   * Grip angle (握り角) of each finger: the angle between the thumb's and the
+   * finger's hole axes (outward directions), as the first prototype drew it. With
+   * no pitch both axes are radial and it is the central angle between the hole
+   * centers (`flat`); pitch tilts the axes and moves it away from that.
+   */
+  function gripAngles(holes) {
+    const T = holes.find(h => h.name === "thumb"); if (!T) return null;
+    const deg = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(normalize(a), normalize(b))))) * 180 / Math.PI;
+    const out = {};
+    for (const h of holes) if (h !== T && h.name !== "pinky") out[h.name] = { deg: deg(T.axis, h.axis), flat: deg(T.center, h.center) };
+    return out;
+  }
   function gripSpans(holes) {
     const out = {};
     for (const h of holes) if (h.span) out[h.name] = h.span;
@@ -553,5 +566,5 @@
     };
   }
 
-  return { USBC_DRILL, DEFAULT_GRIP, computeHoles, gripHolesFromSheet, holePlane, sectionAt, inShapes, supportOf, gripCenterOf, gripSpans, frameMap, markingPlan, OZ_PER_LB, G_PER_OZ, CC_PER_IN3, eigSym3, gripPoint, gripHoles, holeMassProps, drilledProperties, pointInertia };
+  return { USBC_DRILL, DEFAULT_GRIP, computeHoles, gripHolesFromSheet, holePlane, sectionAt, inShapes, supportOf, gripCenterOf, gripSpans, gripAngles, frameMap, markingPlan, OZ_PER_LB, G_PER_OZ, CC_PER_IN3, eigSym3, gripPoint, gripHoles, holeMassProps, drilledProperties, pointInertia };
 });

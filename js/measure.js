@@ -42,7 +42,7 @@
  *    circle is a slot of zero length) in the hole's own plane: x toward the
  *    bowler's handed side, y up the sheet (toward the fingers). Mass, spans, the
  *    3D cavity and the section drawing all use this one description.
- *  - Span measuring (spanMode): "e2e" edge to edge = thumb inner edge → finger
+ *  - Span measuring (spanMode, default "e2g" = as a measuring ball reads it): "e2e" edge to edge = thumb inner edge → finger
  *    hole opening edge (the drilled hole / grip outer diameter); "e2g" edge to
  *    grip = thumb inner edge → the grip's inner (gripping) edge, i.e. the opening
  *    edge + the grip wall (outer − inner)/2 + the height of the inner shape on the
@@ -100,9 +100,11 @@
   const BARE_FINGER_SIZES = range64(32, 80);
   // Turbo urethane thumb solids 1-1/8, 1-1/4, 1-3/8 (2-5/8″ drill depth) and 1-1/2 (3″)
   const THUMB_SOLID_OUTERS = [1 + 1 / 8, 1 + 1 / 4, 1 + 3 / 8, 1 + 1 / 2];
+  // "e2g" is what a measuring ball gives: to the grip's gripping edge for a gripped
+  // finger, and to the hole edge for a bare one (there the two are the same edge).
   const SPAN_MODES = [
-    { value: "e2e", label: "エッジ to エッジ" },
-    { value: "e2g", label: "エッジ to グリップ" }
+    { value: "e2g", label: "測った値（E-G）" },
+    { value: "e2e", label: "穴の縁どうし（E-E）" }
   ];
   const MM = 1 / 25.4;
   /** Jayhawk: never move more than .030″ per pass. */
@@ -197,7 +199,7 @@
     ringDd: "no", ringDdCount: 2, ringDdAlign: "center", ringDd1Depth: 0.5, ringDd2Depth: 1, ringDd3Depth: 1.25, ringDd2Delta: 0, ringDd3Delta: 0, ringDd4Delta: 0,
     pinkyDd: "no", pinkyDdCount: 2, pinkyDdAlign: "center", pinkyDd1Depth: 0.375, pinkyDd2Depth: 0.625, pinkyDd3Depth: 0.875, pinkyDd2Delta: 0, pinkyDd3Delta: 0, pinkyDd4Delta: 0,
     // span measuring: edge to edge / edge to grip; grip inner-shape lift (-1 = from the shape)
-    spanMode: "e2e", middleGripLift: -1, ringGripLift: -1,
+    spanMode: "e2g", middleGripLift: -1, ringGripLift: -1,
     // 小指 (pinky) hole, off by default
     pinky: "no", pinkySpan: 3.5, pinkyGap: 1 / 4, pinkyBareDia: 5 / 8, pinkyDepth: 1, pinkyPitchFwd: 0, pinkyPitchLat: 0,
     pinkyNoThumbOffset: -0.5,
@@ -422,7 +424,7 @@
     }
     if (thumb) holes.thumb.offset = +s.thumbOffset || 0;
     if (pinky) Object.assign(holes.pinky, { span: s.pinkySpan, gap: s.pinkyGap });
-    return { spec: 2, hasThumb: thumb, spanMode: s.spanMode === "e2g" ? "e2g" : "e2e", gcFingers: s.gcFingers === "all" ? "all" : "mr", middleSpan: s.middleSpan, ringSpan: s.middleSpan + s.ringSpanOffset, bridge: s.bridge,
+    return { spec: 2, hasThumb: thumb, spanMode: s.spanMode === "e2e" ? "e2e" : "e2g", gcFingers: s.gcFingers === "all" ? "all" : "mr", middleSpan: s.middleSpan, ringSpan: s.middleSpan + s.ringSpanOffset, bridge: s.bridge,
       insertDensity: INSERT_DENSITY, holes };
   }
 

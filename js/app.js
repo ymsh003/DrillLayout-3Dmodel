@@ -874,7 +874,8 @@
       ["PINからいちばん近い穴の縁まで", `<span class="${pinEdge < 1 ? "warn" : ""}">${fi(pinEdge)}</span>`],
       ["ピンバッファ（PIN–VAL線）", fi(d.pinBuffer)],
       ["CGの位置（GCから）", gripText(d.cgInGrip)],
-      ["PIN–GC", fi(d.pinToGc)]
+      ["PIN–GC", fi(d.pinToGc)],
+      ...Object.entries(window.DrillPhysics.gripAngles(holes) || {}).map(([n, a]) => [`握り角（サム–${n === "middle" ? "中指" : "薬指"}）`, `${a.deg.toFixed(1)}°${Math.abs(a.deg - a.flat) >= 0.05 ? `（ピッチなし ${a.flat.toFixed(1)}°）` : ""}`])
     ];
     $("#resultTable").innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
     renderMarking(lay, holes, s);

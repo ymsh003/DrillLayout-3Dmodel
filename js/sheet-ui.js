@@ -247,12 +247,13 @@
   }
 
   /** Spans as drilled (from the moved thumb) and as on the sheet, on a model ball. */
-  function drilledSpans(st) {
+  function sheetHoles(st) {
     const P = window.DrillPhysics;
     if (!P || !MS.hasThumbHole(st)) return null;
     const lay = { radius: 27 / (2 * Math.PI), handedness: st.handedness, gripFrame: { center: [0, 0, 1], up: [0, 1, 0], right: [1, 0, 0], outward: [0, 0, 1] } };
-    try { return P.gripSpans(P.gripHoles(lay, MS.gripSpec(st, st))); } catch (e) { console.error(e); return null; }
+    try { return P.gripHoles(lay, MS.gripSpec(st, st)); } catch (e) { console.error(e); return null; }
   }
+  function drilledSpans(st) { const h = sheetHoles(st); return h && window.DrillPhysics.gripSpans(h); }
 
   /**
    * SVG of a hole: circle; an oval thumb as the slot the second cut makes
@@ -341,11 +342,12 @@
   let signature = "";
   function render() {
     const st = ST(), thumb = MS.hasThumbHole(st);
-    const top = k => `<div class="ctl"><label class="frow"><span class="n">${{ handedness: "利き手", bowlingStyle: "投球スタイル", twoHandThumbUse: "両手投げのサム", spanMode: "スパンの測り方" }[k]}</span><select class="fsel" data-k="${k}"></select></label></div>`;
+    const top = k => `<div class="ctl"><label class="frow"><span class="n">${{ handedness: "利き手", bowlingStyle: "投球スタイル", twoHandThumbUse: "両手投げのサム", spanMode: "スパンの入れ方" }[k]}</span><select class="fsel" data-k="${k}"></select></label></div>`;
     box.innerHTML = `
       ${thumb ? `<div class="ms-top"><div class="ms-span">${top("spanMode")}</div></div>` : ""}
       <div class="paper${thumb ? "" : " nothumb"}" id="msPaper"></div>
       <div class="ms-cards" id="msCards"></div>
+      <div class="ms-angle" id="gripAngle"></div>
       <div class="ms-warn" id="sheetWarn"></div>`;
     signature = sig();
     drawPaper();
@@ -491,14 +493,28 @@
         h === "thumb" && +st.thumbOffset ? `オフセット ${offsetTxt(st.thumbOffset)}` : ""].filter(Boolean);
       el.querySelector(".hc-sum").textContent = parts.join("・");
     });
-    const sp = drilledSpans(st);
+    const holes = sheetHoles(st), sp = holes && window.DrillPhysics.gripSpans(holes);
+    // Per finger: the span to drill (hole edge, E-E) and the grip wall between it and
+    // the measured E-G, so the wall is never forgotten.
+    const wallMiss = [];
     box.querySelectorAll("[data-badge]").forEach(el => {
-      const v = sp && sp[el.dataset.badge]; if (!v) { el.textContent = ""; return; }
-      const a = r64(v.actual), d = r64(v.actual - v.sheet);
-      const other = v.mode === "e2g" ? v.e2e : v.e2g, ot = other ? `${v.mode === "e2g" ? "E-E" : "E-G"} ${FR(r64(other.actual))}` : "";
-      el.innerHTML = `実測 ${FR(a)}${d ? `<br>シートより${d > 0 ? "+" : "−"}${fr(Math.abs(d))}″` : ""}${ot ? `<br>${ot}` : ""}`;
+      const f = el.dataset.badge, v = sp && sp[f]; if (!v) { el.textContent = ""; return; }
+      const d = r64(v.actual - v.sheet), wall = r64(v.e2g.actual - v.e2e.actual);
+      const lines = [];
+      if (!wall) lines.push(`素掘り E-E ${FR(r64(v.e2e.actual))}`);
+      else if (v.mode === "e2g") lines.push(`ドリル E-E ${FR(r64(v.e2e.actual))}`, `肉厚 ${fr(wall)}″ 引く`);
+      else { lines.push(`E-G ${FR(r64(v.e2g.actual))}`, `肉厚 ${fr(wall)}″ 足す`); wallMiss.push([NAME[f], wall]); }
+      if (d) lines.push(`オフセット${d > 0 ? "+" : "−"}${fr(Math.abs(d))}″`);
+      el.innerHTML = lines.join("<br>");
       el.classList.toggle("diff", !!d);
     });
+    const ga = holes && window.DrillPhysics.gripAngles(holes), ge = $("#gripAngle");
+    if (ge) ge.innerHTML = ga ? `<b>握り角</b>（サム穴と指穴の向きの角度）<br>` + Object.entries(ga).map(([f, a]) => {
+      const dd = a.deg - a.flat;
+      // the same angle change from span alone: arc length on the ball (27″ circumference)
+      const eq = r64(Math.abs(dd) * Math.PI / 180 * 27 / (2 * Math.PI));
+      return `${NAME[f]} <b>${a.deg.toFixed(1)}°</b>${Math.abs(dd) >= 0.05 ? `（ピッチなし ${a.flat.toFixed(1)}°。ピッチで ${dd > 0 ? "+" : "−"}${Math.abs(dd).toFixed(1)}°＝スパン ${dd > 0 ? "+" : "−"}${fr(eq) || "0"}″ 相当）` : ""}`;
+    }).join("<br>") : "";
     box.querySelectorAll("[data-pinky]").forEach(el => { el.style.display = st.pinky === "yes" ? "" : "none"; });
     box.querySelectorAll("[data-grip]").forEach(el => { el.style.display = MS.isBare(st[el.dataset.grip + "GripType"]) ? "none" : ""; });
     box.querySelectorAll("[data-bare]").forEach(el => { el.style.display = MS.isBare(st[el.dataset.bare + "GripType"]) ? "" : "none"; });
@@ -513,7 +529,9 @@
     box.querySelectorAll("[data-lift]").forEach(el => { el.style.display = st.spanMode === "e2g" ? "" : "none"; });
     box.querySelectorAll('[data-show="two-hand"]').forEach(el => { el.style.display = st.bowlingStyle === "twoHand" ? "" : "none"; });
     const w = MS.validate(st, st).filter(x => x.level === "warn");
-    $("#sheetWarn").innerHTML = w.map(x => `<span class="warn">${esc(x.text)}</span>`).join("<br>");
+    $("#sheetWarn").innerHTML = [...w.map(x => esc(x.text)),
+      ...(wallMiss.length ? [`スパンを「穴の縁どうし（E-E）」で入れています。メジャーボールで測った値（E-G）をそのまま入れると、${wallMiss.map(([n, x]) => `${n} ${fr(x)}″`).join("・")} 長く仕上がります。`] : [])]
+      .map(t => `<span class="warn">${t}</span>`).join("<br>");
     refreshPap();
   }
   function drawConnectors() { // re-layout when the paper width changed (tab shown, rotation)
