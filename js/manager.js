@@ -137,15 +137,14 @@
     const isNew = !c.familyName && !c.givenName;
     box.innerHTML = `
       <div class="btnrow"><button class="btn" id="btnBack" type="button">‹ お客様の一覧</button></div>
-      <fieldset><legend>お客様情報</legend><div id="custInfo">
+      <fieldset><legend>お客様情報</legend><p class="note">入れた内容はその場で保存されます。</p><div id="custInfo">
         ${txt("familyName", "苗字", c.familyName)}${txt("givenName", "名前", c.givenName)}${txt("kana", "ふりがな", c.kana)}${txt("code", "会員番号", c.code)}
         ${txt("handedness", "利き手", c.handedness, { opts: Object.entries(LABEL.hand) })}
         ${txt("bowlingStyle", "投げ方", c.bowlingStyle, { opts: Object.entries(LABEL.style) })}
         ${c.bowlingStyle === "twoHand" ? txt("twoHandThumbUse", "両手投げの親指", c.twoHandThumbUse, { opts: [["yes", "入れる"], ["no", "入れない"]] }) : ""}
         ${txt("phone", "電話", c.phone, { type: "tel" })}
         ${txt("notes", "メモ", c.notes, { area: true })}
-      </div>
-      <div class="btnrow"><button class="btn primary" id="btnCustSave" type="button">保存</button></div></fieldset>
+      </div></fieldset>
       <button class="btn next" type="button" data-go="measure">メジャーシートへ</button>
       <details class="more" id="dCustMore"><summary>そのほか</summary>
         ${txt("email", "メール", c.email, { type: "email" })}
@@ -153,15 +152,16 @@
         <div class="btnrow"><button class="btn bad" id="btnDelCust" type="button">このお客様を削除</button></div>
       </details>`;
     $("#btnBack").addEventListener("click", () => selectCustomer(null));
-    const save = () => {
-      const personal = { ...readForm($("#custInfo")), ...readForm($("#dCustMore")) };
-      const changed = S.CUSTOMER_KEYS.filter(k => personal[k] !== undefined && personal[k] !== c[k]);
-      if (!changed.length) { toast("変更はありません"); return; }
-      store.updateCustomer(c.id, personal);
-      API.apply(S.toDesignerState({ customer: store.customer(c.id) }));
-      renderAll(); toast("保存しました");
+    // each field saves on its own when it is left; only the two-hand field needs a redraw
+    const saveField = (k, v) => {
+      if (typeof v === "string") v = v.trim();
+      if (v === c[k]) return;
+      store.updateCustomer(c.id, { [k]: v });
+      if (S.CUSTOMER_MODEL_KEYS.includes(k)) API.apply(S.toDesignerState({ customer: store.customer(c.id) }));
+      const t = $("#appTitle"); if (t) t.textContent = nameOf(store.customer(c.id)) + " 様";
+      if (k === "bowlingStyle") renderCustomer();
     };
-    $("#btnCustSave").addEventListener("click", save);
+    bind($("#custInfo"), saveField); bind($("#dCustMore"), saveField);
     $("#btnDelCust").addEventListener("click", e => armed(e.currentTarget, "delc", "もう一度押すと削除します（シート・ボールも消えます）", () => {
       store.removeCustomer(c.id); ui.customerId = null; ui.itemId = null; renderAll(); toast("削除しました");
     }));
@@ -175,7 +175,9 @@
   function drawSheetBox(box, c) {
     const ms = store.sheets(c), m = sheet();
     ui.measureId = m.id;
+    const fresh = MS.KEYS.every(k => near(m[k], MS.DEFAULTS[k]));
     box.innerHTML = `
+      ${fresh ? `<p class="note warn">まだ最初の値（見本）のままです。お客様の手を測った値に直してください。</p>` : ""}
       ${ms.length > 1 ? `<div class="field txt"><div class="row"><label for="measSel">測った日</label></div>
         <select id="measSel">${ms.map((x, i) => `<option value="${x.id}"${x.id === m.id ? " selected" : ""}>${esc(x.date || "日付なし")}${i === 0 ? "（最新）" : ""}</option>`).join("")}</select></div>` : ""}
       <details class="more" id="dMeasInfo"><summary>${esc(m.date || "")} に測定 ・ メモ・印刷・測り直し</summary>
@@ -200,7 +202,13 @@
     const c = customer(); if (!c) return;
     API.apply(S.toDesignerState({ customer: c, measure: sheet() }));
   }
+  // a customer opened with 「＋ 新しいお客様」 and left with nothing entered is not kept
+  const isBlank = c => c && !c.familyName && !c.givenName && !c.kana && !c.phone && !c.code
+    && !store.db.arsenal.some(a => a.customerId === c.id)
+    && c.measures.length === 1 && MS.KEYS.every(k => near(c.measures[0][k], MS.DEFAULTS[k]));
   function selectCustomer(id, quiet) {
+    const prev = customer();
+    if (prev && prev.id !== id && isBlank(prev)) store.removeCustomer(prev.id);
     ui.customerId = id; ui.measureId = null; ui.itemId = null; ui.adding = false;
     const c = customer();
     if (c) loadSheet();
@@ -407,7 +415,10 @@
       ${owned.length ? `<h3 class="sub">所持</h3>${arsenalTable(owned)}` : ""}
       ${planned.length ? `<h3 class="sub">これから開ける</h3>${arsenalTable(planned)}` : ""}
       ${retired.length ? `<details class="more" id="dArRetired"><summary>引退（${retired.length}）</summary>${arsenalTable(retired)}</details>` : ""}
-      <div class="btnrow"><button class="btn${editing ? "" : " primary"}" id="arNew" type="button">＋ ボールを追加</button>${editing && (owned.length + planned.length + retired.length) ? `<button class="btn" id="arClose" type="button">一覧だけ表示</button>` : ""}</div>`;
+      ${!(owned.length + planned.length + retired.length) ? `<p class="note">まだボールがありません。下でメーカーとボールを選んで追加します。</p>` : ""}
+      <div class="btnrow">${editing ? "" : `<button class="btn primary" id="arNew" type="button">＋ ボールを追加</button>`}${editing && (owned.length + planned.length + retired.length) ? `<button class="btn" id="arClose" type="button">${it ? "閉じる" : "やめる"}</button>` : ""}</div>`;
+    // RG・Diff and marks only once a ball is chosen
+    document.querySelectorAll("#ballEditor .after-pick").forEach(f => { f.hidden = !(it || curBall); });
     $("#ballEditor").querySelector("#cardBall legend").textContent = it ? `${ballName(itB)}（${LABEL.status[it.status]}）` : "追加するボール";
     act.innerHTML = it ? `
         <fieldset><legend>記録</legend><div id="arInfo">
@@ -422,12 +433,12 @@
         <div class="btnrow"><button class="btn${dirty ? " primary" : ""}" id="arSave" type="button">保存${dirty ? "（変更あり）" : ""}</button>
           ${it.status === "planned" ? `<button class="btn" id="arDrilled" type="button">ドリル済にする</button>` : ""}
           <button class="btn" id="arSheet" type="button">ドリルシート印刷</button><button class="btn bad" id="arDel" type="button">削除</button></div></fieldset>`
-      : `<div class="btnrow">
+      : `${curBall ? "" : `<p class="note">上でメーカーとボールを選ぶと、ここで追加できます。</p>`}<div class="btnrow">
         <button class="btn primary" id="arAddPlan" type="button"${curBall ? "" : " disabled"}>＋ これから開けるボールに追加</button>
         <button class="btn" id="arAddOwn" type="button"${curBall ? "" : " disabled"}>＋ 所持ボールに追加</button></div>`;
     box.querySelectorAll("[data-iid]").forEach(tr => tr.addEventListener("click", () => loadItem(tr.dataset.iid)));
     const cl = $("#arClose"); if (cl) cl.addEventListener("click", () => { ui.itemId = null; ui.adding = false; renderArsenal(); renderModelBall(); });
-    $("#arNew").addEventListener("click", () => { ui.adding = true; ui.itemId = null; ui.ballRef = null; ui.catBrand = ""; ui.catQ = ""; resetBall(); renderAll(); $("#ballEditor").scrollIntoView({ behavior: "smooth", block: "start" }); });
+    const nb = $("#arNew"); if (nb) nb.addEventListener("click", () => { ui.adding = true; ui.itemId = null; ui.ballRef = null; ui.catBrand = ""; ui.catQ = ""; resetBall(); renderAll(); $("#ballEditor").scrollIntoView({ behavior: "smooth", block: "start" }); });
     if (!it) {
       const add = status => {
         if (!curBall) return;
@@ -469,10 +480,13 @@
     const items = c ? store.arsenalOf(c.id).filter(a => a.status !== "retired") : [];
     const cur = item();
     box.innerHTML = `<div class="ctl"><label class="frow" for="selModelBall"><span class="n">表示するボール</span><select class="fsel" id="selModelBall">
-      <option value="">標準（指定なし）</option>
+      <option value="">${items.length ? "見本のボール" : "見本のボール（ボール未登録）"}</option>
       ${items.map(a => `<option value="${a.id}"${cur && cur.id === a.id ? " selected" : ""}>${esc(ballName(itemBall(a)))} ${a.weightLb} lb</option>`).join("")}
       ${!cur && ui.ballRef ? `<option value="__cur" selected>${esc(ballName(store.resolveBall(ui.ballRef)))}（追加前）</option>` : ""}
-    </select></label></div>`;
+    </select></label></div>
+      ${cur && Object.entries(S.itemFieldsFromDesigner(API.getState())).some(([k, v]) => !near(v, cur[k]))
+        ? `<div class="btnrow"><button class="btn primary" id="modelSave" type="button">このレイアウトを保存</button></div>` : ""}`;
+    const ms = $("#modelSave"); if (ms) ms.addEventListener("click", () => { store.updateItem(cur.id, S.itemFieldsFromDesigner(API.getState())); renderArsenal(); renderModelBall(); toast("保存しました"); });
     $("#selModelBall").addEventListener("change", e => {
       const v = e.target.value;
       if (v === "__cur") return;
@@ -561,9 +575,9 @@
     syncTimer = setTimeout(() => {
       const changed = syncToStore();
       const a = document.activeElement;
-      if (a && (a.closest("#customerBody") || a.closest("#sheetBox") || a.closest("#arsenalBody") || a.closest("#arsenalActions") || a.closest("#catalogBox"))) return; // don't redraw under the cursor
+      if (a && (a.closest("#customerBody") || a.closest("#sheetBox") || a.closest("#arsenalBody") || a.closest("#arsenalActions") || a.closest("#catalogBox") || a.closest("#modelBall"))) return; // don't redraw under the cursor
       if (changed) { renderCustomer(); renderSheetBox(); }
-      renderArsenal();
+      renderArsenal(); renderModelBall();
       if (ui.ballRef) renderCatalog();
     }, 300);
   });

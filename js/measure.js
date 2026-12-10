@@ -101,8 +101,8 @@
   // Turbo urethane thumb solids 1-1/8, 1-1/4, 1-3/8 (2-5/8″ drill depth) and 1-1/2 (3″)
   const THUMB_SOLID_OUTERS = [1 + 1 / 8, 1 + 1 / 4, 1 + 3 / 8, 1 + 1 / 2];
   const SPAN_MODES = [
-    { value: "e2e", label: "エッジ to エッジ（サムの端 → 指穴の端）" },
-    { value: "e2g", label: "エッジ to グリップ（サムの端 → グリップ内径の端）" }
+    { value: "e2e", label: "エッジ to エッジ" },
+    { value: "e2g", label: "エッジ to グリップ" }
   ];
   const MM = 1 / 25.4;
   /** Jayhawk: never move more than .030″ per pass. */

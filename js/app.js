@@ -883,7 +883,7 @@
     const ws = [...lay.warnings, ...physicsWarnings(), ...model.drill.warnings];
     $("#warnings").innerHTML = ws.length
       ? ws.map(w => `<li class="${w.level}">${w.text}</li>`).join("")
-      : `<li class="ok">MoRichの有効範囲・USBC規格の範囲内です</li>`;
+      : `<li class="ok">レイアウト・USBC規格とも範囲内です</li>`;
 
   }
 
