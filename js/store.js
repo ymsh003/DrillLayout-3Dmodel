@@ -51,7 +51,7 @@
    * 2. Measure sheet: js/measure.js fields + notes + the fit record (js/fit-stats.js):
    * grip style, hand length (AIST L02, mm) and how the drilled ball fit.
    */
-  const MEASURE_DEFAULTS = { ...MS.DEFAULTS, notes: "", gripStyle: "", handLengthMm: null, fit: "" };
+  const MEASURE_DEFAULTS = { ...MS.DEFAULTS, notes: "", gripStyle: "", handLengthMm: null, thumbFlex: "", fit: "" };
   /** Keys of a sheet that the layout model uses. */
   const SHEET_MODEL_KEYS = [...MS.KEYS];
 

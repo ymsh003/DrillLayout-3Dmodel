@@ -42,3 +42,24 @@ test("fitLine matches a hand computation", () => {
   const l = F.fitLine([1, 2, 3, 4], [2, 4.1, 5.9, 8.2]);
   near(l.b, 2.04, 1e-9, "slope"); near(l.a, -0.05, 1e-9, "intercept");
 });
+
+test("thumb pitch chart (Taylor / Jayhawk): 1/8″ span = 1/16″ thumb pitch from each column's zero", () => {
+  const p = (s, f) => F.chartThumbPitch(s, f).fwd;
+  assert.equal(p(4.25, "135"), 0);
+  assert.equal(p(4, "135"), 1 / 8);
+  assert.equal(p(4.75, "135"), -1 / 4);
+  assert.equal(p(5, "135"), -3 / 8);
+  assert.equal(p(4, "90"), 0);
+  assert.equal(p(3 + 1 / 4, "135"), 1 / 2);
+  assert.equal(p(2, "75"), 15 / 16);
+  assert.equal(F.chartThumbPitch(4, "75").fwd, -1 / 16);
+  assert.equal(F.chartThumbPitch(7, "135").inChart, false);
+  assert.equal(F.chartThumbPitch(4, ""), null);
+});
+
+test("the chart rule keeps the span-line-to-thumb angle constant on a standard ball", () => {
+  const R = 27 / (2 * Math.PI);
+  // half the span's central angle vs the thumb pitch's axis tilt
+  const turnSpan = (1 / 8) / R / 2, turnPitch = Math.asin((1 / 16) / R);
+  near(turnSpan * 180 / Math.PI, turnPitch * 180 / Math.PI, 0.01, "1/8 span ≈ 1/16 pitch in degrees");
+});

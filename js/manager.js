@@ -173,7 +173,21 @@
    * grip angle of customers with the same grip style, at this hand length when
    * there are enough records with one; and this sheet's own values beside it.
    */
+  /** Taylor / Jayhawk thumb pitch chart: the reference thumb pitch for this sheet's span. */
+  function drawFitChart(c, m) {
+    const el = $("#fitChart"); if (!el) return;
+    const cur = FS.sheetFit(m, c.handedness === "left" ? "left" : "right");
+    const ch = cur && FS.chartThumbPitch(cur.span, m.thumbFlex);
+    if (!m.thumbFlex || !ch) { el.innerHTML = m.thumbFlex && !cur ? `<p class="note">サム穴がないシートです。</p>` : ""; return; }
+    const pt = v => Math.abs(v) < 1e-9 ? "0" : `${f64(Math.abs(v)).replace("″", "")} ${v > 0 ? "フォワード" : "リバース"}`;
+    const sh = +m.thumbPitchFwd || 0, d = sh - ch.fwd;
+    el.innerHTML = `<p class="note">ピッチ表の目安：スパン（E-G）${f64(Math.round(cur.span * 32) / 32)} なら サム <b>${pt(ch.fwd)}</b>
+      ${ch.inChart ? "" : `<span class="warn">（表の範囲の外）</span>`}<br>
+      <small>このシートのサム ${pt(sh)}${Math.abs(d) < 1 / 32 ? "（表どおり）" : `（表より ${f64(Math.abs(d)).replace("″", "")} ${d > 0 ? "フォワード" : "リバース"}寄り）`}。
+      短い・乾いた親指、落としやすい人は 1/8 フォワード寄り、長い・湿った親指は 1/8 リバース寄りが目安です。</small></p>`;
+  }
   function drawFitEst(c, m) {
+    drawFitChart(c, m);
     const el = $("#fitEst"); if (!el) return;
     const i32 = v => f64(Math.round(v * 32) / 32), deg = v => `${v.toFixed(1)}°`;
     const cur = FS.sheetFit(m, c.handedness === "left" ? "left" : "right");
@@ -211,6 +225,8 @@
         ${txt("gripStyle", "握り方", m.gripStyle || "", { opts: FS.STYLES.map(x => [x.value, x.label]) })}
         ${txt("handLengthMm", "手の長さ（手首のしわ→中指の先, mm）", m.handLengthMm ?? "", { type: "number", ph: "例：178" })}
         <div class="fit-est" id="fitEst"></div>
+        ${txt("thumbFlex", "親指の反り（ピッチ表の列）", m.thumbFlex || "", { opts: FS.THUMB_FLEX.map(x => [x.value, x.label]) })}
+        <div class="fit-est" id="fitChart"></div>
         ${txt("fit", "合い具合（投げてもらったあと）", m.fit || "", { opts: FS.FITS.map(x => [x.value, x.label]) })}
       </div>
       ${ms.length > 1 ? `<div class="field txt"><div class="row"><label for="measSel">測った日</label></div>

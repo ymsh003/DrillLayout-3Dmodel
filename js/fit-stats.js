@@ -38,6 +38,31 @@
     { value: "long", label: "長かった（伸びる）" },
     { value: "short", label: "短かった（詰まる）" }
   ];
+  /**
+   * Thumb flexibility columns of the "Thumb Angle Conversion Pitch Chart" (Jayhawk
+   * Bowling Supply, after Bill Taylor): the span at which the thumb needs no
+   * forward/reverse pitch. Each 1/8″ of span away from it = 1/16″ of thumb pitch
+   * (longer → reverse, shorter → forward). That rule keeps the angle between the
+   * span line and the thumb hole (Taylor's "thumb angle") constant: 1/8″ of span
+   * turns the chord by half of 1/8″ ÷ R and 1/16″ of pitch turns the thumb axis by
+   * 1/16″ ÷ R — the same 0.83° on a standard ball.
+   */
+  const THUMB_FLEX = [
+    { value: "", label: "未記入" },
+    { value: "150", label: "とても柔らかい（150°）", zero: 4 + 3 / 8 },
+    { value: "135", label: "ふつう（135°）", zero: 4 + 1 / 4 },
+    { value: "105", label: "やや硬い（105°）", zero: 4 + 1 / 8 },
+    { value: "90", label: "硬い（90°）", zero: 4 },
+    { value: "75", label: "とても硬い（75°）", zero: 3 + 7 / 8 }
+  ];
+  const CHART_FWD = [-7 / 8, 15 / 16]; // the chart's pitch range (reverse … forward)
+  /** Chart thumb pitch for a span and flexibility: + forward, − reverse, 1/16″ steps. */
+  function chartThumbPitch(span, flex) {
+    const col = THUMB_FLEX.find(x => x.value === String(flex) && x.zero);
+    if (!col || !Number.isFinite(span)) return null;
+    const raw = (col.zero - span) / 2, fwd = Math.round(raw * 16) / 16;
+    return { fwd, zero: col.zero, inChart: raw >= CHART_FWD[0] - 1e-9 && raw <= CHART_FWD[1] + 1e-9 };
+  }
   const MIN_N = 3, MIN_REG = 5;
   /** AIST 日本人の手の寸法データ L02 (wrist crease → middle fingertip), mm. */
   const AIST_L02 = { male: { mean: 183.4, sd: 7.7, n: 327 }, female: { mean: 169.3, sd: 6.9, n: 203 } };
@@ -99,5 +124,5 @@
     return { ...base, mode: "none" };
   }
 
-  return { STYLES, FITS, MIN_N, MIN_REG, AIST_L02, sheetFit, records, estimate, fitLine, median };
+  return { STYLES, FITS, THUMB_FLEX, chartThumbPitch, MIN_N, MIN_REG, AIST_L02, sheetFit, records, estimate, fitLine, median };
 });
