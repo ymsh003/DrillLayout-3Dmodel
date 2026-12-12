@@ -2,13 +2,15 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bowling Ball Core and PIN</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DrillLayout 3D — Dual Angle レイアウト</title>
   <style>
+    /* ---- first version (534f65e): kept as is ---- */
     :root {
       color-scheme: dark;
       --bg: #0f1217;
       --panel: #171c23;
+      --c-fmid: #6fb6ff; --c-fring: #c79bff; --c-fthumb: #ffb86b; --c-fpinky: #ff86c8; --c-dist: #5fd3ad;
       --line: #303846;
       --text: #eef3f8;
       --muted: #9ca8b6;
@@ -26,6 +28,27 @@
       --gc: #ffe66d;
       --angle: #ffb347;
       --rod: #f8e71c;
+
+      /* names used by the drawing code (same colors as above) */
+      --c-pin: #ff4d5e;
+      --c-cg: #66d184;
+      --c-psa: #b986ff;
+      --c-pap: #73b7ff;
+      --c-gc: #ffe66d;
+      --c-base: #f6f7fb;
+      --c-drill: #58d7e6;
+      --c-val: #ff7eb6;
+      --c-arc: #ffb347;
+      --c-pol: #9be15d;
+      --c-hole: #05080c;
+      --field: #202732;
+      --faint: #6b7889;
+      --accent: #73b7ff;
+      --ok: #66d184;
+      --warn: #ffb347;
+      --bad: #ff6b6b;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
     * { box-sizing: border-box; }
     body {
@@ -35,26 +58,24 @@
       color: var(--text);
       font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
-    .app {
-      display: grid;
-      grid-template-columns: 300px 1fr;
-      min-height: 100vh;
+    /* mobile first: one column, step tabs, vertical scrolling only */
+    .app { max-width: 760px; margin: 0 auto; min-height: 100vh; }
+    header.top { padding: 12px 14px 8px; background: #11161d; }
+    .kicker { color: #67d8b4; font-size: 11px; font-weight: 700; letter-spacing: .14em; }
+    .tabs {
+      position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      padding: 8px 10px; background: rgba(15,18,23,.96); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px);
     }
-    aside {
-      padding: 18px;
-      background: var(--panel);
-      border-right: 1px solid var(--line);
+    .tab-btn {
+      display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px;
+      border: 1px solid var(--line); background: #171c23; color: var(--muted); font: inherit; font-size: 11px; line-height: 1.2; cursor: pointer;
     }
-    main {
-      min-width: 0;
-      display: grid;
-      grid-template-rows: auto 1fr auto;
-    }
-    header {
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--line);
-      background: #11161d;
-    }
+    .tab-btn[aria-selected="true"] { color: var(--text); border-color: #3a8f75; background: #12241f; }
+    .tab-btn[aria-selected="true"] b { background: #5fd3ad; border-color: #5fd3ad; color: #0d1513; }
+    section.tab { display: none; padding: 12px 12px 40px; }
+    section.tab.active { display: block; }
+    section.tab > fieldset { background: var(--panel); }
+    .next { width: 100%; justify-content: center; padding: 14px; font-size: 15px; border-color: #3a8f75; background: #1d5c4a; margin-top: 6px; }
     h1 {
       margin: 0;
       font-size: 18px;
@@ -70,6 +91,7 @@
       border-radius: 8px;
       padding: 12px;
       margin: 0 0 14px;
+      min-width: 0;
     }
     legend {
       padding: 0 6px;
@@ -92,33 +114,37 @@
       padding: 8px;
       background: #202732;
       color: var(--text);
+      font: inherit;
     }
     .note {
       color: var(--muted);
       font-size: 12px;
     }
     .viewport {
-      position: relative;
-      min-height: 520px;
-      overflow: hidden;
+      position: sticky; top: 64px; z-index: 5;
+      height: min(54vh, 100vw); margin: 0 -12px 12px;
+      overflow: hidden; border-bottom: 1px solid var(--line);
     }
-    canvas {
+    body.view-small .viewport { height: min(30vh, 60vw); }
+    .viewport .vbtn { position: absolute; right: 8px; bottom: 8px; z-index: 2; opacity: .85; }
+    .viewport .vbtn.vgrip { right: auto; left: 8px; }
+    canvas#view3d {
+      position: absolute;
+      inset: 0;
       display: block;
       width: 100%;
       height: 100%;
-      min-height: 520px;
       cursor: grab;
+      touch-action: none;
       background:
         radial-gradient(circle at 52% 44%, #1d2630 0, #10141a 58%, #0b0d11 100%);
     }
-    canvas:active { cursor: grabbing; }
+    canvas#view3d.dragging { cursor: grabbing; }
     .legend {
       display: flex;
       flex-wrap: wrap;
-      gap: 14px;
-      padding: 10px 18px;
-      border-top: 1px solid var(--line);
-      background: #11161d;
+      gap: 8px 14px;
+      padding: 8px 0 0;
       color: var(--muted);
       font-size: 12px;
     }
@@ -134,1132 +160,413 @@
       border-radius: 50%;
       display: inline-block;
     }
-    @media (max-width: 760px) {
-      .app { grid-template-columns: 1fr; }
-      aside { border-right: 0; border-bottom: 1px solid var(--line); }
+
+    /* ---- additions, written in the same style ---- */
+    /* the value on the right of a label can be typed into; it looks like the text of the first version */
+    label .v {
+      width: 88px;
+      padding: 0 2px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      text-align: right;
     }
+    label .v:hover { border-color: var(--line); }
+    label .v:focus { outline: none; border-color: var(--accent); color: var(--text); background: #202732; }
+    label .v.invalid { border-color: var(--bad); }
+    label .v.out { color: var(--warn); }
+    label > span.r { text-align: right; }
+    .fnote { margin: 2px 0 0; color: var(--muted); font-size: 11px; }
+    .fnote:empty { display: none; }
+    .warn { color: var(--warn); } .ok { color: var(--ok); }
+    label.chk { display: flex; gap: 8px; justify-content: flex-start; margin: 8px 0 0; cursor: pointer; }
+    label.chk input { margin: 0; }
+    details.more { margin-top: 12px; }
+    details.more > summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+    .sw { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; cursor: pointer; margin-top: 10px; }
+    .sw input { width: 15px; height: 15px; margin: 0; }
+
+    /* management parts (お客様・アーセナル): same colors as the selects */
+    .field { display: grid; gap: 2px; margin-top: 10px; }
+    .field label, .field .row label { display: block; margin: 0; }
+    .field .row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; color: var(--muted); }
+    .field .val { width: 84px; padding: 2px 6px; text-align: right; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--text); font: inherit; }
+    .field .val:hover { border-color: var(--line); }
+    .field .val:focus { border-color: var(--accent); background: #202732; outline: none; }
+    .field .val.wide { width: 150px; text-align: left; }
+    .field .unit { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .field.txt select, .field.txt input, .field.txt textarea {
+      width: 100%; border: 1px solid var(--line); border-radius: 7px; padding: 8px;
+      background: #202732; color: var(--text); font: inherit; font-size: 13px;
+    }
+    .field.txt textarea { resize: vertical; }
+    .field.txt .row { grid-template-columns: 1fr auto; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px; border-radius: 7px;
+      border: 1px solid var(--line); background: #202732; color: var(--text);
+      cursor: pointer; white-space: nowrap; font: inherit; font-size: 12px;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary { border-color: #3d6f99; }
+    .btn.bad { border-color: #6a2a2a; color: #ffb4b4; }
+    .btn[disabled] { opacity: .45; cursor: not-allowed; }
+    .btnrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+    .msg { font-size: 11px; color: var(--warn); }
+
+    /* touch-sized controls */
+    .rrow { display: grid; grid-template-columns: 34px 1fr 34px; gap: 8px; align-items: center; }
+    .sb { height: 32px; border-radius: 8px; border: 1px solid var(--line); background: #202732; color: var(--text); font: inherit; font-size: 16px; cursor: pointer; }
+    .btn { padding: 9px 12px; font-size: 13px; }
+    .field.txt select, .field.txt input, .field.txt textarea { font-size: 16px; }
+
+    /* measure sheet: the paper form, each value picked in place (a transparent <select> over its pill) */
+    .ms-top { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .ms-top .ctl { margin: 0; } .ms-top .ms-span { grid-column: 1 / -1; } #measureSheet { margin-top: 10px; }
+    .ms-top label.frow { grid-template-columns: 1fr; gap: 2px; font-size: 12px; }
+    .ms-top select.fsel { text-align: left; font-size: 15px; padding: 8px; }
+    .ms-key { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
+    .ms-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+    .paper { position: relative; height: 640px; border: 1px solid #2c4a45; border-radius: 12px; overflow: hidden;
+      background: linear-gradient(rgba(95,211,173,.04) 1px, transparent 1px) 0 0 / 20px 20px, linear-gradient(90deg, rgba(95,211,173,.04) 1px, transparent 1px) 0 0 / 20px 20px, #0c1416; }
+    .paper svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+    .paper svg line { stroke-width: 2; }
+    .paper svg .l-bridge { stroke: var(--c-dist); }
+    .paper svg .l-lead { stroke: var(--c-dist); stroke-dasharray: 2 3; opacity: .7; }
+    .paper svg .l-span { stroke: var(--c-dist); opacity: .7; }
+    .paper svg .l-span.sheet { stroke-dasharray: 5 4; opacity: .45; }
+    .paper svg .l-span.thin { stroke-width: 1.2; opacity: .5; }
+    .paper svg .l-grip { stroke: var(--gc, #f5d76e); stroke-width: 1.3; stroke-dasharray: 2 4; }
+    .paper svg .l-grip.sheet { opacity: .35; }
+    .paper svg .gc circle { fill: var(--gc, #f5d76e); stroke: #0c1416; stroke-width: 1.5; }
+    .paper svg .gc text { fill: var(--gc, #f5d76e); font-size: 11px; font-weight: 700; }
+    .sbadge { position: absolute; background: #0c1416; border-radius: 4px; font-size: 11px; line-height: 14px; padding-top: 1px; text-align: center; color: var(--muted); white-space: nowrap; overflow: hidden; }
+    .sbadge.diff { color: var(--c-dist); font-weight: 700; }
+    .fitbox { border: 1px solid var(--line, #2b3542); border-radius: 10px; padding: 8px 10px; margin: 8px 0 10px; }
+    .fit-est .note { margin: 6px 0; line-height: 1.6; } .fit-est b { color: var(--text); }
+    .ms-angle { margin: 10px 2px 4px; font-size: 15px; line-height: 1.6; color: var(--muted); } .ms-angle b { color: var(--text); }
+    .paper svg .l-off { stroke: var(--c-dist); stroke-dasharray: 3 3; }
+    .paper svg .l-base { stroke: var(--c-dist); stroke-dasharray: 6 5; opacity: .6; }
+    .paper svg .h-in { fill: #071012; stroke-width: 3; }
+    .paper svg .h-in.ghost { fill: none; stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .6; }
+    .paper svg .h-dd { fill: none; stroke-width: 1.5; stroke-dasharray: 3 3; opacity: .85; }
+    .paper svg .h-oax { stroke: var(--c); stroke-width: 1; stroke-dasharray: 2 3; opacity: .7; }
+    .sx { margin-top: 6px; }
+    svg.sxs .sx-open { fill: rgba(255,255,255,.06); stroke: var(--c); stroke-width: 1.6; }
+    svg.sxs .sx-deep { fill: none; stroke: var(--c); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+    svg.sxs .sx-ins { fill: rgba(255,179,71,.18); stroke: rgba(255,179,71,.7); stroke-width: 1; }
+    svg.sxs .sx-hole { fill: #071012; stroke: var(--c); stroke-width: 1.2; }
+    svg.sxs .sx-surf { stroke: var(--muted); stroke-width: 1.2; }
+    svg.sxs .sx-t { fill: var(--muted); font-size: 10px; }
+    [hidden] { display: none !important; }
+    h2.group { font-size: 13px; letter-spacing: .06em; color: var(--muted); margin: 18px 2px 6px; font-weight: 700; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+    ol.steps { margin: 0 0 8px; padding-left: 1.3em; font-size: 13px; line-height: 1.55; }
+    ol.steps li { margin-bottom: 3px; }
+    table.mark th, table.mark td { font-size: 12.5px; vertical-align: top; line-height: 1.55; }
+    table.mark th { white-space: nowrap; padding-right: 8px; text-align: left; width: 1%; }
+    table.data.mark td, table.data.mark td:last-child { text-align: left; color: var(--fg, inherit); }
+    table.data.mark th { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+    table.mark .nw { white-space: nowrap; }
+    table.mark small { opacity: .75; }
+    .paper svg .h-out { fill: #3a4652; stroke: var(--c); stroke-width: 2; }
+    .pill { position: absolute; padding: 2px 6px; border-radius: 9px; border: 1px solid var(--c); border-left-width: 4px; box-sizing: border-box;
+      background: rgba(10,18,20,.96); display: grid; align-content: center; text-align: center; line-height: 1.2; }
+    .pill .pl { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pill .pv { font-size: 15px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pill .pv::after { content: " ▾"; font-size: 10px; color: var(--c); }
+    .pill select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+    .pill.in-hole { border: 0; background: transparent; padding: 0; border-radius: 50%; }
+    .pill.in-hole .pl { font-size: 10px; font-weight: 700; color: var(--c); }
+    .pill.in-hole .pv { font-size: 16px; }
+    .pill.in-hole.c-pinky .pv { font-size: 13px; }
+    .pill.in-hole .pv::after { content: ""; }
+    .pill:focus-within { outline: 2px solid var(--c); outline-offset: 2px; }
+    .pill.zero .pv { color: var(--muted); font-weight: 500; }
+    .pcross { position: absolute; }
+    .pcross .pc-name { position: absolute; top: -16px; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 700; color: var(--c); white-space: nowrap; }
+    .pcross svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .pcross svg line { stroke: var(--muted); stroke-width: 1.5; }
+    .pcross .pc-0 { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 11px; color: var(--muted); background: #0c1416; padding: 0 3px; }
+    .pc-arm { position: absolute; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--faint); padding: 0; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 1px; font: inherit; }
+    .pc-arm i { font-style: normal; font-size: 18px; line-height: 1; }
+    .pc-arm .pc-v { font-size: 12px; font-weight: 700; color: var(--text); white-space: nowrap; }
+    .pc-arm.on { color: var(--c); border-color: color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 12%, transparent); }
+    .pc-arm:active { background: color-mix(in srgb, var(--c) 25%, transparent); }
+    .pc-arm.up { left: 38px; top: 0; width: 48px; height: 38px; flex-direction: column-reverse; }
+    .pc-arm.down { left: 38px; bottom: 0; width: 48px; height: 38px; flex-direction: column; }
+    .pc-arm.left { left: 0; top: 36px; width: 42px; height: 40px; flex-direction: column; }
+    .pc-arm.right { right: 0; top: 36px; width: 42px; height: 40px; flex-direction: column; }
+    .ms-how { margin: 6px 0 8px; }
+    .ms-cards { display: grid; gap: 6px; }
+    .ms-cards details.acc.hcard { margin: 0; border-left: 4px solid var(--c); }
+    .hcard summary b { color: var(--c); margin-right: 8px; white-space: nowrap; flex: none; }
+    .hcard .hc-sum { font-size: 12px; color: var(--muted); }
+    .c-mid { --c: var(--c-fmid); } .c-ring { --c: var(--c-fring); } .c-thumb { --c: var(--c-fthumb); } .c-pinky { --c: var(--c-fpinky); } .c-dist { --c: var(--c-dist); }
+    .ms-sum { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+    .ms-sum th { text-align: left; font-weight: 700; padding: 5px 6px 5px 0; white-space: nowrap; vertical-align: top; }
+    .ms-sum td { padding: 5px 0; border-bottom: 1px solid var(--line); color: var(--text); }
+    .ms-sum tr > * { border-bottom: 1px solid var(--line); }
+    .ms-def { margin-top: 10px; }
+    .ms-warn { margin-top: 6px; font-size: 12px; }
+    .status { color: var(--muted); font-size: 11px; font-weight: 400; margin-left: 6px; }
+    .status { color: var(--muted); font-size: 11px; font-weight: 400; margin-left: 6px; }
+    table.data { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    table.data td { padding: 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+    table.data td:first-child { color: var(--muted); }
+    table.data td:last-child { text-align: right; }
+    table.data tr:last-child td { border-bottom: 0; }
+    table.data.cmp td:not(:first-child) { text-align: right; padding-left: 8px; white-space: nowrap; }
+    table.data.cmp th { font-weight: 500; color: var(--muted); font-size: 11px; text-align: right; padding: 0 0 4px 8px; white-space: nowrap; }
+    table.data.cmp th:first-child { text-align: left; padding-left: 0; }
+    table.data td.up { color: #ffb38a; } table.data td.down { color: #8fd1ff; }
+    table.data.tight { font-size: 11px; }
+    table.data.pick tr[data-iid] { cursor: pointer; }
+    table.data.pick tr[data-iid]:hover td { background: rgba(115,183,255,.06); }
+    table.data.pick tr.cur td { background: #1b2a3a; }
+    table.data.cmp tr.best td { background: #15281c; }
+    table.data .lnk { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font: inherit; }
+    #map2d { width: 100%; aspect-ratio: 1 / 1; display: block; border-radius: 8px; background: #0d1218; border: 1px solid var(--line); margin-top: 4px; }
+    .warnings { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+    .warnings li { padding: 7px 10px; border-radius: 8px; font-size: 12px; border: 1px solid; }
+    .warnings li.warn { color: #ffd59a; border-color: #5a4220; background: #241b0e; }
+    .warnings li.info { color: #a9d8ff; border-color: #1f4060; background: #0f1d2b; }
+    .warnings li.ok { color: #b6f3c9; border-color: #1f5032; background: #0e2116; }
+    details.explain { margin-top: 8px; }
+    details.explain summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+    details.explain p { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+      background: #1b2a3a; border: 1px solid #3d6f99; color: var(--text);
+      padding: 8px 14px; border-radius: 8px; opacity: 0; transition: .2s; pointer-events: none; z-index: 10;
+    }
+    #arsenalBody table.data { display: block; overflow-x: auto; }
+    #arsenalBody table.data td:first-child { min-width: 9.5em; }
+    .sub-h { margin: 12px 0 2px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; font-weight: 600; color: var(--muted); }
+    .toast.show { opacity: 1; transform: translateX(-50%); }
+    .print-sheet { display: none; }
+    @media print {
+      body.printing .app, body.printing .toast { display: none !important; }
+      body.printing { background: #fff; color: #000; }
+      body.printing .print-sheet { display: block; color: #000; font: 11pt/1.45 var(--font); }
+      .print-sheet h1 { font-size: 16pt; margin: 0 0 4pt; } .print-sheet h2 { font-size: 12pt; margin: 10pt 0 4pt; border-bottom: 1px solid #000; }
+      .print-sheet table { border-collapse: collapse; width: 100%; } .print-sheet th, .print-sheet td { border: 1px solid #999; padding: 2pt 5pt; text-align: left; font-size: 10pt; }
+      .print-sheet th { width: 42%; font-weight: 500; background: #f2f2f2; }
+      .print-sheet .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; } .print-sheet .sign { margin-top: 24pt; }
+    }
+    /* one-line "label … dropdown" rows */
+    .ctl { margin-top: 8px; }
+    label.frow { display: grid; grid-template-columns: 1fr minmax(0, 52%); gap: 10px; align-items: center; margin: 0; color: var(--text); font-size: 14px; }
+    label.frow .n { color: var(--muted); }
+    select.fsel { width: 100%; padding: 9px 8px; border: 1px solid var(--line); border-radius: 8px; background: #202732; color: var(--text); font: inherit; font-size: 16px; text-align: right; }
+    select.fsel.out { border-color: var(--warn); color: var(--warn); }
+    .fsub { margin: 3px 0 0; color: var(--faint); font-size: 11px; line-height: 1.5; }
+    h3.sub { margin: 16px 0 2px; font-size: 13px; color: var(--accent); font-weight: 700; }
+    .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-top: 12px; font-size: 13px; }
+    .kv span { color: var(--muted); } .kv b { text-align: right; font-weight: 600; }
+    details.acc { margin: 12px 0 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel, #151a21); }
+    details.acc > summary { list-style: none; cursor: pointer; padding: 14px 14px; font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+    details.acc > summary::-webkit-details-marker { display: none; }
+    details.acc > summary::after { content: "＋"; margin-left: auto; color: var(--muted); }
+    details.acc[open] > summary::after { content: "−"; }
+    .acc-b { padding: 0 14px 14px; }
+    .ballcard { margin-top: 12px; padding: 12px; border: 1px solid #2f6d64; border-radius: 10px; background: #0f1d1d; }
+    .bc-name { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+    .bc-grid { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; }
+    .bc-grid > span { color: var(--muted); } .bc-grid > b { font-weight: 500; }
+    ul.warnings:empty { display: none; }
+    .arcards { display: grid; gap: 8px; margin-top: 6px; }
+    .arcard { display: grid; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1a2029; color: var(--text); font: inherit; cursor: pointer; }
+    .arcard.cur { border-color: var(--accent); background: #1b2a3a; }
+    .ac-name { font-weight: 700; font-size: 14px; } .ac-name i { font-style: normal; color: var(--faint); font-weight: 400; font-size: 12px; }
+    .ac-row { font-size: 12px; color: var(--text); line-height: 1.5; } .ac-row em { font-style: normal; color: var(--muted); display: inline-block; min-width: 5.5em; }
+    .ac-row small { color: var(--faint); }
+
+    /* ---- product skin: one accent (green) for actions and the current step, red only for deleting ---- */
+    :root { --brand: #5fd3ad; --brand-d: #1d5c4a; --brand-b: #3a8f75; }
+    header.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    header.top h1 { font-size: 17px; }
+    .tab-btn { min-height: 54px; align-content: center; white-space: nowrap; font-size: clamp(10px, 3.2vw, 12px); letter-spacing: -.02em; }
+    .ac-row { display: grid; grid-template-columns: 5.5em 1fr; gap: 0 6px; } .ac-row em { min-width: 0; white-space: nowrap; } .ac-row small { grid-column: 2; }
+    .btn.primary { background: var(--brand-d); border-color: var(--brand-b); color: #fff; }
+    .btn.primary:hover { border-color: var(--brand); }
+    .btn.bad { background: transparent; border-color: #7a3030; color: #ff9c9c; }
+    .btn { min-height: 40px; }
+    .next { min-height: 50px; font-weight: 600; }
+    p.lead { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+    details.more > summary { padding: 8px 0; }
+    .print-sheet table.big td { font-size: 13pt; font-weight: 700; }
+    /* grip picker: pictures of the inner shapes */
+    .gt-head { font-size: 13px; color: var(--muted); margin: 4px 0 6px; }
+    .gtiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .gtile { display: grid; justify-items: center; gap: 2px; padding: 6px 2px 5px; border-radius: 10px; border: 1px solid var(--line); background: #1a2029; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+    .gtile svg { width: 100%; max-width: 54px; height: auto; }
+    .gtile span { white-space: nowrap; font-size: clamp(10px, 3.1vw, 12px); letter-spacing: -.03em; }
+    .gtile.on { border-color: var(--brand); background: #12241f; color: var(--text); box-shadow: 0 0 0 1px var(--brand) inset; }
+    .gt-ins { fill: #d08a3c; stroke: #ffb347; stroke-width: 1.5; } .gt-ball { fill: #2b4d63; } .gt-hole { fill: #05080c; stroke: #ffd59a; stroke-width: 1.2; } .gt-thumb { fill: var(--muted); }
+    .gtile.on .gt-thumb { fill: var(--brand); }
+    p.gt-desc { margin: 6px 0 8px; font-size: 12px; color: var(--muted); }
+
+    /* ---- readability for every user (large text, large targets, clear contrast) ---- */
+    :root { --muted: #b7c2cf; }
+    body { font-size: 16px; line-height: 1.55; }
+    h1 { font-size: clamp(16px, 5vw, 20px); white-space: nowrap; }
+    .toast { bottom: 16px !important; top: auto !important; max-width: calc(100vw - 32px); width: max-content; font-size: 16px; }
+    legend { font-size: 18px; }
+    .tab-btn { font-size: 14px; font-weight: 600; padding: 8px 2px; gap: 4px; }
+    .btn { min-height: 48px; padding: 10px 16px; font-size: 16px; border-radius: 10px; }
+    .next { min-height: 56px; font-size: 17px; }
+    .note, p.lead, .gt-head, p.gt-desc, .ms-key, .ms-warn, .warnings li { font-size: 15px; }
+    select, input, textarea, .fsel { font-size: 16px !important; min-height: 46px; }
+    label, .frow .n, .ctl .n { font-size: 15px; }
+    details.more > summary, details.acc > summary { font-size: 16px; padding: 12px 0; }
+    table.data, table.data.tight, .kv, .bc-grid, ol.steps { font-size: 15px; }
+    table.data td, table.data th { padding-top: 8px; padding-bottom: 8px; }
+    .ac-name { font-size: 17px; } .ac-row { font-size: 15px; }
+    .status { font-size: 14px; }
+    h2.group { font-size: 15px; }
+    h3.sub { font-size: 16px; }
+    header.top { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
+    header.top h1 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .hdr-back, .hdr-cust { min-height: 44px !important; padding: 8px 12px !important; font-size: 15px !important; white-space: nowrap; flex: none; }
+    body[data-tab="customer"] .hdr-back, body[data-tab="customer"] .hdr-cust, body[data-tab="customer"] .tabs { display: none; }
+    .tab-btn { font-size: 17px; min-height: 52px; align-content: center; }
+    .clist { display: grid; gap: 8px; margin: 10px 0; }
+    .crow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; text-align: left; width: 100%; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid var(--line); background: #1a2029; color: var(--text); font: inherit; cursor: pointer; }
+    .crow b { font-size: 18px; } .crow small { color: var(--muted); font-size: 14px; } .crow > span { color: var(--muted); font-size: 14px; grid-row: 1 / 3; grid-column: 2; }
+    .home-h { font-size: 20px; margin: 6px 2px 10px; }
+    #custSearch { width: 100%; min-height: 52px; font-size: 17px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line, #3a4656); background: #1a222c; color: var(--text); margin-bottom: 10px; }
+    .gtile span { font-size: clamp(12px, 3.4vw, 14px); }
+    #resultTable tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    #resultTable td { display: block; text-align: left !important; padding: 0 !important; border: 0 !important; }
+    #resultTable td:first-child { color: var(--muted); font-size: 14px; }
+    #resultTable td:last-child { font-size: 17px; font-weight: 600; }
   </style>
 </head>
-<body>
+<body data-tab="customer">
   <div class="app">
-    <aside>
-      <fieldset>
-        <legend>固定された基準</legend>
-        <label>コア形状 <span id="coreLabel">モーフ-ウイング</span></label>
-        <select id="coreKind">
-          <option value="round">対象: セントリピタルコア</option>
-          <option value="morph" selected>非対称: モーフ-ウイングコア</option>
-        </select>
-        <label>外殻の透明度 <span id="alphaLabel">34%</span></label>
-        <input id="alpha" type="range" min="15" max="70" value="34">
+    <header class="top">
+      <button class="btn hdr-back" id="btnList" type="button">‹ 一覧</button>
+      <h1 id="appTitle">ボウリング ドリル設計</h1>
+      <button class="btn hdr-cust" id="hdrCustomer" type="button" data-go="customer">お客様情報</button>
+    </header>
+    <nav class="tabs" role="tablist" aria-label="作業">
+      <button class="tab-btn" role="tab" data-tab="measure" type="button">メジャー</button>
+      <button class="tab-btn" role="tab" data-tab="arsenal" type="button">ボール</button>
+      <button class="tab-btn" role="tab" data-tab="layout" type="button">モデル</button>
+    </nav>
+
+    <!-- 1. customer: personal information only -->
+    <section class="tab" data-tab="customer" aria-label="お客様">
+      <div id="customerBody"></div>
+    </section>
+
+    <!-- 2. measure sheet + PAP -->
+    <section class="tab" data-tab="measure" aria-label="メジャーシート・PAP">
+      <fieldset id="cardGrip">
+        <legend>メジャーシート</legend>
+        <div id="sheetBox"></div>
+        <div id="measureSheet"></div>
       </fieldset>
       <fieldset>
-        <legend>重心モデル</legend>
-        <label>コア横偏心 <span id="eccXLabel">0.42 in</span></label>
-        <input id="eccX" type="range" min="-0.9" max="0.9" step="0.05" value="0.42">
-        <label>コア縦偏心 <span id="eccYLabel">0.18 in</span></label>
-        <input id="eccY" type="range" min="-0.9" max="0.9" step="0.05" value="0.18">
-        <label>コア重量比 <span id="coreMassLabel">24%</span></label>
-        <input id="coreMass" type="range" min="10" max="40" step="1" value="24">
-        <label>PIN-CG距離 <span id="pinCgLabel">0.00 in</span></label>
+        <legend>個人PAP</legend>
+        <div id="papBox"></div>
       </fieldset>
-      <fieldset>
-        <legend>Dual Angle Step 1</legend>
-        <label>利き手 <span id="handednessLabel">右利き</span></label>
-        <select id="handedness">
-          <option value="right" selected>右利き</option>
-          <option value="left">左利き</option>
-        </select>
-        <label>ドリルアングル <span id="drillAngleLabel">+45°</span></label>
-        <input id="drillAngle" type="range" min="-120" max="120" step="1" value="45">
-        <label>PIN-PAP距離 <span id="pinPapLabel">4 1/2 in</span></label>
-        <input id="pinPap" type="range" min="0" max="6.5" step="0.0625" value="4.5">
-        <label>VAL角 <span id="valAngleLabel">+45°</span></label>
-        <input id="valAngle" type="range" min="-120" max="120" step="1" value="45">
-        <label>PAP左右 <span id="papRightLabel">5 →</span></label>
-        <input id="papRight" type="range" min="-7" max="7" step="0.0625" value="5">
-        <label>PAP上下 <span id="papUpLabel">1 ↑</span></label>
-        <input id="papUp" type="range" min="-3" max="3" step="0.0625" value="1">
-        <label>PAP表記 <span id="papNotationLabel">5 → × 1 ↑</span></label>
-      </fieldset>
-      <p class="note">
-        PINとコアの位置関係は製造時に決まっており、レイアウトで動かす対象ではありません。
-      </p>
-      <p class="note">
-        この画面では、球体内部のコアと、そのPIN側軸上にある表面PINを固定基準として示しています。
-      </p>
-      <p class="note">
-        対象コアはセントリピタルコア、非対称コアはモーフ-ウイングコアを例として描いています。
-      </p>
-      <p class="note">
-        PIN側の棒、コア本体、反対側のベースは一体で固定され、画面操作では視点だけが変わります。
-      </p>
-      <p class="note">
-        CGは幾何中心から全体重心方向へ伸ばし、外殻と交わる表面位置に刻印します。
-      </p>
-      <p class="note">
-        MBは非対称コアの偏り方向を示す刻印として、モーフ-ウイングコア選択時だけ表示します。
-      </p>
-      <p class="note">
-        Dual Angleの最初の工程として、PIN-MB基準線から利き手側へドリルアングル分だけ開いた線をPIN起点で描きます。
-      </p>
-      <p class="note">
-        PIN-PAP距離は、そのドリルアングル線上でPINからPAPまでの球面距離として描きます。
-      </p>
-      <p class="note">
-        VAL角はPAPを起点に、PIN-PAP線から開いた次の作図線として描きます。
-      </p>
-      <p class="note">
-        GCは、GCから見たPAPの左右・上下指定をPAPから逆方向へたどって描きます。
-      </p>
-      <p class="note">
-        角度の符号は、各基準線から利き手方向をプラス、逆方向をマイナスとして扱います。
-      </p>
-      <p class="note">
-        画面をドラッグすると、PINだけではなくボール全体が回転します。
-      </p>
-    </aside>
-    <main>
-      <header>
-          <h1>ボウリングボール: 固定されたコアとPIN</h1>
-        <div class="sub">ドリル前のボールに存在する固定された基準構造だけを表示しています</div>
-      </header>
+      <button class="btn next" type="button" data-go="arsenal">ボールへ進む</button>
+    </section>
+
+    <!-- 4. layout: 3D on top, the Dual Angle inputs, then results folded by topic -->
+    <section class="tab" data-tab="layout" aria-label="レイアウト・3D">
       <div class="viewport">
-        <canvas id="view"></canvas>
+        <canvas id="view3d"></canvas>
+        <button class="btn vbtn vgrip" id="btnViewGrip" type="button">グリップ側から</button>
+        <button class="btn vbtn" id="btnViewSize" type="button">3Dを小さく</button>
       </div>
-      <div class="legend">
-        <span class="key"><i class="dot" style="background: var(--cover)"></i>透明な外殻</span>
-        <span class="key"><i class="dot" style="background: var(--core-round)"></i>セントリピタルコア</span>
-        <span class="key"><i class="dot" style="background: var(--core-cylinder)"></i>モーフ-ウイングコア</span>
-        <span class="key"><i class="dot" style="background: var(--rod)"></i>PIN側ロッド</span>
-        <span class="key"><i class="dot" style="background: var(--pin-ring)"></i>表面のPIN</span>
-        <span class="key"><i class="dot" style="background: var(--cg)"></i>表面のCG</span>
-        <span class="key"><i class="dot" style="background: var(--mb)"></i>表面のMB</span>
-        <span class="key"><i class="dot" style="background: var(--layout)"></i>PIN-MB基準線</span>
-        <span class="key"><i class="dot" style="background: var(--drill)"></i>ドリルアングル線</span>
-        <span class="key"><i class="dot" style="background: var(--pap)"></i>PAP</span>
-        <span class="key"><i class="dot" style="background: var(--val)"></i>VAL角線</span>
-        <span class="key"><i class="dot" style="background: var(--gc)"></i>GC</span>
+      <fieldset>
+        <legend>ボール</legend>
+        <div id="modelBall"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Dual Angle レイアウト</legend>
+        <div id="layoutFields"></div>
+        <div class="kv">
+          <span>PAP（メジャーシート）</span><b id="papNotationLabel">5 → × 1/2 ↑</b>
+        </div>
+        <ul class="warnings" id="warnings"></ul>
+      </fieldset>
+
+      <details class="acc"><summary>穴の位置（レイアウト図）</summary><div class="acc-b">
+        <canvas id="map2d" aria-label="グリップセンターを中心とした平面レイアウト図"></canvas>
+        <table class="data" id="resultTable"></table>
+      </div></details>
+      <details class="acc" id="cardMarking"><summary>作図（GCから穴をマーク）</summary><div class="acc-b">
+        <div id="markPlan"></div>
+      </div></details>
+
+    </section>
+
+    <!-- 4. arsenal: the customer's balls; pick a ball and enter its details here -->
+    <section class="tab" data-tab="arsenal" aria-label="アーセナル">
+      <fieldset id="cardArsenal">
+        <legend>お持ちのボール（アーセナル）<span class="status" id="hintArsenal"></span></legend>
+        <div id="arsenalBody"></div>
+      </fieldset>
+      <div id="ballEditor">
+      <fieldset id="cardBall">
+        <legend>ボール</legend>
+        <div id="catalogBox"></div>
+        <div id="weightFields"></div>
+      </fieldset>
+      <fieldset class="after-pick">
+        <legend>RG・Diff</legend>
+        <div class="ctl"><label class="frow" for="selCore"><span class="n">コア形状</span>
+          <select class="fsel" id="selCore" data-bind="coreType">
+            <option value="symmetric">対称</option>
+            <option value="asymmetric">非対称</option>
+          </select></label></div>
+        <div id="physicsFields"></div>
+      </fieldset>
+      <fieldset class="after-pick">
+        <legend>刻印（このボールの個体）</legend>
+        <div id="ballFields"></div>
+        <div class="ctl ctl-s" data-asym="1"><label class="frow" for="selCgInput"><span class="n">CGの向きの入力</span>
+          <select class="fsel" id="selCgInput" data-bind="cgInput">
+            <option value="angle">角度で</option>
+            <option value="measured">CG–MB実測で</option>
+          </select></label></div>
+        <div id="cgFields"></div>
+        <div class="ctl ctl-s" data-asym="1" data-measured="1"><label class="frow" for="selCgSide"><span class="n">CGの側（MBを上に）</span>
+          <select class="fsel" id="selCgSide" data-bind="cgSide" data-num="1">
+            <option value="1">PIN→MB線の左</option>
+            <option value="-1">PIN→MB線の右</option>
+          </select></label></div>
+        <p class="note" id="cgNote"></p>
+      </fieldset>
+
+      <div id="arsenalActions"></div>
       </div>
-    </main>
+      <button class="btn next" type="button" data-go="layout">モデルで見る</button>
+    </section>
+
   </div>
-
-  <script>
-    const canvas = document.getElementById("view");
-    const ctx = canvas.getContext("2d");
-    const coreKind = document.getElementById("coreKind");
-    const alpha = document.getElementById("alpha");
-    const eccX = document.getElementById("eccX");
-    const eccY = document.getElementById("eccY");
-    const coreMass = document.getElementById("coreMass");
-    const handedness = document.getElementById("handedness");
-    const drillAngle = document.getElementById("drillAngle");
-    const pinPap = document.getElementById("pinPap");
-    const valAngle = document.getElementById("valAngle");
-    const papRight = document.getElementById("papRight");
-    const papUp = document.getElementById("papUp");
-    const labels = {
-      core: document.getElementById("coreLabel"),
-      alpha: document.getElementById("alphaLabel"),
-      eccX: document.getElementById("eccXLabel"),
-      eccY: document.getElementById("eccYLabel"),
-      coreMass: document.getElementById("coreMassLabel"),
-      pinCg: document.getElementById("pinCgLabel"),
-      handedness: document.getElementById("handednessLabel"),
-      drillAngle: document.getElementById("drillAngleLabel"),
-      pinPap: document.getElementById("pinPapLabel"),
-      valAngle: document.getElementById("valAngleLabel"),
-      papRight: document.getElementById("papRightLabel"),
-      papUp: document.getElementById("papUpLabel"),
-      papNotation: document.getElementById("papNotationLabel")
-    };
-
-    const R = 4.25;
-    const COLORS = {
-      coreRound: "#ffd166",
-      coreCylinder: "#d6a552",
-      pin: "#f8f9fb",
-      pinRing: "#ff4d5e",
-      cg: "#66d184",
-      mb: "#b986ff",
-      layout: "#f6f7fb",
-      drill: "#58d7e6",
-      pap: "#73b7ff",
-      val: "#ff7eb6",
-      gc: "#ffe66d",
-      angle: "#ffb347",
-      rod: "#f8e71c"
-    };
-    let yaw = 1.1484;
-    let pitch = 0.1450;
-    let roll = 1.3447;
-    let dragging = false;
-    let last = [0, 0];
-    const FIXED_PIN_DIRECTION = normalize([1.15, .82, 3.2]);
-
-    function normalize(p) {
-      const length = Math.hypot(p[0], p[1], p[2]) || 1;
-      return [p[0] / length, p[1] / length, p[2] / length];
-    }
-
-    function multiply(p, amount) {
-      return [p[0] * amount, p[1] * amount, p[2] * amount];
-    }
-
-    function subtract(a, b) {
-      return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-    }
-
-    function add(a, b) {
-      return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-    }
-
-    function cross(a, b) {
-      return [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0]
-      ];
-    }
-
-    function dot(a, b) {
-      return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    }
-
-    function clamp(value, min, max) {
-      return Math.max(min, Math.min(max, value));
-    }
-
-    function resize() {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = Math.max(1, window.devicePixelRatio || 1);
-      canvas.width = Math.floor(rect.width * dpr);
-      canvas.height = Math.floor(rect.height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function rotate(p) {
-      let [x, y, z] = p;
-      const cy = Math.cos(yaw);
-      const sy = Math.sin(yaw);
-      [x, z] = [x * cy + z * sy, -x * sy + z * cy];
-      const cp = Math.cos(pitch);
-      const sp = Math.sin(pitch);
-      [y, z] = [y * cp - z * sp, y * sp + z * cp];
-      const cr = Math.cos(roll);
-      const sr = Math.sin(roll);
-      [x, y] = [x * cr - y * sr, x * sr + y * cr];
-      return [x, y, z];
-    }
-
-    function project(p, cx, cy, scale) {
-      const q = rotate(p);
-      return {
-        x: cx + q[0] * scale,
-        y: cy - q[1] * scale,
-        z: q[2],
-        depth: 1
-      };
-    }
-
-    function pinPoint() {
-      return multiply(FIXED_PIN_DIRECTION, R);
-    }
-
-    function fixedPinBasis() {
-      const helper = Math.abs(FIXED_PIN_DIRECTION[1]) < .9 ? [0, 1, 0] : [1, 0, 0];
-      const a = normalize(cross(FIXED_PIN_DIRECTION, helper));
-      const b = normalize(cross(FIXED_PIN_DIRECTION, a));
-      return [a, b];
-    }
-
-    function coreOrigin() {
-      const [a, b] = fixedPinBasis();
-      return add(multiply(a, Number(eccX.value)), multiply(b, Number(eccY.value)));
-    }
-
-    function coreAxis() {
-      return normalize(subtract(pinPoint(), coreOrigin()));
-    }
-
-    function ballCgPoint() {
-      const magnitude = .08 + Number(coreMass.value) * .008 + Math.hypot(Number(eccX.value), Number(eccY.value)) * .05;
-      return multiply(cgDirection(), magnitude);
-    }
-
-    function targetPinCgDistance() {
-      const massTerm = (Number(coreMass.value) - 24) * .035;
-      const eccTerm = (Math.hypot(Number(eccX.value), Number(eccY.value)) - .45) * .85;
-      return clamp(2.8 + massTerm + eccTerm, 2.0, 4.0);
-    }
-
-    function angularDistance(a, b) {
-      const na = normalize(a);
-      const nb = normalize(b);
-      return Math.acos(Math.max(-1, Math.min(1, dot(na, nb))));
-    }
-
-    function tangentToward(from, to) {
-      const tangent = subtract(normalize(to), multiply(normalize(from), dot(normalize(from), normalize(to))));
-      return normalize(tangent);
-    }
-
-    function slerpDirection(from, to, fraction) {
-      const a = normalize(from);
-      const b = normalize(to);
-      const angle = angularDistance(a, b);
-      if (angle < .0001) return a;
-      const s = Math.sin(angle);
-      return normalize(add(
-        multiply(a, Math.sin((1 - fraction) * angle) / s),
-        multiply(b, Math.sin(fraction * angle) / s)
-      ));
-    }
-
-    function cgDirection() {
-      const pin = normalize(pinPoint());
-      const targetAngle = targetPinCgDistance() / R;
-      if (coreKind.value === "morph") {
-        const mb = normalize(massBiasSurfacePoint());
-        const pinMbDistance = Math.max(.01, surfaceDistance(pin, mb));
-        const alongFraction = clamp(targetPinCgDistance() / pinMbDistance, .12, .82);
-        let direction = slerpDirection(pin, mb, alongFraction);
-        const lineNormal = normalize(cross(pin, mb));
-        const sideAngle = clamp(Number(eccY.value) * .16, -.14, .14);
-        direction = normalize(add(multiply(direction, Math.cos(sideAngle)), multiply(lineNormal, Math.sin(sideAngle))));
-        return direction;
-      }
-
-      const origin = coreOrigin();
-      let tangent = subtract(origin, multiply(pin, dot(origin, pin)));
-      if (Math.hypot(tangent[0], tangent[1], tangent[2]) < .001) {
-        tangent = fixedPinBasis()[0];
-      }
-      tangent = normalize(tangent);
-      return normalize(add(multiply(pin, Math.cos(targetAngle)), multiply(tangent, Math.sin(targetAngle))));
-    }
-
-    function cgSurfacePoint() {
-      return multiply(cgDirection(), R);
-    }
-
-    function massBiasPoint() {
-      if (coreKind.value !== "morph") return null;
-      const [axis, a, b] = cylinderBasis();
-      return add(
-        coreOrigin(),
-        add(multiply(axis, .16), add(multiply(a, 1.34), multiply(b, -.42)))
-      );
-    }
-
-    function massBiasSurfacePoint() {
-      const mb = massBiasPoint();
-      return mb ? multiply(normalize(mb), R) : null;
-    }
-
-    function rotateAroundAxis(point, axis, angle) {
-      const u = normalize(axis);
-      const c = Math.cos(angle);
-      const s = Math.sin(angle);
-      return add(add(multiply(point, c), multiply(cross(u, point), s)), multiply(u, dot(u, point) * (1 - c)));
-    }
-
-    function stepOnSphere(from, tangent, inches) {
-      const angle = inches / R;
-      return multiply(normalize(add(
-        multiply(normalize(from), Math.cos(angle)),
-        multiply(normalize(tangent), Math.sin(angle))
-      )), R);
-    }
-
-    function formatInches(value) {
-      const sign = Number(value) < 0 ? "-" : "";
-      const rounded = Math.round(Math.abs(Number(value)) * 16);
-      const whole = Math.floor(rounded / 16);
-      let numerator = rounded % 16;
-      if (numerator === 0) return `${sign}${whole} in`;
-      let denominator = 16;
-      const gcd = (a, b) => b ? gcd(b, a % b) : a;
-      const divisor = gcd(numerator, denominator);
-      numerator /= divisor;
-      denominator /= divisor;
-      return whole ? `${sign}${whole} ${numerator}/${denominator} in` : `${sign}${numerator}/${denominator} in`;
-    }
-
-    function formatDegrees(value) {
-      const number = Number(value);
-      return `${number > 0 ? "+" : ""}${number}°`;
-    }
-
-    function formatDirectionalInches(value, positiveSymbol, negativeSymbol) {
-      const number = Number(value);
-      if (Math.abs(number) < .0001) return `0 ${positiveSymbol}`;
-      return `${formatInches(Math.abs(number)).replace(" in", "")} ${number > 0 ? positiveSymbol : negativeSymbol}`;
-    }
-
-    function virtualMassBiasSurfacePoint() {
-      const pin = pinPoint();
-      const cg = cgSurfacePoint();
-      return stepOnSphere(pin, tangentToward(pin, cg), 6.5);
-    }
-
-    function layoutMbSurfacePoint() {
-      return coreKind.value === "morph" ? massBiasSurfacePoint() : virtualMassBiasSurfacePoint();
-    }
-
-    function drillAngleTangent() {
-      const pin = pinPoint();
-      const mb = layoutMbSurfacePoint();
-      const base = tangentToward(pin, mb);
-      const sign = handedness.value === "right" ? 1 : -1;
-      return rotateAroundAxis(base, normalize(pin), sign * Number(drillAngle.value) * Math.PI / 180);
-    }
-
-    function drillAngleEndPoint() {
-      return stepOnSphere(pinPoint(), drillAngleTangent(), 6.5);
-    }
-
-    function papPoint() {
-      return stepOnSphere(pinPoint(), drillAngleTangent(), Number(pinPap.value));
-    }
-
-    function valAngleTangent() {
-      const pap = papPoint();
-      const base = tangentToward(pap, pinPoint());
-      const sign = handedness.value === "right" ? 1 : -1;
-      return rotateAroundAxis(base, normalize(pap), -sign * Number(valAngle.value) * Math.PI / 180);
-    }
-
-    function valAngleEndPoint() {
-      return stepOnSphere(papPoint(), valAngleTangent(), 5.5);
-    }
-
-    function valAngleBackPoint() {
-      return stepOnSphere(papPoint(), multiply(valAngleTangent(), -1), 5.5);
-    }
-
-    function valPlaneNormal() {
-      return normalize(cross(papPoint(), valAngleTangent()));
-    }
-
-    function gcDownPoint() {
-      return stepOnSphere(papPoint(), multiply(valAngleTangent(), -1), Number(papUp.value));
-    }
-
-    function gripCenterPoint() {
-      return stepOnSphere(gcDownPoint(), valPlaneNormal(), Number(papRight.value));
-    }
-
-    function surfaceDistance(a, b) {
-      const na = normalize(a);
-      const nb = normalize(b);
-      const angle = Math.acos(Math.max(-1, Math.min(1, dot(na, nb))));
-      return R * angle;
-    }
-
-    function sphereGradient(cx, cy, r, a) {
-      const g = ctx.createRadialGradient(cx - r * .35, cy - r * .38, r * .15, cx, cy, r);
-      g.addColorStop(0, `rgba(190, 225, 245, ${a + .12})`);
-      g.addColorStop(.42, `rgba(92, 151, 190, ${a})`);
-      g.addColorStop(1, `rgba(23, 40, 53, ${Math.max(.16, a - .06)})`);
-      return g;
-    }
-
-    function drawOuterShell(cx, cy, r) {
-      const a = Number(alpha.value) / 100;
-      ctx.fillStyle = sphereGradient(cx, cy, r, a);
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,.28)";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.strokeStyle = "rgba(255,255,255,.08)";
-      ctx.lineWidth = 1;
-      drawSurfaceGuideLines(cx, cy, scaleFromRadius(r));
-      ctx.restore();
-    }
-
-    function scaleFromRadius(radius) {
-      return radius / R;
-    }
-
-    function drawSurfaceGuideLines(cx, cy, scale) {
-      for (let lat = -60; lat <= 60; lat += 30) {
-        drawSurfaceCurve(cx, cy, scale, t => {
-          const longitude = t * Math.PI * 2;
-          const latitude = lat * Math.PI / 180;
-          return [
-            R * Math.cos(latitude) * Math.sin(longitude),
-            R * Math.sin(latitude),
-            R * Math.cos(latitude) * Math.cos(longitude)
-          ];
-        });
-      }
-      for (let lon = 0; lon < 180; lon += 30) {
-        drawSurfaceCurve(cx, cy, scale, t => {
-          const latitude = (t - .5) * Math.PI;
-          const longitude = lon * Math.PI / 180;
-          return [
-            R * Math.cos(latitude) * Math.sin(longitude),
-            R * Math.sin(latitude),
-            R * Math.cos(latitude) * Math.cos(longitude)
-          ];
-        });
-      }
-    }
-
-    function drawSurfaceCurve(cx, cy, scale, pointAt) {
-      ctx.beginPath();
-      for (let i = 0; i <= 96; i += 1) {
-        const p = project(pointAt(i / 96), cx, cy, scale);
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
-      ctx.stroke();
-    }
-
-    function drawCore(cx, cy, scale) {
-      if (coreKind.value === "round") {
-        drawCentripetalCore(cx, cy, scale);
-      } else {
-        drawMorphWingCore(cx, cy, scale);
-      }
-    }
-
-    function drawCentripetalCore(cx, cy, scale) {
-      const body = [
-        [-.55, .56],
-        [-.40, .78],
-        [-.12, .98],
-        [.24, 1.04],
-        [.58, .92],
-        [.86, .58],
-        [1.03, .20]
-      ];
-      const collar = [
-        [-.76, .58],
-        [-.65, .78],
-        [-.53, .84],
-        [-.43, .66],
-        [-.36, .50]
-      ];
-      const base = [
-        [-1.18, .50],
-        [-1.08, .66],
-        [-.80, .66],
-        [-.68, .55]
-      ];
-      const stem = [
-        [1.00, .11],
-        [1.52, .11]
-      ];
-
-      drawLatheSurface(cx, cy, scale, base, "symBase");
-      drawLatheSurface(cx, cy, scale, collar, "symCollar");
-      drawLatheSurface(cx, cy, scale, body, "symBody");
-      drawLatheSurface(cx, cy, scale, stem, "symStem");
-      drawLatheRing(cx, cy, scale, -.98, .67, "rgba(255,210,205,.42)", 2.2);
-      drawLatheRing(cx, cy, scale, -.78, .61, "rgba(95,20,20,.55)", 2.4);
-      drawLatheRing(cx, cy, scale, -.55, .78, "rgba(255,255,255,.35)", 2);
-
-      const origin = coreOrigin();
-      const axis = coreAxis();
-      const axisStart = project(add(origin, multiply(axis, -1.18)), cx, cy, scale);
-      const axisEnd = project(add(origin, multiply(axis, 1.52)), cx, cy, scale);
-      ctx.strokeStyle = "rgba(255,255,255,.35)";
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(axisStart.x, axisStart.y);
-      ctx.lineTo(axisEnd.x, axisEnd.y);
-      ctx.stroke();
-    }
-
-    function drawLatheSurface(cx, cy, scale, profile, kind) {
-      const [axis, a, b] = cylinderBasis();
-      const segments = 44;
-      const panels = [];
-      for (let i = 0; i < profile.length - 1; i += 1) {
-        for (let j = 0; j < segments; j += 1) {
-          const t0 = j / segments * Math.PI * 2;
-          const t1 = (j + 1) / segments * Math.PI * 2;
-          const p0 = project(cylinderPoint(axis, a, b, profile[i][0], profile[i][1], t0), cx, cy, scale);
-          const p1 = project(cylinderPoint(axis, a, b, profile[i][0], profile[i][1], t1), cx, cy, scale);
-          const p2 = project(cylinderPoint(axis, a, b, profile[i + 1][0], profile[i + 1][1], t1), cx, cy, scale);
-          const p3 = project(cylinderPoint(axis, a, b, profile[i + 1][0], profile[i + 1][1], t0), cx, cy, scale);
-          panels.push({
-            points: [p0, p1, p2, p3],
-            z: (p0.z + p1.z + p2.z + p3.z) / 4,
-            along: (profile[i][0] + profile[i + 1][0]) / 2
-          });
-        }
-      }
-      panels.sort((left, right) => left.z - right.z);
-      panels.forEach(panel => {
-        const front = Math.max(0, Math.min(1, (panel.z + R) / (R * 2)));
-        if (kind === "symBody") {
-          const tone = 174 + Math.round(front * 52);
-          ctx.fillStyle = `rgba(${tone}, ${tone + 4}, ${tone + 7}, .72)`;
-        } else if (kind === "symCollar") {
-          const tone = 160 + Math.round(front * 44);
-          ctx.fillStyle = `rgba(${tone}, ${tone + 4}, ${tone + 5}, .78)`;
-        } else if (kind === "symBase") {
-          const red = 144 + Math.round(front * 68);
-          ctx.fillStyle = `rgba(${red}, 24, 26, .88)`;
-        } else if (kind === "symStem") {
-          ctx.fillStyle = `rgba(248, 231, 28, ${.84 + front * .12})`;
-        } else if (kind === "morphBase") {
-          const purple = 125 + Math.round(front * 55);
-          ctx.fillStyle = `rgba(${purple}, 54, 186, .86)`;
-        } else if (kind === "morphStem") {
-          const red = 184 + Math.round(front * 54);
-          ctx.fillStyle = `rgba(${red}, 50, 43, .9)`;
-        } else {
-          ctx.fillStyle = "rgba(255,138,101,.82)";
-        }
-        ctx.strokeStyle = "rgba(255,255,255,.13)";
-        ctx.lineWidth = .7;
-        ctx.beginPath();
-        panel.points.forEach((p, index) => {
-          if (index === 0) ctx.moveTo(p.x, p.y);
-          else ctx.lineTo(p.x, p.y);
-        });
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      });
-    }
-
-    function drawLatheRing(cx, cy, scale, z, radius, color, width) {
-      const [axis, a, b] = cylinderBasis();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
-      ctx.beginPath();
-      for (let i = 0; i <= 72; i += 1) {
-        const theta = i / 72 * Math.PI * 2;
-        const p = project(cylinderPoint(axis, a, b, z, radius, theta), cx, cy, scale);
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
-      ctx.closePath();
-      ctx.stroke();
-    }
-
-    function cylinderBasis() {
-      const axis = coreAxis();
-      const helper = Math.abs(axis[1]) < .9 ? [0, 1, 0] : [1, 0, 0];
-      const a = normalize(cross(axis, helper));
-      const b = normalize(cross(axis, a));
-      return [axis, a, b];
-    }
-
-    function cylinderPoint(axis, a, b, z, radius, theta) {
-      return add(coreOrigin(), add(multiply(axis, z), add(multiply(a, Math.cos(theta) * radius), multiply(b, Math.sin(theta) * radius))));
-    }
-
-    function drawMorphWingCore(cx, cy, scale) {
-      const [axis, a, b] = cylinderBasis();
-      const panels = [];
-
-      drawLatheSurface(cx, cy, scale, [[-1.50, .70], [-1.38, .86], [-1.15, .86], [-1.02, .70]], "morphBase");
-
-      addExtrudedPolygonPanels(panels, cx, cy, scale, axis, a, b, [
-        [-1.16, -.56], [-1.16, .56], [-1.02, .70], [.20, .70],
-        [.42, .50], [.42, -.50], [.20, -.70], [-1.02, -.70]
-      ], .42, "rgba(198, 143, 61, .88)");
-
-      addExtrudedPolygonPanels(panels, cx, cy, scale, axis, a, b, [
-        [.02, .68], [.22, 1.16], [.44, 1.70], [.66, 2.05],
-        [.48, 2.30], [.18, 2.02], [-.04, 1.28]
-      ], .22, "rgba(231, 185, 86, .86)");
-
-      addExtrudedPolygonPanels(panels, cx, cy, scale, axis, a, b, [
-        [.02, -.68], [.22, -1.16], [.44, -1.70], [.66, -2.05],
-        [.48, -2.30], [.18, -2.02], [-.04, -1.28]
-      ], .22, "rgba(231, 185, 86, .86)");
-
-      addBoxPanels(panels, cx, cy, scale, axis, a, b, .20, .55, -.88, .88, -.48, .48, "rgba(213, 158, 70, .9)");
-      addCylinderPanels(panels, cx, cy, scale, a, axis, b, add(coreOrigin(), multiply(axis, .82)), .55, .36, "rgba(225, 169, 77, .92)");
-      drawPanelSet(panels);
-
-      drawLatheSurface(cx, cy, scale, [[.98, .08], [1.16, .08], [1.16, .14], [1.60, .14]], "morphStem");
-
-      const origin = coreOrigin();
-      const axisStart = project(add(origin, multiply(axis, -1.50)), cx, cy, scale);
-      const axisEnd = project(add(origin, multiply(axis, 1.60)), cx, cy, scale);
-      ctx.strokeStyle = "rgba(255,255,255,.34)";
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(axisStart.x, axisStart.y);
-      ctx.lineTo(axisEnd.x, axisEnd.y);
-      ctx.stroke();
-    }
-
-    function pointOnCore(axis, a, b, z, x, y) {
-      return add(coreOrigin(), add(multiply(axis, z), add(multiply(a, x), multiply(b, y))));
-    }
-
-    function addPanel(panels, cx, cy, scale, points, fill, stroke = "rgba(255,255,255,.18)") {
-      const projected = points.map(point => project(point, cx, cy, scale));
-      panels.push({
-        points: projected,
-        z: projected.reduce((sum, point) => sum + point.z, 0) / projected.length,
-        fill,
-        stroke
-      });
-    }
-
-    function addBoxPanels(panels, cx, cy, scale, axis, a, b, z0, z1, x0, x1, y0, y1, fill) {
-      const p = (z, x, y) => pointOnCore(axis, a, b, z, x, y);
-      const corners = {
-        a: p(z0, x0, y0), b: p(z0, x1, y0), c: p(z1, x1, y0), d: p(z1, x0, y0),
-        e: p(z0, x0, y1), f: p(z0, x1, y1), g: p(z1, x1, y1), h: p(z1, x0, y1)
-      };
-      addPanel(panels, cx, cy, scale, [corners.a, corners.b, corners.c, corners.d], fill);
-      addPanel(panels, cx, cy, scale, [corners.e, corners.h, corners.g, corners.f], fill);
-      addPanel(panels, cx, cy, scale, [corners.a, corners.d, corners.h, corners.e], fill);
-      addPanel(panels, cx, cy, scale, [corners.b, corners.f, corners.g, corners.c], fill);
-      addPanel(panels, cx, cy, scale, [corners.d, corners.c, corners.g, corners.h], fill);
-      addPanel(panels, cx, cy, scale, [corners.a, corners.e, corners.f, corners.b], fill);
-    }
-
-    function addExtrudedPolygonPanels(panels, cx, cy, scale, axis, a, b, polygon, yHalf, fill) {
-      const front = polygon.map(([z, x]) => pointOnCore(axis, a, b, z, x, yHalf));
-      const back = polygon.map(([z, x]) => pointOnCore(axis, a, b, z, x, -yHalf));
-      addPanel(panels, cx, cy, scale, front, fill);
-      addPanel(panels, cx, cy, scale, back.slice().reverse(), fill);
-      for (let i = 0; i < polygon.length; i += 1) {
-        const next = (i + 1) % polygon.length;
-        addPanel(panels, cx, cy, scale, [back[i], back[next], front[next], front[i]], fill);
-      }
-    }
-
-    function addCylinderPanels(panels, cx, cy, scale, axisDir, radialA, radialB, center, half, radius, fill) {
-      const segments = 40;
-      const left = [];
-      const right = [];
-      for (let i = 0; i <= segments; i += 1) {
-        const theta = i / segments * Math.PI * 2;
-        const rim = add(multiply(radialA, Math.cos(theta) * radius), multiply(radialB, Math.sin(theta) * radius));
-        left.push(add(add(center, multiply(axisDir, -half)), rim));
-        right.push(add(add(center, multiply(axisDir, half)), rim));
-      }
-      for (let i = 0; i < segments; i += 1) {
-        addPanel(panels, cx, cy, scale, [left[i], left[i + 1], right[i + 1], right[i]], fill);
-      }
-      addPanel(panels, cx, cy, scale, left, "rgba(246, 197, 95, .94)");
-      addPanel(panels, cx, cy, scale, right.slice().reverse(), "rgba(176, 115, 56, .88)");
-    }
-
-    function drawPanelSet(panels) {
-      panels.sort((left, right) => left.z - right.z);
-      panels.forEach(panel => {
-        ctx.fillStyle = panel.fill;
-        ctx.strokeStyle = panel.stroke;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        panel.points.forEach((point, index) => {
-          if (index === 0) ctx.moveTo(point.x, point.y);
-          else ctx.lineTo(point.x, point.y);
-        });
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      });
-    }
-
-    function drawRodAndPin(cx, cy, scale) {
-      const startAlongAxis = coreKind.value === "round" ? 1.50 : 1.58;
-      const start = project(add(coreOrigin(), multiply(coreAxis(), startAlongAxis)), cx, cy, scale);
-      const pin = project(pinPoint(), cx, cy, scale);
-      ctx.strokeStyle = coreKind.value === "round" ? COLORS.rod : "#e64636";
-      ctx.lineWidth = 5;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(start.x, start.y);
-      ctx.lineTo(pin.x, pin.y);
-      ctx.stroke();
-    }
-
-    function drawCgProjection(cx, cy, scale) {
-      const cg = project(ballCgPoint(), cx, cy, scale);
-      const surface = project(cgSurfacePoint(), cx, cy, scale);
-      ctx.save();
-      ctx.strokeStyle = "rgba(102,209,132,.55)";
-      ctx.lineWidth = 2;
-      ctx.setLineDash([5, 5]);
-      ctx.beginPath();
-      ctx.moveTo(cg.x, cg.y);
-      ctx.lineTo(surface.x, surface.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = "rgba(102,209,132,.82)";
-      ctx.strokeStyle = "rgba(0,0,0,.45)";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(cg.x, cg.y, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function drawMassBiasProjection(cx, cy, scale) {
-      const mb = massBiasPoint();
-      const surfaceMb = massBiasSurfacePoint();
-      if (!mb || !surfaceMb) return;
-      const inner = project(mb, cx, cy, scale);
-      const surface = project(surfaceMb, cx, cy, scale);
-      ctx.save();
-      ctx.strokeStyle = "rgba(185,134,255,.55)";
-      ctx.lineWidth = 2;
-      ctx.setLineDash([4, 6]);
-      ctx.beginPath();
-      ctx.moveTo(inner.x, inner.y);
-      ctx.lineTo(surface.x, surface.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = "rgba(185,134,255,.82)";
-      ctx.strokeStyle = "rgba(0,0,0,.45)";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(inner.x, inner.y, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function drawPinOnSurface(cx, cy, scale) {
-      const pin = project(pinPoint(), cx, cy, scale);
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * scale - 1, 0, Math.PI * 2);
-      ctx.clip();
-
-      ctx.fillStyle = COLORS.pinRing;
-      ctx.beginPath();
-      ctx.arc(pin.x, pin.y, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = COLORS.pin;
-      ctx.strokeStyle = "rgba(0,0,0,.65)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(pin.x, pin.y, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function drawCgOnSurface(cx, cy, scale) {
-      const cg = project(cgSurfacePoint(), cx, cy, scale);
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * scale - 1, 0, Math.PI * 2);
-      ctx.clip();
-
-      ctx.fillStyle = COLORS.cg;
-      ctx.strokeStyle = "rgba(0,0,0,.68)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(cg.x, cg.y, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#0f1217";
-      ctx.font = "bold 9px system-ui";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("CG", cg.x, cg.y + .5);
-      ctx.restore();
-    }
-
-    function drawPinMbGuide(cx, cy, scale) {
-      const surfaceMb = layoutMbSurfacePoint();
-      if (!surfaceMb) return;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * scale - 1, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.strokeStyle = COLORS.layout;
-      ctx.lineWidth = 2.6;
-      ctx.setLineDash([]);
-      ctx.beginPath();
-      for (let i = 0; i <= 72; i += 1) {
-        const p = project(multiply(slerpDirection(pinPoint(), surfaceMb, i / 72), R), cx, cy, scale);
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function drawDrillAngleGuide(cx, cy, scale) {
-      const pin = pinPoint();
-      const end = drillAngleEndPoint();
-      const pap = papPoint();
-      const tangent = tangentToward(pin, layoutMbSurfacePoint());
-      const side = handedness.value === "right" ? 1 : -1;
-      const totalAngle = side * Number(drillAngle.value) * Math.PI / 180;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * scale - 1, 0, Math.PI * 2);
-      ctx.clip();
-
-      ctx.strokeStyle = COLORS.drill;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      for (let i = 0; i <= 72; i += 1) {
-        const p = project(multiply(slerpDirection(pin, end, i / 72), R), cx, cy, scale);
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
-      ctx.stroke();
-
-      ctx.strokeStyle = "rgba(115,183,255,.95)";
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      for (let i = 0; i <= 48; i += 1) {
-        const p = project(multiply(slerpDirection(pin, pap, i / 48), R), cx, cy, scale);
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
-      ctx.stroke();
-
-      ctx.strokeStyle = COLORS.angle;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      for (let i = 0; i <= 36; i += 1) {
-        const t = i / 36;
-        const direction = rotateAroundAxis(tangent, normalize(pin), totalAngle * t);
-        const p = project(stepOnSphere(pin, direction, 1.05), cx, cy, scale);
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function drawPapOnSurface(cx, cy, scale) {
-      const pap = project(papPoint(), cx, cy, scale);
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * scale - 1, 0, Math.PI * 2);
-      ctx.clip();
-
-      ctx.fillStyle = COLORS.pap;
-      ctx.strokeStyle = "rgba(0,0,0,.7)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(pap.x, pap.y, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#0f1217";
-      ctx.font = "bold 8px system-ui";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("PAP", pap.x, pap.y + .5);
-      ctx.restore();
-    }
-
-    function drawValAngleGuide(cx, cy, scale) {
-      const pap = papPoint();
-      const end = valAngleEndPoint();
-      const back = valAngleBackPoint();
-      const base = tangentToward(pap, pinPoint());
-      const side = handedness.value === "right" ? 1 : -1;
-      const totalAngle = -side * Number(valAngle.value) * Math.PI / 180;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * scale - 1, 0, Math.PI * 2);
-      ctx.clip();
-
-      ctx.strokeStyle = COLORS.val;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      for (let i = 0; i <= 72; i += 1) {
-        const p = project(multiply(slerpDirection(back, end, i / 72), R), cx, cy, scale);
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
-      ctx.stroke();
-
-      ctx.strokeStyle = "rgba(255,126,182,.82)";
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      for (let i = 0; i <= 36; i += 1) {
-        const t = i / 36;
-        const direction = rotateAroundAxis(base, normalize(pap), totalAngle * t);
-        const p = project(stepOnSphere(pap, direction, .9), cx, cy, scale);
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function drawGripCenterGuide(cx, cy, scale) {
-      const pap = papPoint();
-      const down = gcDownPoint();
-      const gc = gripCenterPoint();
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * scale - 1, 0, Math.PI * 2);
-      ctx.clip();
-
-      ctx.strokeStyle = "rgba(255,230,109,.72)";
-      ctx.lineWidth = 2.4;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      for (let i = 0; i <= 36; i += 1) {
-        const p = project(multiply(slerpDirection(pap, down, i / 36), R), cx, cy, scale);
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
-      ctx.stroke();
-
-      ctx.beginPath();
-      for (let i = 0; i <= 36; i += 1) {
-        const p = project(multiply(slerpDirection(down, gc, i / 36), R), cx, cy, scale);
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-    }
-
-    function drawGripCenterOnSurface(cx, cy, scale) {
-      const gc = project(gripCenterPoint(), cx, cy, scale);
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * scale - 1, 0, Math.PI * 2);
-      ctx.clip();
-
-      ctx.fillStyle = COLORS.gc;
-      ctx.strokeStyle = "rgba(0,0,0,.72)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(gc.x, gc.y, 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#0f1217";
-      ctx.font = "bold 9px system-ui";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("GC", gc.x, gc.y + .5);
-      ctx.restore();
-    }
-
-    function drawVirtualMassBiasOnSurface(cx, cy, scale) {
-      if (coreKind.value !== "round") return;
-      const vmb = project(virtualMassBiasSurfacePoint(), cx, cy, scale);
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * scale - 1, 0, Math.PI * 2);
-      ctx.clip();
-
-      ctx.fillStyle = "rgba(185,134,255,.78)";
-      ctx.strokeStyle = "rgba(0,0,0,.68)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(vmb.x, vmb.y, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#0f1217";
-      ctx.font = "bold 8px system-ui";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("vMB", vmb.x, vmb.y + .5);
-      ctx.restore();
-    }
-
-    function drawMassBiasOnSurface(cx, cy, scale) {
-      const surfaceMb = massBiasSurfacePoint();
-      if (!surfaceMb) return;
-      const mb = project(surfaceMb, cx, cy, scale);
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * scale - 1, 0, Math.PI * 2);
-      ctx.clip();
-
-      ctx.fillStyle = COLORS.mb;
-      ctx.strokeStyle = "rgba(0,0,0,.68)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(mb.x, mb.y, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#0f1217";
-      ctx.font = "bold 9px system-ui";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("MB", mb.x, mb.y + .5);
-      ctx.restore();
-    }
-
-    function draw() {
-      resize();
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      const cx = w / 2;
-      const cy = h / 2;
-      const scale = Math.min(w, h) / 10.2;
-      ctx.clearRect(0, 0, w, h);
-
-      drawRodAndPin(cx, cy, scale);
-      drawCore(cx, cy, scale);
-      drawCgProjection(cx, cy, scale);
-      drawMassBiasProjection(cx, cy, scale);
-      drawOuterShell(cx, cy, R * scale);
-      drawPinMbGuide(cx, cy, scale);
-      drawDrillAngleGuide(cx, cy, scale);
-      drawValAngleGuide(cx, cy, scale);
-      drawGripCenterGuide(cx, cy, scale);
-      drawCgOnSurface(cx, cy, scale);
-      drawMassBiasOnSurface(cx, cy, scale);
-      drawVirtualMassBiasOnSurface(cx, cy, scale);
-      drawGripCenterOnSurface(cx, cy, scale);
-      drawPapOnSurface(cx, cy, scale);
-      drawPinOnSurface(cx, cy, scale);
-
-      labels.core.textContent = coreKind.value === "round" ? "セントリピタル" : "モーフ-ウイング";
-      labels.alpha.textContent = `${alpha.value}%`;
-      labels.eccX.textContent = formatInches(eccX.value);
-      labels.eccY.textContent = formatInches(eccY.value);
-      labels.coreMass.textContent = `${coreMass.value}%`;
-      labels.pinCg.textContent = formatInches(surfaceDistance(pinPoint(), cgSurfacePoint()));
-      labels.handedness.textContent = handedness.value === "right" ? "右利き" : "左利き";
-      labels.drillAngle.textContent = formatDegrees(drillAngle.value);
-      labels.pinPap.textContent = formatInches(pinPap.value);
-      labels.valAngle.textContent = formatDegrees(valAngle.value);
-      labels.papRight.textContent = formatDirectionalInches(papRight.value, "→", "←");
-      labels.papUp.textContent = formatDirectionalInches(papUp.value, "↑", "↓");
-      labels.papNotation.textContent = `${labels.papRight.textContent} × ${labels.papUp.textContent}`;
-    }
-
-    [coreKind, alpha, eccX, eccY, coreMass, handedness, drillAngle, pinPap, valAngle, papRight, papUp].forEach(el => el.addEventListener("input", draw));
-    canvas.addEventListener("pointerdown", event => {
-      dragging = true;
-      last = [event.clientX, event.clientY];
-      canvas.setPointerCapture(event.pointerId);
-    });
-    canvas.addEventListener("pointermove", event => {
-      if (!dragging) return;
-      yaw += (event.clientX - last[0]) * .008;
-      pitch = Math.max(-1.1, Math.min(1.1, pitch + (event.clientY - last[1]) * .008));
-      last = [event.clientX, event.clientY];
-      draw();
-    });
-    canvas.addEventListener("pointerup", () => { dragging = false; });
-    window.addEventListener("resize", draw);
-    draw();
-  </script>
+  <div class="toast" id="toast" role="status"></div>
+  <div id="printSheet" class="print-sheet"></div>
+
+  <script src="js/data/ball-spec-catalog.js"></script>
+  <script src="js/data/usbc-approved-ball-catalog.js"></script>
+  <script src="js/data/core-shapes.js"></script>
+  <script src="js/measure.js"></script>
+  <script src="js/catalog.js"></script>
+  <script src="js/layout-core.js"></script>
+  <script src="js/drill-physics.js"></script>
+  <script src="js/evaluate.js"></script>
+  <script src="js/fit-stats.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/sheet-ui.js"></script>
+  <script src="js/manager.js"></script>
 </body>
 </html>
