@@ -1,0 +1,21 @@
+{
+ "_note": "Load tables transcribed by eye from the 300-dpi rendering of the sheet image (the load table in these PDFs is an embedded image). Every row was checked: CROSSED = LOADS x boards and T.OIL = CROSSED x 50 uL, and the column sums equal the printed Forward/Reverse Oil Total.",
+ "PBA2019_CHEETAH33": {
+  "name": "2019 PBA CHEETAH 33", "url": "https://images.bowl.com/bowl/media/legacy/internap/bowl/sportbowling/pdfs/Patterns18/KEGEL_Cheetah33.pdf",
+  "distance": 33, "rbd": 27, "ul": 50, "sheet_fwd": 14.05, "sheet_rev": 13.0, "sheet_track_ratio": [1.31, 1.06, 1, 1, 1.06, 1.49],
+  "loads": [
+   ["F","2L","2R",1,14,0.0,0.0],["F","3L","3R",4,18,0.0,10.2],["F","4L","5R",2,18,10.2,15.3],["F","8L","8R",1,18,15.3,17.8],
+   ["F","13L","13R",1,22,17.8,20.9],["F","2L","2R",0,22,20.9,33.0],
+   ["R","2L","2R",0,22,33.0,25.0],["R","8L","8R",1,22,25.0,21.9],["R","4L","5R",3,18,21.9,14.3],["R","3L","4R",3,14,14.3,8.4],
+   ["R","2L","2R",1,14,8.4,6.5],["R","2L","2R",0,14,6.5,0.0]]
+ },
+ "PBA2019_CHAMELEON39": {
+  "name": "2019 PBA CHAMELEON 39", "url": "https://images.bowl.com/bowl/media/legacy/internap/bowl/sportbowling/pdfs/Patterns18/KEGEL_Chameleon39.pdf",
+  "distance": 39, "rbd": 39, "ul": 50, "sheet_fwd": 20.25, "sheet_rev": 13.25, "sheet_track_ratio": null,
+  "loads": [
+   ["F","2L","2R",6,14,0.0,9.9],["F","7L","7R",1,18,9.9,12.4],["F","8L","8R",2,18,12.4,17.5],["F","9L","9R",2,18,17.5,22.6],
+   ["F","12L","9R",3,18,22.6,30.2],["F","2L","2R",0,22,30.2,34.0],["F","2L","2R",0,30,34.0,39.0],
+   ["R","2L","2R",0,30,39.0,29.0],["R","12L","9R",2,22,29.0,22.8],["R","9L","8R",2,18,22.8,17.7],["R","6L","6R",1,14,17.7,15.8],
+   ["R","2L","2R",4,14,15.8,7.9],["R","2L","2R",0,14,7.9,0.0]]
+ }
+}

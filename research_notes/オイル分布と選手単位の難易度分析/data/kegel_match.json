@@ -1,0 +1,1361 @@
+{
+ "9": {
+  "id": "f32322d0-bc76-ef11-a670-000d3a348d5d",
+  "name": "2024 PBA Cheetah",
+  "category": "PBA Animal Patterns",
+  "dist": 35,
+  "vol": 33.55,
+  "ratio": "2.00:1",
+  "score": 6
+ },
+ "10": {
+  "id": "2a50cc08-bd76-ef11-a670-000d3a348d5d",
+  "name": "2024 PBA Scorpion",
+  "category": "PBA Animal Patterns",
+  "dist": 42,
+  "vol": 35.05,
+  "ratio": "2.78:1",
+  "score": 6
+ },
+ "11": {
+  "id": "db936a2e-bd76-ef11-a670-000d3a348d5d",
+  "name": "2024 PBA Shark",
+  "category": "PBA Animal Patterns",
+  "dist": 48,
+  "vol": 29.2,
+  "ratio": "2.78:1",
+  "score": 6
+ },
+ "12": {
+  "id": "4b154d1a-51d3-ef11-8eea-6045bd057455",
+  "name": "2025 PBA Chameleon",
+  "category": "PBA Animal Patterns",
+  "dist": 41,
+  "vol": 33.24,
+  "ratio": "2.66:1",
+  "score": 6
+ },
+ "13": {
+  "id": "d34ba44a-51d3-ef11-8eea-6045bd057455",
+  "name": "2025 PBA Scorpion",
+  "category": "PBA Animal Patterns",
+  "dist": 44,
+  "vol": 31.35,
+  "ratio": "2.67:1",
+  "score": 6
+ },
+ "14": {
+  "id": "daec2269-51d3-ef11-8eea-6045bd057455",
+  "name": "2025 PBA Shark",
+  "category": "PBA Animal Patterns",
+  "dist": 47,
+  "vol": 32.7,
+  "ratio": "2.45:1",
+  "score": 6
+ },
+ "15": {
+  "id": "bc20a78f-51d3-ef11-8eea-000d3a5bd782",
+  "name": "2025 PBA Viper",
+  "category": "PBA Animal Patterns",
+  "dist": 38,
+  "vol": 27.8,
+  "ratio": "2.26:1",
+  "score": 6
+ },
+ "31": {
+  "id": "9c2fa148-b9aa-ec11-983f-000d3a59a6ad",
+  "name": "2017 Go Bowling PWBA Players Championship",
+  "category": "Women's Tour",
+  "dist": 38,
+  "vol": 26.84,
+  "ratio": "1.48:1",
+  "score": 3
+ },
+ "32": {
+  "id": "18e1e093-b8aa-ec11-983f-000d3a59a6ad",
+  "name": "2017 Nationwide PWBA Rochester Open",
+  "category": "Women's Tour",
+  "dist": 51,
+  "vol": 19.114,
+  "ratio": "2.02:1",
+  "score": 2
+ },
+ "33": {
+  "id": "a9959d3c-b9aa-ec11-983f-000d3a59a6ad",
+  "name": "2017 Pepsi PWBA Lincoln Open",
+  "category": "Women's Tour",
+  "dist": 36,
+  "vol": 23.7,
+  "ratio": "1.45:1",
+  "score": 2
+ },
+ "34": {
+  "id": "09c3b724-b9aa-ec11-983f-000d3a59a6ad",
+  "name": "2017 PWBA Fountain Valley Open",
+  "category": "Women's Tour",
+  "dist": 38,
+  "vol": 22.44,
+  "ratio": "2.69:1",
+  "score": 2
+ },
+ "35": {
+  "id": "fac4a142-b9aa-ec11-983f-000d3a59a6ad",
+  "name": "2017 PWBA Greater Detroit Open",
+  "category": "Women's Tour",
+  "dist": 39,
+  "vol": 25.1,
+  "ratio": "2.50:1",
+  "score": 2
+ },
+ "36": {
+  "id": "3b5fa54e-b9aa-ec11-983f-000d3a59a6ad",
+  "name": "2017 PWBA Orlando Open",
+  "category": "Women's Tour",
+  "dist": 37,
+  "vol": 27.0,
+  "ratio": "2.75:1",
+  "score": 1
+ },
+ "37": {
+  "id": "cc3be68d-b8aa-ec11-983f-000d3a59a6ad",
+  "name": "2017 PWBA St. Petersburg Clearwater Open",
+  "category": "Women's Tour",
+  "dist": 40,
+  "vol": 28.117,
+  "ratio": "2.79:1",
+  "score": 3
+ },
+ "38": {
+  "id": "cae91eac-b8aa-ec11-983f-000d3a59a6ad",
+  "name": "2017 PWBA Storm Sacramento Open",
+  "category": "Women's Tour",
+  "dist": 44,
+  "vol": 24.0,
+  "ratio": "2.00:1",
+  "score": 2
+ },
+ "39": {
+  "id": "f351a536-b9aa-ec11-983f-000d3a59a6ad",
+  "name": "2017 PWBA Wichita Open",
+  "category": "Women's Tour",
+  "dist": 42,
+  "vol": 27.66,
+  "ratio": "1.56:1",
+  "score": 1
+ },
+ "40": {
+  "id": "99f7ed87-b8aa-ec11-983f-000d3a59a6ad",
+  "name": "2017 QubicaAMF PWBA Sonoma County Open",
+  "category": "Women's Tour",
+  "dist": 40,
+  "vol": 27.25,
+  "ratio": "1.00:1",
+  "score": 3
+ },
+ "41": {
+  "id": "c33ee59c-99fc-ec11-82e5-000d3a3b9d76",
+  "name": "2022 PWBA BVL Classic",
+  "category": "Women's Tour",
+  "dist": 43,
+  "vol": 25.4,
+  "ratio": "3.13:1",
+  "score": 1
+ },
+ "42": {
+  "id": "0a5662cd-2014-ed11-b83d-6045bd006d87",
+  "name": "2022 PWBA Dallas Classic",
+  "category": "Women's Tour",
+  "dist": 36,
+  "vol": 25.96,
+  "ratio": "2.37:1",
+  "score": 1
+ },
+ "43": {
+  "id": "520c846b-99fc-ec11-82e5-000d3a3b9d76",
+  "name": "2022 PWBA BowlTV Classic",
+  "category": "Women's Tour",
+  "dist": 50,
+  "vol": 23.1,
+  "ratio": "2.29:1",
+  "score": 1
+ },
+ "44": {
+  "id": "b8d29d46-99fc-ec11-82e5-000d3a3b9d76",
+  "name": "2022 PWBA Long Island Classic",
+  "category": "Women's Tour",
+  "dist": 38,
+  "vol": 28.1,
+  "ratio": "2.08:1",
+  "score": 2
+ },
+ "45": {
+  "id": "e7503ff8-2014-ed11-b83d-6045bd006d87",
+  "name": "2022 PWBA Pepsi Classic",
+  "category": "Women's Tour",
+  "dist": 44,
+  "vol": 30.85,
+  "ratio": "2.45:1",
+  "score": 1
+ },
+ "46": {
+  "id": "5d7ee60a-97fc-ec11-82e5-000d3a3b9d76",
+  "name": "2022 PWBA Rockford Open",
+  "category": "Women's Tour",
+  "dist": 39,
+  "vol": 27.81,
+  "ratio": "3.53:1",
+  "score": 1
+ },
+ "47": {
+  "id": "6ea7ef25-99fc-ec11-82e5-000d3a3b9d76",
+  "name": "2022 PWBA St. Pete -Clearwater Open",
+  "category": "Women's Tour",
+  "dist": 37,
+  "vol": 25.05,
+  "ratio": "2.30:1",
+  "score": 3
+ },
+ "48": {
+  "id": "79ffca20-2114-ed11-b83d-6045bd006d87",
+  "name": "2022 PWBA Tour Championship",
+  "category": "Women's Tour",
+  "dist": 40,
+  "vol": 28.655,
+  "ratio": "3.89:1",
+  "score": 1
+ },
+ "49": {
+  "id": "802734e0-97fc-ec11-82e5-000d3a3b9d76",
+  "name": "2022 PWBA Twin Cities Open",
+  "category": "Women's Tour",
+  "dist": 45,
+  "vol": 22.776,
+  "ratio": "2.86:1",
+  "score": 2
+ },
+ "50": {
+  "id": "330c5a6a-fa10-ee11-8f6d-00224805fa07",
+  "name": "2023 PWBA BowlTV Classic",
+  "category": "Women's Tour",
+  "dist": 36,
+  "vol": 25.48,
+  "ratio": "2.02:1",
+  "score": 1
+ },
+ "51": {
+  "id": "b877c9cf-f910-ee11-8f6d-00224805fa07",
+  "name": "2023 PWBA Grand Rapids Classic",
+  "category": "Women's Tour",
+  "dist": 44,
+  "vol": 26.0,
+  "ratio": "2.00:1",
+  "score": 2
+ },
+ "52": {
+  "id": "8b075290-fa10-ee11-8f6d-00224805fa07",
+  "name": "2023 PWBA Great Lakes Classic",
+  "category": "Women's Tour",
+  "dist": 41,
+  "vol": 27.94,
+  "ratio": "2.70:1",
+  "score": 2
+ },
+ "53": {
+  "id": "87997f55-38b9-ee11-a569-002248049e4d",
+  "name": "2023 PWBA Pepsi Open",
+  "category": "Women's Tour",
+  "dist": 46,
+  "vol": 24.35,
+  "ratio": "3.14:1",
+  "score": 1
+ },
+ "54": {
+  "id": "8f5a1627-38b9-ee11-a569-002248049e4d",
+  "name": "2023 PWBA Waterloo Open",
+  "category": "Women's Tour",
+  "dist": 37,
+  "vol": 26.0,
+  "ratio": "2.34:1",
+  "score": 1
+ },
+ "55": {
+  "id": "6188863a-5511-ef11-9f89-6045bd05681a",
+  "name": "2024 PWBA Bowlers Journal Rockford Open",
+  "category": "Women's Tour",
+  "dist": 44,
+  "vol": 27.6,
+  "ratio": "2.97:1",
+  "score": 3
+ },
+ "56": {
+  "id": "dd58443b-c021-ef11-840a-6045bd05681a",
+  "name": "2024 PWBA BowlTV Classic",
+  "category": "Women's Tour",
+  "dist": 41,
+  "vol": 27.85,
+  "ratio": "2.44:1",
+  "score": 1
+ },
+ "57": {
+  "id": "4fa99c29-9259-ef11-a316-0022480299cc",
+  "name": "2024 PWBA Greater Detroit Open",
+  "category": "Women's Tour",
+  "dist": 43,
+  "vol": 28.15,
+  "ratio": "2.21:1",
+  "score": 2
+ },
+ "58": {
+  "id": "db500904-c021-ef11-840a-6045bd05681a",
+  "name": "2024 PWBA Greater Nashville Classic",
+  "category": "Women's Tour",
+  "dist": 45,
+  "vol": 26.04,
+  "ratio": "2.17:1",
+  "score": 2
+ },
+ "59": {
+  "id": "a60ca768-c021-ef11-840a-6045bd05681a",
+  "name": "2024 PWBA Music City Classic",
+  "category": "Women's Tour",
+  "dist": 39,
+  "vol": 23.9,
+  "ratio": "2.22:1",
+  "score": 2
+ },
+ "60": {
+  "id": "c358e459-9259-ef11-a316-0022480299cc",
+  "name": "2024 PWBA Pepsi Open",
+  "category": "Women's Tour",
+  "dist": 38,
+  "vol": 28.0,
+  "ratio": "2.89:1",
+  "score": 1
+ },
+ "61": {
+  "id": "2ed583d2-8126-ef11-840a-000d3a37f7a9",
+  "name": "2024 PWBA Southern Indiana Open",
+  "category": "Women's Tour",
+  "dist": 37,
+  "vol": 26.28,
+  "ratio": "2.44:1",
+  "score": 2
+ },
+ "62": {
+  "id": "5064c5d2-5411-ef11-9f89-6045bd05681a",
+  "name": "2024 PWBA GoBowling! Twin Cities Open",
+  "category": "Women's Tour",
+  "dist": 38,
+  "vol": 30.0,
+  "ratio": "2.86:1",
+  "score": 3
+ },
+ "63": {
+  "id": "f6aad00d-3b18-ef11-9f89-6045bd05681a",
+  "name": "2024 USBC Queens",
+  "category": "USBC Queens",
+  "dist": 40,
+  "vol": 30.35,
+  "ratio": "2.33:1",
+  "score": 6
+ },
+ "64": {
+  "id": "3d82a9fc-7c61-f011-bec3-002248093064",
+  "name": "2025 PWBA Anniversary Open",
+  "category": "Women's Tour",
+  "dist": 42,
+  "vol": 27.85,
+  "ratio": "3.89:1",
+  "score": 1
+ },
+ "65": {
+  "id": "3ade8ab7-2142-f011-b4cb-002248093064",
+  "name": "2025 PWBA BowlTV Open",
+  "category": "Women's Tour",
+  "dist": 47,
+  "vol": 34.48,
+  "ratio": "2.68:1",
+  "score": 1
+ },
+ "66": {
+  "id": "6de03d8e-2142-f011-b4cb-002248093064",
+  "name": "2025 PWBA Cleveland Open",
+  "category": "Women's Tour",
+  "dist": 39,
+  "vol": 26.99,
+  "ratio": "2.00:1",
+  "score": 1
+ },
+ "67": {
+  "id": "d604f7bc-d272-f011-bec2-00224803f80b",
+  "name": "2025 PWBA Pepsi Open",
+  "category": "Women's Tour",
+  "dist": 40,
+  "vol": 27.2,
+  "ratio": "3.03:1",
+  "score": 1
+ },
+ "68": {
+  "id": "10f7f4a3-d272-f011-bec2-00224803f80b",
+  "name": "2025 PWBA Rochester Open",
+  "category": "Women's Tour",
+  "dist": 50,
+  "vol": 25.82,
+  "ratio": "1.49:1",
+  "score": 1
+ },
+ "69": {
+  "id": "9ab433d2-2142-f011-b4cb-002248093064",
+  "name": "2025 PWBA Rock 'n' Roll Open",
+  "category": "Women's Tour",
+  "dist": 44,
+  "vol": 30.8,
+  "ratio": "3.50:1",
+  "score": 3
+ },
+ "70": {
+  "id": "ac241415-df2c-f011-8c4e-002248093064",
+  "name": "2025 PWBA Go Bowling Topeka Open",
+  "category": "Women's Tour",
+  "dist": 42,
+  "vol": 31.52,
+  "ratio": "1.38:1",
+  "score": 3
+ },
+ "71": {
+  "id": "1a9b09f1-e045-f011-877a-002248093064",
+  "name": "2025 PWBA Bowlers Journal Waterloo Open",
+  "category": "Women's Tour",
+  "dist": 37,
+  "vol": 28.44,
+  "ratio": "2.19:1",
+  "score": 3
+ },
+ "72": {
+  "id": "db307587-5032-f011-8c4e-002248093064",
+  "name": "2025 USBC Queens",
+  "category": "Women's Tour",
+  "dist": 45,
+  "vol": 27.36,
+  "ratio": "2.29:1",
+  "score": 6
+ },
+ "73": {
+  "id": "23833c89-bb5d-f111-a826-7ced8d3c0ebc",
+  "name": "2026 PWBA Barbara Chrisman Classic Presented By Storm",
+  "category": "Women's Tour",
+  "dist": 43,
+  "vol": 28.85,
+  "ratio": "3.21:1",
+  "score": 2
+ },
+ "74": {
+  "id": "f15fd15f-eb52-f111-bec6-7ced8d3c0ebc",
+  "name": "2026 PWBA BowlTV Open",
+  "category": "Women's Tour",
+  "dist": 44,
+  "vol": 33.21,
+  "ratio": "2.64:1",
+  "score": 1
+ },
+ "75": {
+  "id": "95f3dd8e-4584-f111-ab0f-6045bd07ecb0",
+  "name": "2026 PWBA Cleveland Open",
+  "category": "Women's Tour",
+  "dist": 41,
+  "vol": 29.8,
+  "ratio": "1.38:1",
+  "score": 1
+ },
+ "76": {
+  "id": "3b10cfcf-ec52-f111-bec6-7ced8d3c0ebc",
+  "name": "2026 PWBA Lilac City Open",
+  "category": "Women's Tour",
+  "dist": 42,
+  "vol": 28.49,
+  "ratio": "2.08:1",
+  "score": 2
+ },
+ "77": {
+  "id": "57688556-744d-f111-bec6-7ced8d3c0ebc",
+  "name": "2026 PWBA Northern Colorado Open",
+  "category": "Women's Tour",
+  "dist": 39,
+  "vol": 27.44,
+  "ratio": "2.13:1",
+  "score": 2
+ },
+ "78": {
+  "id": "c20220e0-4584-f111-ab0f-6045bd07ecb0",
+  "name": "2026 PWBA Pepsi Open",
+  "category": "Women's Tour",
+  "dist": 37,
+  "vol": 24.0,
+  "ratio": "1.96:1",
+  "score": 1
+ },
+ "79": {
+  "id": "a5505e3a-eb52-f111-bec6-7ced8d3c0ebc",
+  "name": "2026 PWBA Rochester Open",
+  "category": "Women's Tour",
+  "dist": 40,
+  "vol": 27.36,
+  "ratio": "2.02:1",
+  "score": 1
+ },
+ "80": {
+  "id": "1825a653-cf44-f111-88b4-7ced8d3c0ebc",
+  "name": "2026 PWBA Bowlers Journal Rockford Open",
+  "category": "Women's Tour",
+  "dist": 45,
+  "vol": 31.46,
+  "ratio": "1.53:1",
+  "score": 2
+ },
+ "81": {
+  "id": "1644147a-9f4f-f111-bec7-7ced8d3c038c",
+  "name": "2026 USBC Queens",
+  "category": "USBC Queens",
+  "dist": 38,
+  "vol": 30.85,
+  "ratio": "1.85:1",
+  "score": 6
+ },
+ "82": {
+  "id": "0f3e11bc-fa10-ee11-8f6d-00224805fa07",
+  "name": "2023 PWBA Bowlers Journal Cleveland Open",
+  "category": "Women's Tour",
+  "dist": 39,
+  "vol": 26.95,
+  "ratio": "2.21:1",
+  "score": 3
+ },
+ "83": {
+  "id": "82f2593c-caf4-ed11-8848-00224805fa07",
+  "name": "2023 PWBA GoBowling! Spokane Open",
+  "category": "Women's Tour",
+  "dist": 38,
+  "vol": 27.5,
+  "ratio": "2.68:1",
+  "score": 2
+ },
+ "84": {
+  "id": "195c8cc3-28f4-ed11-8848-00224805fa07",
+  "name": "2023 PWBA Stockton Open",
+  "category": "Women's Tour",
+  "dist": 43,
+  "vol": 28.45,
+  "ratio": "2.69:1",
+  "score": 1
+ },
+ "187": {
+  "id": "26229812-b9aa-ec11-983f-000d3a59a6ad",
+  "name": "2022 U.S. Open #1",
+  "category": "U.S. Open",
+  "dist": 45,
+  "vol": 25.8,
+  "ratio": "1.67:1",
+  "score": 8
+ },
+ "188": {
+  "id": "45229812-b9aa-ec11-983f-000d3a59a6ad",
+  "name": "2022 U.S. Open #2",
+  "category": "U.S. Open",
+  "dist": 37,
+  "vol": 27.25,
+  "ratio": "1.00:1",
+  "score": 8
+ },
+ "189": {
+  "id": "d7509c18-b9aa-ec11-983f-000d3a59a6ad",
+  "name": "2022 U.S. Open #3",
+  "category": "U.S. Open",
+  "dist": 41,
+  "vol": 32.35,
+  "ratio": "1.67:1",
+  "score": 8
+ },
+ "190": {
+  "id": "fd509c18-b9aa-ec11-983f-000d3a59a6ad",
+  "name": "2022 U.S. Open #4",
+  "category": "U.S. Open",
+  "dist": 40,
+  "vol": 29.34,
+  "ratio": "1.92:1",
+  "score": 8
+ },
+ "191": {
+  "id": "459f7283-7ea1-ed11-aad1-002248049e4d",
+  "name": "2023 U.S. Open Pattern #1",
+  "category": "U.S. Open",
+  "dist": 49,
+  "vol": 31.68,
+  "ratio": "1.25:1",
+  "score": 8
+ },
+ "192": {
+  "id": "60c4c8f8-7ea1-ed11-aad1-002248049e4d",
+  "name": "2023 U.S. Open Pattern #2",
+  "category": "U.S. Open",
+  "dist": 43,
+  "vol": 27.4,
+  "ratio": "1.67:1",
+  "score": 8
+ },
+ "193": {
+  "id": "73e1d030-7fa1-ed11-aad1-002248049e4d",
+  "name": "2023 U.S. Open Pattern #3",
+  "category": "U.S. Open",
+  "dist": 39,
+  "vol": 27.25,
+  "ratio": "1.00:1",
+  "score": 8
+ },
+ "194": {
+  "id": "edc20b71-79b5-ee11-a569-00224805fa07",
+  "name": "2024 U.S. Open - Pattern #1",
+  "category": "U.S. Open",
+  "dist": 39,
+  "vol": 27.25,
+  "ratio": "1.00:1",
+  "score": 8
+ },
+ "195": {
+  "id": "731f0383-79b5-ee11-a569-00224805fa07",
+  "name": "2024 U.S. Open - Pattern #2",
+  "category": "U.S. Open",
+  "dist": 43,
+  "vol": 27.4,
+  "ratio": "1.67:1",
+  "score": 8
+ },
+ "196": {
+  "id": "133903a7-79b5-ee11-a569-00224805fa07",
+  "name": "2024 U.S. Open - Pattern #3",
+  "category": "U.S. Open",
+  "dist": 49,
+  "vol": 31.68,
+  "ratio": "1.25:1",
+  "score": 8
+ },
+ "197": {
+  "id": "478426c6-79b5-ee11-a569-00224805fa07",
+  "name": "2024 U.S. Open - Pattern #4",
+  "category": "U.S. Open",
+  "dist": 41,
+  "vol": 28.93,
+  "ratio": "1.75:1",
+  "score": 8
+ },
+ "198": {
+  "id": "df8cf30f-b018-f111-8341-7ced8d3c0ebc",
+  "name": "2026 U.S. Open (Pattern 1)",
+  "category": "U.S. Open",
+  "dist": 40,
+  "vol": 31.0,
+  "ratio": "1.84:1",
+  "score": 8
+ },
+ "199": {
+  "id": "004e0f46-b018-f111-8341-7ced8d3c0ebc",
+  "name": "2026 U.S. Open (Pattern 2)",
+  "category": "U.S. Open",
+  "dist": 47,
+  "vol": 29.22,
+  "ratio": "1.63:1",
+  "score": 8
+ },
+ "200": {
+  "id": "ce2b299a-b118-f111-8341-7ced8d3c0ebc",
+  "name": "2026 U.S. Open (Pattern 3)",
+  "category": "U.S. Open",
+  "dist": 35,
+  "vol": 29.41,
+  "ratio": "1.36:1",
+  "score": 8
+ },
+ "201": {
+  "id": "a2eb62be-b118-f111-8341-7ced8d3c0ebc",
+  "name": "2026 U.S. Open (Pattern 4)",
+  "category": "U.S. Open",
+  "dist": 43,
+  "vol": 33.36,
+  "ratio": "1.73:1",
+  "score": 8
+ },
+ "202": {
+  "id": "2d2e3d60-97fc-ec11-82e5-000d3a3b9d76",
+  "name": "2022 USBC Queens",
+  "category": "USBC Queens",
+  "dist": 42,
+  "vol": 27.25,
+  "ratio": "2.07:1",
+  "score": 6
+ },
+ "204": {
+  "id": "f6aad00d-3b18-ef11-9f89-6045bd05681a",
+  "name": "2024 USBC Queens",
+  "category": "USBC Queens",
+  "dist": 40,
+  "vol": 30.35,
+  "ratio": "2.33:1",
+  "score": 6
+ },
+ "205": {
+  "id": "db307587-5032-f011-8c4e-002248093064",
+  "name": "2025 USBC Queens",
+  "category": "Women's Tour",
+  "dist": 45,
+  "vol": 27.36,
+  "ratio": "2.29:1",
+  "score": 6
+ },
+ "206": {
+  "id": "1644147a-9f4f-f111-bec7-7ced8d3c038c",
+  "name": "2026 USBC Queens",
+  "category": "USBC Queens",
+  "dist": 38,
+  "vol": 30.85,
+  "ratio": "1.85:1",
+  "score": 6
+ },
+ "207": {
+  "id": "a60c22a9-cdb5-ec11-983f-0022480404ba",
+  "name": "2022 USBC Masters",
+  "category": "USBC Masters",
+  "dist": 40,
+  "vol": 32.3,
+  "ratio": "1.83:1",
+  "score": 6
+ },
+ "208": {
+  "id": "5a7e321c-fdd2-ed11-a7c7-00224805fa07",
+  "name": "2023 USBC Masters",
+  "category": "USBC Masters",
+  "dist": 46,
+  "vol": 28.04,
+  "ratio": "1.77:1",
+  "score": 6
+ },
+ "209": {
+  "id": "061991ff-cdf1-ee11-904b-6045bd09bd52",
+  "name": "2024 USBC Masters",
+  "category": "USBC Masters",
+  "dist": 44,
+  "vol": 33.8,
+  "ratio": "1.74:1",
+  "score": 6
+ },
+ "210": {
+  "id": "e8341cf8-ac08-f011-bae3-002248093064",
+  "name": "2025 USBC Masters",
+  "category": "USBC Masters",
+  "dist": 44,
+  "vol": 32.57,
+  "ratio": "1.50:1",
+  "score": 6
+ },
+ "211": {
+  "id": "201bd2bf-cc26-f111-8341-00224809c089",
+  "name": "2026 USBC Masters",
+  "category": "USBC Masters",
+  "dist": 41,
+  "vol": 35.59,
+  "ratio": "1.87:1",
+  "score": 6
+ },
+ "212": {
+  "id": "91986231-1162-ef11-bfe3-000d3a353e36",
+  "name": "2024 Junior Gold Qualifying (U18 B)",
+  "category": "Junior Gold",
+  "dist": 37,
+  "vol": 29.45,
+  "ratio": "2.70:1",
+  "score": 8
+ },
+ "213": {
+  "id": "073dbb85-1162-ef11-bfe3-000d3a353e36",
+  "name": "2024 Junior Gold Qualifying (U18 B)",
+  "category": "Junior Gold",
+  "dist": 40,
+  "vol": 29.0,
+  "ratio": "2.97:1",
+  "score": 8
+ },
+ "214": {
+  "id": "8bacd9a3-1162-ef11-bfe3-000d3a353e36",
+  "name": "2024 Junior Gold Qualifying (U18 B)",
+  "category": "Junior Gold",
+  "dist": 43,
+  "vol": 28.95,
+  "ratio": "3.13:1",
+  "score": 8
+ },
+ "215": {
+  "id": "9613981c-1262-ef11-bfe3-000d3a353e36",
+  "name": "2024 Junior Gold Qualifying (U18 B)",
+  "category": "Junior Gold",
+  "dist": 46,
+  "vol": 30.44,
+  "ratio": "2.23:1",
+  "score": 8
+ },
+ "216": {
+  "id": "48a300cc-1262-ef11-bfe3-000d3a353e36",
+  "name": "2024 Junior Gold Qualifying (U18 G)",
+  "category": "Junior Gold",
+  "dist": 37,
+  "vol": 28.3,
+  "ratio": "2.86:1",
+  "score": 8
+ },
+ "217": {
+  "id": "a1ff07e4-1262-ef11-bfe3-000d3a353e36",
+  "name": "2024 Junior Gold Qualifying (U18 G)",
+  "category": "Junior Gold",
+  "dist": 40,
+  "vol": 27.35,
+  "ratio": "3.00:1",
+  "score": 8
+ },
+ "218": {
+  "id": "a5152ff6-1262-ef11-bfe3-000d3a353e36",
+  "name": "2024 Junior Gold Qualifying (U18 G)",
+  "category": "Junior Gold",
+  "dist": 43,
+  "vol": 27.35,
+  "ratio": "3.29:1",
+  "score": 8
+ },
+ "219": {
+  "id": "dcb3500e-1362-ef11-bfe3-000d3a353e36",
+  "name": "2024 Junior Gold Qualifying (U18 G)",
+  "category": "Junior Gold",
+  "dist": 46,
+  "vol": 26.16,
+  "ratio": "2.20:1",
+  "score": 8
+ },
+ "220": {
+  "id": "9cff3394-0e62-ef11-bfe3-000d3a353e36",
+  "name": "2024 Junior Gold Qualifying (U12 B-G & U15 B-G)",
+  "category": "Junior Gold",
+  "dist": 37,
+  "vol": 26.25,
+  "ratio": "3.39:1",
+  "score": 8
+ },
+ "221": {
+  "id": "f44af5db-0e62-ef11-bfe3-000d3a353e36",
+  "name": "2024 Junior Gold Qualifying (U12 B-G & U15 B-G)",
+  "category": "Junior Gold",
+  "dist": 40,
+  "vol": 24.75,
+  "ratio": "3.52:1",
+  "score": 8
+ },
+ "222": {
+  "id": "e2cb662a-0f62-ef11-bfe3-000d3a353e36",
+  "name": "2024 Junior Gold Qualifying (U12 B-G & U15 B-G)",
+  "category": "Junior Gold",
+  "dist": 43,
+  "vol": 25.5,
+  "ratio": "3.67:1",
+  "score": 8
+ },
+ "223": {
+  "id": "04a355a5-0f62-ef11-bfe3-000d3a353e36",
+  "name": "2024 Junior Gold Qualifying (U12 B-G & U15 B-G)",
+  "category": "Junior Gold",
+  "dist": 46,
+  "vol": 24.88,
+  "ratio": "3.24:1",
+  "score": 8
+ },
+ "224": {
+  "id": "9cff3394-0e62-ef11-bfe3-000d3a353e36",
+  "name": "2024 Junior Gold Qualifying (U12 B-G & U15 B-G)",
+  "category": "Junior Gold",
+  "dist": 37,
+  "vol": 26.25,
+  "ratio": "3.39:1",
+  "score": 8
+ },
+ "225": {
+  "id": "04a355a5-0f62-ef11-bfe3-000d3a353e36",
+  "name": "2024 Junior Gold Qualifying (U12 B-G & U15 B-G)",
+  "category": "Junior Gold",
+  "dist": 46,
+  "vol": 24.88,
+  "ratio": "3.24:1",
+  "score": 8
+ },
+ "226": {
+  "id": "9cff3394-0e62-ef11-bfe3-000d3a353e36",
+  "name": "2024 Junior Gold Qualifying (U12 B-G & U15 B-G)",
+  "category": "Junior Gold",
+  "dist": 37,
+  "vol": 26.25,
+  "ratio": "3.39:1",
+  "score": 8
+ },
+ "227": {
+  "id": "04a355a5-0f62-ef11-bfe3-000d3a353e36",
+  "name": "2024 Junior Gold Qualifying (U12 B-G & U15 B-G)",
+  "category": "Junior Gold",
+  "dist": 46,
+  "vol": 24.88,
+  "ratio": "3.24:1",
+  "score": 8
+ },
+ "228": {
+  "id": "d2adc316-dd6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #1 (U15B U18B)",
+  "category": "Junior Gold",
+  "dist": 36,
+  "vol": 27.95,
+  "ratio": "2.38:1",
+  "score": 9
+ },
+ "229": {
+  "id": "d5abeb43-dd6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #2 (U15B U18B)",
+  "category": "Junior Gold",
+  "dist": 39,
+  "vol": 27.2,
+  "ratio": "2.97:1",
+  "score": 9
+ },
+ "230": {
+  "id": "5790746c-dd6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #3 (U15B U18B)",
+  "category": "Junior Gold",
+  "dist": 44,
+  "vol": 29.15,
+  "ratio": "2.44:1",
+  "score": 9
+ },
+ "231": {
+  "id": "3862f98e-dd6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #4 (U15B U18B)",
+  "category": "Junior Gold",
+  "dist": 46,
+  "vol": 27.3,
+  "ratio": "2.60:1",
+  "score": 9
+ },
+ "232": {
+  "id": "7670dd68-db6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #1 (U12BG U15G U18G)",
+  "category": "Junior Gold",
+  "dist": 36,
+  "vol": 26.3,
+  "ratio": "2.43:1",
+  "score": 9
+ },
+ "233": {
+  "id": "274ce5ba-db6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #2 (U12BG U15G U18G)",
+  "category": "Junior Gold",
+  "dist": 39,
+  "vol": 26.7,
+  "ratio": "2.97:1",
+  "score": 9
+ },
+ "234": {
+  "id": "5e0f1ddb-db6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #3 (U12BG U15G U18G)",
+  "category": "Junior Gold",
+  "dist": 44,
+  "vol": 27.6,
+  "ratio": "2.63:1",
+  "score": 9
+ },
+ "235": {
+  "id": "410f1ffa-db6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #4 (U12BG U15G U18G)",
+  "category": "Junior Gold",
+  "dist": 46,
+  "vol": 25.6,
+  "ratio": "3.00:1",
+  "score": 9
+ },
+ "236": {
+  "id": "d2adc316-dd6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #1 (U15B U18B)",
+  "category": "Junior Gold",
+  "dist": 36,
+  "vol": 27.95,
+  "ratio": "2.38:1",
+  "score": 9
+ },
+ "237": {
+  "id": "d5abeb43-dd6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #2 (U15B U18B)",
+  "category": "Junior Gold",
+  "dist": 39,
+  "vol": 27.2,
+  "ratio": "2.97:1",
+  "score": 9
+ },
+ "238": {
+  "id": "5790746c-dd6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #3 (U15B U18B)",
+  "category": "Junior Gold",
+  "dist": 44,
+  "vol": 29.15,
+  "ratio": "2.44:1",
+  "score": 9
+ },
+ "239": {
+  "id": "3862f98e-dd6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #4 (U15B U18B)",
+  "category": "Junior Gold",
+  "dist": 46,
+  "vol": 27.3,
+  "ratio": "2.60:1",
+  "score": 9
+ },
+ "240": {
+  "id": "7670dd68-db6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #1 (U12BG U15G U18G)",
+  "category": "Junior Gold",
+  "dist": 36,
+  "vol": 26.3,
+  "ratio": "2.43:1",
+  "score": 9
+ },
+ "241": {
+  "id": "274ce5ba-db6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #2 (U12BG U15G U18G)",
+  "category": "Junior Gold",
+  "dist": 39,
+  "vol": 26.7,
+  "ratio": "2.97:1",
+  "score": 9
+ },
+ "242": {
+  "id": "5e0f1ddb-db6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #3 (U12BG U15G U18G)",
+  "category": "Junior Gold",
+  "dist": 44,
+  "vol": 27.6,
+  "ratio": "2.63:1",
+  "score": 9
+ },
+ "243": {
+  "id": "410f1ffa-db6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #4 (U12BG U15G U18G)",
+  "category": "Junior Gold",
+  "dist": 46,
+  "vol": 25.6,
+  "ratio": "3.00:1",
+  "score": 9
+ },
+ "244": {
+  "id": "7670dd68-db6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #1 (U12BG U15G U18G)",
+  "category": "Junior Gold",
+  "dist": 36,
+  "vol": 26.3,
+  "ratio": "2.43:1",
+  "score": 9
+ },
+ "245": {
+  "id": "274ce5ba-db6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #2 (U12BG U15G U18G)",
+  "category": "Junior Gold",
+  "dist": 39,
+  "vol": 26.7,
+  "ratio": "2.97:1",
+  "score": 9
+ },
+ "246": {
+  "id": "5e0f1ddb-db6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #3 (U12BG U15G U18G)",
+  "category": "Junior Gold",
+  "dist": 44,
+  "vol": 27.6,
+  "ratio": "2.63:1",
+  "score": 9
+ },
+ "247": {
+  "id": "410f1ffa-db6e-f011-bec3-002248093064",
+  "name": "2025 Junior Gold - Qualifying #4 (U12BG U15G U18G)",
+  "category": "Junior Gold",
+  "dist": 46,
+  "vol": 25.6,
+  "ratio": "3.00:1",
+  "score": 9
+ },
+ "248": {
+  "id": "0a066196-b05d-ec11-8f8f-002248094b4a",
+  "name": "2019 USBC Open Championships (TEAM)",
+  "category": "USBC Open Championships",
+  "dist": 38,
+  "vol": 27.5,
+  "ratio": "1.98:1",
+  "score": 6
+ },
+ "249": {
+  "id": "089a44ce-b05d-ec11-8f8f-002248094b4a",
+  "name": "2019 USBC Open Championship (D & S)",
+  "category": "USBC Open Championships",
+  "dist": 42,
+  "vol": 28.395,
+  "ratio": "2.25:1",
+  "score": 5
+ },
+ "250": {
+  "id": "089a44ce-b05d-ec11-8f8f-002248094b4a",
+  "name": "2019 USBC Open Championship (D & S)",
+  "category": "USBC Open Championships",
+  "dist": 42,
+  "vol": 28.395,
+  "ratio": "2.25:1",
+  "score": 5
+ },
+ "251": {
+  "id": "1a1457f5-2376-ec11-8d21-000d3a5cffda",
+  "name": "2021 USBC Open Championships (TEAM)",
+  "category": "USBC Open Championships",
+  "dist": 41,
+  "vol": 25.75,
+  "ratio": "2.64:1",
+  "score": 6
+ },
+ "252": {
+  "id": "a5b18309-2476-ec11-8d21-000d3a5cffda",
+  "name": "2021 USBC Open Championships (D & S)",
+  "category": "USBC Open Championships",
+  "dist": 39,
+  "vol": 24.85,
+  "ratio": "2.64:1",
+  "score": 5
+ },
+ "253": {
+  "id": "a5b18309-2476-ec11-8d21-000d3a5cffda",
+  "name": "2021 USBC Open Championships (D & S)",
+  "category": "USBC Open Championships",
+  "dist": 39,
+  "vol": 24.85,
+  "ratio": "2.64:1",
+  "score": 5
+ },
+ "254": {
+  "id": "a4664e45-2a13-ed11-b83d-6045bd006978",
+  "name": "2022 USBC Open Championships (TEAM)",
+  "category": "USBC Open Championships",
+  "dist": 42,
+  "vol": 27.2,
+  "ratio": "2.63:1",
+  "score": 6
+ },
+ "255": {
+  "id": "40aa3c1e-2a13-ed11-b83d-6045bd006978",
+  "name": "2022 USBC Open Championships (D & S)",
+  "category": "USBC Open Championships",
+  "dist": 39,
+  "vol": 26.35,
+  "ratio": "2.70:1",
+  "score": 5
+ },
+ "256": {
+  "id": "40aa3c1e-2a13-ed11-b83d-6045bd006978",
+  "name": "2022 USBC Open Championships (D & S)",
+  "category": "USBC Open Championships",
+  "dist": 39,
+  "vol": 26.35,
+  "ratio": "2.70:1",
+  "score": 5
+ },
+ "257": {
+  "id": "eb68105a-88e0-ee11-904c-000d3a3bd8d7",
+  "name": "2023 USBC Open Championships - Team",
+  "category": "USBC Open Championships",
+  "dist": 42,
+  "vol": 27.2,
+  "ratio": "2.63:1",
+  "score": 6
+ },
+ "258": {
+  "id": "7e3cfe24-88e0-ee11-904c-000d3a3bd8d7",
+  "name": "2023 USBC Open Championships - Doubles & Singles",
+  "category": "USBC Open Championships",
+  "dist": 38,
+  "vol": 23.56,
+  "ratio": "1.79:1",
+  "score": 7
+ },
+ "259": {
+  "id": "7e3cfe24-88e0-ee11-904c-000d3a3bd8d7",
+  "name": "2023 USBC Open Championships - Doubles & Singles",
+  "category": "USBC Open Championships",
+  "dist": 38,
+  "vol": 23.56,
+  "ratio": "1.79:1",
+  "score": 7
+ },
+ "260": {
+  "id": "59fc4f34-9459-ef11-a316-000d3a353e36",
+  "name": "2024 USBC Open Championships - Team",
+  "category": "USBC Open Championships",
+  "dist": 39,
+  "vol": 28.85,
+  "ratio": "2.04:1",
+  "score": 6
+ },
+ "261": {
+  "id": "3f7437b6-9459-ef11-a316-000d3a353e36",
+  "name": "2024 USBC Open Championships - Doubles & Singles",
+  "category": "USBC Open Championships",
+  "dist": 42,
+  "vol": 26.5,
+  "ratio": "2.19:1",
+  "score": 7
+ },
+ "262": {
+  "id": "3f7437b6-9459-ef11-a316-000d3a353e36",
+  "name": "2024 USBC Open Championships - Doubles & Singles",
+  "category": "USBC Open Championships",
+  "dist": 42,
+  "vol": 26.5,
+  "ratio": "2.19:1",
+  "score": 7
+ },
+ "263": {
+  "id": "f3f61ff7-536d-f011-bec2-00224803f80b",
+  "name": "2025 USBC Open Championships - Team",
+  "category": "USBC Open Championships",
+  "dist": 39,
+  "vol": 28.4,
+  "ratio": "2.07:1",
+  "score": 6
+ },
+ "264": {
+  "id": "e877ed0f-546d-f011-bec2-00224803f80b",
+  "name": "2025 USBC Open Championships - Doubles & Singles",
+  "category": "USBC Open Championships",
+  "dist": 43,
+  "vol": 30.42,
+  "ratio": "2.18:1",
+  "score": 7
+ },
+ "265": {
+  "id": "e877ed0f-546d-f011-bec2-00224803f80b",
+  "name": "2025 USBC Open Championships - Doubles & Singles",
+  "category": "USBC Open Championships",
+  "dist": 43,
+  "vol": 30.42,
+  "ratio": "2.18:1",
+  "score": 7
+ },
+ "266": {
+  "id": "19ab3629-4884-f111-ab0f-6045bd07ecb0",
+  "name": "2026 USBC Open Championships - Team",
+  "category": "USBC Open Championships",
+  "dist": 40,
+  "vol": 30.3,
+  "ratio": "2.28:1",
+  "score": 6
+ },
+ "267": {
+  "id": "b5b2d14e-4884-f111-ab0f-6045bd07ecb0",
+  "name": "2026 USBC Open Championships - Doubles & Singles",
+  "category": "USBC Open Championships",
+  "dist": 42,
+  "vol": 28.53,
+  "ratio": "2.06:1",
+  "score": 7
+ },
+ "268": {
+  "id": "b5b2d14e-4884-f111-ab0f-6045bd07ecb0",
+  "name": "2026 USBC Open Championships - Doubles & Singles",
+  "category": "USBC Open Championships",
+  "dist": 42,
+  "vol": 28.53,
+  "ratio": "2.06:1",
+  "score": 7
+ },
+ "269": {
+  "id": "b8f40013-c6fe-ec11-82e5-000d3a3b9d76",
+  "name": "2022 USBC Women's Championships",
+  "category": "USBC Women's Open Championship",
+  "dist": 42,
+  "vol": 25.6,
+  "ratio": "5.79:1",
+  "score": 6
+ },
+ "270": {
+  "id": "b8f40013-c6fe-ec11-82e5-000d3a3b9d76",
+  "name": "2022 USBC Women's Championships",
+  "category": "USBC Women's Open Championship",
+  "dist": 42,
+  "vol": 25.6,
+  "ratio": "5.79:1",
+  "score": 6
+ },
+ "271": {
+  "id": "b8f40013-c6fe-ec11-82e5-000d3a3b9d76",
+  "name": "2022 USBC Women's Championships",
+  "category": "USBC Women's Open Championship",
+  "dist": 42,
+  "vol": 25.6,
+  "ratio": "5.79:1",
+  "score": 6
+ },
+ "275": {
+  "id": "db742bc2-9659-ef11-a316-000d3a353e36",
+  "name": "2024 USBC Women's Championships",
+  "category": "USBC Women's Open Championship",
+  "dist": 41,
+  "vol": 26.4,
+  "ratio": "6.11:1",
+  "score": 6
+ },
+ "276": {
+  "id": "db742bc2-9659-ef11-a316-000d3a353e36",
+  "name": "2024 USBC Women's Championships",
+  "category": "USBC Women's Open Championship",
+  "dist": 41,
+  "vol": 26.4,
+  "ratio": "6.11:1",
+  "score": 6
+ },
+ "277": {
+  "id": "db742bc2-9659-ef11-a316-000d3a353e36",
+  "name": "2024 USBC Women's Championships",
+  "category": "USBC Women's Open Championship",
+  "dist": 41,
+  "vol": 26.4,
+  "ratio": "6.11:1",
+  "score": 6
+ },
+ "278": {
+  "id": "ae29029c-455b-f011-bec1-00224803f80b",
+  "name": "2025 USBC Women's Championships",
+  "category": "USBC Women's Open Championship",
+  "dist": 42,
+  "vol": 25.58,
+  "ratio": "5.42:1",
+  "score": 6
+ },
+ "279": {
+  "id": "ae29029c-455b-f011-bec1-00224803f80b",
+  "name": "2025 USBC Women's Championships",
+  "category": "USBC Women's Open Championship",
+  "dist": 42,
+  "vol": 25.58,
+  "ratio": "5.42:1",
+  "score": 6
+ },
+ "280": {
+  "id": "ae29029c-455b-f011-bec1-00224803f80b",
+  "name": "2025 USBC Women's Championships",
+  "category": "USBC Women's Open Championship",
+  "dist": 42,
+  "vol": 25.58,
+  "ratio": "5.42:1",
+  "score": 6
+ }
+}
