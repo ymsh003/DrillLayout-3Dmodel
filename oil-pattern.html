@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Oil Pattern Difficulty</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1217;
+      --panel: #171c23;
+      --line: #303846;
+      --text: #eef3f8;
+      --muted: #9ca8b6;
+      --accent: #58d7e6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .app { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+    aside { padding: 18px; background: var(--panel); border-right: 1px solid var(--line); }
+    main { padding: 18px; min-width: 0; display: grid; gap: 18px; align-content: start; }
+    h1 { margin: 0 0 4px; font-size: 18px; }
+    .sub { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+    fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 0 0 14px; }
+    legend { padding: 0 6px; font-weight: 700; }
+    label { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; margin-bottom: 10px; font-size: 13px; }
+    label input[type=range] { grid-column: 1 / -1; width: 100%; }
+    output { color: var(--accent); font-variant-numeric: tabular-nums; }
+    select { width: 100%; background: #0f1217; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+    .radio { display: flex; gap: 14px; }
+    .radio label { display: flex; gap: 6px; margin: 0; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+    .score { display: flex; align-items: baseline; gap: 14px; }
+    .score b { font-size: 44px; font-variant-numeric: tabular-nums; }
+    .score span { color: var(--muted); }
+    .bars { display: grid; grid-template-columns: 150px 1fr 70px; gap: 8px 12px; align-items: center; font-size: 13px; }
+    .bar { height: 10px; background: #0f1217; border-radius: 5px; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--accent); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .metrics div { font-size: 12px; color: var(--muted); }
+    .metrics b { display: block; font-size: 18px; color: var(--text); font-variant-numeric: tabular-nums; }
+    canvas { width: 100%; height: 340px; display: block; }
+    .note { color: var(--muted); font-size: 12px; }
+    @media (max-width: 760px) { .app { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <h1>オイルパターン難易度</h1>
+      <div class="sub">合成パターンで評価関数の挙動を確認する</div>
+      <fieldset>
+        <legend>プリセット</legend>
+        <select id="preset"></select>
+      </fieldset>
+      <fieldset>
+        <legend>パターン</legend>
+        <label>長さ <output id="lengthFtOut"></output><input id="lengthFt" type="range" min="30" max="52" step="1"></label>
+        <label>総量 <output id="volumeMlOut"></output><input id="volumeMl" type="range" min="14" max="40" step="0.5"></label>
+        <label>比率（中央/外側） <output id="ratioOut"></output><input id="ratio" type="range" min="1" max="12" step="0.1"></label>
+        <label>クラウン幅 <output id="crownWidthBoardsOut"></output><input id="crownWidthBoards" type="range" min="3" max="10" step="0.5"></label>
+        <label>テーパー長 <output id="taperFtOut"></output><input id="taperFt" type="range" min="0" max="14" step="1"></label>
+        <label>クラウン中心のずれ <output id="offsetBoardsOut"></output><input id="offsetBoards" type="range" min="-5" max="5" step="1"></label>
+      </fieldset>
+      <fieldset>
+        <legend>投球側</legend>
+        <div class="radio">
+          <label><input type="radio" name="hand" value="right" checked> 右投げ</label>
+          <label><input type="radio" name="hand" value="left"> 左投げ</label>
+        </div>
+      </fieldset>
+      <p class="note">比率 3:1 以下は USBC スポーツ規定の目安。正式な認定判定ではありません。</p>
+    </aside>
+    <main>
+      <section class="card">
+        <div class="score"><b id="score">–</b><span id="category"></span></div>
+      </section>
+      <section class="card">
+        <div class="bars" id="bars"></div>
+      </section>
+      <section class="card metrics" id="metrics"></section>
+      <section class="card">
+        <canvas id="heat"></canvas>
+        <div class="note">横軸：ファウルラインからの距離 (ft)、縦軸：板番号（右投げ視点で下が 1 枚目）。明るいほどオイルが多い。</div>
+      </section>
+    </main>
+  </div>
+  <script src="oil-pattern-difficulty.js"></script>
+  <script>
+    const O = window.OilPatternDifficulty;
+    const fields = ["lengthFt", "volumeMl", "ratio", "crownWidthBoards", "taperFt", "offsetBoards"];
+    const fmt = {
+      lengthFt: (v) => `${v} ft`,
+      volumeMl: (v) => `${v} mL`,
+      ratio: (v) => `${Number(v).toFixed(1)} : 1`,
+      crownWidthBoards: (v) => `σ ${v} 枚`,
+      taperFt: (v) => `${v} ft`,
+      offsetBoards: (v) => (v > 0 ? `左へ ${v} 枚` : v < 0 ? `右へ ${-v} 枚` : "中央")
+    };
+    const labels = {
+      ratio: "比率",
+      forgiveness: "許容度（勾配）",
+      uniformity: "横方向の均一さ",
+      length: "長さ",
+      volume: "総量"
+    };
+
+    const preset = document.getElementById("preset");
+    O.SAMPLE_PATTERN_OPTIONS.forEach((p, i) => preset.add(new Option(p.name, i)));
+    preset.add(new Option("カスタム", "custom"));
+
+    function applyPreset(i) {
+      const p = { offsetBoards: 0, ...O.SAMPLE_PATTERN_OPTIONS[i] };
+      preset.value = String(i);
+      fields.forEach((f) => { document.getElementById(f).value = p[f]; });
+      update();
+    }
+
+    function readOptions() {
+      const o = {};
+      fields.forEach((f) => { o[f] = Number(document.getElementById(f).value); });
+      return o;
+    }
+
+    function drawHeat(pattern) {
+      const c = document.getElementById("heat");
+      const dpr = window.devicePixelRatio || 1;
+      const w = c.clientWidth, h = c.clientHeight;
+      c.width = w * dpr; c.height = h * dpr;
+      const ctx = c.getContext("2d");
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+      const padL = 30, padB = 20;
+      const gw = w - padL, gh = h - padB;
+      const cols = pattern.grid.length, rows = O.BOARD_COUNT;
+      let max = 0;
+      pattern.grid.forEach((r) => r.forEach((v) => { if (v > max) max = v; }));
+      const cw = gw / cols, ch = gh / rows;
+      pattern.grid.forEach((row, i) => {
+        row.forEach((v, b) => {
+          const t = max > 0 ? v / max : 0;
+          const l = 8 + t * 62;
+          ctx.fillStyle = `hsl(188 ${t > 0 ? 70 : 0}% ${l}%)`;
+          ctx.fillRect(padL + i * cw, gh - (b + 1) * ch, Math.ceil(cw), Math.ceil(ch));
+        });
+      });
+      ctx.fillStyle = "#9ca8b6";
+      ctx.font = "11px system-ui";
+      ctx.textAlign = "right";
+      [1, 10, 20, 30, 39].forEach((b) => ctx.fillText(b, padL - 6, gh - (b - 0.5) * ch + 4));
+      ctx.textAlign = "center";
+      for (let d = 0; d <= cols; d += 10) {
+        ctx.textAlign = d === 0 ? "left" : d >= cols ? "right" : "center";
+        ctx.fillText(d, padL + d * cw, h - 4);
+      }
+      ctx.strokeStyle = "rgba(255,255,255,.35)";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(padL + pattern.lengthFt * cw, 0);
+      ctx.lineTo(padL + pattern.lengthFt * cw, gh);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    function update() {
+      fields.forEach((f) => {
+        document.getElementById(f + "Out").textContent = fmt[f](document.getElementById(f).value);
+      });
+      const handedness = document.querySelector("input[name=hand]:checked").value;
+      let pattern;
+      try {
+        pattern = O.buildPattern(readOptions());
+      } catch (e) {
+        document.getElementById("score").textContent = "–";
+        document.getElementById("category").textContent = e.message;
+        return;
+      }
+      const r = O.evaluateDifficulty(pattern, { handedness });
+      document.getElementById("score").textContent = r.score.toFixed(1);
+      document.getElementById("category").textContent = `/ 100　${r.category.label}`;
+      document.getElementById("bars").innerHTML = Object.entries(r.components).map(([k, c]) =>
+        `<div>${labels[k]} <span class="num">×${c.weight.toFixed(2)}</span></div>` +
+        `<div class="bar"><i style="width:${(c.score * 100).toFixed(1)}%"></i></div>` +
+        `<div class="num">+${c.contribution.toFixed(1)}</div>`
+      ).join("");
+      const m = r.metrics;
+      document.getElementById("metrics").innerHTML = [
+        ["長さ", `${m.lengthFt} ft`],
+        ["総量", `${m.volumeMl.toFixed(1)} mL`],
+        ["実効比率", `${m.ratio.toFixed(2)} : 1`],
+        ["許容度指数", m.forgiveness.toFixed(2)],
+        ["横方向 CV", m.uniformityCv.toFixed(2)],
+        ["スポーツ比率目安", r.flags.sportRatioGuide ? "3:1 以下" : "3:1 超"]
+      ].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join("");
+      drawHeat(pattern);
+    }
+
+    preset.addEventListener("change", () => { if (preset.value !== "custom") applyPreset(Number(preset.value)); });
+    fields.forEach((f) => document.getElementById(f).addEventListener("input", () => { preset.value = "custom"; update(); }));
+    document.querySelectorAll("input[name=hand]").forEach((el) => el.addEventListener("change", update));
+    window.addEventListener("resize", update);
+    applyPreset(1);
+  </script>
+</body>
+</html>
