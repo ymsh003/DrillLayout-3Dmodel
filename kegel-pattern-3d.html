@@ -74,6 +74,32 @@
     .views { display: flex; gap: 6px; margin-top: 8px; }
     .err { color: #ff8a8a; font-size: 12px; }
     a { color: var(--accent); }
+
+    /* ---- zone screen ---- */
+    .tabs { display: flex; gap: 6px; }
+    .tabs button.on { border-color: var(--accent); background: #2b4256; }
+    .zone-screen {
+      background: #0b3b70; color: #fff; border-radius: 8px; padding: 14px 16px 18px;
+      max-width: 760px; width: 100%; margin: 0 auto; box-shadow: 0 0 0 1px #1d4f88 inset;
+    }
+    .zone-screen h3 { margin: 0; font-size: 22px; letter-spacing: .5px; }
+    .zone-meta { font-size: 11px; font-weight: 700; margin: 2px 0 10px 54px; line-height: 1.35; }
+    .zone-cap { text-align: center; font-size: 13px; margin: 2px 0 4px; }
+    .zone-screen canvas { width: 100%; }
+    #zoneStrip { height: 170px; }
+    #zoneBar { height: 34px; margin-top: 2px; }
+    #zone3d { height: 340px; margin-top: 12px; }
+    .zone-bar-cap { font-size: 11px; margin-top: 6px; }
+    .zone-info { margin: 14px 0 0; font-size: 14px; line-height: 1.55; }
+    .zone-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 6px; margin-top: 22px; }
+    .zone-table { border: 1px solid #8fb2d8; padding: 4px 8px 6px; font-size: 13px; }
+    .zone-table table { font-size: 13px; }
+    .zone-table th, .zone-table td { border: 0; padding: 1px 4px; color: #fff; text-align: right; font-weight: 400; }
+    .zone-table th:first-child, .zone-table td:first-child { text-align: left; }
+    .zone-table thead th { color: #fff; }
+    .zone-table .zn { color: #cfe0f4; white-space: nowrap; }
+    .zone-table .zr { display: block; font-size: 10px; color: #b9cde6; }
+    .zone-note { color: #b9cde6; font-size: 11px; margin-top: 10px; }
     @media (max-width: 980px) {
       .app { grid-template-columns: 1fr; }
       aside { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -131,6 +157,13 @@
     </fieldset>
 
     <fieldset>
+      <legend>ゾーン</legend>
+      <label class="row" style="grid-template-columns:1fr">ゾーンの終端距離 ft（カンマ区切り）<input id="zones" type="search" placeholder="8,16,24,32,48"></label>
+      <div class="views" style="margin-top:0"><button id="zonesAuto">パターン長から自動</button></div>
+      <label class="check" style="margin-top:8px"><input type="checkbox" id="zoneAvg" checked> 上面図をゾーン平均で塗る</label>
+    </fieldset>
+
+    <fieldset>
       <legend>断面</legend>
       <label class="row">距離（幅方向の断面） <output id="distOut"></output><input id="dist" type="range" min="0" max="59" step="1" value="22"></label>
       <label class="row">板（長さ方向の断面） <output id="boardOut"></output><input id="board" type="range" min="1" max="39" step="1" value="10"></label>
@@ -149,6 +182,27 @@
   </aside>
 
   <main>
+    <div class="tabs">
+      <button data-tab="zone" class="on">ゾーン表示</button>
+      <button data-tab="detail">詳細分析（3D・減衰）</button>
+    </div>
+
+    <div id="zoneTab">
+      <section class="zone-screen">
+        <h3 id="zName">–</h3>
+        <div class="zone-meta" id="zMeta"></div>
+        <div class="zone-cap">ゾーン詳細</div>
+        <canvas id="zoneStrip"></canvas>
+        <div class="zone-bar-cap">オイル塗布範囲（数字＝パターン長 ft、白線＝前進時の塗布終端）</div>
+        <canvas id="zoneBar"></canvas>
+        <canvas id="zone3d"></canvas>
+        <div class="zone-info" id="zInfo"></div>
+        <div class="zone-tables" id="zTables"></div>
+        <div class="zone-note" id="zNote"></div>
+      </section>
+    </div>
+
+    <div id="detailTab" hidden style="display:none;gap:14px">
     <section class="card">
       <h2 id="title">–</h2>
       <div class="stats" id="stats"></div>
@@ -195,6 +249,7 @@
       <h2>ロード表</h2>
       <table id="loads"></table>
     </section>
+    </div>
   </main>
 </div>
 <div class="tip" id="tip"></div>
@@ -640,7 +695,7 @@ function niceTicks(max, n = 5) {
   const step = Math.pow(10, Math.floor(Math.log10(max / n)));
   const m = [1, 2, 5, 10].find((k) => max / (k * step) <= n) * step;
   const out = [];
-  for (let v = 0; v <= max + 1e-9; v += m) out.push(+v.toFixed(6));
+  for (let v = 0; ; v += m) { out.push(+v.toFixed(6)); if (v >= max - 1e-9) break; }
   return out;
 }
 
@@ -766,6 +821,213 @@ function renderInfo() {
     + p.loads.map((l, i) => `<tr><td>${i + 1}</td><td>${l.dir === "F" ? "フォワード" : "リバース"}</td><td>${boardLabel(l.b0)} – ${boardLabel(l.b1)}</td><td>${l.loads}</td><td>${l.ul}</td><td>${fmt(l.d0, 2)}</td><td>${fmt(l.d1, 2)}</td><td>${l.speed ?? "–"}</td><td>${fmt((l.loads * l.ul * (l.b1 - l.b0 + 1)) / 1000, 2)}</td></tr>`).join("");
 }
 
+
+// ---------- zone screen ----------
+
+const ZONE_COLORS = [[170, 112, 92], [224, 120, 128], [244, 176, 52], [245, 225, 80], [184, 224, 112], [120, 200, 220], [150, 150, 230]];
+const zoneColor = (i) => ZONE_COLORS[i % ZONE_COLORS.length];
+
+function defaultZones(distance) {
+  const L = Math.round(distance);
+  if (L >= 36) return [8, 16, 24, 32, L];
+  return [1, 2, 3, 4, 5].map((k) => Math.round((L * k) / 5));
+}
+
+function readZones() {
+  const p = state.pattern;
+  const vals = $("zones").value.split(/[,\s、]+/).map(Number).filter((v) => Number.isFinite(v) && v > 0 && v <= NF);
+  const uniq = [...new Set(vals.map((v) => Math.round(v)))].sort((a, b) => a - b);
+  return uniq.length ? uniq : defaultZones(p.distance);
+}
+
+function zoneStats(g, zones) {
+  let start = 0;
+  return zones.map((end, i) => {
+    const bins = [];
+    for (let f = start; f < end; f++) bins.push(f);
+    const profile = Array.from({ length: NB }, (_, b) => (bins.length ? bins.reduce((a, f) => a + g[b][f], 0) / bins.length : 0));
+    const avg = (boards) => boards.reduce((a, b) => a + profile[b - 1], 0) / boards.length;
+    const center = avg(CENTER), left = avg(OUT_L), right = avg(OUT_R);
+    const z = { index: i, start, end, profile, center, left, right,
+      ratioL: left > 1e-9 ? center / left : Infinity, ratioR: right > 1e-9 ? center / right : Infinity };
+    start = end;
+    return z;
+  });
+}
+
+function jet(t) {
+  const stops = [[0, [0, 40, 200]], [0.25, [0, 200, 230]], [0.5, [40, 210, 90]], [0.72, [235, 225, 40]], [1, [235, 20, 20]]];
+  t = Math.max(0, Math.min(1, t));
+  for (let i = 1; i < stops.length; i++) {
+    if (t <= stops[i][0]) {
+      const [t0, c0] = stops[i - 1], [t1, c1] = stops[i];
+      const k = (t - t0) / (t1 - t0);
+      return c0.map((c, j) => Math.round(c + (c1[j] - c) * k));
+    }
+  }
+  return stops[stops.length - 1][1];
+}
+
+const ratioText = (r) => (!Number.isFinite(r) ? "– : 1" : r >= 100 ? "> 99 : 1" : `${r.toFixed(1)} : 1`);
+
+function drawZoneStrip(zs) {
+  const { ctx, w, h } = setupCanvas($("zoneStrip"));
+  const p = state.pattern, g = state.grid;
+  const arrowW = 22, laneX0 = 6, laneX1 = w - arrowW - 4, top = 6, bottom = h - 6;
+  const X = (ft) => laneX0 + (ft / NF) * (laneX1 - laneX0);
+  const Y = (b) => top + ((b - 1) / NB) * (bottom - top);   // board 1 at the top
+  const useAvg = $("zoneAvg").checked;
+  const maxV = useAvg ? Math.max(1e-9, ...zs.flatMap((z) => z.profile)) : state.max;
+  ctx.fillStyle = "#e9eef5"; ctx.fillRect(laneX0, top, laneX1 - laneX0, bottom - top);
+  const zoneOf = (f) => zs.find((z) => f >= z.start && f < z.end);
+  for (let f = 0; f < NF; f++) {
+    const z = zoneOf(f);
+    for (let b = 1; b <= NB; b++) {
+      let col;
+      if (f >= p.distance || !z) col = [215, 185, 142];
+      else {
+        const v = useAvg ? z.profile[b - 1] : g[b - 1][f];
+        col = v > 0 ? jet(v / maxV) : [0, 40, 200];
+      }
+      ctx.fillStyle = `rgb(${col.join(",")})`;
+      ctx.fillRect(X(f), Y(b), X(f + 1) - X(f) + 0.6, Y(b + 1) - Y(b) + 0.6);
+    }
+  }
+  // center dotted line
+  ctx.strokeStyle = "rgba(40,40,40,.7)"; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(laneX0, Y(20.5)); ctx.lineTo(laneX1, Y(20.5)); ctx.stroke(); ctx.setLineDash([]);
+  // zone boundaries and labels
+  ctx.font = "bold 10px system-ui"; ctx.textAlign = "center";
+  for (const z of zs) {
+    const x = X(z.end);
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
+    const label = String(z.end), tw = ctx.measureText(label).width + 8;
+    ctx.fillStyle = "#e8e2dc"; ctx.fillRect(x - tw - 2, bottom - 15, tw, 12);
+    ctx.fillStyle = "#222"; ctx.fillText(label, x - tw / 2 - 2, bottom - 5);
+  }
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(laneX0, top, laneX1 - laneX0, bottom - top);
+  // pin-deck pointer
+  ctx.fillStyle = "#2a7fd6"; ctx.strokeStyle = "#ffffff";
+  ctx.beginPath(); ctx.moveTo(laneX1 + 2, (top + bottom) / 2); ctx.lineTo(w - 2, top + 4); ctx.lineTo(w - 2, bottom - 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.textAlign = "left";
+}
+
+function drawZoneBar(tot) {
+  const { ctx, w, h } = setupCanvas($("zoneBar"));
+  const p = state.pattern;
+  const x0 = 6, x1 = w - 26, X = (ft) => x0 + (ft / NF) * (x1 - x0);
+  ctx.fillStyle = "#082a52"; ctx.fillRect(x0, 4, x1 - x0, h - 8);
+  ctx.strokeStyle = "#5c86b8"; ctx.strokeRect(x0, 4, x1 - x0, h - 8);
+  ctx.fillStyle = "#22b5c9"; ctx.fillRect(x0 + 2, 7, X(p.distance) - x0 - 2, h - 14);
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(X(tot.appliedEnd), 6); ctx.lineTo(X(tot.appliedEnd), h - 6); ctx.stroke();
+  ctx.fillStyle = "#2a7fd6"; ctx.fillRect(X(p.distance) - 1, 4, 3, h - 8);
+  ctx.font = "bold 10px system-ui";
+  const label = String(p.distance), tw = ctx.measureText(label).width + 8;
+  ctx.fillStyle = "#e8e2dc"; ctx.fillRect(X(p.distance) - tw - 3, 9, tw, 13);
+  ctx.fillStyle = "#222"; ctx.textAlign = "center"; ctx.fillText(label, X(p.distance) - tw / 2 - 3, 19); ctx.textAlign = "left";
+}
+
+function drawZone3d(zs) {
+  const { ctx, w, h } = setupCanvas($("zone3d"));
+  const n = zs.length;
+  const maxV = Math.max(1e-9, ...zs.flatMap((z) => z.profile));
+  const yt = niceTicks(maxV * 1.05, 4);
+  const ymax = yt[yt.length - 1];
+  // layout: plot width / height, depth offset per zone
+  const depthTotal = Math.min(120, w * 0.16), dx = depthTotal * 0.75, dy = depthTotal * 0.62;
+  const left = 70, right = 20, topPad = 18, bottomPad = 46;
+  const plotW = w - left - right - dx, plotH = h - topPad - bottomPad - dy;
+  const ox = left, oy = h - bottomPad;        // front-bottom-left corner
+  // depth d in [0,1]: 0 = front, 1 = back. Board axis drawn R1 (Kegel 39) on the left to L1 (Kegel 1) on the right.
+  const P = (b, v, d) => [ox + ((NB - b) / (NB - 1)) * plotW + d * dx, oy - (v / ymax) * plotH - d * dy];
+  // walls (Excel-style grey box)
+  const poly = (pts, fill, stroke) => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); } };
+  poly([P(NB, 0, 1), P(1, 0, 1), P(1, ymax, 1), P(NB, ymax, 1)], "#d6d6d6", "#9a9a9a");            // back wall
+  poly([P(NB, 0, 0), P(NB, 0, 1), P(NB, ymax, 1), P(NB, ymax, 0)], "#c4c4c4", "#9a9a9a");          // left wall
+  poly([P(NB, 0, 0), P(1, 0, 0), P(1, 0, 1), P(NB, 0, 1)], "#b8b8b8", "#9a9a9a");                  // floor
+  ctx.lineWidth = 1;
+  for (const v of yt) {
+    ctx.strokeStyle = "rgba(90,90,90,.55)";
+    ctx.beginPath(); const a = P(NB, v, 0), b0 = P(NB, v, 1), c = P(1, v, 1);
+    ctx.moveTo(a[0], a[1]); ctx.lineTo(b0[0], b0[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.font = "11px system-ui"; ctx.textAlign = "right"; ctx.fillText(String(v), a[0] - 6, a[1] + 4);
+  }
+  // ribbons: back (zone 1) to front (last zone)
+  const slot = 1 / n, thick = slot * 0.55;
+  for (let i = 0; i < n; i++) {
+    const z = zs[i];
+    const dFront = 1 - (i + 1) * slot + (slot - thick) / 2, dBack = dFront + thick;
+    const [r, g0, b0] = zoneColor(i);
+    const topCol = `rgb(${Math.round(r * 0.78)},${Math.round(g0 * 0.78)},${Math.round(b0 * 0.78)})`;
+    // top surface between front and back edges
+    for (let b = NB; b > 1; b--) {
+      const v0 = z.profile[b - 1], v1 = z.profile[b - 2];
+      poly([P(b, v0, dFront), P(b - 1, v1, dFront), P(b - 1, v1, dBack), P(b, v0, dBack)], topCol);
+    }
+    // right end cap
+    poly([P(1, 0, dFront), P(1, 0, dBack), P(1, z.profile[0], dBack), P(1, z.profile[0], dFront)], topCol);
+    // front face
+    ctx.beginPath();
+    let [x, y] = P(NB, 0, dFront); ctx.moveTo(x, y);
+    for (let b = NB; b >= 1; b--) { [x, y] = P(b, z.profile[b - 1], dFront); ctx.lineTo(x, y); }
+    [x, y] = P(1, 0, dFront); ctx.lineTo(x, y); ctx.closePath();
+    ctx.fillStyle = `rgba(${r},${g0},${b0},.95)`; ctx.fill();
+    ctx.strokeStyle = topCol; ctx.lineWidth = 1; ctx.stroke();
+  }
+  // axes labels
+  ctx.fillStyle = "#ffffff"; ctx.font = "12px system-ui"; ctx.textAlign = "center";
+  for (const [b, lab] of [[39, "R1"], [30, "R10"], [20, "C20"], [10, "L10"], [1, "L1"]]) {
+    const [x, y] = P(b, 0, 0); ctx.fillText(lab, x, y + 15);
+  }
+  ctx.font = "10px system-ui";
+  for (const [b, lab] of [[39, "1"], [20, "20"], [1, "39"]]) { const [x, y] = P(b, 0, 0); ctx.fillText(lab, x, y + 28); }
+  { const [x, y] = P(33, 0, 0); ctx.fillText("10ピン", x, y + 28); }
+  { const [x, y] = P(7, 0, 0); ctx.fillText("7ピン", x, y + 28); }
+  ctx.font = "bold 13px system-ui";
+  { const [x, y] = P(20, 0, 0); ctx.fillText("ボード", x, y + 44); }
+  ctx.save(); ctx.translate(22, oy - plotH / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(unitLabel() === "units" ? "ユニット" : "µL/板・ft", 0, 0); ctx.restore();
+  // legend
+  ctx.font = "11px system-ui"; ctx.textAlign = "left";
+  const lx = w - 96, ly = 8;
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(lx - 6, ly - 4, 92, n * 14 + 8);
+  zs.forEach((z, i) => {
+    ctx.fillStyle = `rgb(${zoneColor(i).join(",")})`; ctx.fillRect(lx, ly + i * 14, 16, 9);
+    ctx.fillStyle = "#222"; ctx.fillText(`ゾーン ${i + 1}`, lx + 22, ly + i * 14 + 9);
+  });
+}
+
+function renderZoneScreen() {
+  const p = state.pattern;
+  if (!p || $("zoneTab").hidden) return;
+  const zones = readZones();
+  const zs = zoneStats(state.grid, zones);
+  const tot = sheetTotals(p);
+  const comp = document.querySelector("input[name=comp]:checked").value;
+  $("zName").textContent = p.name;
+  $("zMeta").innerHTML = `パターン長: ${p.distance} ft<br>総量: ${fmt(tot.fwd + tot.rev, 2)} mL（F ${fmt(tot.fwd, 2)} / R ${fmt(tot.rev, 2)}）`;
+  drawZoneStrip(zs);
+  drawZoneBar(tot);
+  drawZone3d(zs);
+  $("zInfo").innerHTML = [
+    `表示: ${comp === "F" ? "フォワードのみ" : comp === "R" ? "リバースのみ" : "合計"}（${unitLabel()}）`,
+    `前進時の塗布終端: ${fmt(tot.appliedEnd)} フィート`,
+    `リバースのブラシ下降: ${p.reverseBrushDrop ? `${p.reverseBrushDrop} フィート` : "–"}`,
+    `積算レシオ（左 / 右）: ${fmt(tot.left, 2)} / ${fmt(tot.right, 2)}${p.sheet && p.sheet.ratio ? `（シート記載 ${p.sheet.ratio}）` : ""}`,
+    `ブラシ運搬モデル: ${$("carry").checked ? `オン（λ ${$("lambda").value} ft・仮定）` : "オフ（塗布量そのもの）"}`
+  ].map((t) => `<div>${t}</div>`).join("");
+  $("zTables").innerHTML = zs.map((z, i) => `
+    <div class="zone-table"><table>
+      <thead><tr><th class="zn">ゾーン ${i + 1}<span class="zr">${z.start}–${z.end} ft</span></th><th>Avg</th><th>Ratio</th></tr></thead>
+      <tbody>
+        <tr><td style="padding-left:20px">Left</td><td>${fmt(z.left)}</td><td>${ratioText(z.ratioL)}</td></tr>
+        <tr><td style="padding-left:20px">Right</td><td>${fmt(z.right)}</td><td>${ratioText(z.ratioR)}</td></tr>
+        <tr><td>センター</td><td>${fmt(z.center)}</td><td></td></tr>
+      </tbody></table></div>`).join("");
+  $("zNote").textContent = "Avg＝ゾーン内（各 1 ft 区間の平均）の板平均。Left＝外側 3L–7L、Right＝外側 3R–7R、センター＝18L–18R。Ratio＝センター ÷ Left / Right。値はロード表から再構成した塗布量で、実測テープではありません。";
+}
+
 function updateOutputs() {
   $("zscaleOut").textContent = `×${$("zscale").value}`;
   $("xscaleOut").textContent = `×${$("xscale").value}`;
@@ -779,18 +1041,37 @@ function redrawAll() {
   if (!state.pattern) return;
   rebuild();
   renderInfo();
+  renderZoneScreen();
+  drawDetail();
+}
+
+function drawDetail() {
+  if ($("detailTab").hidden) return;
   drawView();
   drawLengthChart();
   drawCrossChart();
   drawProfileChart();
 }
 
-function redrawViewOnly() { updateOutputs(); drawView(); }
+function redrawViewOnly() { updateOutputs(); if (!$("detailTab").hidden) drawView(); }
 
 function setPattern(p) {
   state.pattern = p;
+  $("zones").value = defaultZones(p.distance).join(",");
   redrawAll();
 }
+
+document.querySelectorAll("[data-tab]").forEach((btn) => btn.addEventListener("click", () => {
+  const tab = btn.dataset.tab;
+  document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b === btn));
+  $("zoneTab").hidden = tab !== "zone";
+  $("detailTab").hidden = tab !== "detail";
+  $("detailTab").style.display = tab === "detail" ? "grid" : "none";
+  if (state.pattern) { renderZoneScreen(); drawDetail(); }
+}));
+$("zones").addEventListener("change", () => renderZoneScreen());
+$("zonesAuto").addEventListener("click", () => { if (state.pattern) { $("zones").value = defaultZones(state.pattern.distance).join(","); renderZoneScreen(); } });
+$("zoneAvg").addEventListener("input", () => renderZoneScreen());
 
 // pattern list
 const LIB = (window.KEGEL_PATTERNS || []).slice();
@@ -824,7 +1105,7 @@ $("loadPaste").addEventListener("click", () => {
 document.querySelectorAll("input[name=comp], input[name=unit], #carry, #lambda").forEach((el) => el.addEventListener("input", redrawAll));
 document.querySelectorAll("input[name=mode], #contours, #zscale, #xscale").forEach((el) => el.addEventListener("input", redrawViewOnly));
 document.querySelectorAll("#dist, #board, #normalize").forEach((el) => el.addEventListener("input", () => {
-  updateOutputs(); if (!state.pattern) return; drawView(); drawLengthChart(); drawCrossChart(); drawProfileChart();
+  updateOutputs(); if (!state.pattern) return; drawDetail();
 }));
 
 const VIEWS = { oblique: [0.5, 0.75], top: [0, 1.55], foul: [0, 0.3], side: [-1.5708, 0.15] };
@@ -876,7 +1157,7 @@ function hover(e) {
   tip.style.top = `${e.clientY + 10}px`;
 }
 
-window.addEventListener("resize", () => { if (state.pattern) { drawView(); drawLengthChart(); drawCrossChart(); drawProfileChart(); } });
+window.addEventListener("resize", () => { if (state.pattern) { renderZoneScreen(); drawDetail(); } });
 
 fillList();
 const initial = LIB.findIndex((p) => /2024 PBA Shark/.test(p.name));
