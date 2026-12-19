@@ -225,7 +225,7 @@
           </div>
         </div>
         <div class="legend" id="lLegend"></div>
-        <p class="note">ドラッグで視点を回転、ホイールで寄る／引く。オイルは量に応じて段階化し、各段を高さのある半透明の層として盛り上げて描いています（厚みは誇張）。値はロード表から再構成した塗布量で、実測テープではありません。<br>なめらかな輪郭は、ボード中心・1 ft ごとの値を双線形補間して等高線で段を切ったものです。<br><b style="color:#ffbe55">バッファーゾーン</b>（橙の斜線）＝最後にオイルが塗布される位置（前進・リバースの両方で最も奥）からパターン長まで、ブラシだけが通り新たな塗布のない区間。この区間のオイルは、ブラシで運ばれた分だけです（ブラシ運搬モデルを ON にすると表示されます）。紫の目印はリバース時のブラシ下降位置です。</p>
+        <p class="note">ドラッグで視点を回転、ホイールで寄る／引く。オイルは量に応じて段階化し、各段を高さのある半透明の層として盛り上げて描いています（厚みは誇張）。値はロード表から再構成した塗布量で、実測テープではありません。<br>なめらかな輪郭は、ボード中心・1 ft ごとの値を双線形補間して等高線で段を切ったものです。<br><b>バッファーゾーン</b>＝ファウルラインからパターン長までのブラシが通る範囲のうち、オイルが噴霧されない部分（外側のボード、塗布終了より奥など）。同じカラースケールの最も淡い色の薄い層として描き、その上にオイルの段が載ります。</p>
       </section>
     </div>
 
@@ -1144,13 +1144,15 @@ function oilLevels() {
     th = Array.from({ length: n }, (_, k) => (k === 0 ? Math.max(state.max * 0.03, 1e-9) : (state.max * k) / n));
   }
   const level = (v) => { let k = 0; for (let i = 0; i < th.length; i++) if (v >= th[i]) k = i + 1; return k; };
-  const colors = Array.from({ length: n }, (_, i) => {
-    const t = n === 1 ? 1 : i / (n - 1);
+  // one continuous palette: step 0 = buffer (brushed, no oil sprayed), 1..n = oil levels
+  const pal = Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n;
     const a = [96, 226, 238], m = [40, 150, 226], b = [22, 38, 176];
     const mix = (c0, c1, k) => c0.map((c, j) => Math.round(c + (c1[j] - c) * k));
-    return t < 0.5 ? mix(a, m, t * 2) : mix(m, b, (t - 0.5) * 2);
+    const a0 = [178, 240, 246];
+    return t < 0.2 ? mix(a0, a, t / 0.2) : t < 0.6 ? mix(a, m, (t - 0.2) / 0.4) : mix(m, b, (t - 0.6) / 0.4);
   });
-  return { n, th, level, colors };
+  return { n, th, level, colors: pal.slice(1), bufferColor: pal[0] };
 }
 
 function drawPin(ctx, C, x, y) {
@@ -1319,42 +1321,20 @@ function drawOilSmooth(o, C, L, zOf, shade) {
   });
 }
 
-function bufferZone(p) {
-  const oilEnd = Math.max(0, ...p.loads.map((l) => l.d1));
-  const fwdEnd = Math.max(0, ...p.loads.filter((l) => l.dir === "F").map((l) => l.d1));
-  return { start: Math.min(oilEnd, p.distance), end: p.distance, fwdEnd, oilEnd };
+// buffer zone: the whole brushed area (all boards, foul line → pattern distance)
+// is a thin base layer in the lowest colour of the same palette; oil terraces sit on it,
+// so what stays visible is exactly the part of the pattern where no oil is sprayed.
+function drawBufferSlab(o, C, col, z0, z1, dist, shade) {
+  const h = LANE.half;
+  const faces = [
+    [[[-h, 0], [h, 0]], 0.9], [[[h, dist], [-h, dist]], 0.6],
+    [[[-h, dist], [-h, 0]], 0.75], [[[h, 0], [h, dist]], 0.7]
+  ].map(([[A, B], m]) => [A, B, m, C.cam([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, z0])[2]])
+    .sort((a, b) => b[3] - a[3]);
+  for (const [A, B, m] of faces) fillPoly(o, C.poly([[A[0], A[1], z0], [B[0], B[1], z0], [B[0], B[1], z1], [A[0], A[1], z1]]), shade(col, m), shade(col, m), 0.6);
+  fillPoly(o, C.poly([[-h, 0, z1], [h, 0, z1], [h, dist, z1], [-h, dist, z1]]), shade(col, 1), shade(col, 1), 0.5);
 }
 
-function drawBuffer(ctx, C, p) {
-  const { half, gutter, cap } = LANE;
-  const bz = bufferZone(p);
-  if (bz.end - bz.start < 0.05) return;
-  const y0 = bz.start, y1 = bz.end;
-  fillPoly(ctx, C.poly([[-half, y0, 0.0025], [half, y0, 0.0025], [half, y1, 0.0025], [-half, y1, 0.0025]]), "rgba(255,170,40,.20)");
-  // diagonal hatching
-  ctx.save();
-  const clip = C.poly([[-half, y0, 0.0026], [half, y0, 0.0026], [half, y1, 0.0026], [-half, y1, 0.0026]]);
-  if (clip) {
-    ctx.beginPath(); clip.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.clip();
-    ctx.strokeStyle = "rgba(205,120,10,.45)"; ctx.lineWidth = 1.2;
-    for (let t = -2 * half; t < (y1 - y0) + 2 * half; t += 0.8) {
-      const a = C.pt([-half, y0 + t, 0.0026]), b = C.pt([half, y0 + t - 2 * half, 0.0026]);
-      if (a && b) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
-    }
-  }
-  ctx.restore();
-  // boundaries across the lane and on the cappings
-  for (const [y, col] of [[y0, "#ffae2b"], [y1, "#ff4d5e"]]) {
-    fillPoly(ctx, C.poly([[-half - gutter - cap, y - 0.07, 0.103], [half + gutter + cap, y - 0.07, 0.103], [half + gutter + cap, y + 0.07, 0.103], [-half - gutter - cap, y + 0.07, 0.103]].map(([x, yy, z]) => [x, yy, Math.abs(x) > half ? z : 0.003])), col);
-  }
-  // amber band on the right capping
-  const x0 = half + gutter, x1 = x0 + cap;
-  fillPoly(ctx, C.poly([[x0, y0, 0.104], [x1, y0, 0.104], [x1, y1, 0.104], [x0, y1, 0.104]]), "rgba(255,174,43,.85)");
-  if (p.reverseBrushDrop && p.reverseBrushDrop > 0 && p.reverseBrushDrop < p.distance) {
-    const y = p.reverseBrushDrop;
-    fillPoly(ctx, C.poly([[x0, y - 0.1, 0.105], [x1, y - 0.1, 0.105], [x1, y + 0.1, 0.105], [x0, y + 0.1, 0.105]]), "#b986ff");
-  }
-}
 
 function drawLaneView() {
   const c = $("laneView");
@@ -1451,27 +1431,6 @@ function drawLaneView() {
     if (q) { ctx.textAlign = "left"; ctx.fillStyle = "#ff8a95"; ctx.fillText(`パターン長 ${p.distance} ft`, q[0], q[1] + 4); }
     ctx.textAlign = "left";
   }
-  if ($("lBuffer").checked) {
-    const bz = bufferZone(p);
-    ctx.font = "11px system-ui"; ctx.textAlign = "left";
-    if (bz.end - bz.start >= 0.05) {
-      const q = C.pt([xR + gutter + cap + 0.2, (bz.start + bz.end) / 2, 0.12]);
-      const q0 = C.pt([xR + gutter + cap + 0.2, bz.start, 0.12]);
-      const qd = C.pt([xR + gutter + cap + 0.2, p.distance, 0.12]);
-      if (q && qd && Math.abs(q[1] - qd[1]) > 40) { ctx.fillStyle = "#ffbe55"; ctx.fillText(`バッファーゾーン ${fmt(bz.end - bz.start)} ft`, q[0], q[1] + 4); }
-      if (q0 && q && Math.abs(q0[1] - q[1]) > 14) { ctx.fillStyle = "#ffbe55"; ctx.fillText(`塗布終了 ${fmt(bz.start)} ft`, q0[0], q0[1] + 4); }
-    }
-    if (p.reverseBrushDrop && p.reverseBrushDrop < p.distance) {
-      const q = C.pt([xR + gutter + cap + 0.2, p.reverseBrushDrop, 0.12]);
-      const qd = C.pt([xR + gutter + cap + 0.2, p.distance, 0.12]);
-      const qs = C.pt([xR + gutter + cap + 0.2, bufferZone(p).start, 0.12]);
-      const qm = C.pt([xR + gutter + cap + 0.2, (bufferZone(p).start + p.distance) / 2, 0.12]);
-      const far = (a) => !a || Math.abs(q[1] - a[1]) > 14;
-      if (q && qd && far(qd) && far(qs) && (!qm || !qd || Math.abs(qm[1] - qd[1]) <= 40 || far(qm))) { ctx.fillStyle = "#c9a6ff"; ctx.fillText(`R ブラシ下降 ${p.reverseBrushDrop} ft`, q[0], q[1] + 4); }
-    }
-  }
-
-  if ($("lBuffer").checked) drawBuffer(ctx, C, p);
 
   // pins (behind the oil)
   if ($("lPins").checked) {
@@ -1485,7 +1444,9 @@ function drawLaneView() {
   const L = oilLevels();
   const step = Number($("lStep").value);
   const lowZ = 0.004;
-  const zOf = (k) => lowZ + k * step;
+  const showBuf = $("lBuffer").checked;
+  const bufTop = showBuf ? lowZ + Math.max(step * 0.5, 0.004) : lowZ;
+  const zOf = (k) => (k <= 0 ? (showBuf ? bufTop : lowZ) : bufTop + k * step);
   const off = laneOffscreen(c);
   const o = off.getContext("2d");
   const dpr = c.width / w;
@@ -1493,6 +1454,7 @@ function drawLaneView() {
   o.setTransform(dpr, 0, 0, dpr, 0, 0);
   const shade = (col, m) => `rgb(${col.map((v) => Math.min(255, Math.round(v * m))).join(",")})`;
   const smooth = document.querySelector("input[name=lShape]:checked").value === "smooth";
+  if (showBuf) drawBufferSlab(o, C, L.bufferColor, lowZ, bufTop, Math.min(p.distance, NF), shade);
   if (smooth) drawOilSmooth(o, C, L, zOf, shade);
   else drawOilBlocks(o, C, L, zOf, shade, step);
   ctx.save();
@@ -1503,10 +1465,10 @@ function drawLaneView() {
 
   // legend
   const fmtTh = (v) => fmt(v / (unitLabel() === "units" ? 1 : 1), unitLabel() === "units" ? 1 : 0);
-  $("lLegend").innerHTML = L.colors.map((col, i) => {
+  $("lLegend").innerHTML = ($("lBuffer").checked ? `<span><span class="sw" style="background:rgb(${L.bufferColor.join(",")})"></span>バッファーゾーン（${fmt(L.th[0])} ${unitLabel()} 未満・塗布なし、0–${p.distance} ft）</span>` : "") + L.colors.map((col, i) => {
     const lo = L.th[i], hi = L.th[i + 1];
     return `<span><span class="sw" style="background:rgb(${col.join(",")})"></span>${fmtTh(lo)}${hi !== undefined ? `–${fmtTh(hi)}` : " 以上"} ${unitLabel()}</span>`;
-  }).join("") + ($("lBuffer").checked ? (() => { const bz = bufferZone(p); return `<span><span class="sw" style="background:repeating-linear-gradient(135deg,#ffae2b 0 3px,transparent 3px 6px)"></span>バッファーゾーン ${fmt(bz.start)}–${bz.end} ft（${fmt(bz.end - bz.start)} ft）</span>`; })() : "") + `<span>（表示：${document.querySelector("input[name=comp]:checked").value === "F" ? "フォワード" : document.querySelector("input[name=comp]:checked").value === "R" ? "リバース" : "合計"}${$("carry").checked ? "・ブラシ運搬モデル ON" : ""}）</span>`;
+  }).join("") + "" + `<span>（表示：${document.querySelector("input[name=comp]:checked").value === "F" ? "フォワード" : document.querySelector("input[name=comp]:checked").value === "R" ? "リバース" : "合計"}${$("carry").checked ? "・ブラシ運搬モデル ON" : ""}）</span>`;
 }
 
 let laneRaf = 0;
