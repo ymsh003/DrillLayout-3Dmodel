@@ -215,12 +215,17 @@
           <div>
             <div class="seg"><label><input type="radio" name="lThresh" value="rel" checked> 段階＝このパターンの最大値で等分</label></div>
             <div class="seg"><label><input type="radio" name="lThresh" value="abs"> 段階＝固定の units（パターン間で比較）</label></div>
-            <label class="check" style="margin-top:6px"><input type="checkbox" id="lPins" checked> ピンを表示</label>
+            <div class="seg" style="margin-top:6px"><label><input type="radio" name="lShape" value="smooth" checked> なめらかな輪郭（補間）</label></div>
+            <div class="seg"><label><input type="radio" name="lShape" value="block"> ボード×1 ft のブロック（元の格子）</label></div>
+          </div>
+          <div>
+            <label class="check"><input type="checkbox" id="lBuffer" checked> バッファーゾーン</label>
+            <label class="check"><input type="checkbox" id="lPins" checked> ピンを表示</label>
             <label class="check"><input type="checkbox" id="lMarks" checked> 距離の目盛りとパターン長</label>
           </div>
         </div>
         <div class="legend" id="lLegend"></div>
-        <p class="note">ドラッグで視点を回転、ホイールで寄る／引く。オイルは量に応じて段階化し、各段を高さのある半透明の層として盛り上げて描いています（厚みは誇張）。値はロード表から再構成した塗布量で、実測テープではありません。</p>
+        <p class="note">ドラッグで視点を回転、ホイールで寄る／引く。オイルは量に応じて段階化し、各段を高さのある半透明の層として盛り上げて描いています（厚みは誇張）。値はロード表から再構成した塗布量で、実測テープではありません。<br>なめらかな輪郭は、ボード中心・1 ft ごとの値を双線形補間して等高線で段を切ったものです。<br><b style="color:#ffbe55">バッファーゾーン</b>（橙の斜線）＝最後にオイルが塗布される位置（前進・リバースの両方で最も奥）からパターン長まで、ブラシだけが通り新たな塗布のない区間。この区間のオイルは、ブラシで運ばれた分だけです（ブラシ運搬モデルを ON にすると表示されます）。紫の目印はリバース時のブラシ下降位置です。</p>
       </section>
     </div>
 
@@ -1170,6 +1175,187 @@ function drawPin(ctx, C, x, y) {
   }
 }
 
+let laneOff = null;
+function laneOffscreen(c) {
+  if (!laneOff) laneOff = document.createElement("canvas");
+  if (laneOff.width !== c.width || laneOff.height !== c.height) { laneOff.width = c.width; laneOff.height = c.height; }
+  return laneOff;
+}
+
+// board-by-board blocks (the raw 1 board × 1 ft grid)
+function drawOilBlocks(o, C, L, zOf, shade, step) {
+  const g = state.grid;
+  const lev = g.map((row) => Array.from(row, (v) => L.level(v)));
+  const cells = [];
+  for (let b = 1; b <= NB; b++) for (let f = 0; f < NF; f++) {
+    const k = lev[b - 1][f];
+    if (k) cells.push([b, f, k, C.cam([boardX(b), f + 0.5, 0])[2]]);
+  }
+  cells.sort((a, b) => b[3] - a[3]);
+  const nb = (bb, ff) => (bb >= 1 && bb <= NB && ff >= 0 && ff < NF ? lev[bb - 1][ff] : 0);
+  const quad = (pts, col) => { const q = C.poly(pts); if (!q) return; o.beginPath(); q.forEach(([x, y], i) => (i ? o.lineTo(x, y) : o.moveTo(x, y))); o.closePath(); o.fillStyle = col; o.fill(); o.strokeStyle = col; o.lineWidth = 0.6; o.stroke(); };
+  for (const [b, f, k, depth] of cells) {
+    if (depth < 0.4) continue;
+    const col = L.colors[k - 1], z = zOf(k);
+    const x0 = boardX(b) - LANE.bw / 2, x1 = x0 + LANE.bw;
+    if (step > 0) {
+      for (const [kn, ax, ay, bx, by, m] of [[nb(b - 1, f), x0, f, x0, f + 1, 0.62], [nb(b + 1, f), x1, f, x1, f + 1, 0.62], [nb(b, f - 1), x0, f, x1, f, 0.78], [nb(b, f + 1), x0, f + 1, x1, f + 1, 0.7]]) {
+        if (kn >= k) continue;
+        const zn = zOf(kn);
+        quad([[ax, ay, zn], [bx, by, zn], [bx, by, z], [ax, ay, z]], shade(col, m));
+      }
+    }
+    quad([[x0, f, z], [x1, f, z], [x1, f + 1, z], [x0, f + 1, z]], shade(col, 1));
+  }
+}
+
+// smooth terraces: each level is a slab bounded by the iso-contour of the
+// (bilinearly up-sampled) oil field, drawn low → high, walls before tops.
+// The contour geometry (world coordinates) is cached; each frame only projects it.
+function oilField(up) {
+  const g = state.grid;
+  // samples at board centres (b = 0..40; 0 and 40 are zero padding at the gutters)
+  // and foot centres f+0.5 (f = 0..NF-1) plus an extra row at the foul line (ft 0, copy of the first foot)
+  const nx = NB + 2, ny = NF + 1;
+  const at = (i, j) => (i < 1 || i > NB ? 0 : g[i - 1][Math.max(0, Math.min(NF - 1, j - 1))]);
+  const X = (nx - 1) * up + 1, Y = (ny - 1) * up + 1;
+  const v = new Float32Array(X * Y);
+  for (let i = 0; i < X; i++) for (let j = 0; j < Y; j++) {
+    const fi = i / up, fj = j / up, i0 = Math.min(Math.floor(fi), nx - 2), j0 = Math.min(Math.floor(fj), ny - 2), tx = fi - i0, ty = fj - j0;
+    v[i * Y + j] = at(i0, j0) * (1 - tx) * (1 - ty) + at(i0 + 1, j0) * tx * (1 - ty) + at(i0, j0 + 1) * (1 - tx) * ty + at(i0 + 1, j0 + 1) * tx * ty;
+  }
+  const wx = (i) => boardX(i / up);
+  const wy = (j) => { const t = j / up; return t <= 1 ? t * 0.5 : t - 0.5; };   // row 0 = foul line, row 1 = 0.5 ft, then foot centres
+  return { v, X, Y, wx, wy };
+}
+
+function oilGeometry(L) {
+  const key = state.grid;
+  const thKey = L.th.join(",");
+  const G = state.laneGeom;
+  if (G && G.key === key && G.thKey === thKey) return G.levels;
+  const { v, X, Y, wx, wy } = oilField(3);
+  const light = [-0.45, -0.75];
+  const litOf = (nx, ny) => { const l = Math.hypot(nx, ny) || 1; return 0.6 + 0.32 * Math.max(0, (nx * light[0] + ny * light[1]) / l); };
+  const levels = [];
+  for (let k = 1; k <= L.n; k++) {
+    const th = L.th[k - 1];
+    const tops = [], walls = [];
+    for (let i = 0; i < X - 1; i++) {
+      let run = -1;
+      const flush = (jEnd) => {
+        if (run >= 0) tops.push([[wx(i), wy(run)], [wx(i + 1), wy(run)], [wx(i + 1), wy(jEnd)], [wx(i), wy(jEnd)]]);
+        run = -1;
+      };
+      for (let j = 0; j < Y - 1; j++) {
+        const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+        const val = c.map(([a, b]) => v[a * Y + b]);
+        const ins = val.map((x) => x >= th);
+        if (j === 0 && (ins[0] || ins[1])) {
+          // front face at the foul line
+          let A = [wx(i), 0], B = [wx(i + 1), 0];
+          if (!ins[0]) A = [wx(i) + (wx(i + 1) - wx(i)) * (th - val[0]) / (val[1] - val[0]), 0];
+          if (!ins[1]) B = [wx(i) + (wx(i + 1) - wx(i)) * (th - val[0]) / (val[1] - val[0]), 0];
+          walls.push([A, B, litOf(0, -1)]);
+        }
+        if (ins.every(Boolean)) { if (run < 0) run = j; continue; }
+        flush(j);
+        if (!ins.some(Boolean)) continue;
+        const poly = [], cross = [];
+        for (let e = 0; e < 4; e++) {
+          const n = (e + 1) % 4;
+          const P = [wx(c[e][0]), wy(c[e][1])], Q = [wx(c[n][0]), wy(c[n][1])];
+          if (ins[e]) poly.push(P);
+          if (ins[e] !== ins[n]) {
+            const t = (th - val[e]) / (val[n] - val[e]);
+            const R = [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t];
+            poly.push(R); cross.push(R);
+          }
+        }
+        tops.push(poly);
+        const gx = val[1] + val[2] - val[0] - val[3], gy = val[2] + val[3] - val[0] - val[1];
+        for (let s2 = 0; s2 + 1 < cross.length; s2 += 2) {
+          const A = cross[s2], B = cross[s2 + 1];
+          let nx = -(B[1] - A[1]), ny = B[0] - A[0];
+          if (nx * gx + ny * gy > 0) { nx = -nx; ny = -ny; }
+          walls.push([A, B, litOf(nx, ny)]);
+        }
+      }
+      flush(Y - 1);
+    }
+    levels.push({ tops, walls });
+  }
+  state.laneGeom = { key, thKey, levels };
+  return levels;
+}
+
+function drawOilSmooth(o, C, L, zOf, shade) {
+  const levels = oilGeometry(L);
+  levels.forEach(({ tops, walls }, idx) => {
+    const k = idx + 1, z0 = zOf(k - 1), z1 = zOf(k), col = L.colors[idx];
+    if (z1 - z0 > 1e-4) {
+      const ws = [];
+      for (const [A, B, m] of walls) {
+        const d = C.cam([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, z0])[2];
+        if (d >= 0.4) ws.push([A, B, m, d]);
+      }
+      ws.sort((a, b) => b[3] - a[3]);
+      o.lineWidth = 0.8;
+      for (const [A, B, m] of ws) {
+        const q = C.poly([[A[0], A[1], z0], [B[0], B[1], z0], [B[0], B[1], z1], [A[0], A[1], z1]]);
+        if (!q) continue;
+        o.beginPath(); q.forEach(([x, y], n) => (n ? o.lineTo(x, y) : o.moveTo(x, y))); o.closePath();
+        o.fillStyle = o.strokeStyle = shade(col, m); o.fill(); o.stroke();
+      }
+    }
+    const top = new Path2D();
+    for (const poly of tops) {
+      const q = C.poly(poly.map(([x, y]) => [x, y, z1]));
+      if (!q) continue;
+      top.moveTo(q[0][0], q[0][1]); for (let n = 1; n < q.length; n++) top.lineTo(q[n][0], q[n][1]); top.closePath();
+    }
+    o.fillStyle = o.strokeStyle = shade(col, 1); o.lineWidth = 0.5;
+    o.fill(top); o.stroke(top);
+  });
+}
+
+function bufferZone(p) {
+  const oilEnd = Math.max(0, ...p.loads.map((l) => l.d1));
+  const fwdEnd = Math.max(0, ...p.loads.filter((l) => l.dir === "F").map((l) => l.d1));
+  return { start: Math.min(oilEnd, p.distance), end: p.distance, fwdEnd, oilEnd };
+}
+
+function drawBuffer(ctx, C, p) {
+  const { half, gutter, cap } = LANE;
+  const bz = bufferZone(p);
+  if (bz.end - bz.start < 0.05) return;
+  const y0 = bz.start, y1 = bz.end;
+  fillPoly(ctx, C.poly([[-half, y0, 0.0025], [half, y0, 0.0025], [half, y1, 0.0025], [-half, y1, 0.0025]]), "rgba(255,170,40,.20)");
+  // diagonal hatching
+  ctx.save();
+  const clip = C.poly([[-half, y0, 0.0026], [half, y0, 0.0026], [half, y1, 0.0026], [-half, y1, 0.0026]]);
+  if (clip) {
+    ctx.beginPath(); clip.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.clip();
+    ctx.strokeStyle = "rgba(205,120,10,.45)"; ctx.lineWidth = 1.2;
+    for (let t = -2 * half; t < (y1 - y0) + 2 * half; t += 0.8) {
+      const a = C.pt([-half, y0 + t, 0.0026]), b = C.pt([half, y0 + t - 2 * half, 0.0026]);
+      if (a && b) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+    }
+  }
+  ctx.restore();
+  // boundaries across the lane and on the cappings
+  for (const [y, col] of [[y0, "#ffae2b"], [y1, "#ff4d5e"]]) {
+    fillPoly(ctx, C.poly([[-half - gutter - cap, y - 0.07, 0.103], [half + gutter + cap, y - 0.07, 0.103], [half + gutter + cap, y + 0.07, 0.103], [-half - gutter - cap, y + 0.07, 0.103]].map(([x, yy, z]) => [x, yy, Math.abs(x) > half ? z : 0.003])), col);
+  }
+  // amber band on the right capping
+  const x0 = half + gutter, x1 = x0 + cap;
+  fillPoly(ctx, C.poly([[x0, y0, 0.104], [x1, y0, 0.104], [x1, y1, 0.104], [x0, y1, 0.104]]), "rgba(255,174,43,.85)");
+  if (p.reverseBrushDrop && p.reverseBrushDrop > 0 && p.reverseBrushDrop < p.distance) {
+    const y = p.reverseBrushDrop;
+    fillPoly(ctx, C.poly([[x0, y - 0.1, 0.105], [x1, y - 0.1, 0.105], [x1, y + 0.1, 0.105], [x0, y + 0.1, 0.105]]), "#b986ff");
+  }
+}
+
 function drawLaneView() {
   const c = $("laneView");
   const { ctx, w, h } = setupCanvas(c);
@@ -1265,6 +1451,27 @@ function drawLaneView() {
     if (q) { ctx.textAlign = "left"; ctx.fillStyle = "#ff8a95"; ctx.fillText(`パターン長 ${p.distance} ft`, q[0], q[1] + 4); }
     ctx.textAlign = "left";
   }
+  if ($("lBuffer").checked) {
+    const bz = bufferZone(p);
+    ctx.font = "11px system-ui"; ctx.textAlign = "left";
+    if (bz.end - bz.start >= 0.05) {
+      const q = C.pt([xR + gutter + cap + 0.2, (bz.start + bz.end) / 2, 0.12]);
+      const q0 = C.pt([xR + gutter + cap + 0.2, bz.start, 0.12]);
+      const qd = C.pt([xR + gutter + cap + 0.2, p.distance, 0.12]);
+      if (q && qd && Math.abs(q[1] - qd[1]) > 40) { ctx.fillStyle = "#ffbe55"; ctx.fillText(`バッファーゾーン ${fmt(bz.end - bz.start)} ft`, q[0], q[1] + 4); }
+      if (q0 && q && Math.abs(q0[1] - q[1]) > 14) { ctx.fillStyle = "#ffbe55"; ctx.fillText(`塗布終了 ${fmt(bz.start)} ft`, q0[0], q0[1] + 4); }
+    }
+    if (p.reverseBrushDrop && p.reverseBrushDrop < p.distance) {
+      const q = C.pt([xR + gutter + cap + 0.2, p.reverseBrushDrop, 0.12]);
+      const qd = C.pt([xR + gutter + cap + 0.2, p.distance, 0.12]);
+      const qs = C.pt([xR + gutter + cap + 0.2, bufferZone(p).start, 0.12]);
+      const qm = C.pt([xR + gutter + cap + 0.2, (bufferZone(p).start + p.distance) / 2, 0.12]);
+      const far = (a) => !a || Math.abs(q[1] - a[1]) > 14;
+      if (q && qd && far(qd) && far(qs) && (!qm || !qd || Math.abs(qm[1] - qd[1]) <= 40 || far(qm))) { ctx.fillStyle = "#c9a6ff"; ctx.fillText(`R ブラシ下降 ${p.reverseBrushDrop} ft`, q[0], q[1] + 4); }
+    }
+  }
+
+  if ($("lBuffer").checked) drawBuffer(ctx, C, p);
 
   // pins (behind the oil)
   if ($("lPins").checked) {
@@ -1277,45 +1484,17 @@ function drawLaneView() {
   // oil terraces, rendered opaque off-screen and composited with transparency
   const L = oilLevels();
   const step = Number($("lStep").value);
-  const g = state.grid;
-  const lev = g.map((row) => Array.from(row, (v) => L.level(v)));
-  const off = document.createElement("canvas");
-  off.width = c.width; off.height = c.height;
+  const lowZ = 0.004;
+  const zOf = (k) => lowZ + k * step;
+  const off = laneOffscreen(c);
   const o = off.getContext("2d");
   const dpr = c.width / w;
+  o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, off.width, off.height);
   o.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const cells = [];
-  for (let b = 1; b <= NB; b++) for (let f = 0; f < NF; f++) {
-    const k = lev[b - 1][f];
-    if (!k) continue;
-    cells.push([b, f, k, C.cam([boardX(b), f + 0.5, 0])[2]]);
-  }
-  cells.sort((a, b) => b[3] - a[3]);
-  const shade = (col, m) => `rgb(${col.map((v) => Math.round(v * m)).join(",")})`;
-  const lowZ = 0.004;
-  for (const [b, f, k, depth] of cells) {
-    if (depth < 0.4) continue;
-    const col = L.colors[k - 1];
-    const z = lowZ + k * step;
-    const x0 = boardX(b) - LANE.bw / 2, x1 = x0 + LANE.bw;
-    const nb = (bb, ff) => (bb >= 1 && bb <= NB && ff >= 0 && ff < NF ? lev[bb - 1][ff] : 0);
-    const walls = [
-      [nb(b - 1, f), [[x0, f], [x0, f + 1]], 0.62],
-      [nb(b + 1, f), [[x1, f], [x1, f + 1]], 0.62],
-      [nb(b, f - 1), [[x0, f], [x1, f]], 0.78],
-      [nb(b, f + 1), [[x0, f + 1], [x1, f + 1]], 0.7]
-    ];
-    if (step > 0) {
-      for (const [kn, [[ax, ay], [bx, by]], m] of walls) {
-        if (kn >= k) continue;
-        const zn = kn ? lowZ + kn * step : lowZ;
-        const q = C.poly([[ax, ay, zn], [bx, by, zn], [bx, by, z], [ax, ay, z]]);
-        if (q) { o.beginPath(); q.forEach(([x, y], i) => (i ? o.lineTo(x, y) : o.moveTo(x, y))); o.closePath(); o.fillStyle = shade(col, m); o.fill(); o.strokeStyle = shade(col, m); o.lineWidth = 0.6; o.stroke(); }
-      }
-    }
-    const top = C.poly([[x0, f, z], [x1, f, z], [x1, f + 1, z], [x0, f + 1, z]]);
-    if (top) { o.beginPath(); top.forEach(([x, y], i) => (i ? o.lineTo(x, y) : o.moveTo(x, y))); o.closePath(); o.fillStyle = shade(col, 1); o.fill(); o.strokeStyle = shade(col, 1); o.lineWidth = 0.7; o.stroke(); }
-  }
+  const shade = (col, m) => `rgb(${col.map((v) => Math.min(255, Math.round(v * m))).join(",")})`;
+  const smooth = document.querySelector("input[name=lShape]:checked").value === "smooth";
+  if (smooth) drawOilSmooth(o, C, L, zOf, shade);
+  else drawOilBlocks(o, C, L, zOf, shade, step);
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = Number($("lAlpha").value);
@@ -1327,7 +1506,13 @@ function drawLaneView() {
   $("lLegend").innerHTML = L.colors.map((col, i) => {
     const lo = L.th[i], hi = L.th[i + 1];
     return `<span><span class="sw" style="background:rgb(${col.join(",")})"></span>${fmtTh(lo)}${hi !== undefined ? `–${fmtTh(hi)}` : " 以上"} ${unitLabel()}</span>`;
-  }).join("") + `<span>（表示：${document.querySelector("input[name=comp]:checked").value === "F" ? "フォワード" : document.querySelector("input[name=comp]:checked").value === "R" ? "リバース" : "合計"}${$("carry").checked ? "・ブラシ運搬モデル ON" : ""}）</span>`;
+  }).join("") + ($("lBuffer").checked ? (() => { const bz = bufferZone(p); return `<span><span class="sw" style="background:repeating-linear-gradient(135deg,#ffae2b 0 3px,transparent 3px 6px)"></span>バッファーゾーン ${fmt(bz.start)}–${bz.end} ft（${fmt(bz.end - bz.start)} ft）</span>`; })() : "") + `<span>（表示：${document.querySelector("input[name=comp]:checked").value === "F" ? "フォワード" : document.querySelector("input[name=comp]:checked").value === "R" ? "リバース" : "合計"}${$("carry").checked ? "・ブラシ運搬モデル ON" : ""}）</span>`;
+}
+
+let laneRaf = 0;
+function laneRedraw() {
+  if (laneRaf) return;
+  laneRaf = requestAnimationFrame(() => { laneRaf = 0; drawLaneView(); });
 }
 
 function renderLane() {
@@ -1383,7 +1568,7 @@ document.querySelectorAll("[data-tab]").forEach((btn) => btn.addEventListener("c
   $("detailTab").style.display = tab === "detail" ? "grid" : "none";
   if (state.pattern) { renderLane(); renderZoneScreen(); drawDetail(); }
 }));
-document.querySelectorAll("#lLevels, #lStep, #lAlpha, input[name=lThresh], #lPins, #lMarks").forEach((el) => el.addEventListener("input", renderLane));
+document.querySelectorAll("#lLevels, #lStep, #lAlpha, input[name=lThresh], input[name=lShape], #lBuffer, #lPins, #lMarks").forEach((el) => el.addEventListener("input", renderLane));
 document.querySelectorAll("[data-lview]").forEach((b) => b.addEventListener("click", () => { state.lane = { ...LANE_VIEWS[b.dataset.lview] }; renderLane(); }));
 {
   const lv = $("laneView");
@@ -1393,11 +1578,11 @@ document.querySelectorAll("[data-lview]").forEach((b) => b.addEventListener("cli
     if (!ld) return;
     state.lane.yaw = Math.max(-1.3, Math.min(1.3, ld.yaw + (e.clientX - ld.x) * 0.005));
     state.lane.pitch = Math.max(0.02, Math.min(1.54, ld.pitch + (e.clientY - ld.y) * 0.004));
-    drawLaneView();
+    laneRedraw();
   });
   const end = () => { ld = null; lv.classList.remove("dragging"); };
   lv.addEventListener("pointerup", end); lv.addEventListener("pointercancel", end);
-  lv.addEventListener("wheel", (e) => { e.preventDefault(); state.lane.dist = Math.max(8, Math.min(120, state.lane.dist * Math.exp(e.deltaY * 0.0012))); drawLaneView(); }, { passive: false });
+  lv.addEventListener("wheel", (e) => { e.preventDefault(); state.lane.dist = Math.max(8, Math.min(120, state.lane.dist * Math.exp(e.deltaY * 0.0012))); laneRedraw(); }, { passive: false });
 }
 $("zones").addEventListener("change", () => renderZoneScreen());
 $("zonesAuto").addEventListener("click", () => { if (state.pattern) { $("zones").value = defaultZones(state.pattern.distance).join(","); renderZoneScreen(); } });
