@@ -59,3 +59,42 @@ jg = R[R.network.str.startswith('JG')].copy()
 reg(jg, 'L + volume + C(network)', 'JG（ratio欠損多い）: L+vol')
 txt = '\n'.join(lines); print(txt)
 open(os.path.join(O, 'spec_reg.md'), 'w').write(txt + '\n')
+
+# ---- 大会内（within_event.py の固定効果）での諸元回帰。大会FEは effect が大会内中心化済みなので C(event) で吸収
+W = pd.read_csv(os.path.join(O, 'within_event_effects.csv'))
+W = W[W.method == 'within_bowler_FE'].copy()
+for c in ['length_ft', 'ratio', 'volume']:
+    W[c] = pd.to_numeric(W[c], errors='coerce')
+W['L'] = W.length_ft; W['logratio'] = np.log(W.ratio); W['Lc'] = W.L - 42
+W['g'] = W.event.str.extract(r'^(JG|JPBA_AJ|PBA_WSOB|USO)')[0]
+lines2 = ['\n## 大会内（同一フィールド）の選手単位FE効果 → 諸元（大会FE、HC1 95%CI）\n| 集合・式 | n | 係数 | R²(within) |\n|---|---|---|---|']
+def regw(d, f, label):
+    d = d.dropna(subset=[c for c in ['L', 'logratio', 'volume'] if c in f])
+    if len(d) < 8 or d.event.nunique() < 2:
+        lines2.append(f'| {label} | {len(d)} | (n不足) | |'); return
+    m = smf.ols('effect_pins ~ ' + f + ' + C(event)', data=d).fit(cov_type='HC1')
+    m0 = smf.ols('effect_pins ~ C(event)', data=d).fit()
+    r2w = 1 - m.ssr / m0.ssr
+    terms = [t for t in m.params.index if not t.startswith('C(') and t != 'Intercept']
+    lines2.append(f'| {label} | {len(d)} | ' + '; '.join(f'{t}={m.params[t]:+.2f} [{m.conf_int().loc[t, 0]:+.2f},{m.conf_int().loc[t, 1]:+.2f}]' for t in terms) + f' | {r2w:.2f} |')
+pro = W[W.g.isin(['JPBA_AJ', 'PBA_WSOB', 'USO'])]
+regw(pro, 'logratio', 'プロ大会内: logratio')
+regw(pro, 'logratio + Lc + I(Lc ** 2)', 'プロ大会内: logratio+L+L²')
+regw(pro, 'logratio * Lc', 'プロ大会内: logratio×L 交互作用')
+regw(pro[pro.g == 'JPBA_AJ'], 'logratio + Lc + I(Lc ** 2)', 'JPBA全日本のみ: logratio+L+L²')
+regw(pro[pro.g == 'JPBA_AJ'], 'logratio * Lc', 'JPBA全日本のみ: logratio×L')
+regw(pro[pro.g == 'PBA_WSOB'], 'logratio + Lc', 'PBA WSOB のみ（ratio 既知年）: logratio+L')
+regw(pro[(pro.g == 'JPBA_AJ') & (pro.L != 33)], 'logratio + Lc + I(Lc ** 2)', 'JPBA全日本 M33(ratio1.23) 除外')
+regw(W[W.g == 'JG'], 'logratio + Lc', 'JG: logratio+L')
+# 交差モデル（技量補正済み）で交互作用
+R2 = R[R.ok & R.network.isin(['PBA_USBC_PWBA', 'JPBA_men', 'JPBA_women'])].copy(); R2['Lc'] = R2.L - 42
+d = R2.dropna(subset=['L', 'logratio'])
+m = smf.ols('effect_pins ~ logratio * Lc + I(Lc ** 2) + C(network)', data=d).fit(cov_type='HC1')
+terms = [t for t in m.params.index if not t.startswith('C(') and t != 'Intercept']
+lines2.append(f'| 交差モデル・プロ全条件: logratio×L + L² + 網FE | {len(d)} | ' + '; '.join(f'{t}={m.params[t]:+.2f} [{m.conf_int().loc[t, 0]:+.2f},{m.conf_int().loc[t, 1]:+.2f}]' for t in terms) + f' | R²={m.rsquared:.2f} |')
+d2 = d[~d.cond.str.contains('_AJ_')]
+m = smf.ols('effect_pins ~ logratio + Lc + I(Lc ** 2) + C(network)', data=d2).fit(cov_type='HC1')
+terms = [t for t in m.params.index if not t.startswith('C(') and t != 'Intercept']
+lines2.append(f'| 交差モデル・全日本ブロック除外 | {len(d2)} | ' + '; '.join(f'{t}={m.params[t]:+.2f} [{m.conf_int().loc[t, 0]:+.2f},{m.conf_int().loc[t, 1]:+.2f}]' for t in terms) + f' | R²={m.rsquared:.2f} |')
+txt2 = '\n'.join(lines2); print(txt2)
+open(os.path.join(O, 'spec_reg.md'), 'a').write(txt2 + '\n')

@@ -1,0 +1,7 @@
+network,rows,components,cond_total,cond_identified,persons,persons_linked,cond_ci_lt5
+JG_boys,15588,1,22,22,3037,3032,16
+JG_girls,5533,1,14,14,1138,1137,10
+JPBA_men,2742,1,33,33,265,222,19
+JPBA_mixed,927,1,9,9,177,93,9
+JPBA_women,3295,1,45,45,308,282,20
+PBA_USBC_PWBA,39965,1,500,500,7160,3973,144

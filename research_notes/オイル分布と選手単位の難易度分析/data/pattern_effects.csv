@@ -1,0 +1,889 @@
+org,event,year,division,pattern_name,effect_pins,ci_low,ci_high,n_bowlers,method,n_linked,length_ft,ratio,volume,reverse_share,network,effect_person_year,field_avg
+USBC,JG_2024_U12Boys,2024.0,U12Boys,JG 2024 U12Boys day1 [day1],-4.792,-6.126,-3.52,200,within_event_bowler_FE,,37.0,3.39,26.25,0.4304761904761905,,,
+USBC,JG_2024_U12Boys,2024.0,U12Boys,JG 2024 U12Boys day1 [day1],-4.972,,,200,within_event_field_avg,,37.0,3.39,26.25,0.4304761904761905,,,
+USBC,JG_2024_U12Boys,2024.0,U12Boys,JG 2024 U12Boys day4 [day4],4.792,3.52,6.126,200,within_event_bowler_FE,,46.0,3.24,24.88,0.360128617363344,,,
+USBC,JG_2024_U12Boys,2024.0,U12Boys,JG 2024 U12Boys day4 [day4],4.972,,,200,within_event_field_avg,,46.0,3.24,24.88,0.360128617363344,,,
+USBC,JG_2024_U15Boys,2024.0,U15Boys,JG 2024 U15Boys day1 [day1],-3.387,-4.516,-2.268,567,within_event_bowler_FE,,37.0,3.39,26.25,0.4304761904761905,,,
+USBC,JG_2024_U15Boys,2024.0,U15Boys,JG 2024 U15Boys day1 [day1],-3.432,,,567,within_event_field_avg,,37.0,3.39,26.25,0.4304761904761905,,,
+USBC,JG_2024_U15Boys,2024.0,U15Boys,JG 2024 U15Boys day2 [day2],-2.358,-3.651,-1.09,566,within_event_bowler_FE,,40.0,3.52,24.75,0.3131313131313131,,,
+USBC,JG_2024_U15Boys,2024.0,U15Boys,JG 2024 U15Boys day2 [day2],-2.377,,,566,within_event_field_avg,,40.0,3.52,24.75,0.3131313131313131,,,
+USBC,JG_2024_U15Boys,2024.0,U15Boys,JG 2024 U15Boys day3 [day3],3.314,2.218,4.512,565,within_event_bowler_FE,,43.0,3.67,25.5,0.3137254901960784,,,
+USBC,JG_2024_U15Boys,2024.0,U15Boys,JG 2024 U15Boys day3 [day3],3.34,,,565,within_event_field_avg,,43.0,3.67,25.5,0.3137254901960784,,,
+USBC,JG_2024_U15Boys,2024.0,U15Boys,JG 2024 U15Boys day4 [day4],2.43,1.263,3.584,564,within_event_bowler_FE,,46.0,3.24,24.88,0.360128617363344,,,
+USBC,JG_2024_U15Boys,2024.0,U15Boys,JG 2024 U15Boys day4 [day4],2.47,,,564,within_event_field_avg,,46.0,3.24,24.88,0.360128617363344,,,
+USBC,JG_2024_U15Girls,2024.0,U15Girls,JG 2024 U15Girls day1 [day1],-0.541,-1.671,0.575,268,within_event_bowler_FE,,37.0,3.39,26.25,0.4304761904761905,,,
+USBC,JG_2024_U15Girls,2024.0,U15Girls,JG 2024 U15Girls day1 [day1],-0.591,,,268,within_event_field_avg,,37.0,3.39,26.25,0.4304761904761905,,,
+USBC,JG_2024_U15Girls,2024.0,U15Girls,JG 2024 U15Girls day4 [day4],0.541,-0.575,1.671,268,within_event_bowler_FE,,46.0,3.24,24.88,0.360128617363344,,,
+USBC,JG_2024_U15Girls,2024.0,U15Girls,JG 2024 U15Girls day4 [day4],0.591,,,268,within_event_field_avg,,46.0,3.24,24.88,0.360128617363344,,,
+USBC,JG_2024_U18Boys,2024.0,U18Boys,JG 2024 U18Boys day1 [day1],0.049,-0.832,0.926,1223,within_event_bowler_FE,,37.0,2.7,29.45,0.3633276740237691,,,
+USBC,JG_2024_U18Boys,2024.0,U18Boys,JG 2024 U18Boys day1 [day1],-0.014,,,1223,within_event_field_avg,,37.0,2.7,29.45,0.3633276740237691,,,
+USBC,JG_2024_U18Boys,2024.0,U18Boys,JG 2024 U18Boys day2 [day2],-0.699,-1.531,0.08,1221,within_event_bowler_FE,,40.0,2.97,29.0,0.2706896551724138,,,
+USBC,JG_2024_U18Boys,2024.0,U18Boys,JG 2024 U18Boys day2 [day2],-0.761,,,1221,within_event_field_avg,,40.0,2.97,29.0,0.2706896551724138,,,
+USBC,JG_2024_U18Boys,2024.0,U18Boys,JG 2024 U18Boys day3 [day3],0.363,-0.503,1.199,1220,within_event_bowler_FE,,43.0,3.13,28.95,0.3402417962003454,,,
+USBC,JG_2024_U18Boys,2024.0,U18Boys,JG 2024 U18Boys day3 [day3],0.338,,,1220,within_event_field_avg,,43.0,3.13,28.95,0.3402417962003454,,,
+USBC,JG_2024_U18Boys,2024.0,U18Boys,JG 2024 U18Boys day4 [day4],0.287,-0.535,1.069,1209,within_event_bowler_FE,,46.0,2.23,30.44,0.3534822601839685,,,
+USBC,JG_2024_U18Boys,2024.0,U18Boys,JG 2024 U18Boys day4 [day4],0.437,,,1209,within_event_field_avg,,46.0,2.23,30.44,0.3534822601839685,,,
+USBC,JG_2024_U18Girls,2024.0,U18Girls,JG 2024 U18Girls day1 [day1],-2.013,-3.097,-0.923,485,within_event_bowler_FE,,37.0,2.86,28.3,0.3551236749116608,,,
+USBC,JG_2024_U18Girls,2024.0,U18Girls,JG 2024 U18Girls day1 [day1],-2.172,,,485,within_event_field_avg,,37.0,2.86,28.3,0.3551236749116608,,,
+USBC,JG_2024_U18Girls,2024.0,U18Girls,JG 2024 U18Girls day2 [day2],-0.756,-1.89,0.368,485,within_event_bowler_FE,,40.0,3.0,27.35,0.2943327239488117,,,
+USBC,JG_2024_U18Girls,2024.0,U18Girls,JG 2024 U18Girls day2 [day2],-0.749,,,485,within_event_field_avg,,40.0,3.0,27.35,0.2943327239488117,,,
+USBC,JG_2024_U18Girls,2024.0,U18Girls,JG 2024 U18Girls day3 [day3],1.579,0.531,2.634,483,within_event_bowler_FE,,43.0,3.29,27.35,0.3601462522851919,,,
+USBC,JG_2024_U18Girls,2024.0,U18Girls,JG 2024 U18Girls day3 [day3],1.655,,,483,within_event_field_avg,,43.0,3.29,27.35,0.3601462522851919,,,
+USBC,JG_2024_U18Girls,2024.0,U18Girls,JG 2024 U18Girls day4 [day4],1.19,0.078,2.261,483,within_event_bowler_FE,,46.0,2.2,26.16,0.3547400611620795,,,
+USBC,JG_2024_U18Girls,2024.0,U18Girls,JG 2024 U18Girls day4 [day4],1.266,,,483,within_event_field_avg,,46.0,2.2,26.16,0.3547400611620795,,,
+USBC,JG_2025_U12Boys,2025.0,U12Boys,JG 2025 U12Boys day1 [day1],-0.91,-2.304,0.53,220,within_event_bowler_FE,,36.0,,26.3,0.3079847908745247,,,
+USBC,JG_2025_U12Boys,2025.0,U12Boys,JG 2025 U12Boys day1 [day1],-0.874,,,220,within_event_field_avg,,36.0,,26.3,0.3079847908745247,,,
+USBC,JG_2025_U12Boys,2025.0,U12Boys,JG 2025 U12Boys day2 [day2],-4.202,-6.035,-2.404,220,within_event_bowler_FE,,39.0,,26.7,0.5262172284644194,,,
+USBC,JG_2025_U12Boys,2025.0,U12Boys,JG 2025 U12Boys day2 [day2],-4.256,,,220,within_event_field_avg,,39.0,,26.7,0.5262172284644194,,,
+USBC,JG_2025_U12Boys,2025.0,U12Boys,JG 2025 U12Boys day3 [day3],6.909,5.201,8.625,220,within_event_bowler_FE,,44.0,,27.6,0.5217391304347826,,,
+USBC,JG_2025_U12Boys,2025.0,U12Boys,JG 2025 U12Boys day3 [day3],6.855,,,220,within_event_field_avg,,44.0,,27.6,0.5217391304347826,,,
+USBC,JG_2025_U12Boys,2025.0,U12Boys,JG 2025 U12Boys day4 [day4],-1.797,-3.142,-0.456,219,within_event_bowler_FE,,46.0,,25.6,0.4374999999999999,,,
+USBC,JG_2025_U12Boys,2025.0,U12Boys,JG 2025 U12Boys day4 [day4],-1.725,,,219,within_event_field_avg,,46.0,,25.6,0.4374999999999999,,,
+USBC,JG_2025_U15Boys,2025.0,U15Boys,JG 2025 U15Boys day1 [day1],0.322,-0.828,1.517,607,within_event_bowler_FE,,36.0,,27.95,0.29695885509839,,,
+USBC,JG_2025_U15Boys,2025.0,U15Boys,JG 2025 U15Boys day1 [day1],0.226,,,607,within_event_field_avg,,36.0,,27.95,0.29695885509839,,,
+USBC,JG_2025_U15Boys,2025.0,U15Boys,JG 2025 U15Boys day2 [day2],-0.999,-2.067,-0.05,608,within_event_bowler_FE,,39.0,,27.2,0.5349264705882353,,,
+USBC,JG_2025_U15Boys,2025.0,U15Boys,JG 2025 U15Boys day2 [day2],-1.069,,,608,within_event_field_avg,,39.0,,27.2,0.5349264705882353,,,
+USBC,JG_2025_U15Boys,2025.0,U15Boys,JG 2025 U15Boys day3 [day3],-0.032,-1.076,1.009,604,within_event_bowler_FE,,44.0,,29.15,0.4939965694682676,,,
+USBC,JG_2025_U15Boys,2025.0,U15Boys,JG 2025 U15Boys day3 [day3],0.03,,,604,within_event_field_avg,,44.0,,29.15,0.4939965694682676,,,
+USBC,JG_2025_U15Boys,2025.0,U15Boys,JG 2025 U15Boys day4 [day4],0.71,-0.426,1.943,603,within_event_bowler_FE,,46.0,,27.3,0.3369963369963369,,,
+USBC,JG_2025_U15Boys,2025.0,U15Boys,JG 2025 U15Boys day4 [day4],0.814,,,603,within_event_field_avg,,46.0,,27.3,0.3369963369963369,,,
+USBC,JG_2025_U15Girls,2025.0,U15Girls,JG 2025 U15Girls day1 [day1],-3.014,-4.226,-1.768,283,within_event_bowler_FE,,36.0,,26.3,0.3079847908745247,,,
+USBC,JG_2025_U15Girls,2025.0,U15Girls,JG 2025 U15Girls day1 [day1],-3.113,,,283,within_event_field_avg,,36.0,,26.3,0.3079847908745247,,,
+USBC,JG_2025_U15Girls,2025.0,U15Girls,JG 2025 U15Girls day2 [day2],-1.845,-3.117,-0.677,283,within_event_bowler_FE,,39.0,,26.7,0.5262172284644194,,,
+USBC,JG_2025_U15Girls,2025.0,U15Girls,JG 2025 U15Girls day2 [day2],-1.944,,,283,within_event_field_avg,,39.0,,26.7,0.5262172284644194,,,
+USBC,JG_2025_U15Girls,2025.0,U15Girls,JG 2025 U15Girls day3 [day3],1.229,0.012,2.48,280,within_event_bowler_FE,,44.0,,27.6,0.5217391304347826,,,
+USBC,JG_2025_U15Girls,2025.0,U15Girls,JG 2025 U15Girls day3 [day3],1.329,,,280,within_event_field_avg,,44.0,,27.6,0.5217391304347826,,,
+USBC,JG_2025_U15Girls,2025.0,U15Girls,JG 2025 U15Girls day4 [day4],3.629,2.316,4.75,280,within_event_bowler_FE,,46.0,,25.6,0.4374999999999999,,,
+USBC,JG_2025_U15Girls,2025.0,U15Girls,JG 2025 U15Girls day4 [day4],3.729,,,280,within_event_field_avg,,46.0,,25.6,0.4374999999999999,,,
+USBC,JG_2025_U18Boys,2025.0,U18Boys,JG 2025 U18Boys day1 [day1],-0.854,-1.604,-0.002,1191,within_event_bowler_FE,,36.0,,27.95,0.29695885509839,,,
+USBC,JG_2025_U18Boys,2025.0,U18Boys,JG 2025 U18Boys day1 [day1],-0.934,,,1191,within_event_field_avg,,36.0,,27.95,0.29695885509839,,,
+USBC,JG_2025_U18Boys,2025.0,U18Boys,JG 2025 U18Boys day2 [day2],-0.068,-0.872,0.699,1191,within_event_bowler_FE,,39.0,,27.2,0.5349264705882353,,,
+USBC,JG_2025_U18Boys,2025.0,U18Boys,JG 2025 U18Boys day2 [day2],-0.148,,,1191,within_event_field_avg,,39.0,,27.2,0.5349264705882353,,,
+USBC,JG_2025_U18Boys,2025.0,U18Boys,JG 2025 U18Boys day3 [day3],0.124,-0.753,0.995,1182,within_event_bowler_FE,,44.0,,29.15,0.4939965694682676,,,
+USBC,JG_2025_U18Boys,2025.0,U18Boys,JG 2025 U18Boys day3 [day3],0.202,,,1182,within_event_field_avg,,44.0,,29.15,0.4939965694682676,,,
+USBC,JG_2025_U18Boys,2025.0,U18Boys,JG 2025 U18Boys day4 [day4],0.798,-0.116,1.545,1181,within_event_bowler_FE,,46.0,,27.3,0.3369963369963369,,,
+USBC,JG_2025_U18Boys,2025.0,U18Boys,JG 2025 U18Boys day4 [day4],0.88,,,1181,within_event_field_avg,,46.0,,27.3,0.3369963369963369,,,
+USBC,JG_2025_U18Girls,2025.0,U18Girls,JG 2025 U18Girls day1 [day1],-2.416,-3.429,-1.404,486,within_event_bowler_FE,,36.0,,26.3,0.3079847908745247,,,
+USBC,JG_2025_U18Girls,2025.0,U18Girls,JG 2025 U18Girls day1 [day1],-2.491,,,486,within_event_field_avg,,36.0,,26.3,0.3079847908745247,,,
+USBC,JG_2025_U18Girls,2025.0,U18Girls,JG 2025 U18Girls day2 [day2],-1.323,-2.342,-0.341,486,within_event_bowler_FE,,39.0,,26.7,0.5262172284644194,,,
+USBC,JG_2025_U18Girls,2025.0,U18Girls,JG 2025 U18Girls day2 [day2],-1.398,,,486,within_event_field_avg,,39.0,,26.7,0.5262172284644194,,,
+USBC,JG_2025_U18Girls,2025.0,U18Girls,JG 2025 U18Girls day3 [day3],2.294,1.277,3.276,480,within_event_bowler_FE,,44.0,,27.6,0.5217391304347826,,,
+USBC,JG_2025_U18Girls,2025.0,U18Girls,JG 2025 U18Girls day3 [day3],2.369,,,480,within_event_field_avg,,44.0,,27.6,0.5217391304347826,,,
+USBC,JG_2025_U18Girls,2025.0,U18Girls,JG 2025 U18Girls day4 [day4],1.444,0.476,2.503,480,within_event_bowler_FE,,46.0,,25.6,0.4374999999999999,,,
+USBC,JG_2025_U18Girls,2025.0,U18Girls,JG 2025 U18Girls day4 [day4],1.519,,,480,within_event_field_avg,,46.0,,25.6,0.4374999999999999,,,
+JPBA,JPBA_AJ_2019_men,2019.0,men,JPBA Mシリーズ ミディアム [PartI],-2.481,-3.867,-1.029,94,within_event_bowler_FE,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2019_men,2019.0,men,JPBA Mシリーズ ミディアム [PartI],-2.498,,,94,within_event_field_avg,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2019_men,2019.0,men,JPBA Mシリーズ ショート [PartII],-4.538,-6.405,-2.738,94,within_event_bowler_FE,,33.0,1.23,28.65,0.2879581151832461,,,
+JPBA,JPBA_AJ_2019_men,2019.0,men,JPBA Mシリーズ ショート [PartII],-4.56,,,94,within_event_field_avg,,33.0,1.23,28.65,0.2879581151832461,,,
+JPBA,JPBA_AJ_2019_men,2019.0,men,JPBA Mシリーズ ロング [PartIII],7.018,5.445,8.742,93,within_event_bowler_FE,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2019_men,2019.0,men,JPBA Mシリーズ ロング [PartIII],7.059,,,93,within_event_field_avg,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2019_women,2019.0,women,JPBA Nシリーズ ミディアム [PartI],-3.889,-5.933,-1.946,72,within_event_bowler_FE,,41.0,3.79,26.5,0.3132075471698113,,,
+JPBA,JPBA_AJ_2019_women,2019.0,women,JPBA Nシリーズ ミディアム [PartI],-3.889,,,72,within_event_field_avg,,41.0,3.79,26.5,0.3132075471698113,,,
+JPBA,JPBA_AJ_2019_women,2019.0,women,JPBA Nシリーズ ロング [PartII],5.068,3.155,7.08,72,within_event_bowler_FE,,47.0,4.5,30.75,0.2878048780487804,,,
+JPBA,JPBA_AJ_2019_women,2019.0,women,JPBA Nシリーズ ロング [PartII],5.068,,,72,within_event_field_avg,,47.0,4.5,30.75,0.2878048780487804,,,
+JPBA,JPBA_AJ_2019_women,2019.0,women,JPBA Nシリーズ ショート [PartIII],-1.179,-3.466,0.93,72,within_event_bowler_FE,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2019_women,2019.0,women,JPBA Nシリーズ ショート [PartIII],-1.179,,,72,within_event_field_avg,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2020_men,2020.0,men,JPBA Mシリーズ ミディアム [PartI],-2.149,-3.568,-0.605,92,within_event_bowler_FE,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2020_men,2020.0,men,JPBA Mシリーズ ミディアム [PartI],-2.276,,,92,within_event_field_avg,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2020_men,2020.0,men,JPBA Mシリーズ ロング [PartII],9.161,7.596,10.703,92,within_event_bowler_FE,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2020_men,2020.0,men,JPBA Mシリーズ ロング [PartII],9.163,,,92,within_event_field_avg,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2020_men,2020.0,men,JPBA Mシリーズ ショート [PartIII],-7.012,-8.637,-5.46,92,within_event_bowler_FE,,33.0,1.23,28.65,0.2879581151832461,,,
+JPBA,JPBA_AJ_2020_men,2020.0,men,JPBA Mシリーズ ショート [PartIII],-6.886,,,92,within_event_field_avg,,33.0,1.23,28.65,0.2879581151832461,,,
+JPBA,JPBA_AJ_2020_women,2020.0,women,JPBA Nシリーズ ミディアム [PartI],-3.326,-5.418,-1.381,71,within_event_bowler_FE,,41.0,3.79,26.5,0.3132075471698113,,,
+JPBA,JPBA_AJ_2020_women,2020.0,women,JPBA Nシリーズ ミディアム [PartI],-3.055,,,71,within_event_field_avg,,41.0,3.79,26.5,0.3132075471698113,,,
+JPBA,JPBA_AJ_2020_women,2020.0,women,JPBA Nシリーズ ショート [PartII],0.19,-2.117,2.609,71,within_event_bowler_FE,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2020_women,2020.0,women,JPBA Nシリーズ ショート [PartII],0.055,,,71,within_event_field_avg,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2020_women,2020.0,women,JPBA Nシリーズ ロング [PartIII],3.136,1.005,5.109,71,within_event_bowler_FE,,47.0,4.5,30.75,0.2878048780487804,,,
+JPBA,JPBA_AJ_2020_women,2020.0,women,JPBA Nシリーズ ロング [PartIII],3.0,,,71,within_event_field_avg,,47.0,4.5,30.75,0.2878048780487804,,,
+JPBA,JPBA_AJ_2021_men,2021.0,men,JPBA Mシリーズ ショート [PartI],-6.423,-8.075,-4.701,95,within_event_bowler_FE,,33.0,1.23,28.65,0.2879581151832461,,,
+JPBA,JPBA_AJ_2021_men,2021.0,men,JPBA Mシリーズ ショート [PartI],-6.463,,,95,within_event_field_avg,,33.0,1.23,28.65,0.2879581151832461,,,
+JPBA,JPBA_AJ_2021_men,2021.0,men,JPBA Mシリーズ ミディアム [PartII],-4.669,-6.302,-3.123,95,within_event_bowler_FE,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2021_men,2021.0,men,JPBA Mシリーズ ミディアム [PartII],-4.709,,,95,within_event_field_avg,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2021_men,2021.0,men,JPBA Mシリーズ ロング [PartIII],11.092,9.375,12.866,93,within_event_bowler_FE,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2021_men,2021.0,men,JPBA Mシリーズ ロング [PartIII],11.172,,,93,within_event_field_avg,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2021_women,2021.0,women,JPBA Nシリーズ ロング [PartI],5.226,3.066,7.129,72,within_event_bowler_FE,,47.0,4.5,30.75,0.2878048780487804,,,
+JPBA,JPBA_AJ_2021_women,2021.0,women,JPBA Nシリーズ ロング [PartI],5.226,,,72,within_event_field_avg,,47.0,4.5,30.75,0.2878048780487804,,,
+JPBA,JPBA_AJ_2021_women,2021.0,women,JPBA Nシリーズ ミディアム [PartII],-2.937,-4.954,-0.911,72,within_event_bowler_FE,,41.0,3.79,26.5,0.3132075471698113,,,
+JPBA,JPBA_AJ_2021_women,2021.0,women,JPBA Nシリーズ ミディアム [PartII],-2.937,,,72,within_event_field_avg,,41.0,3.79,26.5,0.3132075471698113,,,
+JPBA,JPBA_AJ_2021_women,2021.0,women,JPBA Nシリーズ ショート [PartIII],-2.289,-4.455,0.207,72,within_event_bowler_FE,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2021_women,2021.0,women,JPBA Nシリーズ ショート [PartIII],-2.289,,,72,within_event_field_avg,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2022_men,2022.0,men,JPBA Mシリーズ ミディアム [PartI],-7.025,-8.512,-5.459,96,within_event_bowler_FE,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2022_men,2022.0,men,JPBA Mシリーズ ミディアム [PartI],-7.025,,,96,within_event_field_avg,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2022_men,2022.0,men,JPBA Nシリーズ ショート [PartII],4.15,2.39,5.946,96,within_event_bowler_FE,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2022_men,2022.0,men,JPBA Nシリーズ ショート [PartII],4.15,,,96,within_event_field_avg,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2022_men,2022.0,men,JPBA Mシリーズ ロング [PartIII],2.875,1.036,4.734,96,within_event_bowler_FE,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2022_men,2022.0,men,JPBA Mシリーズ ロング [PartIII],2.875,,,96,within_event_field_avg,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2022_women,2022.0,women,JPBA Mシリーズ ミディアム [PartI],-5.006,-6.962,-3.189,72,within_event_bowler_FE,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2022_women,2022.0,women,JPBA Mシリーズ ミディアム [PartI],-5.006,,,72,within_event_field_avg,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2022_women,2022.0,women,JPBA Nシリーズ ショート [PartII],2.906,0.35,5.573,72,within_event_bowler_FE,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2022_women,2022.0,women,JPBA Nシリーズ ショート [PartII],2.906,,,72,within_event_field_avg,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2022_women,2022.0,women,JPBA Mシリーズ ロング [PartIII],2.1,-0.211,4.333,72,within_event_bowler_FE,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2022_women,2022.0,women,JPBA Mシリーズ ロング [PartIII],2.1,,,72,within_event_field_avg,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2023_men,2023.0,men,JPBA Mシリーズ ロング [PartI],8.361,6.545,10.234,96,within_event_bowler_FE,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2023_men,2023.0,men,JPBA Mシリーズ ロング [PartI],8.361,,,96,within_event_field_avg,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2023_men,2023.0,men,JPBA Mシリーズ ミディアム [PartII],-9.79,-11.584,-7.87,96,within_event_bowler_FE,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2023_men,2023.0,men,JPBA Mシリーズ ミディアム [PartII],-9.79,,,96,within_event_field_avg,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2023_men,2023.0,men,JPBA Nシリーズ ショート [PartIII],1.429,-0.854,3.726,96,within_event_bowler_FE,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2023_men,2023.0,men,JPBA Nシリーズ ショート [PartIII],1.429,,,96,within_event_field_avg,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2023_women,2023.0,women,JPBA Mシリーズ ロング [PartI],2.707,0.969,4.336,72,within_event_bowler_FE,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2023_women,2023.0,women,JPBA Mシリーズ ロング [PartI],2.707,,,72,within_event_field_avg,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2023_women,2023.0,women,JPBA Mシリーズ ミディアム [PartII],-5.196,-6.925,-3.475,72,within_event_bowler_FE,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2023_women,2023.0,women,JPBA Mシリーズ ミディアム [PartII],-5.196,,,72,within_event_field_avg,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2023_women,2023.0,women,JPBA Nシリーズ ショート [PartIII],2.489,0.471,4.592,72,within_event_bowler_FE,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2023_women,2023.0,women,JPBA Nシリーズ ショート [PartIII],2.489,,,72,within_event_field_avg,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2024_men,2024.0,men,JPBA Nシリーズ ショート [PartI],7.722,6.029,9.447,96,within_event_bowler_FE,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2024_men,2024.0,men,JPBA Nシリーズ ショート [PartI],7.676,,,96,within_event_field_avg,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2024_men,2024.0,men,JPBA Mシリーズ ロング [PartII],0.252,-1.588,2.159,96,within_event_bowler_FE,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2024_men,2024.0,men,JPBA Mシリーズ ロング [PartII],0.206,,,96,within_event_field_avg,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2024_men,2024.0,men,JPBA Mシリーズ ミディアム [PartIII],-7.974,-9.708,-6.243,95,within_event_bowler_FE,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2024_men,2024.0,men,JPBA Mシリーズ ミディアム [PartIII],-7.882,,,95,within_event_field_avg,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2024_women,2024.0,women,JPBA Nシリーズ ショート [PartI],6.207,3.973,8.352,51,within_event_bowler_FE,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2024_women,2024.0,women,JPBA Nシリーズ ショート [PartI],6.218,,,51,within_event_field_avg,,35.0,2.0,27.1,0.5535055350553505,,,
+JPBA,JPBA_AJ_2024_women,2024.0,women,JPBA Mシリーズ ロング [PartII],0.614,-1.351,2.677,51,within_event_bowler_FE,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2024_women,2024.0,women,JPBA Mシリーズ ロング [PartII],0.625,,,51,within_event_field_avg,,49.0,2.76,28.45,0.5272407732864675,,,
+JPBA,JPBA_AJ_2024_women,2024.0,women,JPBA Mシリーズ ミディアム [PartIII],-6.821,-9.068,-4.714,51,within_event_bowler_FE,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2024_women,2024.0,women,JPBA Mシリーズ ミディアム [PartIII],-6.842,,,51,within_event_field_avg,,41.0,2.1,30.05,0.4459234608985025,,,
+JPBA,JPBA_AJ_2025_men,2025.0,men,JPBA全日本パターン 30ft [PartI],-5.868,-8.489,-3.614,96,within_event_bowler_FE,,30.0,4.6,30.15,0.4145936981757877,,,
+JPBA,JPBA_AJ_2025_men,2025.0,men,JPBA全日本パターン 30ft [PartI],-5.868,,,96,within_event_field_avg,,30.0,4.6,30.15,0.4145936981757877,,,
+JPBA,JPBA_AJ_2025_men,2025.0,men,JPBA全日本パターン 38ft [PartII],2.033,-0.234,4.384,96,within_event_bowler_FE,,38.0,3.38,31.65,0.4454976303317535,,,
+JPBA,JPBA_AJ_2025_men,2025.0,men,JPBA全日本パターン 38ft [PartII],2.033,,,96,within_event_field_avg,,38.0,3.38,31.65,0.4454976303317535,,,
+JPBA,JPBA_AJ_2025_men,2025.0,men,JPBA全日本パターン 47ft [PartIII],4.841,2.52,6.983,96,within_event_bowler_FE,,47.0,3.58,31.7,0.3817034700315457,,,
+JPBA,JPBA_AJ_2025_men,2025.0,men,JPBA全日本パターン 47ft [PartIII],4.841,,,96,within_event_field_avg,,47.0,3.58,31.7,0.3817034700315457,,,
+JPBA,JPBA_AJ_2025_men,2025.0,men,JPBA全日本パターン 55ft [PartIV],-1.007,-3.327,1.626,96,within_event_bowler_FE,,55.0,6.74,30.05,0.4242928452579035,,,
+JPBA,JPBA_AJ_2025_men,2025.0,men,JPBA全日本パターン 55ft [PartIV],-1.007,,,96,within_event_field_avg,,55.0,6.74,30.05,0.4242928452579035,,,
+JPBA,JPBA_AJ_2025_women,2025.0,women,JPBA全日本パターン 30ft [PartI],-5.575,-7.945,-3.216,72,within_event_bowler_FE,,30.0,4.6,30.15,0.4145936981757877,,,
+JPBA,JPBA_AJ_2025_women,2025.0,women,JPBA全日本パターン 30ft [PartI],-5.575,,,72,within_event_field_avg,,30.0,4.6,30.15,0.4145936981757877,,,
+JPBA,JPBA_AJ_2025_women,2025.0,women,JPBA全日本パターン 38ft [PartII],1.073,-1.692,3.742,72,within_event_bowler_FE,,38.0,3.38,31.65,0.4454976303317535,,,
+JPBA,JPBA_AJ_2025_women,2025.0,women,JPBA全日本パターン 38ft [PartII],1.073,,,72,within_event_field_avg,,38.0,3.38,31.65,0.4454976303317535,,,
+JPBA,JPBA_AJ_2025_women,2025.0,women,JPBA全日本パターン 47ft [PartIII],8.392,5.832,10.989,72,within_event_bowler_FE,,47.0,3.58,31.7,0.3817034700315457,,,
+JPBA,JPBA_AJ_2025_women,2025.0,women,JPBA全日本パターン 47ft [PartIII],8.392,,,72,within_event_field_avg,,47.0,3.58,31.7,0.3817034700315457,,,
+JPBA,JPBA_AJ_2025_women,2025.0,women,JPBA全日本パターン 55ft [PartIV],-3.89,-6.501,-1.403,72,within_event_bowler_FE,,55.0,6.74,30.05,0.4242928452579035,,,
+JPBA,JPBA_AJ_2025_women,2025.0,women,JPBA全日本パターン 55ft [PartIV],-3.89,,,72,within_event_field_avg,,55.0,6.74,30.05,0.4242928452579035,,,
+JPBA,JPBA_AJ_2026_men,2026.0,men,JPBA全日本パターン 47ft [PartI],1.905,-0.219,4.14,96,within_event_bowler_FE,,47.0,3.58,31.7,0.3817034700315457,,,
+JPBA,JPBA_AJ_2026_men,2026.0,men,JPBA全日本パターン 47ft [PartI],1.905,,,96,within_event_field_avg,,47.0,3.58,31.7,0.3817034700315457,,,
+JPBA,JPBA_AJ_2026_men,2026.0,men,JPBA全日本パターン 55ft [PartII],0.781,-1.708,3.283,96,within_event_bowler_FE,,55.0,6.74,30.05,0.4242928452579035,,,
+JPBA,JPBA_AJ_2026_men,2026.0,men,JPBA全日本パターン 55ft [PartII],0.781,,,96,within_event_field_avg,,55.0,6.74,30.05,0.4242928452579035,,,
+JPBA,JPBA_AJ_2026_men,2026.0,men,JPBA全日本パターン 30ft [PartIII],-3.557,-6.402,-0.69,96,within_event_bowler_FE,,30.0,4.6,30.15,0.4145936981757877,,,
+JPBA,JPBA_AJ_2026_men,2026.0,men,JPBA全日本パターン 30ft [PartIII],-3.557,,,96,within_event_field_avg,,30.0,4.6,30.15,0.4145936981757877,,,
+JPBA,JPBA_AJ_2026_men,2026.0,men,JPBA全日本パターン 38ft [PartIV],0.872,-1.295,2.95,96,within_event_bowler_FE,,38.0,3.38,31.65,0.4454976303317535,,,
+JPBA,JPBA_AJ_2026_men,2026.0,men,JPBA全日本パターン 38ft [PartIV],0.872,,,96,within_event_field_avg,,38.0,3.38,31.65,0.4454976303317535,,,
+JPBA,JPBA_AJ_2026_women,2026.0,women,JPBA全日本パターン 47ft [PartI],5.609,2.694,8.37,72,within_event_bowler_FE,,47.0,3.58,31.7,0.3817034700315457,,,
+JPBA,JPBA_AJ_2026_women,2026.0,women,JPBA全日本パターン 47ft [PartI],5.609,,,72,within_event_field_avg,,47.0,3.58,31.7,0.3817034700315457,,,
+JPBA,JPBA_AJ_2026_women,2026.0,women,JPBA全日本パターン 55ft [PartII],-0.843,-2.946,1.439,72,within_event_bowler_FE,,55.0,6.74,30.05,0.4242928452579035,,,
+JPBA,JPBA_AJ_2026_women,2026.0,women,JPBA全日本パターン 55ft [PartII],-0.843,,,72,within_event_field_avg,,55.0,6.74,30.05,0.4242928452579035,,,
+JPBA,JPBA_AJ_2026_women,2026.0,women,JPBA全日本パターン 30ft [PartIII],-2.574,-4.602,-0.665,72,within_event_bowler_FE,,30.0,4.6,30.15,0.4145936981757877,,,
+JPBA,JPBA_AJ_2026_women,2026.0,women,JPBA全日本パターン 30ft [PartIII],-2.574,,,72,within_event_field_avg,,30.0,4.6,30.15,0.4145936981757877,,,
+JPBA,JPBA_AJ_2026_women,2026.0,women,JPBA全日本パターン 38ft [PartIV],-2.192,-4.417,0.183,72,within_event_bowler_FE,,38.0,3.38,31.65,0.4454976303317535,,,
+JPBA,JPBA_AJ_2026_women,2026.0,women,JPBA全日本パターン 38ft [PartIV],-2.192,,,72,within_event_field_avg,,38.0,3.38,31.65,0.4454976303317535,,,
+PBA,PBA_WSOB_2021,2021.0,men,Chameleon 39 [Chameleon],-0.203,-1.763,1.356,95,within_event_bowler_FE,,39.0,2.47,25.29,,,,
+PBA,PBA_WSOB_2021,2021.0,men,Chameleon 39 [Chameleon],-0.236,,,95,within_event_field_avg,,39.0,2.47,25.29,,,,
+PBA,PBA_WSOB_2021,2021.0,men,Cheetah 35 [Cheetah],7.565,5.869,9.146,95,within_event_bowler_FE,,35.0,1.32,20.59,,,,
+PBA,PBA_WSOB_2021,2021.0,men,Cheetah 35 [Cheetah],7.532,,,95,within_event_field_avg,,35.0,1.32,20.59,,,,
+PBA,PBA_WSOB_2021,2021.0,men,Scorpion 42 [Scorpion],-7.362,-8.796,-5.855,94,within_event_bowler_FE,,42.0,1.87,26.73,,,,
+PBA,PBA_WSOB_2021,2021.0,men,Scorpion 42 [Scorpion],-7.296,,,94,within_event_field_avg,,42.0,1.87,26.73,,,,
+PBA,PBA_WSOB_2022,2022.0,men,Cheetah 35 [Cheetah],3.683,2.092,5.319,96,within_event_bowler_FE,,35.0,,,,,,
+PBA,PBA_WSOB_2022,2022.0,men,Cheetah 35 [Cheetah],3.683,,,96,within_event_field_avg,,35.0,,,,,,
+PBA,PBA_WSOB_2022,2022.0,men,Scorpion 42 [Scorpion],-4.254,-5.895,-2.636,96,within_event_bowler_FE,,42.0,,,,,,
+PBA,PBA_WSOB_2022,2022.0,men,Scorpion 42 [Scorpion],-4.254,,,96,within_event_field_avg,,42.0,,,,,,
+PBA,PBA_WSOB_2022,2022.0,men,Shark 48 [Shark],0.571,-1.245,2.423,96,within_event_bowler_FE,,48.0,,,,,,
+PBA,PBA_WSOB_2022,2022.0,men,Shark 48 [Shark],0.571,,,96,within_event_field_avg,,48.0,,,,,,
+PBA,PBA_WSOB_2023,2023.0,men,Cheetah 36 [Cheetah],8.669,7.657,9.805,116,within_event_bowler_FE,,36.0,,,,,,
+PBA,PBA_WSOB_2023,2023.0,men,Cheetah 36 [Cheetah],8.114,,,116,within_event_field_avg,,36.0,,,,,,
+PBA,PBA_WSOB_2023,2023.0,men,Scorpion 42 [Scorpion],-4.325,-5.43,-3.279,116,within_event_bowler_FE,,42.0,,,,,,
+PBA,PBA_WSOB_2023,2023.0,men,Scorpion 42 [Scorpion],-4.313,,,116,within_event_field_avg,,42.0,,,,,,
+PBA,PBA_WSOB_2023,2023.0,men,Shark 48 [Shark],-4.344,-5.501,-3.089,108,within_event_bowler_FE,,48.0,,,,,,
+PBA,PBA_WSOB_2023,2023.0,men,Shark 48 [Shark],-3.8,,,108,within_event_field_avg,,48.0,,,,,,
+PBA,PBA_WSOB_2024,2024.0,men,Cheetah 35 [Cheetah],5.894,4.505,7.372,108,within_event_bowler_FE,,35.0,2.0,33.55,0.4143070044709389,,,
+PBA,PBA_WSOB_2024,2024.0,men,Cheetah 35 [Cheetah],5.894,,,108,within_event_field_avg,,35.0,2.0,33.55,0.4143070044709389,,,
+PBA,PBA_WSOB_2024,2024.0,men,Scorpion 42 [Scorpion],-6.767,-8.254,-5.251,108,within_event_bowler_FE,,42.0,2.78,35.05,0.3865905848787447,,,
+PBA,PBA_WSOB_2024,2024.0,men,Scorpion 42 [Scorpion],-6.767,,,108,within_event_field_avg,,42.0,2.78,35.05,0.3865905848787447,,,
+PBA,PBA_WSOB_2024,2024.0,men,Shark 48 [Shark],0.873,-0.417,2.332,108,within_event_bowler_FE,,48.0,2.78,29.2,0.4280821917808219,,,
+PBA,PBA_WSOB_2024,2024.0,men,Shark 48 [Shark],0.873,,,108,within_event_field_avg,,48.0,2.78,29.2,0.4280821917808219,,,
+PBA,PBA_WSOB_2025,2025.0,men,Chameleon 41 [Chameleon],13.22,12.071,14.38,200,within_event_bowler_FE,,41.0,2.66,33.24,0.4858604091456077,,,
+PBA,PBA_WSOB_2025,2025.0,men,Chameleon 41 [Chameleon],13.261,,,200,within_event_field_avg,,41.0,2.66,33.24,0.4858604091456077,,,
+PBA,PBA_WSOB_2025,2025.0,men,Scorpion 44 [Scorpion],-7.013,-8.03,-6.07,200,within_event_bowler_FE,,44.0,2.67,31.35,0.4688995215311005,,,
+PBA,PBA_WSOB_2025,2025.0,men,Scorpion 44 [Scorpion],-7.161,,,200,within_event_field_avg,,44.0,2.67,31.35,0.4688995215311005,,,
+PBA,PBA_WSOB_2025,2025.0,men,Shark 47 [Shark],-4.9,-5.95,-3.881,199,within_event_bowler_FE,,47.0,2.45,32.7,0.463302752293578,,,
+PBA,PBA_WSOB_2025,2025.0,men,Shark 47 [Shark],-4.834,,,199,within_event_field_avg,,47.0,2.45,32.7,0.463302752293578,,,
+PBA,PBA_WSOB_2025,2025.0,men,Viper 38 [Viper],-1.306,-2.318,-0.213,200,within_event_bowler_FE,,38.0,2.26,27.8,0.4658273381294964,,,
+PBA,PBA_WSOB_2025,2025.0,men,Viper 38 [Viper],-1.265,,,200,within_event_field_avg,,38.0,2.26,27.8,0.4658273381294964,,,
+USBC,USO_2022,2022.0,men,USO 2022 Pattern 1 [R1],1.091,-0.339,2.493,103,within_event_bowler_FE,,45.0,,25.8,0.2829457364341085,,,
+USBC,USO_2022,2022.0,men,USO 2022 Pattern 1 [R1],1.091,,,103,within_event_field_avg,,45.0,,25.8,0.2829457364341085,,,
+USBC,USO_2022,2022.0,men,USO 2022 Pattern 2 [R2],-6.048,-7.796,-4.317,103,within_event_bowler_FE,,37.0,,27.25,0.3211009174311927,,,
+USBC,USO_2022,2022.0,men,USO 2022 Pattern 2 [R2],-6.048,,,103,within_event_field_avg,,37.0,,27.25,0.3211009174311927,,,
+USBC,USO_2022,2022.0,men,USO 2022 Pattern 3 [R3],4.957,3.384,6.651,103,within_event_bowler_FE,,41.0,,32.35,0.2890262751159196,,,
+USBC,USO_2022,2022.0,men,USO 2022 Pattern 3 [R3],4.957,,,103,within_event_field_avg,,41.0,,32.35,0.2890262751159196,,,
+USBC,USO_2023,2023.0,men,USO 2023 Pattern 1 [R1],-3.531,-4.996,-2.006,106,within_event_bowler_FE,,49.0,,31.68,0.5,,,
+USBC,USO_2023,2023.0,men,USO 2023 Pattern 1 [R1],-3.531,,,106,within_event_field_avg,,49.0,,31.68,0.5,,,
+USBC,USO_2023,2023.0,men,USO 2023 Pattern 2 [R2],4.558,2.972,6.162,106,within_event_bowler_FE,,43.0,,27.4,0.3248175182481752,,,
+USBC,USO_2023,2023.0,men,USO 2023 Pattern 2 [R2],4.558,,,106,within_event_field_avg,,43.0,,27.4,0.3248175182481752,,,
+USBC,USO_2023,2023.0,men,USO 2023 Pattern 3 [R3],-1.027,-2.526,0.622,106,within_event_bowler_FE,,39.0,,27.25,0.3211009174311927,,,
+USBC,USO_2023,2023.0,men,USO 2023 Pattern 3 [R3],-1.027,,,106,within_event_field_avg,,39.0,,27.25,0.3211009174311927,,,
+USBC,USO_2024,2024.0,men,USO 2024 Pattern 1 [R1],0.305,-1.272,1.855,104,within_event_bowler_FE,,39.0,,27.25,0.3211009174311927,,,
+USBC,USO_2024,2024.0,men,USO 2024 Pattern 1 [R1],0.305,,,104,within_event_field_avg,,39.0,,27.25,0.3211009174311927,,,
+USBC,USO_2024,2024.0,men,USO 2024 Pattern 2 [R2],4.003,2.693,5.375,104,within_event_bowler_FE,,43.0,,27.4,0.3248175182481752,,,
+USBC,USO_2024,2024.0,men,USO 2024 Pattern 2 [R2],4.003,,,104,within_event_field_avg,,43.0,,27.4,0.3248175182481752,,,
+USBC,USO_2024,2024.0,men,USO 2024 Pattern 3 [R3],-4.308,-5.754,-2.762,104,within_event_bowler_FE,,49.0,,31.68,0.5,,,
+USBC,USO_2024,2024.0,men,USO 2024 Pattern 3 [R3],-4.308,,,104,within_event_field_avg,,49.0,,31.68,0.5,,,
+USBC,USO_2026,2026.0,men,USO 2026 Pattern 1 [R1],-0.864,-2.605,0.877,107,within_event_bowler_FE,,40.0,1.84,31.0,0.3725806451612903,,,
+USBC,USO_2026,2026.0,men,USO 2026 Pattern 1 [R1],-1.161,,,107,within_event_field_avg,,40.0,1.84,31.0,0.3725806451612903,,,
+USBC,USO_2026,2026.0,men,USO 2026 Pattern 2 [R2],-1.922,-3.69,-0.321,107,within_event_bowler_FE,,47.0,1.63,29.22,0.4188911704312115,,,
+USBC,USO_2026,2026.0,men,USO 2026 Pattern 2 [R2],-1.997,,,107,within_event_field_avg,,47.0,1.63,29.22,0.4188911704312115,,,
+USBC,USO_2026,2026.0,men,USO 2026 Pattern 3 [R3],2.786,0.719,4.749,105,within_event_bowler_FE,,35.0,1.36,29.41,0.0,,,
+USBC,USO_2026,2026.0,men,USO 2026 Pattern 3 [R3],3.159,,,105,within_event_field_avg,,35.0,1.36,29.41,0.0,,,
+USBC,JG_2024_U12Boys,2024.0,U12Boys,JG 2024 U12Boys day1 [day1],-7.518,-10.914,-3.717,203,crossed_condition(modelA),201,37.0,3.39,26.25,0.4304761904761905,JG_boys,,146.69
+USBC,JG_2024_U12Boys,2024.0,U12Boys,JG 2024 U12Boys day4 [day4],1.991,-1.445,5.645,200,crossed_condition(modelA),200,46.0,3.24,24.88,0.360128617363344,JG_boys,,156.63
+USBC,JG_2024_U15Boys,2024.0,U15Boys,JG 2024 U15Boys day1 [day1],-2.474,-4.578,-0.257,567,crossed_condition(modelA),567,37.0,3.39,26.25,0.4304761904761905,JG_boys,,171.83
+USBC,JG_2024_U15Boys,2024.0,U15Boys,JG 2024 U15Boys day2 [day2],-1.446,-3.766,0.472,566,crossed_condition(modelA),566,40.0,3.52,24.75,0.3131313131313131,JG_boys,,172.88
+USBC,JG_2024_U15Boys,2024.0,U15Boys,JG 2024 U15Boys day3 [day3],4.25,2.445,6.055,565,crossed_condition(modelA),565,43.0,3.67,25.5,0.3137254901960784,JG_boys,,178.6
+USBC,JG_2024_U15Boys,2024.0,U15Boys,JG 2024 U15Boys day4 [day4],3.365,1.176,5.203,564,crossed_condition(modelA),564,46.0,3.24,24.88,0.360128617363344,JG_boys,,177.73
+USBC,JG_2024_U18Boys,2024.0,U18Boys,JG 2024 U18Boys day1 [day1],-6.966,-9.265,-4.788,1225,crossed_condition(modelA),1223,37.0,2.7,29.45,0.3633276740237691,JG_boys,0.049,175.67
+USBC,JG_2024_U18Boys,2024.0,U18Boys,JG 2024 U18Boys day2 [day2],-7.714,-10.188,-5.53,1221,crossed_condition(modelA),1221,40.0,2.97,29.0,0.2706896551724138,JG_boys,-0.699,174.92
+USBC,JG_2024_U18Boys,2024.0,U18Boys,JG 2024 U18Boys day3 [day3],-6.644,-8.884,-4.376,1220,crossed_condition(modelA),1220,43.0,3.13,28.95,0.3402417962003454,JG_boys,0.363,176.02
+USBC,JG_2024_U18Boys,2024.0,U18Boys,JG 2024 U18Boys day4 [day4],-6.721,-8.995,-4.488,1209,crossed_condition(modelA),1209,46.0,2.23,30.44,0.3534822601839685,JG_boys,0.287,176.12
+USBC,JG_2025_U12Boys,2025.0,U12Boys,JG 2025 U12Boys day1 [day1],3.772,-0.275,8.154,221,crossed_condition(modelA),221,36.0,,26.3,0.3079847908745247,JG_boys,,147.14
+USBC,JG_2025_U12Boys,2025.0,U12Boys,JG 2025 U12Boys day2 [day2],0.483,-3.862,4.919,220,crossed_condition(modelA),220,39.0,,26.7,0.5262172284644194,JG_boys,,143.76
+USBC,JG_2025_U12Boys,2025.0,U12Boys,JG 2025 U12Boys day3 [day3],11.594,7.519,16.015,220,crossed_condition(modelA),220,44.0,,27.6,0.5217391304347826,JG_boys,,154.87
+USBC,JG_2025_U12Boys,2025.0,U12Boys,JG 2025 U12Boys day4 [day4],2.888,-1.193,7.345,219,crossed_condition(modelA),219,46.0,,25.6,0.4374999999999999,JG_boys,,146.29
+USBC,JG_2025_U15Boys,2025.0,U15Boys,JG 2025 U15Boys day1 [day1],3.223,1.006,5.175,608,crossed_condition(modelA),607,36.0,,27.95,0.29695885509839,JG_boys,,168.08
+USBC,JG_2025_U15Boys,2025.0,U15Boys,JG 2025 U15Boys day2 [day2],1.902,-0.46,3.703,608,crossed_condition(modelA),608,39.0,,27.2,0.5349264705882353,JG_boys,,166.79
+USBC,JG_2025_U15Boys,2025.0,U15Boys,JG 2025 U15Boys day3 [day3],2.859,0.788,4.644,604,crossed_condition(modelA),604,44.0,,29.15,0.4939965694682676,JG_boys,,167.89
+USBC,JG_2025_U15Boys,2025.0,U15Boys,JG 2025 U15Boys day4 [day4],3.602,1.538,5.421,603,crossed_condition(modelA),603,46.0,,27.3,0.3369963369963369,JG_boys,,168.67
+USBC,JG_2025_U18Boys,2025.0,U18Boys,JG 2025 U18Boys day1 [day1],-0.986,-3.099,0.899,1191,crossed_condition(modelA),1191,36.0,,27.95,0.29695885509839,JG_boys,,176.89
+USBC,JG_2025_U18Boys,2025.0,U18Boys,JG 2025 U18Boys day2 [day2],-0.201,-2.389,1.822,1191,crossed_condition(modelA),1191,39.0,,27.2,0.5349264705882353,JG_boys,,177.68
+USBC,JG_2025_U18Boys,2025.0,U18Boys,JG 2025 U18Boys day3 [day3],0.034,-2.081,1.942,1182,crossed_condition(modelA),1182,44.0,,29.15,0.4939965694682676,JG_boys,,178.03
+USBC,JG_2025_U18Boys,2025.0,U18Boys,JG 2025 U18Boys day4 [day4],0.707,-1.282,2.743,1181,crossed_condition(modelA),1181,46.0,,27.3,0.3369963369963369,JG_boys,,178.7
+USBC,JG_2024_U15Girls,2024.0,U15Girls,JG 2024 U15Girls day1 [day1],-0.633,-2.617,1.163,270,crossed_condition(modelA),270,37.0,3.39,26.25,0.4304761904761905,JG_girls,,157.49
+USBC,JG_2024_U15Girls,2024.0,U15Girls,JG 2024 U15Girls day4 [day4],0.447,-1.744,2.629,268,crossed_condition(modelA),268,46.0,3.24,24.88,0.360128617363344,JG_girls,,158.67
+USBC,JG_2024_U18Girls,2024.0,U18Girls,JG 2024 U18Girls day1 [day1],-2.005,-4.099,-0.03,486,crossed_condition(modelA),485,37.0,2.86,28.3,0.3551236749116608,JG_girls,-2.013,164.88
+USBC,JG_2024_U18Girls,2024.0,U18Girls,JG 2024 U18Girls day2 [day2],-0.748,-2.929,1.315,485,crossed_condition(modelA),485,40.0,3.0,27.35,0.2943327239488117,JG_girls,-0.756,166.3
+USBC,JG_2024_U18Girls,2024.0,U18Girls,JG 2024 U18Girls day3 [day3],1.587,-0.503,3.657,483,crossed_condition(modelA),483,43.0,3.29,27.35,0.3601462522851919,JG_girls,1.579,168.71
+USBC,JG_2024_U18Girls,2024.0,U18Girls,JG 2024 U18Girls day4 [day4],1.198,-0.847,3.277,483,crossed_condition(modelA),483,46.0,2.2,26.16,0.3547400611620795,JG_girls,1.19,168.32
+USBC,JG_2025_U15Girls,2025.0,U15Girls,JG 2025 U15Girls day1 [day1],-1.535,-4.376,1.586,283,crossed_condition(modelA),283,36.0,,26.3,0.3079847908745247,JG_girls,,149.01
+USBC,JG_2025_U15Girls,2025.0,U15Girls,JG 2025 U15Girls day2 [day2],-0.365,-3.13,2.32,283,crossed_condition(modelA),283,39.0,,26.7,0.5262172284644194,JG_girls,,150.18
+USBC,JG_2025_U15Girls,2025.0,U15Girls,JG 2025 U15Girls day3 [day3],2.798,-0.273,5.885,280,crossed_condition(modelA),280,44.0,,27.6,0.5217391304347826,JG_girls,,153.45
+USBC,JG_2025_U15Girls,2025.0,U15Girls,JG 2025 U15Girls day4 [day4],5.198,2.343,8.115,280,crossed_condition(modelA),280,46.0,,25.6,0.4374999999999999,JG_girls,,155.85
+USBC,JG_2025_U18Girls,2025.0,U18Girls,JG 2025 U18Girls day1 [day1],-3.918,-5.691,-2.04,486,crossed_condition(modelA),486,36.0,,26.3,0.3079847908745247,JG_girls,,158.98
+USBC,JG_2025_U18Girls,2025.0,U18Girls,JG 2025 U18Girls day2 [day2],-2.825,-4.63,-1.074,486,crossed_condition(modelA),486,39.0,,26.7,0.5262172284644194,JG_girls,,160.08
+USBC,JG_2025_U18Girls,2025.0,U18Girls,JG 2025 U18Girls day3 [day3],0.825,-0.813,2.648,480,crossed_condition(modelA),480,44.0,,27.6,0.5217391304347826,JG_girls,,163.84
+USBC,JG_2025_U18Girls,2025.0,U18Girls,JG 2025 U18Girls day4 [day4],-0.025,-1.844,1.851,480,crossed_condition(modelA),480,46.0,,25.6,0.4374999999999999,JG_girls,,162.99
+JPBA,JPBA_2019_ドリスタカップ2019プロボウリング男子新人戦,2019.0,men,大会パターン(Kegelシート p1) [qual],7.945,3.151,11.369,41,crossed_condition(modelA),35,42.0,2.6,32.4,0.3873456790123456,JPBA_men,,193.17
+JPBA,JPBA_2021_ドリスタカップ2021プロボウリング男子新人戦,2021.0,men,大会パターン(Kegelシート p1) [qual],16.342,12.304,20.354,36,crossed_condition(modelA),36,43.0,2.7,26.2,0.2118320610687022,JPBA_men,,204.02
+JPBA,JPBA_2021_第11回 HANDACUPプロボウリングマスターズ,2021.0,mixed,大会パターン(Kegelシート p1) [qual],17.081,12.233,21.035,17,crossed_condition(modelA),17,41.0,3.79,26.5,0.3132075471698113,JPBA_men,,207.61
+JPBA,JPBA_2022_ドリスタカップ2022プロボウリング男子新人戦,2022.0,men,大会パターン(Kegelシート p1) [qual],13.312,8.864,18.308,35,crossed_condition(modelA),34,43.0,4.0,28.0,0.5178571428571429,JPBA_men,,203.79
+JPBA,JPBA_2023_ドリスタカップ2023プロボウリング男子新人戦,2023.0,men,大会パターン(Kegelシート p1) [qual],11.959,6.706,17.246,35,crossed_condition(modelA),30,43.0,2.93,29.95,0.5843071786310517,JPBA_men,,208.17
+JPBA,JPBA_2026_「𠮷川高広税理士事務所プレゼンツ男子プロボウリングトーナメント2026」,2026.0,men,大会パターン(Kegelシート p1) [qual],8.035,5.876,9.971,72,crossed_condition(modelA),72,42.0,4.8,29.27,0.3368636829518278,JPBA_men,5.643,207.35
+JPBA,JPBA_2026_コロナワールドカップ2026プロボウリング男子新人戦,2026.0,men,大会パターン(Kegelシート p1) [qual],12.673,11.948,13.279,30,crossed_condition(modelA),1,44.0,3.63,33.4,0.3817365269461078,JPBA_men,28.768,196.25
+JPBA,JPBA_AJ_2019_men,2019.0,men,JPBA Mシリーズ ミディアム [PartI],-9.486,-11.224,-7.62,95,crossed_condition(modelA),95,41.0,2.1,30.05,0.4459234608985025,JPBA_men,,186.52
+JPBA,JPBA_AJ_2019_men,2019.0,men,JPBA Mシリーズ ショート [PartII],-11.56,-14.267,-9.482,94,crossed_condition(modelA),94,33.0,1.23,28.65,0.2879581151832461,JPBA_men,,184.45
+JPBA,JPBA_AJ_2019_men,2019.0,men,JPBA Mシリーズ ロング [PartIII],-0.023,-2.004,2.428,93,crossed_condition(modelA),93,49.0,2.76,28.45,0.5272407732864675,JPBA_men,,196.07
+JPBA,JPBA_AJ_2020_men,2020.0,men,JPBA Mシリーズ ミディアム [PartI],-8.712,-10.492,-7.03,95,crossed_condition(modelA),93,41.0,2.1,30.05,0.4459234608985025,JPBA_men,,186.25
+JPBA,JPBA_AJ_2020_men,2020.0,men,JPBA Mシリーズ ロング [PartII],2.536,0.174,4.857,92,crossed_condition(modelA),92,49.0,2.76,28.45,0.5272407732864675,JPBA_men,,197.68
+JPBA,JPBA_AJ_2020_men,2020.0,men,JPBA Mシリーズ ショート [PartIII],-13.503,-15.807,-11.695,93,crossed_condition(modelA),93,33.0,1.23,28.65,0.2879581151832461,JPBA_men,,181.64
+JPBA,JPBA_AJ_2021_men,2021.0,men,JPBA Mシリーズ ショート [PartI],-13.729,-15.634,-11.689,95,crossed_condition(modelA),95,33.0,1.23,28.65,0.2879581151832461,JPBA_men,,182.46
+JPBA,JPBA_AJ_2021_men,2021.0,men,JPBA Mシリーズ ミディアム [PartII],-11.975,-13.993,-10.208,95,crossed_condition(modelA),95,41.0,2.1,30.05,0.4459234608985025,JPBA_men,,184.21
+JPBA,JPBA_AJ_2021_men,2021.0,men,JPBA Mシリーズ ロング [PartIII],3.848,1.875,6.075,93,crossed_condition(modelA),93,49.0,2.76,28.45,0.5272407732864675,JPBA_men,,200.09
+JPBA,JPBA_AJ_2022_men,2022.0,men,JPBA Mシリーズ ミディアム [PartI],-7.521,-8.928,-6.011,96,crossed_condition(modelA),96,41.0,2.1,30.05,0.4459234608985025,JPBA_men,,189.56
+JPBA,JPBA_AJ_2022_men,2022.0,men,JPBA Nシリーズ ショート [PartII],3.653,1.35,6.125,96,crossed_condition(modelA),96,35.0,2.0,27.1,0.5535055350553505,JPBA_men,,200.73
+JPBA,JPBA_AJ_2022_men,2022.0,men,JPBA Mシリーズ ロング [PartIII],2.379,-0.166,5.193,96,crossed_condition(modelA),96,49.0,2.76,28.45,0.5272407732864675,JPBA_men,,199.46
+JPBA,JPBA_AJ_2023_men,2023.0,men,JPBA Mシリーズ ロング [PartI],5.386,3.662,7.116,96,crossed_condition(modelA),96,49.0,2.76,28.45,0.5272407732864675,JPBA_men,,202.79
+JPBA,JPBA_AJ_2023_men,2023.0,men,JPBA Mシリーズ ミディアム [PartII],-12.765,-14.956,-10.783,96,crossed_condition(modelA),96,41.0,2.1,30.05,0.4459234608985025,JPBA_men,,184.64
+JPBA,JPBA_AJ_2023_men,2023.0,men,JPBA Nシリーズ ショート [PartIII],-1.547,-4.528,0.983,96,crossed_condition(modelA),96,35.0,2.0,27.1,0.5535055350553505,JPBA_men,,195.85
+JPBA,JPBA_AJ_2024_men,2024.0,men,JPBA Nシリーズ ショート [PartI],3.244,0.869,5.535,96,crossed_condition(modelA),96,35.0,2.0,27.1,0.5535055350553505,JPBA_men,,201.24
+JPBA,JPBA_AJ_2024_men,2024.0,men,JPBA Mシリーズ ロング [PartII],-4.226,-6.716,-1.709,96,crossed_condition(modelA),96,49.0,2.76,28.45,0.5272407732864675,JPBA_men,,193.77
+JPBA,JPBA_AJ_2024_men,2024.0,men,JPBA Mシリーズ ミディアム [PartIII],-12.452,-14.953,-9.852,95,crossed_condition(modelA),95,41.0,2.1,30.05,0.4459234608985025,JPBA_men,,185.68
+JPBA,JPBA_AJ_2025_men,2025.0,men,JPBA全日本パターン 30ft [PartI],0.45,-2.476,3.607,96,crossed_condition(modelA),96,30.0,4.6,30.15,0.4145936981757877,JPBA_men,,198.31
+JPBA,JPBA_AJ_2025_men,2025.0,men,JPBA全日本パターン 38ft [PartII],8.351,5.959,11.096,96,crossed_condition(modelA),96,38.0,3.38,31.65,0.4454976303317535,JPBA_men,,206.21
+JPBA,JPBA_AJ_2025_men,2025.0,men,JPBA全日本パターン 47ft [PartIII],11.159,8.805,13.437,96,crossed_condition(modelA),96,47.0,3.58,31.7,0.3817034700315457,JPBA_men,,209.02
+JPBA,JPBA_AJ_2025_men,2025.0,men,JPBA全日本パターン 55ft [PartIV],5.311,2.768,7.698,96,crossed_condition(modelA),96,55.0,6.74,30.05,0.4242928452579035,JPBA_men,,203.17
+JPBA,JPBA_AJ_2026_men,2026.0,men,JPBA全日本パターン 47ft [PartI],2.801,0.549,5.248,96,crossed_condition(modelA),96,47.0,3.58,31.7,0.3817034700315457,JPBA_men,0.494,201.44
+JPBA,JPBA_AJ_2026_men,2026.0,men,JPBA全日本パターン 55ft [PartII],1.678,-1.187,4.434,96,crossed_condition(modelA),96,55.0,6.74,30.05,0.4242928452579035,JPBA_men,-0.63,200.32
+JPBA,JPBA_AJ_2026_men,2026.0,men,JPBA全日本パターン 30ft [PartIII],-2.661,-5.647,0.605,96,crossed_condition(modelA),96,30.0,4.6,30.15,0.4145936981757877,JPBA_men,-4.968,195.98
+JPBA,JPBA_AJ_2026_men,2026.0,men,JPBA全日本パターン 38ft [PartIV],1.768,-0.977,4.794,96,crossed_condition(modelA),96,38.0,3.38,31.65,0.4454976303317535,JPBA_men,-0.539,200.41
+JPBA,(multi-event),,men,JPBA JPBA Mシリーズ ショート [JPBA JPBA Mシリーズ ショート],-12.511,,,127,crossed_pattern_series(modelB),3,,,,,JPBA_men,,
+JPBA,(multi-event),,men,JPBA JPBA Mシリーズ ミディアム [JPBA JPBA Mシリーズ ミディアム],-9.785,,,171,crossed_pattern_series(modelB),6,,,,,JPBA_men,,
+JPBA,(multi-event),,men,JPBA JPBA Mシリーズ ロング [JPBA JPBA Mシリーズ ロング],2.677,,,169,crossed_pattern_series(modelB),6,,,,,JPBA_men,,
+JPBA,(multi-event),,men,JPBA JPBA Nシリーズ ショート [JPBA JPBA Nシリーズ ショート],3.176,,,132,crossed_pattern_series(modelB),3,,,,,JPBA_men,,
+JPBA,(multi-event),,men,JPBA JPBA全日本パターン 30ft [JPBA JPBA全日本パターン 30ft],-0.601,,,116,crossed_pattern_series(modelB),2,,,,,JPBA_men,,
+JPBA,(multi-event),,men,JPBA JPBA全日本パターン 38ft [JPBA JPBA全日本パターン 38ft],5.564,,,116,crossed_pattern_series(modelB),2,,,,,JPBA_men,,
+JPBA,(multi-event),,men,JPBA JPBA全日本パターン 47ft [JPBA JPBA全日本パターン 47ft],7.484,,,116,crossed_pattern_series(modelB),2,,,,,JPBA_men,,
+JPBA,(multi-event),,men,JPBA JPBA全日本パターン 55ft [JPBA JPBA全日本パターン 55ft],3.998,,,116,crossed_pattern_series(modelB),2,,,,,JPBA_men,,
+JPBA,JPBA_2019_第10回 HANDACUPプロボウリングマスターズ,2019.0,mixed,大会パターン(Kegelシート p1) [qual],10.085,9.076,11.111,137,crossed_condition(modelA),93,44.0,3.4,28.6,0.3863636363636363,JPBA_mixed,0.0,195.46
+JPBA,JPBA_2021_第11回 HANDACUPプロボウリングマスターズ,2021.0,mixed,大会パターン(Kegelシート p1) [qual],-25.487,-26.795,-24.226,55,crossed_condition(modelA),15,41.0,3.79,26.5,0.3132075471698113,JPBA_mixed,,191.63
+JPBA,JPBA_2022_ウェッブアイカップ2022 プロボウリングトーナメント,2022.0,mixed,大会パターン(Kegelシート p1) [qual],2.483,0.928,3.941,80,crossed_condition(modelA),80,42.0,,36.45,0.4679100383982447,JPBA_mixed,,199.92
+JPBA,JPBA_2022_コカ・コーラカップ2022千葉オープンボウリングトーナメント,2022.0,mixed,大会パターン(Kegelシート p1) [qual],8.439,7.3,9.487,61,crossed_condition(modelA),61,41.0,3.79,26.5,0.3132075471698113,JPBA_mixed,,209.7
+JPBA,JPBA_2023_第16回MKチャリティカップ,2023.0,mixed,大会パターン(Kegelシート p1) [qual],2.548,1.751,3.266,63,crossed_condition(modelA),63,42.0,3.62,32.25,0.4201550387596899,JPBA_mixed,,205.59
+JPBA,JPBA_2024_中日杯2024東海オープンボウリングトーナメント,2024.0,mixed,大会パターン(Kegelシート p1) [qual],-6.982,-7.462,-6.472,92,crossed_condition(modelA),92,43.0,,34.9,0.4383954154727793,JPBA_mixed,,190.35
+JPBA,JPBA_2025_中日杯2025東海オープンボウリングトーナメント,2025.0,mixed,大会パターン(Kegelシート p1) [qual],-3.83,-4.491,-3.097,93,crossed_condition(modelA),93,41.0,3.86,34.3,0.4344023323615161,JPBA_mixed,,193.41
+JPBA,JPBA_2026_さわやかカップ2026 第33回千葉オープンチャリティボウリングトーナメント,2026.0,mixed,大会パターン(Kegelシート p1) [qual],-12.219,-14.019,-10.383,43,crossed_condition(modelA),43,42.0,3.38,33.65,0.4279346210995542,JPBA_mixed,,193.2
+JPBA,JPBA_2026_中日杯2026東海オープンボウリングトーナメント,2026.0,mixed,大会パターン(Kegelシート p1) [qual],-0.524,-1.381,0.372,93,crossed_condition(modelA),93,42.0,4.35,33.2,0.4292168674698794,JPBA_mixed,,196.72
+JPBA,JPBA_2020_CRYSTAL CUP,2020.0,women,大会パターン(Kegelシート p1) [qual],3.603,1.042,6.554,47,crossed_condition(modelA),47,43.0,5.21,28.15,0.4280639431616341,JPBA_women,,204.35
+JPBA,JPBA_2020_第36回六甲クイーンズオープン,2020.0,women,大会パターン(Kegelシート p1) [qual],3.464,1.639,5.279,94,crossed_condition(modelA),93,43.0,5.21,28.15,0.4280639431616341,JPBA_women,,199.41
+JPBA,JPBA_2021_2021年度 下半期女子トーナメント出場優先順位決定戦,2021.0,women,大会パターン(Kegelシート p1) [qual],9.614,7.673,11.564,119,crossed_condition(modelA),116,43.0,5.53,24.35,0.4127310061601643,JPBA_women,,196.6
+JPBA,JPBA_2021_スカイAカップ 2021プロボウリングレディース新人戦,2021.0,women,大会パターン(Kegelシート p1) [qual],4.59,0.657,8.845,23,crossed_condition(modelA),23,44.0,3.02,28.89,,JPBA_women,,196.55
+JPBA,JPBA_2021_第2回 大岡産業レディース［THE OPEN］トーナメント,2021.0,women,大会パターン(Kegelシート p1) [qual],-4.083,-5.757,-1.869,83,crossed_condition(modelA),83,39.0,2.55,36.25,0.4841379310344827,JPBA_women,,194.42
+JPBA,JPBA_2022_2022年度 下半期女子トーナメント出場優先順位決定戦,2022.0,women,大会パターン(Kegelシート p1) [qual],6.07,4.177,8.507,126,crossed_condition(modelA),122,43.0,4.77,23.65,0.4249471458773785,JPBA_women,,191.37
+JPBA,JPBA_2022_第38回六甲クイーンズオープン,2022.0,women,大会パターン(Kegelシート p1) [qual],8.309,6.366,10.214,85,crossed_condition(modelA),85,42.0,4.11,30.35,0.4118616144975288,JPBA_women,,206.26
+JPBA,JPBA_2023_2023年度 下半期女子トーナメント出場優先順位決定戦,2023.0,women,大会パターン(Kegelシート p1) [qual],8.116,6.233,10.312,150,crossed_condition(modelA),144,43.0,5.5,24.7,0.4109311740890688,JPBA_women,11.146,194.66
+JPBA,JPBA_2023_ちゃおちゃおボウリング大会 ～2023 ちゃおちゃおハウス女子プロボウリングトーナメント～,2023.0,women,大会パターン(Kegelシート p1) [qual],12.575,10.836,14.427,117,crossed_condition(modelA),117,43.0,,28.85,0.4038128249566724,JPBA_women,13.2,208.72
+JPBA,JPBA_2023_コカ・コーラカップ2023第30回千葉オープン女子ボウリングトーナメント,2023.0,women,大会パターン(Kegelシート p1) [qual],-2.728,-4.753,-0.342,35,crossed_condition(modelA),35,41.0,3.79,26.5,0.3132075471698113,JPBA_women,,196.61
+JPBA,JPBA_2023_大岡産業レディース[THE OPEN]トーナメント2023,2023.0,women,大会パターン(Kegelシート p1) [qual],4.789,2.717,6.98,84,crossed_condition(modelA),84,42.0,3.38,34.25,0.4496350364963504,JPBA_women,4.892,204.27
+JPBA,JPBA_2023_第39回六甲クイーンズオープン,2023.0,women,大会パターン(Kegelシート p1) [qual],9.352,7.376,11.65,84,crossed_condition(modelA),84,43.0,5.2,30.3,0.4125412541254125,JPBA_women,9.562,208.51
+JPBA,JPBA_2024_「Glicoセブンティーンアイス杯」第11回プロアマボウリングトーナメント,2024.0,women,大会パターン(Kegelシート p1) [qual],6.852,5.836,7.884,63,crossed_condition(modelA),52,44.0,6.43,31.35,0.5087719298245613,JPBA_women,,195.54
+JPBA,JPBA_2025_さわやかカップ2025 第32回千葉オープン女子チャリティボウリングトーナメント,2025.0,women,大会パターン(Kegelシート p1) [qual],-6.686,-10.3,-3.366,43,crossed_condition(modelA),43,42.0,2.82,30.55,0.3338788870703764,JPBA_women,,189.12
+JPBA,JPBA_2025_大岡産業レディース[THE OPEN]トーナメント2025,2025.0,women,大会パターン(Kegelシート p1) [qual],3.059,1.322,5.325,85,crossed_condition(modelA),84,41.0,3.19,27.75,0.4954954954954955,JPBA_women,,203.13
+JPBA,JPBA_2025_第41回六甲クイーンズオープン,2025.0,women,大会パターン(Kegelシート p1) [qual],5.042,3.305,7.095,84,crossed_condition(modelA),84,44.0,3.38,33.35,0.424287856071964,JPBA_women,,205.03
+JPBA,JPBA_2026_「Glicoセブンティーンアイス杯」第13回プロアマボウリングトーナメント,2026.0,women,大会パターン(Kegelシート p1) [qual],0.569,-3.953,4.574,47,crossed_condition(modelA),47,43.0,6.74,33.4,0.4565868263473054,JPBA_women,,195.15
+JPBA,JPBA_2026_「サンスクエアボウル グランドフィナーレ 女子プロボウリングトーナメント Presented by 𠮷川高広税理士事務所 ～55年の歴史に感謝を込めて～」,2026.0,women,大会パターン(Kegelシート p1) [qual],12.004,9.271,15.033,51,crossed_condition(modelA),51,42.0,5.43,29.7,0.4444444444444444,JPBA_women,,205.39
+JPBA,JPBA_2026_第19回MKチャリティカップ,2026.0,women,大会パターン(Kegelシート p1) [qual],-0.045,-3.329,3.139,49,crossed_condition(modelA),49,42.0,3.82,32.75,0.4351145038167939,JPBA_women,,193.92
+JPBA,JPBA_AJ_2019_women,2019.0,women,JPBA Nシリーズ ミディアム [PartI],1.454,-1.163,4.159,72,crossed_condition(modelA),72,41.0,3.79,26.5,0.3132075471698113,JPBA_women,,200.36
+JPBA,JPBA_AJ_2019_women,2019.0,women,JPBA Nシリーズ ロング [PartII],10.411,8.312,12.838,72,crossed_condition(modelA),72,47.0,4.5,30.75,0.2878048780487804,JPBA_women,,209.32
+JPBA,JPBA_AJ_2019_women,2019.0,women,JPBA Nシリーズ ショート [PartIII],4.164,1.348,7.295,72,crossed_condition(modelA),72,35.0,2.0,27.1,0.5535055350553505,JPBA_women,,203.07
+JPBA,JPBA_AJ_2020_women,2020.0,women,JPBA Nシリーズ ミディアム [PartI],5.155,2.544,7.26,72,crossed_condition(modelA),72,41.0,3.79,26.5,0.3132075471698113,JPBA_women,,203.82
+JPBA,JPBA_AJ_2020_women,2020.0,women,JPBA Nシリーズ ショート [PartII],8.397,5.196,11.508,71,crossed_condition(modelA),71,35.0,2.0,27.1,0.5535055350553505,JPBA_women,,206.93
+JPBA,JPBA_AJ_2020_women,2020.0,women,JPBA Nシリーズ ロング [PartIII],11.343,8.224,14.068,71,crossed_condition(modelA),71,47.0,4.5,30.75,0.2878048780487804,JPBA_women,,209.87
+JPBA,JPBA_AJ_2021_women,2021.0,women,JPBA Nシリーズ ロング [PartI],10.452,8.047,13.12,72,crossed_condition(modelA),72,47.0,4.5,30.75,0.2878048780487804,JPBA_women,,210.43
+JPBA,JPBA_AJ_2021_women,2021.0,women,JPBA Nシリーズ ミディアム [PartII],2.289,-0.619,4.816,72,crossed_condition(modelA),72,41.0,3.79,26.5,0.3132075471698113,JPBA_women,,202.27
+JPBA,JPBA_AJ_2021_women,2021.0,women,JPBA Nシリーズ ショート [PartIII],2.936,0.619,5.493,72,crossed_condition(modelA),72,35.0,2.0,27.1,0.5535055350553505,JPBA_women,,202.91
+JPBA,JPBA_AJ_2022_women,2022.0,women,JPBA Mシリーズ ミディアム [PartI],-11.217,-13.179,-9.094,72,crossed_condition(modelA),72,41.0,2.1,30.05,0.4459234608985025,JPBA_women,,188.76
+JPBA,JPBA_AJ_2022_women,2022.0,women,JPBA Nシリーズ ショート [PartII],-3.305,-6.767,0.572,72,crossed_condition(modelA),72,35.0,2.0,27.1,0.5535055350553505,JPBA_women,,196.67
+JPBA,JPBA_AJ_2022_women,2022.0,women,JPBA Mシリーズ ロング [PartIII],-4.11,-7.054,-1.215,72,crossed_condition(modelA),72,49.0,2.76,28.45,0.5272407732864675,JPBA_women,,195.87
+JPBA,JPBA_AJ_2023_women,2023.0,women,JPBA Mシリーズ ロング [PartI],-9.428,-11.451,-7.259,72,crossed_condition(modelA),72,49.0,2.76,28.45,0.5272407732864675,JPBA_women,-10.226,191.46
+JPBA,JPBA_AJ_2023_women,2023.0,women,JPBA Mシリーズ ミディアム [PartII],-17.331,-19.502,-15.381,72,crossed_condition(modelA),72,41.0,2.1,30.05,0.4459234608985025,JPBA_women,-18.129,183.56
+JPBA,JPBA_AJ_2023_women,2023.0,women,JPBA Nシリーズ ショート [PartIII],-9.646,-12.512,-6.829,72,crossed_condition(modelA),72,35.0,2.0,27.1,0.5535055350553505,JPBA_women,-10.444,191.25
+JPBA,JPBA_AJ_2024_women,2024.0,women,JPBA Nシリーズ ショート [PartI],-4.019,-6.559,-1.453,51,crossed_condition(modelA),51,35.0,2.0,27.1,0.5535055350553505,JPBA_women,,198.13
+JPBA,JPBA_AJ_2024_women,2024.0,women,JPBA Mシリーズ ロング [PartII],-9.613,-12.362,-6.37,51,crossed_condition(modelA),51,49.0,2.76,28.45,0.5272407732864675,JPBA_women,,192.54
+JPBA,JPBA_AJ_2024_women,2024.0,women,JPBA Mシリーズ ミディアム [PartIII],-17.12,-19.381,-14.794,70,crossed_condition(modelA),70,41.0,2.1,30.05,0.4459234608985025,JPBA_women,,185.07
+JPBA,JPBA_AJ_2025_women,2025.0,women,JPBA全日本パターン 30ft [PartI],-8.813,-11.42,-5.958,72,crossed_condition(modelA),72,30.0,4.6,30.15,0.4145936981757877,JPBA_women,,192.67
+JPBA,JPBA_AJ_2025_women,2025.0,women,JPBA全日本パターン 38ft [PartII],-2.165,-5.407,0.8,72,crossed_condition(modelA),72,38.0,3.38,31.65,0.4454976303317535,JPBA_women,,199.31
+JPBA,JPBA_AJ_2025_women,2025.0,women,JPBA全日本パターン 47ft [PartIII],5.154,2.253,8.104,72,crossed_condition(modelA),72,47.0,3.58,31.7,0.3817034700315457,JPBA_women,,206.63
+JPBA,JPBA_AJ_2025_women,2025.0,women,JPBA全日本パターン 55ft [PartIV],-7.128,-10.033,-4.479,72,crossed_condition(modelA),72,55.0,6.74,30.05,0.4242928452579035,JPBA_women,,194.35
+JPBA,JPBA_AJ_2026_women,2026.0,women,JPBA全日本パターン 47ft [PartI],-4.973,-8.093,-1.656,72,crossed_condition(modelA),72,47.0,3.58,31.7,0.3817034700315457,JPBA_women,,196.9
+JPBA,JPBA_AJ_2026_women,2026.0,women,JPBA全日本パターン 55ft [PartII],-11.424,-14.517,-8.498,72,crossed_condition(modelA),72,55.0,6.74,30.05,0.4242928452579035,JPBA_women,,190.44
+JPBA,JPBA_AJ_2026_women,2026.0,women,JPBA全日本パターン 30ft [PartIII],-13.156,-15.601,-10.423,72,crossed_condition(modelA),72,30.0,4.6,30.15,0.4145936981757877,JPBA_women,,188.71
+JPBA,JPBA_AJ_2026_women,2026.0,women,JPBA全日本パターン 38ft [PartIV],-12.774,-15.918,-9.411,72,crossed_condition(modelA),72,38.0,3.38,31.65,0.4454976303317535,JPBA_women,,189.09
+JPBA,(multi-event),,women,JPBA JPBA Mシリーズ ミディアム [JPBA JPBA Mシリーズ ミディアム],-5.597,,,101,crossed_pattern_series(modelB),3,,,,,JPBA_women,,
+JPBA,(multi-event),,women,JPBA JPBA Mシリーズ ロング [JPBA JPBA Mシリーズ ロング],2.067,,,98,crossed_pattern_series(modelB),3,,,,,JPBA_women,,
+JPBA,(multi-event),,women,JPBA JPBA Nシリーズ ショート [JPBA JPBA Nシリーズ ショート],4.025,,,128,crossed_pattern_series(modelB),6,,,,,JPBA_women,,
+JPBA,(multi-event),,women,JPBA JPBA Nシリーズ ミディアム [JPBA JPBA Nシリーズ ミディアム],1.831,,,97,crossed_pattern_series(modelB),3,,,,,JPBA_women,,
+JPBA,(multi-event),,women,JPBA JPBA Nシリーズ ロング [JPBA JPBA Nシリーズ ロング],9.607,,,97,crossed_pattern_series(modelB),3,,,,,JPBA_women,,
+JPBA,(multi-event),,women,JPBA JPBA全日本パターン 30ft [JPBA JPBA全日本パターン 30ft],-7.058,,,91,crossed_pattern_series(modelB),2,,,,,JPBA_women,,
+JPBA,(multi-event),,women,JPBA JPBA全日本パターン 38ft [JPBA JPBA全日本パターン 38ft],-3.543,,,91,crossed_pattern_series(modelB),2,,,,,JPBA_women,,
+JPBA,(multi-event),,women,JPBA JPBA全日本パターン 47ft [JPBA JPBA全日本パターン 47ft],4.017,,,91,crossed_pattern_series(modelB),2,,,,,JPBA_women,,
+JPBA,(multi-event),,women,JPBA JPBA全日本パターン 55ft [JPBA JPBA全日本パターン 55ft],-5.35,,,91,crossed_pattern_series(modelB),2,,,,,JPBA_women,,
+PBA,PBA_2021_2021-kia-pba-tournament-champions,2021.0,men,(pattern unknown; event condition) [qual],4.123,1.942,6.209,64,crossed_condition(modelA),64,,,,,PBA_USBC_PWBA,,219.14
+PBA,PBA_2021_pba-airport-lanes-open,2021.0,men,(pattern unknown; event condition) [qual],-1.402,-3.843,1.029,125,crossed_condition(modelA),107,,,,,PBA_USBC_PWBA,,194.39
+PBA,PBA_2021_pba-allstate-liberty-lanes-midwestcentral-open,2021.0,men,(pattern unknown; event condition) [qual],-3.375,-7.918,1.829,43,crossed_condition(modelA),40,,,,,PBA_USBC_PWBA,,198.24
+PBA,PBA_2021_pba-amf-country-club-lanes-open,2021.0,men,(pattern unknown; event condition) [qual],-7.782,-11.149,-4.509,58,crossed_condition(modelA),56,,,,,PBA_USBC_PWBA,,187.95
+PBA,PBA_2021_pba-amf-strathmore-lanes-rpi-open,2021.0,men,(pattern unknown; event condition) [qual],-4.522,-7.117,-2.038,69,crossed_condition(modelA),65,,,,,PBA_USBC_PWBA,,195.25
+PBA,PBA_2021_pba-amf-towson-lanes-open,2021.0,men,(pattern unknown; event condition) [qual],14.382,11.493,17.257,126,crossed_condition(modelA),113,,,,,PBA_USBC_PWBA,,207.58
+PBA,PBA_2021_pba-amf-woodlawn-lanes-open,2021.0,men,(pattern unknown; event condition) [qual],20.807,17.367,24.512,65,crossed_condition(modelA),63,,,,,PBA_USBC_PWBA,,218.78
+PBA,PBA_2021_pba-boss-snow-plowsobrien-auto-central-open,2021.0,men,Carmen Salvino 44 [qual],-2.773,-7.018,0.539,46,crossed_condition(modelA),42,,,,,PBA_USBC_PWBA,,200.82
+PBA,PBA_2021_pba-bowl-vard-lanes-open,2021.0,men,(pattern unknown; event condition) [qual],1.225,-3.793,5.958,36,crossed_condition(modelA),34,,,,,PBA_USBC_PWBA,,201.1
+PBA,PBA_2021_pba-bowlero-deptford-open,2021.0,men,(pattern unknown; event condition) [qual],8.811,5.641,12.142,79,crossed_condition(modelA),70,,,,,PBA_USBC_PWBA,,203.6
+PBA,PBA_2021_pba-bowlero-lakeside-midwest-open,2021.0,men,(pattern unknown; event condition) [qual],4.594,-0.901,11.755,20,crossed_condition(modelA),18,,,,,PBA_USBC_PWBA,,200.95
+PBA,PBA_2021_pba-bowleroevansville-centralmidwest-open-one-day-event,2021.0,men,(pattern unknown; event condition) [qual],-2.021,-5.624,1.554,70,crossed_condition(modelA),63,,,,,PBA_USBC_PWBA,,192.46
+PBA,PBA_2021_pba-bowlerogrove-city-central-open,2021.0,men,(pattern unknown; event condition) [qual],-1.669,-4.915,1.532,59,crossed_condition(modelA),56,,,,,PBA_USBC_PWBA,,197.6
+PBA,PBA_2021_pba-bowlers-discount-pro-shop-open,2021.0,men,(pattern unknown; event condition) [qual],-8.044,-10.192,-5.484,96,crossed_condition(modelA),94,,,,,PBA_USBC_PWBA,,188.48
+PBA,PBA_2021_pba-bowlers-supplystorm-open,2021.0,men,(pattern unknown; event condition) [qual],-1.293,-3.242,1.042,92,crossed_condition(modelA),88,,,,,PBA_USBC_PWBA,,195.12
+PBA,PBA_2021_pba-bowlerstorecom-presented-moxys-xtra-pair,2021.0,men,(pattern unknown; event condition) [qual],-19.115,-21.067,-17.26,95,crossed_condition(modelA),95,,,,,PBA_USBC_PWBA,,191.12
+PBA,PBA_2021_pba-brighton-construction-myrtle-beach-open,2021.0,men,(pattern unknown; event condition) [qual],5.388,2.958,7.754,172,crossed_condition(modelA),135,,,,,PBA_USBC_PWBA,,195.54
+PBA,PBA_2021_pba-brunswicksouth-lanes-central-open,2021.0,men,Scorpion 42 [qual],8.352,6.057,11.642,60,crossed_condition(modelA),51,,,,,PBA_USBC_PWBA,,206.73
+PBA,PBA_2021_pba-celeste-walker-midwest-open,2021.0,men,(pattern unknown; event condition) [qual],-1.272,-4.259,1.99,93,crossed_condition(modelA),83,,,,,PBA_USBC_PWBA,,194.23
+PBA,PBA_2021_pba-chesapeake-open,2021.0,men,(pattern unknown; event condition) [qual],2.988,0.291,5.201,144,crossed_condition(modelA),140,,,,,PBA_USBC_PWBA,,203.58
+PBA,PBA_2021_pba-coatings-solutions-open,2021.0,men,(pattern unknown; event condition) [qual],-1.814,-5.173,2.229,56,crossed_condition(modelA),49,,,,,PBA_USBC_PWBA,,201.71
+PBA,PBA_2021_pba-colony-park-lanes-challenge-non-champions,2021.0,men,(pattern unknown; event condition) [qual],-4.342,-7.671,-1.479,84,crossed_condition(modelA),76,,,,,PBA_USBC_PWBA,,185.08
+PBA,PBA_2021_pba-daniel-adams-construction-open,2021.0,men,Cheetah 33 [qual],-0.217,-2.603,2.042,87,crossed_condition(modelA),79,,,,,PBA_USBC_PWBA,,192.6
+PBA,PBA_2021_pba-debbie-leo-nunan-memorial-central-open,2021.0,men,Wayne Webb 38 [qual],-10.213,-13.267,-7.011,75,crossed_condition(modelA),67,,,,,PBA_USBC_PWBA,,187.12
+PBA,PBA_2021_pba-east-providence-lanes-open,2021.0,men,(pattern unknown; event condition) [qual],-2.335,-6.142,0.988,61,crossed_condition(modelA),56,,,,,PBA_USBC_PWBA,,195.91
+PBA,PBA_2021_pba-ernst-apparel-central-open,2021.0,men,(pattern unknown; event condition) [qual],-12.23,-14.536,-9.791,85,crossed_condition(modelA),81,,,,,PBA_USBC_PWBA,,193.09
+PBA,PBA_2021_pba-family-ford-blufftonez-bowl-central-open-rpi-qualifier,2021.0,men,(pattern unknown; event condition) [qual],-11.132,-14.162,-7.527,56,crossed_condition(modelA),53,,,,,PBA_USBC_PWBA,,190.47
+PBA,PBA_2021_pba-farmers-state-bank-centralmidwest-open,2021.0,men,Wolf 32 [qual],-8.82,-12.328,-4.807,60,crossed_condition(modelA),53,,,,,PBA_USBC_PWBA,,190.3
+PBA,PBA_2021_pba-fix-auto-daffodil-bowl-open,2021.0,men,Scorpion 42 [qual],2.063,-1.484,5.045,48,crossed_condition(modelA),47,,,,,PBA_USBC_PWBA,,197.92
+PBA,PBA_2021_pba-fort-sill-southwest-open,2021.0,men,(pattern unknown; event condition) [qual],-1.817,-5.748,1.336,79,crossed_condition(modelA),72,,,,,PBA_USBC_PWBA,,195.36
+PBA,PBA_2021_pba-grand-casinohotel-southwest-region-invitational,2021.0,men,(pattern unknown; event condition) [qual],-1.141,-4.48,2.001,32,crossed_condition(modelA),32,,,,,PBA_USBC_PWBA,,206.55
+PBA,PBA_2021_pba-grand-casinohotel-southwest-region-super-open,2021.0,men,(pattern unknown; event condition) [qual],2.239,-0.539,4.927,86,crossed_condition(modelA),78,,,,,PBA_USBC_PWBA,,197.74
+PBA,PBA_2021_pba-greater-anderson-central-open-one-day-event,2021.0,men,Scorpion 42 [qual],-3.348,-6.67,0.059,38,crossed_condition(modelA),34,,,,,PBA_USBC_PWBA,,194.31
+PBA,PBA_2021_pba-guaranteed-rate-world-championship-wsob-ptq-pro-tour-qualifier,2021.0,men,(pattern unknown; event condition) [qual],-17.092,-19.419,-14.885,77,crossed_condition(modelA),76,,,,,PBA_USBC_PWBA,,186.02
+PBA,PBA_2021_pba-il-valley-super-bowl-midwest-open,2021.0,men,(pattern unknown; event condition) [qual],5.745,1.044,10.555,58,crossed_condition(modelA),50,,,,,PBA_USBC_PWBA,,202.65
+PBA,PBA_2021_pba-jeanne-naccarato-womens-open,2021.0,women,(pattern unknown; event condition) [qual],30.807,25.193,35.794,23,crossed_condition(modelA),19,,,,,PBA_USBC_PWBA,,206.67
+PBA,PBA_2021_pba-jim-kent-memorial-rpi-qualifier,2021.0,men,(pattern unknown; event condition) [qual],10.743,7.034,14.69,60,crossed_condition(modelA),55,,,,,PBA_USBC_PWBA,,208.29
+PBA,PBA_2021_pba-jonesboro-open,2021.0,men,(pattern unknown; event condition) [qual],-12.46,-15.004,-10.615,117,crossed_condition(modelA),109,,,,,PBA_USBC_PWBA,,192.02
+PBA,PBA_2021_pba-lightning-strikes-challenge,2021.0,men,Mark Roth 42 [qual],13.669,9.618,17.366,67,crossed_condition(modelA),56,,,,,PBA_USBC_PWBA,,206.98
+PBA,PBA_2021_pba-lubbock-sports-open,2021.0,men,(pattern unknown; event condition) [qual],-1.035,-3.289,1.343,121,crossed_condition(modelA),113,,,,,PBA_USBC_PWBA,,204.17
+PBA,PBA_2021_pba-mahoning-county-convention-visitors-bureauboardman-printing-central-open,2021.0,men,(pattern unknown; event condition) [qual],2.557,-0.679,5.794,98,crossed_condition(modelA),88,,,,,PBA_USBC_PWBA,,200.49
+PBA,PBA_2021_pba-mike-berlin-midwest-classic,2021.0,men,(pattern unknown; event condition) [qual],-5.116,-9.2,-1.715,27,crossed_condition(modelA),25,,,,,PBA_USBC_PWBA,,191.89
+PBA,PBA_2021_pba-mike-berlin-womens-midwest-classic,2021.0,women,(pattern unknown; event condition) [qual],11.185,-0.603,20.717,8,crossed_condition(modelA),3,,,,,PBA_USBC_PWBA,,181.75
+PBA,PBA_2021_pba-mk-jetting-and-televising-central-open-one-day-event,2021.0,men,Viper 36 [qual],3.219,-0.001,7.192,39,crossed_condition(modelA),37,,,,,PBA_USBC_PWBA,,204.52
+PBA,PBA_2021_pba-monroe-sport-center-central-challange-one-daynon-champions-event,2021.0,men,(pattern unknown; event condition) [qual],3.132,-0.268,7.552,53,crossed_condition(modelA),47,,,,,PBA_USBC_PWBA,,194.73
+PBA,PBA_2021_pba-northwest-dave-husted-open,2021.0,men,(pattern unknown; event condition) [qual],8.685,3.992,12.894,39,crossed_condition(modelA),35,,,,,PBA_USBC_PWBA,,202.49
+PBA,PBA_2021_pba-northwest-drake-mechanical-open,2021.0,men,(pattern unknown; event condition) [qual],8.048,3.46,12.606,56,crossed_condition(modelA),42,,,,,PBA_USBC_PWBA,,201.59
+PBA,PBA_2021_pba-northwest-premisant-car-dealership-dual-pattern-challenge-reduced-entry,2021.0,men,Mark Roth 42 [qual],1.255,-1.745,4.584,41,crossed_condition(modelA),36,,,,,PBA_USBC_PWBA,,191.58
+PBA,PBA_2021_pba-northwestwest-klamath-open,2021.0,men,(pattern unknown; event condition) [qual],2.806,-1.144,6.359,25,crossed_condition(modelA),24,,,,,PBA_USBC_PWBA,,201.72
+PBA,PBA_2021_pba-odessa-southwest-spring-open,2021.0,men,Don Johnson 40 [qual],-6.475,-10.183,-2.795,52,crossed_condition(modelA),45,,,,,PBA_USBC_PWBA,,187.31
+PBA,PBA_2021_pba-odessa-southwest-super-open,2021.0,men,(pattern unknown; event condition) [qual],-4.39,-7.581,-0.976,59,crossed_condition(modelA),54,,,,,PBA_USBC_PWBA,,192.06
+PBA,PBA_2021_pba-petersen-classic-midwestcentral-championship,2021.0,men,(pattern unknown; event condition) [qual],-19.866,-24.716,-14.96,14,crossed_condition(modelA),13,,,,,PBA_USBC_PWBA,,178.77
+PBA,PBA_2021_pba-plaza-bowl-rpi-midwest-open,2021.0,men,(pattern unknown; event condition) [qual],1.962,-2.951,6.62,39,crossed_condition(modelA),35,,,,,PBA_USBC_PWBA,,201.06
+PBA,PBA_2021_pba-premisant-car-dealership-non-champions-reduced-entry,2021.0,men,Mark Roth 42 [qual],13.821,8.882,19.084,29,crossed_condition(modelA),29,,,,,PBA_USBC_PWBA,,208.32
+PBA,PBA_2021_pba-pro-bowl-west-centralmidwest-challenge-non-champions-event,2021.0,men,Bear 41 [qual],-3.748,-6.501,-0.921,65,crossed_condition(modelA),61,,,,,PBA_USBC_PWBA,,186.73
+PBA,PBA_2021_pba-rockaway-lanes-open,2021.0,men,(pattern unknown; event condition) [qual],6.604,4.158,9.349,79,crossed_condition(modelA),73,,,,,PBA_USBC_PWBA,,202.28
+PBA,PBA_2021_pba-st-charles-lanes-midwest-open,2021.0,men,Dragon 45 [qual],-6.142,-8.954,-2.945,58,crossed_condition(modelA),49,,,,,PBA_USBC_PWBA,,192.63
+PBA,PBA_2021_pba-strike-it-big-oviedo-rpi-south-open,2021.0,men,(pattern unknown; event condition) [qual],-5.454,-8.387,-2.752,96,crossed_condition(modelA),81,,,,,PBA_USBC_PWBA,,188.74
+PBA,PBA_2021_pba-strikerz-presented-angel-winds-resort,2021.0,men,Wolf 32 [qual],2.863,-1.577,7.344,57,crossed_condition(modelA),47,,,,,PBA_USBC_PWBA,,195.4
+PBA,PBA_2021_pba-ten-pin-alley-open,2021.0,men,(pattern unknown; event condition) [qual],1.508,-1.319,4.829,40,crossed_condition(modelA),35,,,,,PBA_USBC_PWBA,,197.84
+PBA,PBA_2021_pba-venessa-brown-homes-west-open,2021.0,men,(pattern unknown; event condition) [qual],13.854,10.426,17.37,56,crossed_condition(modelA),51,,,,,PBA_USBC_PWBA,,207.44
+PBA,PBA_2021_pba-wallingford-bowl-open,2021.0,men,(pattern unknown; event condition) [qual],6.372,2.999,9.771,67,crossed_condition(modelA),59,,,,,PBA_USBC_PWBA,,201.08
+PBA,PBA_2021_pba-waxahachie-southwest-challenge-non-champions-event,2021.0,men,(pattern unknown; event condition) [qual],5.863,2.267,9.635,80,crossed_condition(modelA),61,,,,,PBA_USBC_PWBA,,194.77
+PBA,PBA_2021_pba-west-casino-morongo-open,2021.0,men,(pattern unknown; event condition) [qual],10.405,7.414,13.581,91,crossed_condition(modelA),78,,,,,PBA_USBC_PWBA,,204.55
+PBA,PBA_2021_pba-west-channel-lumber-open,2021.0,men,(pattern unknown; event condition) [qual],-7.476,-10.88,-4.572,44,crossed_condition(modelA),38,,,,,PBA_USBC_PWBA,,187.37
+PBA,PBA_2021_pba-west-glendale-open-reduced-entry-fee,2021.0,men,Earl Anthony 43 [qual],-3.699,-7.801,0.085,51,crossed_condition(modelA),43,,,,,PBA_USBC_PWBA,,191.93
+PBA,PBA_2021_pba-west-non-champions-presented-south-point,2021.0,men,(pattern unknown; event condition) [qual],12.181,9.01,15.454,89,crossed_condition(modelA),74,,,,,PBA_USBC_PWBA,,201.38
+PBA,PBA_2021_pba-west-phoenix-open-presented-carl-and-cathy-ong-realtor,2021.0,men,(pattern unknown; event condition) [qual],-8.74,-10.914,-6.366,79,crossed_condition(modelA),70,,,,,PBA_USBC_PWBA,,185.29
+PBA,PBA_2021_pba-west-pinole-valley-open-presented-galvan-dental-care,2021.0,men,(pattern unknown; event condition) [qual],-9.194,-13.215,-5.588,78,crossed_condition(modelA),63,,,,,PBA_USBC_PWBA,,183.65
+PBA,PBA_2021_pba-westnorthwest-beehive-open,2021.0,men,Bear 41 [qual],-8.921,-12.323,-5.752,77,crossed_condition(modelA),63,,,,,PBA_USBC_PWBA,,189.66
+PBA,PBA_2021_pba-westnorthwest-caveman-open,2021.0,men,Del Ballard 34 [qual],6.967,3.159,12.272,46,crossed_condition(modelA),45,,,,,PBA_USBC_PWBA,,203.13
+PBA,PBA_2022_2021-pba-regional-players-invitational,2022.0,men,(pattern unknown; event condition) [qual],2.068,0.118,3.559,115,crossed_condition(modelA),111,,,,,PBA_USBC_PWBA,4.342,209.48
+PBA,PBA_2022_guaranteed-rate-pba-world-series-bowling-ptq,2022.0,men,(pattern unknown; event condition) [qual],-6.811,-9.974,-3.779,76,crossed_condition(modelA),74,,,,,PBA_USBC_PWBA,-4.486,199.46
+PBA,PBA_2022_kia-pba-tournament-champions,2022.0,men,(pattern unknown; event condition) [qual],-2.667,-5.331,-0.396,64,crossed_condition(modelA),64,,,,,PBA_USBC_PWBA,-2.018,212.59
+PBA,PBA_2022_pba-50-crystal-lanes-open,2022.0,men,(pattern unknown; event condition) [qual],15.037,12.046,18.349,100,crossed_condition(modelA),61,,,,,PBA_USBC_PWBA,13.891,201.42
+PBA,PBA_2022_pba-battle-black-oak-members-only,2022.0,men,(pattern unknown; event condition) [qual],2.875,-0.261,6.148,44,crossed_condition(modelA),41,,,,,PBA_USBC_PWBA,5.721,199.98
+PBA,PBA_2022_pba-beehive-open,2022.0,men,(pattern unknown; event condition) [qual],-10.878,-13.886,-7.753,82,crossed_condition(modelA),69,,,,,PBA_USBC_PWBA,-7.627,181.89
+PBA,PBA_2022_pba-booster-club-hampton-roads-open-super-regional,2022.0,men,(pattern unknown; event condition) [qual],-1.731,-3.809,0.589,119,crossed_condition(modelA),115,,,,,PBA_USBC_PWBA,-1.704,194.2
+PBA,PBA_2022_pba-boss-snow-plowsobrien-autoradical-central-open,2022.0,men,(pattern unknown; event condition) [qual],4.848,1.891,8.087,56,crossed_condition(modelA),54,,,,,PBA_USBC_PWBA,6.465,207.56
+PBA,PBA_2022_pba-bowlero-jacksonville-open,2022.0,men,(pattern unknown; event condition) [qual],-7.602,-10.675,-5.199,96,crossed_condition(modelA),85,,,,,PBA_USBC_PWBA,-7.095,185.67
+PBA,PBA_2022_pba-bowlero-lakeside-midwest-open,2022.0,men,(pattern unknown; event condition) [qual],-6.408,-9.319,-3.307,48,crossed_condition(modelA),43,,,,,PBA_USBC_PWBA,-6.248,187.73
+PBA,PBA_2022_pba-bowlero-spring-hill-open,2022.0,men,(pattern unknown; event condition) [qual],-11.973,-14.857,-9.666,122,crossed_condition(modelA),104,,,,,PBA_USBC_PWBA,-10.557,180.76
+PBA,PBA_2022_pba-bowleroevansville-centralmidwest-open-one-day-event,2022.0,men,(pattern unknown; event condition) [qual],-7.311,-10.573,-4.475,71,crossed_condition(modelA),67,,,,,PBA_USBC_PWBA,-4.972,191.14
+PBA,PBA_2022_pba-bowlerofindlay-central-open-one-daypba-members-only-event,2022.0,men,(pattern unknown; event condition) [qual],-19.501,-22.516,-16.598,57,crossed_condition(modelA),56,,,,,PBA_USBC_PWBA,-16.931,179.45
+PBA,PBA_2022_pba-bowlerogrove-city-central-open,2022.0,men,(pattern unknown; event condition) [qual],-4.476,-7.85,-1.024,58,crossed_condition(modelA),53,,,,,PBA_USBC_PWBA,-1.74,193.05
+PBA,PBA_2022_pba-bowlers-discount-pro-shop-open,2022.0,men,(pattern unknown; event condition) [qual],3.281,0.998,5.55,112,crossed_condition(modelA),106,,,,,PBA_USBC_PWBA,5.972,198.36
+PBA,PBA_2022_pba-bowlers-supplystorm-open,2022.0,men,(pattern unknown; event condition) [qual],1.148,-1.121,3.845,106,crossed_condition(modelA),99,,,,,PBA_USBC_PWBA,1.227,197.65
+PBA,PBA_2022_pba-bowlerstorecom-classic-presented-moxys-xtra-pair,2022.0,men,(pattern unknown; event condition) [qual],-12.791,-15.018,-10.768,93,crossed_condition(modelA),93,,,,,PBA_USBC_PWBA,-10.67,191.47
+PBA,PBA_2022_pba-brighton-construction-myrtle-beach-open,2022.0,men,(pattern unknown; event condition) [qual],-0.559,-2.827,1.884,147,crossed_condition(modelA),130,,,,,PBA_USBC_PWBA,-0.307,189.75
+PBA,PBA_2022_pba-capstone-health-alliance-asheville-open,2022.0,men,(pattern unknown; event condition) [qual],-3.967,-7.333,-0.858,87,crossed_condition(modelA),80,,,,,PBA_USBC_PWBA,-4.203,188.07
+PBA,PBA_2022_pba-casino-morongo-open,2022.0,men,(pattern unknown; event condition) [qual],7.254,3.622,9.911,71,crossed_condition(modelA),61,,,,,PBA_USBC_PWBA,10.053,199.96
+PBA,PBA_2022_pba-celeste-walker-midwestcentral-open,2022.0,men,(pattern unknown; event condition) [qual],-0.554,-3.396,2.015,87,crossed_condition(modelA),79,,,,,PBA_USBC_PWBA,1.72,196.69
+PBA,PBA_2022_pba-century-lanes-clean-air-solutions-gilberts-service-co-crawlspace-solutions,2022.0,men,(pattern unknown; event condition) [qual],-7.109,-9.461,-4.696,74,crossed_condition(modelA),71,,,,,PBA_USBC_PWBA,-6.909,190.48
+PBA,PBA_2022_pba-championsedge-bowling-matthews-open-non-champions,2022.0,men,(pattern unknown; event condition) [qual],-5.589,-8.368,-2.667,67,crossed_condition(modelA),62,,,,,PBA_USBC_PWBA,-5.532,186.58
+PBA,PBA_2022_pba-channel-lumber-open,2022.0,men,(pattern unknown; event condition) [qual],1.875,-2.404,5.997,45,crossed_condition(modelA),43,,,,,PBA_USBC_PWBA,4.174,196.59
+PBA,PBA_2022_pba-dave-husted-open-members-only,2022.0,men,(pattern unknown; event condition) [qual],-3.17,-7.433,0.749,44,crossed_condition(modelA),41,,,,,PBA_USBC_PWBA,1.86,192.35
+PBA,PBA_2022_pba-drake-mechanical-open,2022.0,men,(pattern unknown; event condition) [qual],-2.706,-6.526,1.166,45,crossed_condition(modelA),37,,,,,PBA_USBC_PWBA,0.51,190.36
+PBA,PBA_2022_pba-earl-anthony-open,2022.0,men,(pattern unknown; event condition) [qual],-0.214,-2.949,3.278,71,crossed_condition(modelA),64,,,,,PBA_USBC_PWBA,1.02,193.46
+PBA,PBA_2022_pba-east-providence-lanesstrikefx-open,2022.0,men,(pattern unknown; event condition) [qual],6.351,2.802,9.911,95,crossed_condition(modelA),76,,,,,PBA_USBC_PWBA,7.613,203.44
+PBA,PBA_2022_pba-family-ford-blufftonez-bowl-central-open-rpi-qualifier,2022.0,men,(pattern unknown; event condition) [qual],-12.44,-15.618,-8.979,55,crossed_condition(modelA),51,,,,,PBA_USBC_PWBA,-9.586,189.63
+PBA,PBA_2022_pba-farmers-state-bank-centralmidwest-open,2022.0,men,Wayne Webb 38 [qual],-15.437,-18.908,-11.771,60,crossed_condition(modelA),58,,,,,PBA_USBC_PWBA,-13.205,186.27
+PBA,PBA_2022_pba-firelake-shawnee-southwest-region-open,2022.0,men,(pattern unknown; event condition) [qual],5.244,2.988,7.506,120,crossed_condition(modelA),110,,,,,PBA_USBC_PWBA,8.042,200.74
+PBA,PBA_2022_pba-firelake-southwest-invitational,2022.0,men,(pattern unknown; event condition) [qual],-2.164,-5.343,1.285,32,crossed_condition(modelA),32,,,,,PBA_USBC_PWBA,-0.793,207.38
+PBA,PBA_2022_pba-fix-auto-open-daffodil-bowl,2022.0,men,(pattern unknown; event condition) [qual],-0.662,-5.417,4.792,48,crossed_condition(modelA),47,,,,,PBA_USBC_PWBA,4.094,193.84
+PBA,PBA_2022_pba-fort-meade-challenge-non-champions-presented-auto-spa-express,2022.0,men,(pattern unknown; event condition) [qual],3.192,-1.312,7.847,30,crossed_condition(modelA),26,,,,,PBA_USBC_PWBA,3.756,196.43
+PBA,PBA_2022_pba-ft-sill-southwest-open,2022.0,men,(pattern unknown; event condition) [qual],-13.294,-15.979,-10.674,74,crossed_condition(modelA),68,,,,,PBA_USBC_PWBA,-10.701,178.79
+PBA,PBA_2022_pba-glendale-open,2022.0,men,(pattern unknown; event condition) [qual],-12.462,-15.269,-9.249,61,crossed_condition(modelA),54,,,,,PBA_USBC_PWBA,-12.317,183.91
+PBA,PBA_2022_pba-greater-anderson-centralmidwest-open-one-day-event,2022.0,men,(pattern unknown; event condition) [qual],-9.249,-12.21,-6.76,77,crossed_condition(modelA),74,,,,,PBA_USBC_PWBA,-6.648,190.29
+PBA,PBA_2022_pba-greater-buffalo-open,2022.0,men,(pattern unknown; event condition) [qual],-3.737,-6.638,-1.414,89,crossed_condition(modelA),82,,,,,PBA_USBC_PWBA,-3.285,192.82
+PBA,PBA_2022_pba-greater-nashville-open,2022.0,men,(pattern unknown; event condition) [qual],-4.53,-8.132,-1.304,98,crossed_condition(modelA),78,,,,,PBA_USBC_PWBA,-4.698,189.29
+PBA,PBA_2022_pba-houston-copperfield-southwest-challenge-non-champions,2022.0,men,(pattern unknown; event condition) [qual],0.447,-1.828,2.958,100,crossed_condition(modelA),83,,,,,PBA_USBC_PWBA,3.632,189.36
+PBA,PBA_2022_pba-houston-emerald-southwest-challenge-non-champions,2022.0,men,(pattern unknown; event condition) [qual],-4.222,-7.2,-1.022,80,crossed_condition(modelA),62,,,,,PBA_USBC_PWBA,-0.662,181.91
+PBA,PBA_2022_pba-illinois-valley-super-bowl-midwestcentral-open,2022.0,men,(pattern unknown; event condition) [qual],-2.741,-5.686,0.646,58,crossed_condition(modelA),54,,,,,PBA_USBC_PWBA,-0.833,194.58
+PBA,PBA_2022_pba-jax-60-central-open-one-day-event,2022.0,men,(pattern unknown; event condition) [qual],4.043,0.646,7.822,54,crossed_condition(modelA),49,,,,,PBA_USBC_PWBA,5.727,200.9
+PBA,PBA_2022_pba-jim-kent-memorial-rpi-qualifier,2022.0,men,(pattern unknown; event condition) [qual],1.294,-2.526,4.668,57,crossed_condition(modelA),52,,,,,PBA_USBC_PWBA,4.701,199.7
+PBA,PBA_2022_pba-jonesboro-super-southwest-open,2022.0,men,(pattern unknown; event condition) [qual],1.779,-0.516,4.166,91,crossed_condition(modelA),79,,,,,PBA_USBC_PWBA,3.568,199.36
+PBA,PBA_2022_pba-klamath-falls-open,2022.0,men,(pattern unknown; event condition) [qual],0.55,-3.263,5.021,56,crossed_condition(modelA),51,,,,,PBA_USBC_PWBA,2.972,195.31
+PBA,PBA_2022_pba-kremer-roofing-central-classic,2022.0,men,(pattern unknown; event condition) [qual],-13.532,-16.466,-10.816,68,crossed_condition(modelA),66,,,,,PBA_USBC_PWBA,-11.762,188.44
+PBA,PBA_2022_pba-lafayette-lanes-fayetteville-open,2022.0,men,(pattern unknown; event condition) [qual],4.102,0.614,7.558,72,crossed_condition(modelA),68,,,,,PBA_USBC_PWBA,4.118,194.45
+PBA,PBA_2022_pba-lee-hi-lanes-salem-open,2022.0,men,(pattern unknown; event condition) [qual],-3.453,-6.301,-0.505,64,crossed_condition(modelA),54,,,,,PBA_USBC_PWBA,-1.793,191.86
+PBA,PBA_2022_pba-leeward-open,2022.0,men,(pattern unknown; event condition) [qual],-1.429,-4.97,1.968,70,crossed_condition(modelA),62,,,,,PBA_USBC_PWBA,-0.132,191.13
+PBA,PBA_2022_pba-lightning-strikes-challenge-non-champs,2022.0,men,(pattern unknown; event condition) [qual],7.029,3.949,10.95,95,crossed_condition(modelA),87,,,,,PBA_USBC_PWBA,7.578,198.46
+PBA,PBA_2022_pba-lubbock-sports-shootout-presented-south-plains-lanes-and-storm-2022,2022.0,men,(pattern unknown; event condition) [qual],-4.48,-7.47,-1.844,93,crossed_condition(modelA),86,,,,,PBA_USBC_PWBA,-2.571,194.21
+PBA,PBA_2022_pba-lubbock-sports-southwest-open,2022.0,men,(pattern unknown; event condition) [qual],5.198,1.087,8.744,56,crossed_condition(modelA),50,,,,,PBA_USBC_PWBA,7.235,200.35
+PBA,PBA_2022_pba-mahoning-county-convention-visitors-bureauboardman-printing-central-open,2022.0,men,(pattern unknown; event condition) [qual],0.812,-3.228,4.706,91,crossed_condition(modelA),79,,,,,PBA_USBC_PWBA,2.349,196.57
+PBA,PBA_2022_pba-monroe-sport-center-central-challenge-one-daynon-champions-event,2022.0,men,(pattern unknown; event condition) [qual],10.313,6.933,13.649,54,crossed_condition(modelA),49,,,,,PBA_USBC_PWBA,12.298,196.07
+PBA,PBA_2022_pba-norfolk-pba-booster-club-hampton-rds-open,2022.0,men,(pattern unknown; event condition) [qual],-6.296,-9.05,-3.646,77,crossed_condition(modelA),73,,,,,PBA_USBC_PWBA,-6.35,186.54
+PBA,PBA_2022_pba-nw-jeanne-naccarato-womens-open,2022.0,women,(pattern unknown; event condition) [qual],15.442,8.605,21.001,24,crossed_condition(modelA),21,,,,,PBA_USBC_PWBA,16.672,188.69
+PBA,PBA_2022_pba-odessa-southwest-super-open,2022.0,men,(pattern unknown; event condition) [qual],-3.768,-7.074,0.098,63,crossed_condition(modelA),60,,,,,PBA_USBC_PWBA,-1.373,192.03
+PBA,PBA_2022_pba-odessa-southwest-winter-open,2022.0,men,(pattern unknown; event condition) [qual],4.578,-0.227,8.965,51,crossed_condition(modelA),48,,,,,PBA_USBC_PWBA,7.05,200.2
+PBA,PBA_2022_pba-ohio-lotterybowler-xbaldo-campana-memorial-central-open,2022.0,men,Don Carter 39 [qual],-5.749,-8.728,-2.933,80,crossed_condition(modelA),72,,,,,PBA_USBC_PWBA,-4.043,191.77
+PBA,PBA_2022_pba-oklahoma-city-sw-open-rpi-qualifier,2022.0,men,(pattern unknown; event condition) [qual],0.86,-1.527,3.034,93,crossed_condition(modelA),82,,,,,PBA_USBC_PWBA,2.799,196.24
+PBA,PBA_2022_pba-park-lanes-central-open,2022.0,men,(pattern unknown; event condition) [qual],-15.015,-18.369,-11.503,70,crossed_condition(modelA),64,,,,,PBA_USBC_PWBA,-13.674,180.51
+PBA,PBA_2022_pba-petersen-classic-midwest-championship,2022.0,men,(pattern unknown; event condition) [qual],-26.046,-30.714,-21.939,27,crossed_condition(modelA),20,,,,,PBA_USBC_PWBA,-23.503,167.85
+PBA,PBA_2022_pba-phoenix-open-presented-virtue-bowling-supply,2022.0,men,(pattern unknown; event condition) [qual],0.978,-2.788,4.586,91,crossed_condition(modelA),73,,,,,PBA_USBC_PWBA,1.576,196.12
+PBA,PBA_2022_pba-players-championship-east-region-qualifier,2022.0,men,(pattern unknown; event condition) [qual],-1.872,-3.252,-0.113,89,crossed_condition(modelA),87,,,,,PBA_USBC_PWBA,-0.386,201.0
+PBA,PBA_2022_pba-players-championship-finals,2022.0,men,(pattern unknown; event condition) [qual],-6.92,-25.595,8.759,5,crossed_condition(modelA),5,,,,,PBA_USBC_PWBA,-8.365,212.73
+PBA,PBA_2022_pba-players-championship-midwest-region-qualifier,2022.0,men,(pattern unknown; event condition) [qual],-1.625,-3.969,0.608,59,crossed_condition(modelA),55,,,,,PBA_USBC_PWBA,-0.338,203.71
+PBA,PBA_2022_pba-players-championship-south-region-qualifier,2022.0,men,(pattern unknown; event condition) [qual],-1.076,-3.217,1.098,54,crossed_condition(modelA),50,,,,,PBA_USBC_PWBA,-0.674,199.63
+PBA,PBA_2022_pba-players-championship-southwest-region-qualifier,2022.0,men,(pattern unknown; event condition) [qual],-0.438,-2.427,1.497,49,crossed_condition(modelA),49,,,,,PBA_USBC_PWBA,1.86,204.93
+PBA,PBA_2022_pba-players-championship-west-region-qualifier,2022.0,men,Chameleon 39 [qual],-11.024,-13.206,-8.866,62,crossed_condition(modelA),57,,,,,PBA_USBC_PWBA,-8.486,189.84
+PBA,PBA_2022_pba-pleasant-day-schoolssuburban-lanes-central-open,2022.0,men,Shark 48 [qual],-6.1,-9.764,-2.535,68,crossed_condition(modelA),57,,,,,PBA_USBC_PWBA,-3.236,191.06
+PBA,PBA_2022_pba-primasing-motors-open,2022.0,men,(pattern unknown; event condition) [qual],-0.589,-3.947,2.65,36,crossed_condition(modelA),35,,,,,PBA_USBC_PWBA,4.219,193.79
+PBA,PBA_2022_pba-pro-bowl-west-centralmidwest-challange-non-champsone-day-event,2022.0,men,Dragon 45 [qual],7.079,4.219,10.656,76,crossed_condition(modelA),67,,,,,PBA_USBC_PWBA,8.962,196.48
+PBA,PBA_2022_pba-ripics-carousel-lanes-open,2022.0,men,(pattern unknown; event condition) [qual],13.111,10.387,15.765,89,crossed_condition(modelA),79,,,,,PBA_USBC_PWBA,13.394,207.38
+PBA,PBA_2022_pba-rita-justice-classic-presented-anchor-buickgmc,2022.0,men,(pattern unknown; event condition) [qual],6.248,3.202,9.03,102,crossed_condition(modelA),94,,,,,PBA_USBC_PWBA,7.921,201.83
+PBA,PBA_2022_pba-roadhouse-sportsbar-midwest-rpi,2022.0,men,(pattern unknown; event condition) [qual],0.523,-2.28,2.985,64,crossed_condition(modelA),58,,,,,PBA_USBC_PWBA,3.57,199.61
+PBA,PBA_2022_pba-rockaway-lanes-open,2022.0,men,(pattern unknown; event condition) [qual],2.682,-0.304,5.329,94,crossed_condition(modelA),88,,,,,PBA_USBC_PWBA,2.947,197.95
+PBA,PBA_2022_pba-rogue-river-open,2022.0,men,(pattern unknown; event condition) [qual],3.006,-0.342,6.392,48,crossed_condition(modelA),44,,,,,PBA_USBC_PWBA,6.521,194.23
+PBA,PBA_2022_pba-schofield-barracks-open,2022.0,men,(pattern unknown; event condition) [qual],-13.286,-17.458,-9.656,63,crossed_condition(modelA),52,,,,,PBA_USBC_PWBA,-11.424,180.0
+PBA,PBA_2022_pba-senior-us-open,2022.0,men,(pattern unknown; event condition) [qual],13.033,9.988,15.664,80,crossed_condition(modelA),69,,,,,PBA_USBC_PWBA,14.644,206.6
+PBA,PBA_2022_pba-south-point-open-rpi-west-qualifier,2022.0,men,(pattern unknown; event condition) [qual],22.366,19.498,25.274,88,crossed_condition(modelA),87,,,,,PBA_USBC_PWBA,23.657,221.31
+PBA,PBA_2022_pba-st-charles-lanes-midwest-dual-dynamite-open,2022.0,men,(pattern unknown; event condition) [qual],-7.89,-10.484,-5.157,40,crossed_condition(modelA),38,,,,,PBA_USBC_PWBA,-6.477,191.46
+PBA,PBA_2022_pba-strike-it-big-oviedo-rpi-south-open,2022.0,men,(pattern unknown; event condition) [qual],0.769,-2.526,4.608,88,crossed_condition(modelA),82,,,,,PBA_USBC_PWBA,1.218,192.45
+PBA,PBA_2022_pba-strikerz-open-angel-winds-casino,2022.0,men,Viper 36 [qual],-1.052,-5.625,2.46,53,crossed_condition(modelA),49,,,,,PBA_USBC_PWBA,1.119,195.15
+PBA,PBA_2022_pba-tom-lime-remax-lake-ozarks-midwest-never-forget-open,2022.0,men,(pattern unknown; event condition) [qual],0.954,-4.308,5.38,43,crossed_condition(modelA),37,,,,,PBA_USBC_PWBA,1.806,195.99
+PBA,PBA_2022_pba-tournament-champions-ptq,2022.0,men,(pattern unknown; event condition) [qual],-13.449,-17.949,-8.852,39,crossed_condition(modelA),39,,,,,PBA_USBC_PWBA,-11.745,198.21
+PBA,PBA_2022_pba-vanessa-brown-homes-open,2022.0,men,(pattern unknown; event condition) [qual],2.702,-0.535,6.336,66,crossed_condition(modelA),61,,,,,PBA_USBC_PWBA,4.947,196.91
+PBA,PBA_2022_pba-veterans-day-classic,2022.0,men,(pattern unknown; event condition) [qual],18.087,13.614,22.597,50,crossed_condition(modelA),40,,,,,PBA_USBC_PWBA,21.715,209.11
+PBA,PBA_2022_pba-victory-lanes-mooresville-open,2022.0,men,(pattern unknown; event condition) [qual],-7.977,-10.73,-5.631,106,crossed_condition(modelA),100,,,,,PBA_USBC_PWBA,-6.929,186.77
+PBA,PBA_2022_pba-waxahachie-southwest-open-members-only,2022.0,men,(pattern unknown; event condition) [qual],-8.249,-10.82,-5.561,79,crossed_condition(modelA),75,,,,,PBA_USBC_PWBA,-5.709,186.51
+PBA,PBA_2022_pba-west-double-decker-lanes-classic-sports-open,2022.0,men,(pattern unknown; event condition) [qual],-3.989,-7.559,0.34,63,crossed_condition(modelA),55,,,,,PBA_USBC_PWBA,-2.007,188.25
+PBA,PBA_2022_pba-west-non-champions-presented-south-point-0,2022.0,men,(pattern unknown; event condition) [qual],22.961,20.816,25.539,86,crossed_condition(modelA),83,,,,,PBA_USBC_PWBA,24.273,215.08
+PBA,PBA_2022_pba-west-non-champions-presented-south-point,2022.0,men,(pattern unknown; event condition) [qual],0.459,-2.948,3.576,90,crossed_condition(modelA),75,,,,,PBA_USBC_PWBA,1.897,191.76
+PBA,PBA_2022_pba-women-drake-mechanical-open,2022.0,women,(pattern unknown; event condition) [qual],-1.527,-10.169,10.419,9,crossed_condition(modelA),7,,,,,PBA_USBC_PWBA,5.799,179.26
+PBA,PBA_2022_pba-womens-caveman-bowl-open,2022.0,women,(pattern unknown; event condition) [qual],-2.684,-8.919,4.053,17,crossed_condition(modelA),16,,,,,PBA_USBC_PWBA,-1.569,176.33
+PBA,PBA_2022_pba-womens-fix-auto-open-daffodil-bowl,2022.0,women,(pattern unknown; event condition) [qual],13.278,4.097,22.126,19,crossed_condition(modelA),16,,,,,PBA_USBC_PWBA,16.033,185.03
+PBA,PBA_2022_pba-womens-veterans-day-classic,2022.0,women,(pattern unknown; event condition) [qual],23.909,14.809,30.839,16,crossed_condition(modelA),15,,,,,PBA_USBC_PWBA,24.356,203.18
+PBA,PBA_2022_storm-cup-pba-colorado-springs-open-ptq,2022.0,men,(pattern unknown; event condition) [qual],7.963,4.741,10.981,65,crossed_condition(modelA),61,,,,,PBA_USBC_PWBA,11.619,209.19
+PBA,PBA_2022_storm-cup-pba-colorado-springs-open,2022.0,men,(pattern unknown; event condition) [qual],-4.467,-6.376,-2.376,73,crossed_condition(modelA),73,,,,,PBA_USBC_PWBA,-3.058,210.14
+PBA,PBA_2022_storm-cup-pba-david-smalls-best-best-championship-ptq,2022.0,men,(pattern unknown; event condition) [qual],-1.188,-5.251,2.529,55,crossed_condition(modelA),54,,,,,PBA_USBC_PWBA,1.218,205.91
+PBA,PBA_2022_storm-cup-pba-david-smalls-best-best-championship,2022.0,men,(pattern unknown; event condition) [qual],11.321,9.261,13.286,71,crossed_condition(modelA),71,,,,,PBA_USBC_PWBA,12.102,227.92
+PBA,PBA_2022_storm-cup-pba-david-smalls-kokomo-open-ptq,2022.0,men,(pattern unknown; event condition) [qual],-6.892,-10.977,-2.134,45,crossed_condition(modelA),45,,,,,PBA_USBC_PWBA,-4.736,200.51
+PBA,PBA_2022_storm-cup-pba-david-smalls-kokomo-open,2022.0,men,(pattern unknown; event condition) [qual],-12.077,-14.481,-9.889,63,crossed_condition(modelA),63,,,,,PBA_USBC_PWBA,-11.363,204.78
+PBA,PBA_2022_storm-cup-pba-lubbock-sports-open-ptq,2022.0,men,(pattern unknown; event condition) [qual],6.183,2.962,9.281,60,crossed_condition(modelA),60,,,,,PBA_USBC_PWBA,8.41,211.94
+PBA,PBA_2022_storm-cup-pba-lubbock-sports-open,2022.0,men,(pattern unknown; event condition) [qual],-1.056,-3.01,0.834,71,crossed_condition(modelA),71,,,,,PBA_USBC_PWBA,0.265,214.1
+PBA,PBA_2023_guaranteed-rate-pba-world-series-bowling-xiv-ptq,2023.0,men,(pattern unknown; event condition) [qual],-5.032,-6.954,-3.17,94,crossed_condition(modelA),93,,,,,PBA_USBC_PWBA,,199.87
+PBA,PBA_2023_pba-booster-club-hampton-roads-chesapeake-super-regional,2023.0,men,(pattern unknown; event condition) [qual],2.05,-0.979,4.686,100,crossed_condition(modelA),97,,,,,PBA_USBC_PWBA,,197.21
+PBA,PBA_2023_pba-bowlero-charlotte-open-non-champions,2023.0,men,(pattern unknown; event condition) [qual],-1.839,-4.823,0.821,93,crossed_condition(modelA),91,,,,,PBA_USBC_PWBA,,187.57
+PBA,PBA_2023_pba-bowlero-columbia-open,2023.0,men,(pattern unknown; event condition) [qual],5.043,1.901,8.106,94,crossed_condition(modelA),81,,,,,PBA_USBC_PWBA,,194.41
+PBA,PBA_2023_pba-bowlero-lakeside-midwest-open,2023.0,men,(pattern unknown; event condition) [qual],5.323,1.652,9.198,69,crossed_condition(modelA),61,,,,,PBA_USBC_PWBA,,198.85
+PBA,PBA_2023_pba-bowlero-open,2023.0,men,(pattern unknown; event condition) [qual],3.235,0.066,6.344,79,crossed_condition(modelA),68,,,,,PBA_USBC_PWBA,,198.67
+PBA,PBA_2023_pba-bowlero-spring-hill-open,2023.0,men,(pattern unknown; event condition) [qual],-7.259,-9.886,-4.984,106,crossed_condition(modelA),96,,,,,PBA_USBC_PWBA,,186.41
+PBA,PBA_2023_pba-bowleroevansville-centralmidwest-open-one-day-event,2023.0,men,(pattern unknown; event condition) [qual],-3.976,-7.2,-0.746,71,crossed_condition(modelA),70,,,,,PBA_USBC_PWBA,,192.38
+PBA,PBA_2023_pba-bowlerofindlay-central-open,2023.0,men,(pattern unknown; event condition) [qual],-10.566,-14.916,-6.171,54,crossed_condition(modelA),54,,,,,PBA_USBC_PWBA,,190.86
+PBA,PBA_2023_pba-bowlers-discount-pro-shop-open-0,2023.0,men,(pattern unknown; event condition) [qual],-2.706,-5.664,0.657,68,crossed_condition(modelA),64,,,,,PBA_USBC_PWBA,,188.77
+PBA,PBA_2023_pba-bowlers-discount-pro-shop-open,2023.0,men,(pattern unknown; event condition) [qual],-8.185,-10.344,-6.023,119,crossed_condition(modelA),108,,,,,PBA_USBC_PWBA,,186.69
+PBA,PBA_2023_pba-bowlers-supplystorm-open,2023.0,men,(pattern unknown; event condition) [qual],3.218,0.83,5.547,79,crossed_condition(modelA),74,,,,,PBA_USBC_PWBA,,199.42
+PBA,PBA_2023_pba-bowlerstorecom-classic-presented-moxys-xtra-pair,2023.0,men,(pattern unknown; event condition) [qual],-14.023,-15.893,-11.69,96,crossed_condition(modelA),95,,,,,PBA_USBC_PWBA,,190.17
+PBA,PBA_2023_pba-bowlmor-lanes-route-66-midwest-open,2023.0,men,(pattern unknown; event condition) [qual],15.105,9.914,19.37,33,crossed_condition(modelA),33,,,,,PBA_USBC_PWBA,,215.74
+PBA,PBA_2023_pba-brighton-construction-myrtle-beach-open,2023.0,men,(pattern unknown; event condition) [qual],-2.101,-4.609,0.272,145,crossed_condition(modelA),133,,,,,PBA_USBC_PWBA,,189.44
+PBA,PBA_2023_pba-buffalo-wild-wings-central-open,2023.0,men,(pattern unknown; event condition) [qual],1.676,-2.055,5.423,81,crossed_condition(modelA),76,,,,,PBA_USBC_PWBA,,196.81
+PBA,PBA_2023_pba-celeste-walker-midwestcentral-open,2023.0,men,(pattern unknown; event condition) [qual],1.82,-0.775,4.169,118,crossed_condition(modelA),103,,,,,PBA_USBC_PWBA,,193.8
+PBA,PBA_2023_pba-championship-lanes-centralmidwest-open,2023.0,men,(pattern unknown; event condition) [qual],-12.797,-16.323,-9.585,49,crossed_condition(modelA),45,,,,,PBA_USBC_PWBA,,186.36
+PBA,PBA_2023_pba-colorado-springs-southwest-open,2023.0,men,(pattern unknown; event condition) [qual],-9.345,-11.673,-6.438,72,crossed_condition(modelA),66,,,,,PBA_USBC_PWBA,,182.12
+PBA,PBA_2023_pba-copperfield-southwest-challenge-non-champions,2023.0,men,(pattern unknown; event condition) [qual],5.257,2.328,8.38,100,crossed_condition(modelA),87,,,,,PBA_USBC_PWBA,,186.67
+PBA,PBA_2023_pba-earl-anthony-open,2023.0,men,(pattern unknown; event condition) [qual],-0.206,-2.962,2.435,79,crossed_condition(modelA),75,,,,,PBA_USBC_PWBA,,192.6
+PBA,PBA_2023_pba-east-providence-lanesstrikefx-open,2023.0,men,(pattern unknown; event condition) [qual],-1.434,-4.756,1.848,59,crossed_condition(modelA),53,,,,,PBA_USBC_PWBA,,196.93
+PBA,PBA_2023_pba-edmond-southwest-open,2023.0,men,(pattern unknown; event condition) [qual],-2.837,-5.54,0.073,100,crossed_condition(modelA),93,,,,,PBA_USBC_PWBA,,189.86
+PBA,PBA_2023_pba-emerald-southwest-challenge-non-champions,2023.0,men,Marshall Holman 37 [qual],-1.088,-4.104,1.833,99,crossed_condition(modelA),90,,,,,PBA_USBC_PWBA,,181.62
+PBA,PBA_2023_pba-family-ford-blufftonyergys-bbqez-bowl-central-open-rpi-qualifier,2023.0,men,(pattern unknown; event condition) [qual],-7.647,-10.112,-5.103,64,crossed_condition(modelA),63,,,,,PBA_USBC_PWBA,,192.81
+PBA,PBA_2023_pba-farmers-union-insurance-midway-lanes-midwest-open,2023.0,men,(pattern unknown; event condition) [qual],-11.611,-15.222,-7.637,67,crossed_condition(modelA),47,,,,,PBA_USBC_PWBA,,180.87
+PBA,PBA_2023_pba-farmers-union-insurance-sunset-lanes-midwest-open,2023.0,men,(pattern unknown; event condition) [qual],-11.808,-15.134,-8.09,69,crossed_condition(modelA),52,,,,,PBA_USBC_PWBA,,183.87
+PBA,PBA_2023_pba-firelake-southwest-invitational,2023.0,men,Earl Anthony 43 [qual],6.456,3.425,9.544,32,crossed_condition(modelA),32,,,,,PBA_USBC_PWBA,,215.1
+PBA,PBA_2023_pba-firelake-southwest-open,2023.0,men,(pattern unknown; event condition) [qual],1.09,-1.296,3.337,109,crossed_condition(modelA),101,,,,,PBA_USBC_PWBA,,193.64
+PBA,PBA_2023_pba-fort-meade-challenge-non-champions-presented-auto-spa-express,2023.0,men,(pattern unknown; event condition) [qual],3.326,-1.631,8.07,46,crossed_condition(modelA),44,,,,,PBA_USBC_PWBA,,194.77
+PBA,PBA_2023_pba-fort-meade-open-presented-auto-spa-express,2023.0,men,(pattern unknown; event condition) [qual],3.47,-0.293,6.612,51,crossed_condition(modelA),47,,,,,PBA_USBC_PWBA,,200.81
+PBA,PBA_2023_pba-ft-sill-southwest-open,2023.0,men,(pattern unknown; event condition) [qual],-1.677,-5.256,1.498,62,crossed_condition(modelA),61,,,,,PBA_USBC_PWBA,,194.33
+PBA,PBA_2023_pba-glo-bowl-fun-center-mwcentral-open-presented-trio-grille,2023.0,men,(pattern unknown; event condition) [qual],15.805,12.734,19.236,48,crossed_condition(modelA),47,,,,,PBA_USBC_PWBA,,215.07
+PBA,PBA_2023_pba-granville-financial-sandhills-open,2023.0,men,(pattern unknown; event condition) [qual],3.041,0.695,5.216,111,crossed_condition(modelA),105,,,,,PBA_USBC_PWBA,,195.38
+PBA,PBA_2023_pba-greater-buffalo-open,2023.0,men,(pattern unknown; event condition) [qual],1.766,-1.082,4.245,103,crossed_condition(modelA),92,,,,,PBA_USBC_PWBA,,198.7
+PBA,PBA_2023_pba-hot-springs-village-southwest-open,2023.0,men,(pattern unknown; event condition) [qual],-5.61,-8.049,-2.889,79,crossed_condition(modelA),72,,,,,PBA_USBC_PWBA,,187.98
+PBA,PBA_2023_pba-jackson-classic-ptq,2023.0,men,(pattern unknown; event condition) [qual],2.36,-0.067,5.123,85,crossed_condition(modelA),81,,,,,PBA_USBC_PWBA,,204.72
+PBA,PBA_2023_pba-jackson-classic,2023.0,men,(pattern unknown; event condition) [qual],2.644,0.683,4.571,64,crossed_condition(modelA),64,,,,,PBA_USBC_PWBA,,219.48
+PBA,PBA_2023_pba-jax-60-central-open,2023.0,men,(pattern unknown; event condition) [qual],9.204,6.438,12.661,57,crossed_condition(modelA),53,,,,,PBA_USBC_PWBA,,204.61
+PBA,PBA_2023_pba-jax-60-centralmidwest-challenge-one-daynon-champions-event,2023.0,men,(pattern unknown; event condition) [qual],4.325,1.71,6.67,91,crossed_condition(modelA),79,,,,,PBA_USBC_PWBA,,193.71
+PBA,PBA_2023_pba-kokomo-classic-ptq,2023.0,men,(pattern unknown; event condition) [qual],2.58,-0.007,5.316,81,crossed_condition(modelA),80,,,,,PBA_USBC_PWBA,,208.06
+PBA,PBA_2023_pba-kokomo-classic,2023.0,men,(pattern unknown; event condition) [qual],-1.795,-3.684,0.244,64,crossed_condition(modelA),64,,,,,PBA_USBC_PWBA,,215.78
+PBA,PBA_2023_pba-kremer-roofing-central-classic,2023.0,men,(pattern unknown; event condition) [qual],-4.972,-7.763,-1.528,70,crossed_condition(modelA),69,,,,,PBA_USBC_PWBA,,198.67
+PBA,PBA_2023_pba-lafayette-lanes-fayetteville-open,2023.0,men,(pattern unknown; event condition) [qual],6.96,4.208,10.019,74,crossed_condition(modelA),68,,,,,PBA_USBC_PWBA,,198.56
+PBA,PBA_2023_pba-leeward-open,2023.0,men,(pattern unknown; event condition) [qual],3.522,0.3,6.706,71,crossed_condition(modelA),65,,,,,PBA_USBC_PWBA,,199.18
+PBA,PBA_2023_pba-lightning-strikes-challenge-non-champions,2023.0,men,(pattern unknown; event condition) [qual],8.265,5.301,11.282,95,crossed_condition(modelA),82,,,,,PBA_USBC_PWBA,,199.1
+PBA,PBA_2023_pba-monroe-sport-center-central-challenge-reduced-entry-feenon-championsone-day,2023.0,men,(pattern unknown; event condition) [qual],-5.255,-8.643,-1.822,60,crossed_condition(modelA),51,,,,,PBA_USBC_PWBA,,182.13
+PBA,PBA_2023_pba-non-champions-presented-south-point-casino,2023.0,men,(pattern unknown; event condition) [qual],3.031,0.561,6.013,89,crossed_condition(modelA),81,,,,,PBA_USBC_PWBA,,192.82
+PBA,PBA_2023_pba-norfolk-pba-booster-club-hampton-rds-open,2023.0,men,(pattern unknown; event condition) [qual],4.667,0.742,8.274,73,crossed_condition(modelA),67,,,,,PBA_USBC_PWBA,,198.14
+PBA,PBA_2023_pba-northrock-southwest-open,2023.0,men,(pattern unknown; event condition) [qual],-4.998,-7.23,-2.525,94,crossed_condition(modelA),91,,,,,PBA_USBC_PWBA,,187.08
+PBA,PBA_2023_pba-nw-jim-kent-memorial-rpi-qualifier,2023.0,men,(pattern unknown; event condition) [qual],-2.925,-7.558,0.878,59,crossed_condition(modelA),56,,,,,PBA_USBC_PWBA,,193.28
+PBA,PBA_2023_pba-odessa-southwest-open,2023.0,men,(pattern unknown; event condition) [qual],-4.478,-7.567,-1.042,54,crossed_condition(modelA),51,,,,,PBA_USBC_PWBA,,190.49
+PBA,PBA_2023_pba-ohio-lotterybaldo-campana-dave-dentremont-memorial-central-open,2023.0,men,(pattern unknown; event condition) [qual],1.073,-1.82,3.924,117,crossed_condition(modelA),97,,,,,PBA_USBC_PWBA,,195.29
+PBA,PBA_2023_pba-oklahoma-city-sw-open-rpi-qualifier,2023.0,men,(pattern unknown; event condition) [qual],-5.896,-8.671,-3.665,96,crossed_condition(modelA),92,,,,,PBA_USBC_PWBA,,188.06
+PBA,PBA_2023_pba-overland-park-southwestmidwest-open,2023.0,men,(pattern unknown; event condition) [qual],-9.017,-11.704,-6.167,120,crossed_condition(modelA),98,,,,,PBA_USBC_PWBA,,185.75
+PBA,PBA_2023_pba-players-championship-ptq,2023.0,men,(pattern unknown; event condition) [qual],6.726,4.035,9.492,91,crossed_condition(modelA),85,,,,,PBA_USBC_PWBA,,209.11
+PBA,PBA_2023_pba-players-championship,2023.0,men,(pattern unknown; event condition) [qual],-5.971,-7.353,-4.818,128,crossed_condition(modelA),128,,,,,PBA_USBC_PWBA,,206.75
+PBA,PBA_2023_pba-plaza-bowl-midwest-rpi,2023.0,men,(pattern unknown; event condition) [qual],1.999,-1.401,5.103,50,crossed_condition(modelA),46,,,,,PBA_USBC_PWBA,,199.69
+PBA,PBA_2023_pba-plaza-lanes-midwest-invitational,2023.0,men,(pattern unknown; event condition) [qual],0.528,-5.073,6.587,20,crossed_condition(modelA),19,,,,,PBA_USBC_PWBA,,200.25
+PBA,PBA_2023_pba-pleasant-day-schoolssuburban-lanes-central-open,2023.0,men,(pattern unknown; event condition) [qual],2.769,-0.394,5.853,78,crossed_condition(modelA),65,,,,,PBA_USBC_PWBA,,199.73
+PBA,PBA_2023_pba-regional-players-invitational-2022,2023.0,men,(pattern unknown; event condition) [qual],8.447,6.208,10.245,84,crossed_condition(modelA),84,,,,,PBA_USBC_PWBA,,219.12
+PBA,PBA_2023_pba-rita-justice-classic-presented-ballys-dover-casino-resort,2023.0,men,(pattern unknown; event condition) [qual],-4.934,-7.55,-2.276,96,crossed_condition(modelA),90,,,,,PBA_USBC_PWBA,,192.49
+PBA,PBA_2023_pba-rogue-river-open,2023.0,men,(pattern unknown; event condition) [qual],3.11,-1.471,7.493,48,crossed_condition(modelA),45,,,,,PBA_USBC_PWBA,,196.81
+PBA,PBA_2023_pba-senior-us-open,2023.0,men,(pattern unknown; event condition) [qual],5.442,3.564,7.407,132,crossed_condition(modelA),114,,,,,PBA_USBC_PWBA,,198.13
+PBA,PBA_2023_pba-shawnee-classic-ptq,2023.0,men,(pattern unknown; event condition) [qual],-0.382,-3.948,3.148,60,crossed_condition(modelA),60,,,,,PBA_USBC_PWBA,,206.98
+PBA,PBA_2023_pba-shawnee-classic,2023.0,men,(pattern unknown; event condition) [qual],-2.581,-4.687,-0.215,67,crossed_condition(modelA),67,,,,,PBA_USBC_PWBA,,214.18
+PBA,PBA_2023_pba-showtime-cup-asheville-open,2023.0,men,(pattern unknown; event condition) [qual],1.065,-2.03,3.971,83,crossed_condition(modelA),79,,,,,PBA_USBC_PWBA,,194.17
+PBA,PBA_2023_pba-skill-ball-challenge,2023.0,men,(pattern unknown; event condition) [qual],-30.233,-37.743,-26.612,4,crossed_condition(modelA),4,,,,,PBA_USBC_PWBA,,190.7
+PBA,PBA_2023_pba-south-point-open-rpi-west-qualifier,2023.0,men,(pattern unknown; event condition) [qual],2.359,-0.608,4.571,87,crossed_condition(modelA),84,,,,,PBA_USBC_PWBA,,199.39
+PBA,PBA_2023_pba-springfield-classic-ptq,2023.0,men,(pattern unknown; event condition) [qual],0.577,-2.638,3.759,81,crossed_condition(modelA),80,,,,,PBA_USBC_PWBA,,206.68
+PBA,PBA_2023_pba-springfield-classic,2023.0,men,(pattern unknown; event condition) [qual],-0.004,-2.252,2.259,63,crossed_condition(modelA),63,,,,,PBA_USBC_PWBA,,216.86
+PBA,PBA_2023_pba-st-charles-lanes-midwest-open,2023.0,men,(pattern unknown; event condition) [qual],-6.888,-9.869,-3.49,65,crossed_condition(modelA),61,,,,,PBA_USBC_PWBA,,188.27
+PBA,PBA_2023_pba-starlite-southwest-open,2023.0,men,(pattern unknown; event condition) [qual],-3.02,-5.938,-0.696,79,crossed_condition(modelA),73,,,,,PBA_USBC_PWBA,,194.49
+PBA,PBA_2023_pba-strike-it-big-oviedo-rpi-south-open,2023.0,men,(pattern unknown; event condition) [qual],15.299,12.458,18.282,88,crossed_condition(modelA),84,,,,,PBA_USBC_PWBA,,211.34
+PBA,PBA_2023_pba-thousand-oaks-southwest-open,2023.0,men,(pattern unknown; event condition) [qual],7.225,3.896,9.785,114,crossed_condition(modelA),98,,,,,PBA_USBC_PWBA,,195.36
+PBA,PBA_2023_pba-tournament-champions-ptq,2023.0,men,(pattern unknown; event condition) [qual],-4.121,-7.497,-0.892,52,crossed_condition(modelA),52,,,,,PBA_USBC_PWBA,,208.06
+PBA,PBA_2023_pba-tournament-champions,2023.0,men,(pattern unknown; event condition) [qual],-4.427,-6.181,-2.44,64,crossed_condition(modelA),64,,,,,PBA_USBC_PWBA,,211.09
+PBA,PBA_2023_pba-victory-lanes-mooresville-open,2023.0,men,(pattern unknown; event condition) [qual],-8.113,-10.52,-5.806,104,crossed_condition(modelA),97,,,,,PBA_USBC_PWBA,,186.33
+PBA,PBA_2023_pba-waxahachie-southwest-members-only-event,2023.0,men,(pattern unknown; event condition) [qual],-4.248,-7.599,-1.052,64,crossed_condition(modelA),59,,,,,PBA_USBC_PWBA,,186.94
+PBA,PBA_2023_pba-west-battle-black-oak-double-points,2023.0,men,(pattern unknown; event condition) [qual],-4.016,-6.698,-0.808,47,crossed_condition(modelA),45,,,,,PBA_USBC_PWBA,,194.06
+PBA,PBA_2023_pba-westnw-klamath-falls-open,2023.0,men,(pattern unknown; event condition) [qual],10.778,7.223,14.604,46,crossed_condition(modelA),44,,,,,PBA_USBC_PWBA,,207.22
+PBA,PBA_2023_pba-wichita-classic-ptq,2023.0,men,(pattern unknown; event condition) [qual],-8.916,-11.482,-6.514,91,crossed_condition(modelA),91,,,,,PBA_USBC_PWBA,,197.41
+PBA,PBA_2023_pba-wichita-classic,2023.0,men,(pattern unknown; event condition) [qual],-1.573,-3.898,0.596,62,crossed_condition(modelA),62,,,,,PBA_USBC_PWBA,,215.57
+PBA,PBA_2023_pba-women-tracy-open,2023.0,women,(pattern unknown; event condition) [qual],29.103,20.564,36.15,19,crossed_condition(modelA),14,,,,,PBA_USBC_PWBA,,203.58
+PBA,PBA_2023_pba-womens-caveman-classic,2023.0,women,(pattern unknown; event condition) [qual],12.356,3.709,19.22,16,crossed_condition(modelA),15,,,,,PBA_USBC_PWBA,,193.1
+PBA,PBA_2023_pba-womens-earl-anthony-classic,2023.0,women,(pattern unknown; event condition) [qual],6.888,-0.305,15.199,15,crossed_condition(modelA),14,,,,,PBA_USBC_PWBA,,189.76
+PBA,PBA_2023_pba-womens-naccarato-open,2023.0,women,(pattern unknown; event condition) [qual],8.5,2.788,12.79,19,crossed_condition(modelA),18,,,,,PBA_USBC_PWBA,,187.53
+PBA,PBA_2023_pba-womens-pba-booster-club-hampton-rds-open,2023.0,women,(pattern unknown; event condition) [qual],11.65,1.19,23.795,20,crossed_condition(modelA),5,,,,,PBA_USBC_PWBA,,181.99
+PBA,PBA_2023_pba-wwwgoodbowlercom-open,2023.0,men,(pattern unknown; event condition) [qual],11.236,7.668,14.996,66,crossed_condition(modelA),61,,,,,PBA_USBC_PWBA,,205.68
+PBA,PBA_2023_pba-yankee-lanes-open,2023.0,men,(pattern unknown; event condition) [qual],-0.572,-4.294,3.085,83,crossed_condition(modelA),66,,,,,PBA_USBC_PWBA,,194.28
+PBA,PBA_2024_2023-bowltv-pba-regional-players-invitational,2024.0,men,(pattern unknown; event condition) [qual],5.563,3.609,7.32,70,crossed_condition(modelA),70,,,,,PBA_USBC_PWBA,,216.22
+PBA,PBA_2024_2024-pba-bowltv-regional-players-invitational,2024.0,men,(pattern unknown; event condition) [qual],-1.398,-3.031,0.201,95,crossed_condition(modelA),94,,,,,PBA_USBC_PWBA,,207.85
+PBA,PBA_2024_foxx-view-lanes-open,2024.0,men,Carmen Salvino 44 [qual],-3.639,-8.41,0.866,48,crossed_condition(modelA),41,,,,,PBA_USBC_PWBA,,198.54
+PBA,PBA_2024_just-bare-pba-indiana-classic-ptq,2024.0,men,(pattern unknown; event condition) [qual],0.359,-1.853,2.579,87,crossed_condition(modelA),87,,,,,PBA_USBC_PWBA,,205.66
+PBA,PBA_2024_just-bare-pba-indiana-classic,2024.0,men,(pattern unknown; event condition) [qual],10.452,8.498,12.288,64,crossed_condition(modelA),64,,,,,PBA_USBC_PWBA,,227.77
+PBA,PBA_2024_pba-abc-gates-bowl-open,2024.0,men,(pattern unknown; event condition) [qual],-1.879,-4.937,0.61,58,crossed_condition(modelA),49,,,,,PBA_USBC_PWBA,,193.8
+PBA,PBA_2024_pba-battle-black-oak,2024.0,men,(pattern unknown; event condition) [qual],1.217,-2.668,5.372,54,crossed_condition(modelA),52,,,,,PBA_USBC_PWBA,,197.93
+PBA,PBA_2024_pba-bayport-mortgage-chesapeake-super-regional,2024.0,men,(pattern unknown; event condition) [qual],-1.829,-5.495,1.532,87,crossed_condition(modelA),80,,,,,PBA_USBC_PWBA,,188.98
+PBA,PBA_2024_pba-beehive-open,2024.0,men,(pattern unknown; event condition) [qual],-1.754,-4.26,0.966,87,crossed_condition(modelA),74,,,,,PBA_USBC_PWBA,,195.27
+PBA,PBA_2024_pba-best-western-boulder-falls-inn-open,2024.0,men,(pattern unknown; event condition) [qual],3.206,-0.803,7.263,45,crossed_condition(modelA),41,,,,,PBA_USBC_PWBA,,199.72
+PBA,PBA_2024_pba-boss-snow-plowsobrien-autogilliatte-general-contractors-central-open-rpi,2024.0,men,(pattern unknown; event condition) [qual],3.493,-0.69,8.08,45,crossed_condition(modelA),43,,,,,PBA_USBC_PWBA,,207.58
+PBA,PBA_2024_pba-bowlero-greensboro-open-non-champions-0,2024.0,men,(pattern unknown; event condition) [qual],4.916,2.036,8.179,76,crossed_condition(modelA),67,,,,,PBA_USBC_PWBA,,189.89
+PBA,PBA_2024_pba-bowlero-lakeside-midwest-open,2024.0,men,(pattern unknown; event condition) [qual],7.252,4.327,10.4,77,crossed_condition(modelA),70,,,,,PBA_USBC_PWBA,,206.61
+PBA,PBA_2024_pba-bowlero-manassas-open,2024.0,men,(pattern unknown; event condition) [qual],10.918,8.343,13.628,98,crossed_condition(modelA),78,,,,,PBA_USBC_PWBA,,200.63
+PBA,PBA_2024_pba-bowleroevansville-centralmidwest-open-one-day-event,2024.0,men,(pattern unknown; event condition) [qual],-3.589,-7.303,0.095,71,crossed_condition(modelA),70,,,,,PBA_USBC_PWBA,,190.88
+PBA,PBA_2024_pba-bowlerofairlawn-central-open-one-day-event,2024.0,men,(pattern unknown; event condition) [qual],-2.156,-5.193,0.756,65,crossed_condition(modelA),60,,,,,PBA_USBC_PWBA,,195.17
+PBA,PBA_2024_pba-bowlerogrove-city-central-open-one-day-event,2024.0,men,(pattern unknown; event condition) [qual],-6.046,-8.82,-2.342,58,crossed_condition(modelA),47,,,,,PBA_USBC_PWBA,,194.06
+PBA,PBA_2024_pba-bowlers-discount-pro-shop-open-0,2024.0,men,(pattern unknown; event condition) [qual],-1.116,-4.072,2.675,55,crossed_condition(modelA),53,,,,,PBA_USBC_PWBA,,193.62
+PBA,PBA_2024_pba-bowlers-supplystorm-open,2024.0,men,(pattern unknown; event condition) [qual],-2.046,-4.934,0.466,96,crossed_condition(modelA),90,,,,,PBA_USBC_PWBA,,194.62
+PBA,PBA_2024_pba-bowlerstorecom-central-classic-presented-moxys-xtra-pair,2024.0,men,(pattern unknown; event condition) [qual],-15.45,-17.609,-13.224,93,crossed_condition(modelA),89,,,,,PBA_USBC_PWBA,,186.62
+PBA,PBA_2024_pba-bowlerx-open,2024.0,men,(pattern unknown; event condition) [qual],6.334,3.555,8.703,96,crossed_condition(modelA),85,,,,,PBA_USBC_PWBA,,203.57
+PBA,PBA_2024_pba-brighton-construction-myrtle-beach-super-regional,2024.0,men,(pattern unknown; event condition) [qual],-6.171,-8.152,-4.141,171,crossed_condition(modelA),163,,,,,PBA_USBC_PWBA,,186.4
+PBA,PBA_2024_pba-buffalo-wild-wings-central-open,2024.0,men,(pattern unknown; event condition) [qual],-8.986,-11.667,-6.123,61,crossed_condition(modelA),56,,,,,PBA_USBC_PWBA,,187.04
+PBA,PBA_2024_pba-celeste-walker-midwestcentral-open,2024.0,men,(pattern unknown; event condition) [qual],2.631,-0.133,5.971,119,crossed_condition(modelA),104,,,,,PBA_USBC_PWBA,,195.8
+PBA,PBA_2024_pba-championship-lanes-centralmidwest-open,2024.0,men,(pattern unknown; event condition) [qual],-7.1,-10.226,-3.834,53,crossed_condition(modelA),49,,,,,PBA_USBC_PWBA,,192.74
+PBA,PBA_2024_pba-channel-lumber-open,2024.0,men,(pattern unknown; event condition) [qual],0.059,-3.37,3.076,52,crossed_condition(modelA),51,,,,,PBA_USBC_PWBA,,196.85
+PBA,PBA_2024_pba-colony-park-lanes-challenge-non-champions-event,2024.0,men,(pattern unknown; event condition) [qual],6.65,2.783,11.056,63,crossed_condition(modelA),60,,,,,PBA_USBC_PWBA,,196.12
+PBA,PBA_2024_pba-colorado-springs-southwest-open,2024.0,men,(pattern unknown; event condition) [qual],-0.503,-4.11,2.818,70,crossed_condition(modelA),62,,,,,PBA_USBC_PWBA,,189.66
+PBA,PBA_2024_pba-copperfield-southwest-challenge-non-champions,2024.0,men,(pattern unknown; event condition) [qual],-2.092,-5.278,0.574,99,crossed_condition(modelA),92,,,,,PBA_USBC_PWBA,,182.07
+PBA,PBA_2024_pba-delaware-classic-ptq,2024.0,men,(pattern unknown; event condition) [qual],-0.938,-3.678,1.687,78,crossed_condition(modelA),78,,,,,PBA_USBC_PWBA,,204.56
+PBA,PBA_2024_pba-delaware-classic,2024.0,men,(pattern unknown; event condition) [qual],-2.066,-4.115,0.198,63,crossed_condition(modelA),63,,,,,PBA_USBC_PWBA,,215.49
+PBA,PBA_2024_pba-drake-mechanical-open,2024.0,men,(pattern unknown; event condition) [qual],3.222,-0.53,6.77,61,crossed_condition(modelA),53,,,,,PBA_USBC_PWBA,,198.93
+PBA,PBA_2024_pba-earl-anthony-open,2024.0,men,(pattern unknown; event condition) [qual],0.969,-1.983,3.491,80,crossed_condition(modelA),73,,,,,PBA_USBC_PWBA,,194.76
+PBA,PBA_2024_pba-east-providence-lanesstrikefx-open,2024.0,men,(pattern unknown; event condition) [qual],-2.112,-5.754,1.584,58,crossed_condition(modelA),52,,,,,PBA_USBC_PWBA,,194.72
+PBA,PBA_2024_pba-eastown-recreation-central-open-one-day-event,2024.0,men,(pattern unknown; event condition) [qual],-12.805,-16.694,-8.856,50,crossed_condition(modelA),48,,,,,PBA_USBC_PWBA,,183.89
+PBA,PBA_2024_pba-edmond-southwest-open-presented-pbr,2024.0,men,(pattern unknown; event condition) [qual],-0.928,-3.457,1.534,103,crossed_condition(modelA),100,,,,,PBA_USBC_PWBA,,193.64
+PBA,PBA_2024_pba-emerald-southwest-challenge-non-champions,2024.0,men,(pattern unknown; event condition) [qual],0.611,-2.575,2.934,84,crossed_condition(modelA),70,,,,,PBA_USBC_PWBA,,183.1
+PBA,PBA_2024_pba-family-ford-blufftonyergys-bbqez-bowl-central-open,2024.0,men,(pattern unknown; event condition) [qual],-8.175,-11.618,-3.872,45,crossed_condition(modelA),42,,,,,PBA_USBC_PWBA,,195.58
+PBA,PBA_2024_pba-firelake-southwest-invitational,2024.0,men,Shark 48 [qual],9.349,5.635,13.174,32,crossed_condition(modelA),31,,,,,PBA_USBC_PWBA,,217.27
+PBA,PBA_2024_pba-firelake-southwest-open,2024.0,men,(pattern unknown; event condition) [qual],7.87,5.074,10.262,94,crossed_condition(modelA),92,,,,,PBA_USBC_PWBA,,202.74
+PBA,PBA_2024_pba-fort-meade-challenge-non-champions,2024.0,men,(pattern unknown; event condition) [qual],-1.646,-5.522,2.041,51,crossed_condition(modelA),47,,,,,PBA_USBC_PWBA,,189.03
+PBA,PBA_2024_pba-fort-meade-open,2024.0,men,(pattern unknown; event condition) [qual],9.161,4.488,12.858,48,crossed_condition(modelA),46,,,,,PBA_USBC_PWBA,,206.63
+PBA,PBA_2024_pba-ft-sill-southwest-open,2024.0,men,(pattern unknown; event condition) [qual],-7.999,-10.579,-5.272,64,crossed_condition(modelA),61,,,,,PBA_USBC_PWBA,,188.02
+PBA,PBA_2024_pba-gilberts-service-company-hampton-open,2024.0,men,(pattern unknown; event condition) [qual],8.267,4.482,13.007,45,crossed_condition(modelA),43,,,,,PBA_USBC_PWBA,,203.66
+PBA,PBA_2024_pba-glo-bowl-fun-center-midwest-open-presented-trio-grille,2024.0,men,(pattern unknown; event condition) [qual],10.065,6.331,14.351,40,crossed_condition(modelA),38,,,,,PBA_USBC_PWBA,,208.32
+PBA,PBA_2024_pba-greater-buffalo-open,2024.0,men,(pattern unknown; event condition) [qual],6.906,2.996,10.081,61,crossed_condition(modelA),59,,,,,PBA_USBC_PWBA,,206.65
+PBA,PBA_2024_pba-greater-hershey-open,2024.0,men,(pattern unknown; event condition) [qual],15.296,12.479,17.815,95,crossed_condition(modelA),91,,,,,PBA_USBC_PWBA,,211.89
+PBA,PBA_2024_pba-howell-lanes-open,2024.0,men,(pattern unknown; event condition) [qual],11.416,8.398,14.117,86,crossed_condition(modelA),76,,,,,PBA_USBC_PWBA,,206.01
+PBA,PBA_2024_pba-illinois-classic-ptq,2024.0,men,(pattern unknown; event condition) [qual],6.931,4.076,9.251,85,crossed_condition(modelA),85,,,,,PBA_USBC_PWBA,,211.68
+PBA,PBA_2024_pba-illinois-classic,2024.0,men,(pattern unknown; event condition) [qual],2.411,0.473,4.481,64,crossed_condition(modelA),64,,,,,PBA_USBC_PWBA,,219.85
+PBA,PBA_2024_pba-jack-jones-memorial-open,2024.0,men,(pattern unknown; event condition) [qual],2.309,-3.364,8.903,23,crossed_condition(modelA),17,,,,,PBA_USBC_PWBA,,196.92
+PBA,PBA_2024_pba-jax-60-central-open-one-day-event,2024.0,men,(pattern unknown; event condition) [qual],-4.936,-9.591,-0.724,44,crossed_condition(modelA),41,,,,,PBA_USBC_PWBA,,194.89
+PBA,PBA_2024_pba-jim-kent-memorial-rpi-qualifier,2024.0,men,(pattern unknown; event condition) [qual],1.479,-2.335,4.676,60,crossed_condition(modelA),57,,,,,PBA_USBC_PWBA,,200.36
+PBA,PBA_2024_pba-kingpins-family-fun-center-bowltv-rpi-open,2024.0,men,(pattern unknown; event condition) [qual],0.588,-2.883,3.679,62,crossed_condition(modelA),56,,,,,PBA_USBC_PWBA,,200.04
+PBA,PBA_2024_pba-kremer-roofing-central-classic,2024.0,men,(pattern unknown; event condition) [qual],-1.223,-3.882,2.091,61,crossed_condition(modelA),61,,,,,PBA_USBC_PWBA,,205.63
+PBA,PBA_2024_pba-lafayette-lanes-fayetteville-open,2024.0,men,(pattern unknown; event condition) [qual],7.614,5.369,9.963,78,crossed_condition(modelA),75,,,,,PBA_USBC_PWBA,,199.44
+PBA,PBA_2024_pba-lakewood-southwest-super-open,2024.0,men,(pattern unknown; event condition) [qual],7.229,4.685,9.231,120,crossed_condition(modelA),96,,,,,PBA_USBC_PWBA,,200.15
+PBA,PBA_2024_pba-liberty-lanes-southwest-open,2024.0,men,(pattern unknown; event condition) [qual],6.849,3.049,11.083,76,crossed_condition(modelA),67,,,,,PBA_USBC_PWBA,,198.71
+PBA,PBA_2024_pba-lightning-strikes-challenge-non-champions,2024.0,men,(pattern unknown; event condition) [qual],5.07,1.681,7.934,82,crossed_condition(modelA),68,,,,,PBA_USBC_PWBA,,195.3
+PBA,PBA_2024_pba-mike-eaton-sr-memorial-centralmidwest-open-presented-miller-lite-modelo-long,2024.0,men,(pattern unknown; event condition) [qual],0.036,-3.174,3.419,77,crossed_condition(modelA),74,,,,,PBA_USBC_PWBA,,200.58
+PBA,PBA_2024_pba-monroe-sport-center-central-challenge-reduced-entry-feenon-championsone-day,2024.0,men,(pattern unknown; event condition) [qual],2.92,-0.425,6.047,72,crossed_condition(modelA),65,,,,,PBA_USBC_PWBA,,193.86
+PBA,PBA_2024_pba-norfolk-pba-booster-club-hampton-rds-open,2024.0,men,(pattern unknown; event condition) [qual],-2.952,-7.215,0.67,53,crossed_condition(modelA),52,,,,,PBA_USBC_PWBA,,191.4
+PBA,PBA_2024_pba-northrock-southwest-open,2024.0,men,(pattern unknown; event condition) [qual],20.109,17.91,22.622,104,crossed_condition(modelA),100,,,,,PBA_USBC_PWBA,,213.99
+PBA,PBA_2024_pba-nw-dave-husted-open,2024.0,men,(pattern unknown; event condition) [qual],-0.226,-3.138,2.463,56,crossed_condition(modelA),53,,,,,PBA_USBC_PWBA,,196.59
+PBA,PBA_2024_pba-nw-non-champions-presented-best-western-premier,2024.0,men,(pattern unknown; event condition) [qual],8.156,4.254,11.994,35,crossed_condition(modelA),32,,,,,PBA_USBC_PWBA,,202.98
+PBA,PBA_2024_pba-ohio-lotterybaldo-campana-dave-dentremont-memorial-central-open,2024.0,men,(pattern unknown; event condition) [qual],11.535,8.953,14.473,120,crossed_condition(modelA),101,,,,,PBA_USBC_PWBA,,206.93
+PBA,PBA_2024_pba-oklahoma-city-sw-open-rpi-qualifier,2024.0,men,(pattern unknown; event condition) [qual],-3.527,-5.905,-1.006,96,crossed_condition(modelA),94,,,,,PBA_USBC_PWBA,,192.97
+PBA,PBA_2024_pba-pete-weber-missouri-classic-ptq,2024.0,men,(pattern unknown; event condition) [qual],-6.8,-9.02,-4.712,89,crossed_condition(modelA),86,,,,,PBA_USBC_PWBA,,199.0
+PBA,PBA_2024_pba-pete-weber-missouri-classic,2024.0,men,(pattern unknown; event condition) [qual],-3.25,-5.247,-0.942,64,crossed_condition(modelA),64,,,,,PBA_USBC_PWBA,,213.54
+PBA,PBA_2024_pba-players-championship-presented-snickers,2024.0,men,(pattern unknown; event condition) [qual],8.139,6.111,9.995,89,crossed_condition(modelA),89,,,,,PBA_USBC_PWBA,,223.82
+PBA,PBA_2024_pba-players-championship-ptq-presented-snickers,2024.0,men,(pattern unknown; event condition) [qual],-0.483,-3.641,2.548,88,crossed_condition(modelA),87,,,,,PBA_USBC_PWBA,,206.06
+PBA,PBA_2024_pba-pro-bowl-west-centralmidwest-challenge-reduced-entry-feeone-daynon-champions,2024.0,men,(pattern unknown; event condition) [qual],2.938,0.279,5.594,99,crossed_condition(modelA),89,,,,,PBA_USBC_PWBA,,195.38
+PBA,PBA_2024_pba-qubicaamf-neoverse-midwest-open,2024.0,men,(pattern unknown; event condition) [qual],1.324,-2.036,4.51,80,crossed_condition(modelA),55,,,,,PBA_USBC_PWBA,,194.27
+PBA,PBA_2024_pba-ripics-carousel-lanes-open,2024.0,men,(pattern unknown; event condition) [qual],0.459,-2.498,3.017,76,crossed_condition(modelA),67,,,,,PBA_USBC_PWBA,,192.06
+PBA,PBA_2024_pba-rita-justice-classic-presented-ballys-dover-casino-resort,2024.0,men,(pattern unknown; event condition) [qual],0.516,-2.021,2.747,94,crossed_condition(modelA),90,,,,,PBA_USBC_PWBA,,197.63
+PBA,PBA_2024_pba-rogue-river-open,2024.0,men,(pattern unknown; event condition) [qual],-4.828,-8.755,-1.452,59,crossed_condition(modelA),57,,,,,PBA_USBC_PWBA,,190.08
+PBA,PBA_2024_pba-san-antonio-southwest-open,2024.0,men,(pattern unknown; event condition) [qual],-8.313,-11.536,-5.779,100,crossed_condition(modelA),85,,,,,PBA_USBC_PWBA,,181.67
+PBA,PBA_2024_pba-santa-maria-open,2024.0,men,(pattern unknown; event condition) [qual],4.968,1.635,9.032,69,crossed_condition(modelA),55,,,,,PBA_USBC_PWBA,,196.39
+PBA,PBA_2024_pba-senior-us-open,2024.0,men,(pattern unknown; event condition) [qual],-0.173,-2.08,1.802,111,crossed_condition(modelA),101,,,,,PBA_USBC_PWBA,,193.3
+PBA,PBA_2024_pba-showtime-cup-asheville-open,2024.0,men,(pattern unknown; event condition) [qual],2.25,-1.354,5.155,80,crossed_condition(modelA),70,,,,,PBA_USBC_PWBA,,192.85
+PBA,PBA_2024_pba-spokane-valley-open-presented-salas-real-estate,2024.0,men,(pattern unknown; event condition) [qual],9.879,6.351,13.169,58,crossed_condition(modelA),49,,,,,PBA_USBC_PWBA,,201.67
+PBA,PBA_2024_pba-st-charles-lanes-midwest-open,2024.0,men,(pattern unknown; event condition) [qual],6.41,3.012,9.797,62,crossed_condition(modelA),53,,,,,PBA_USBC_PWBA,,203.78
+PBA,PBA_2024_pba-starlite-southwest-open,2024.0,men,(pattern unknown; event condition) [qual],-4.994,-7.607,-2.325,80,crossed_condition(modelA),79,,,,,PBA_USBC_PWBA,,187.45
+PBA,PBA_2024_pba-strike-it-big-oviedo-rpi-south-open,2024.0,men,(pattern unknown; event condition) [qual],-2.249,-5.396,0.716,94,crossed_condition(modelA),83,,,,,PBA_USBC_PWBA,,193.12
+PBA,PBA_2024_pba-strike-n-spare-2-midwest-rpi,2024.0,men,(pattern unknown; event condition) [qual],1.329,-1.365,4.424,61,crossed_condition(modelA),58,,,,,PBA_USBC_PWBA,,202.28
+PBA,PBA_2024_pba-strikerz-open,2024.0,men,(pattern unknown; event condition) [qual],6.737,2.221,11.131,51,crossed_condition(modelA),46,,,,,PBA_USBC_PWBA,,201.73
+PBA,PBA_2024_pba-tour-trials-ptq,2024.0,men,(pattern unknown; event condition) [qual],4.13,1.197,7.211,33,crossed_condition(modelA),33,,,,,PBA_USBC_PWBA,,203.55
+PBA,PBA_2024_pba-tour-trials,2024.0,men,(pattern unknown; event condition) [qual],3.411,1.996,4.928,82,crossed_condition(modelA),82,,,,,PBA_USBC_PWBA,,214.04
+PBA,PBA_2024_pba-tournament-champions-ptq,2024.0,men,(pattern unknown; event condition) [qual],-11.172,-14.488,-7.426,49,crossed_condition(modelA),49,,,,,PBA_USBC_PWBA,,200.98
+PBA,PBA_2024_pba-tournament-champions,2024.0,men,(pattern unknown; event condition) [qual],-10.659,-12.43,-8.715,68,crossed_condition(modelA),67,,,,,PBA_USBC_PWBA,,205.8
+PBA,PBA_2024_pba-vanessa-brown-homes-open,2024.0,men,(pattern unknown; event condition) [qual],9.513,5.733,13.386,70,crossed_condition(modelA),66,,,,,PBA_USBC_PWBA,,202.88
+PBA,PBA_2024_pba-waxahachie-southwest-members-only-event,2024.0,men,(pattern unknown; event condition) [qual],13.833,11.068,17.01,78,crossed_condition(modelA),76,,,,,PBA_USBC_PWBA,,208.48
+PBA,PBA_2024_pba-west-non-champions-presented-south-point-casino,2024.0,men,(pattern unknown; event condition) [qual],15.958,13.192,19.243,90,crossed_condition(modelA),80,,,,,PBA_USBC_PWBA,,206.9
+PBA,PBA_2024_pba-west-rpi-qualifier-presented-south-point-casino,2024.0,men,(pattern unknown; event condition) [qual],1.956,-0.693,4.796,83,crossed_condition(modelA),80,,,,,PBA_USBC_PWBA,,198.99
+PBA,PBA_2024_pba-westnw-klamath-falls-open,2024.0,men,(pattern unknown; event condition) [qual],-1.018,-3.473,1.616,56,crossed_condition(modelA),53,,,,,PBA_USBC_PWBA,,198.77
+PBA,PBA_2024_pba-women-drake-mechanical-open,2024.0,women,(pattern unknown; event condition) [qual],9.864,4.972,16.039,22,crossed_condition(modelA),13,,,,,PBA_USBC_PWBA,,181.61
+PBA,PBA_2024_pba-women-holman-appraisals-open,2024.0,women,(pattern unknown; event condition) [qual],20.849,11.289,29.294,17,crossed_condition(modelA),15,,,,,PBA_USBC_PWBA,,196.02
+PBA,PBA_2024_pba-women-qubicaamf-neoverse-midwest-open,2024.0,women,(pattern unknown; event condition) [qual],-10.814,-25.035,-1.926,11,crossed_condition(modelA),5,,,,,PBA_USBC_PWBA,,183.02
+PBA,PBA_2024_pba-womens-earl-anthony-classic,2024.0,women,(pattern unknown; event condition) [qual],9.218,1.602,16.419,14,crossed_condition(modelA),14,,,,,PBA_USBC_PWBA,,186.81
+PBA,PBA_2024_pba-womens-santa-maria-open,2024.0,women,(pattern unknown; event condition) [qual],6.234,-6.297,16.499,12,crossed_condition(modelA),10,,,,,PBA_USBC_PWBA,,185.7
+PBA,PBA_2024_pba-world-championships-ptq,2024.0,men,(pattern unknown; event condition) [qual],5.782,3.851,7.781,97,crossed_condition(modelA),94,,,,,PBA_USBC_PWBA,,208.62
+PBA,PBA_2025_g3-entertainment-midwest-open,2025.0,men,(pattern unknown; event condition) [qual],-0.854,-4.305,2.789,64,crossed_condition(modelA),55,,,,,PBA_USBC_PWBA,,201.61
+PBA,PBA_2025_mike-aulby-pba-nevada-classic-ptq,2025.0,men,(pattern unknown; event condition) [qual],7.629,4.06,11.234,43,crossed_condition(modelA),40,,,,,PBA_USBC_PWBA,,212.78
+PBA,PBA_2025_mike-aulby-pba-nevada-classic,2025.0,men,(pattern unknown; event condition) [qual],2.842,0.54,4.68,70,crossed_condition(modelA),70,,,,,PBA_USBC_PWBA,,220.29
+PBA,PBA_2025_pba-bowlero-open,2025.0,men,(pattern unknown; event condition) [qual],1.381,-1.846,4.404,87,crossed_condition(modelA),78,,,,,PBA_USBC_PWBA,,198.17
+PBA,PBA_2025_pba-bowlers-academy-open,2025.0,men,(pattern unknown; event condition) [qual],2.827,-0.872,6.486,68,crossed_condition(modelA),61,,,,,PBA_USBC_PWBA,,195.88
+PBA,PBA_2025_pba-bowlers-discount-pro-shop-open-0,2025.0,men,(pattern unknown; event condition) [qual],0.796,-1.687,3.297,105,crossed_condition(modelA),98,,,,,PBA_USBC_PWBA,,196.34
+PBA,PBA_2025_pba-copperfield-southwest-challenge-non-champions,2025.0,men,(pattern unknown; event condition) [qual],-1.603,-4.687,1.624,100,crossed_condition(modelA),81,,,,,PBA_USBC_PWBA,,180.65
+PBA,PBA_2025_pba-delaware-classic-ptq,2025.0,men,(pattern unknown; event condition) [qual],4.117,1.173,7.156,63,crossed_condition(modelA),60,,,,,PBA_USBC_PWBA,,203.98
+PBA,PBA_2025_pba-delaware-classic,2025.0,men,(pattern unknown; event condition) [qual],11.877,9.673,14.134,70,crossed_condition(modelA),70,,,,,PBA_USBC_PWBA,,229.37
+PBA,PBA_2025_pba-discover-lake-county-tavares-open-non-champs,2025.0,men,(pattern unknown; event condition) [qual],-8.354,-11.878,-4.804,73,crossed_condition(modelA),57,,,,,PBA_USBC_PWBA,,179.77
+PBA,PBA_2025_pba-earl-anthony-open,2025.0,men,(pattern unknown; event condition) [qual],-1.413,-5.136,2.231,64,crossed_condition(modelA),59,,,,,PBA_USBC_PWBA,,195.36
+PBA,PBA_2025_pba-eastown-recreation-central-open-one-day-event,2025.0,men,(pattern unknown; event condition) [qual],-19.039,-22.676,-14.698,50,crossed_condition(modelA),47,,,,,PBA_USBC_PWBA,,179.08
+PBA,PBA_2025_pba-firelake-sw-open,2025.0,men,(pattern unknown; event condition) [qual],4.74,2.01,7.649,94,crossed_condition(modelA),90,,,,,PBA_USBC_PWBA,,199.0
+PBA,PBA_2025_pba-greater-buffalo-open,2025.0,men,(pattern unknown; event condition) [qual],-2.396,-6.985,2.188,38,crossed_condition(modelA),37,,,,,PBA_USBC_PWBA,,199.72
+PBA,PBA_2025_pba-lucky-strike-greensboro-open-non-champions,2025.0,men,(pattern unknown; event condition) [qual],-6.724,-9.728,-3.825,72,crossed_condition(modelA),59,,,,,PBA_USBC_PWBA,,182.45
+PBA,PBA_2025_pba-lucky-strikeevansville-centralmidwest-open-one-day-event,2025.0,men,(pattern unknown; event condition) [qual],-0.751,-4.219,3.077,72,crossed_condition(modelA),65,,,,,PBA_USBC_PWBA,,194.37
+PBA,PBA_2025_pba-owens-illinois-classic-ptq,2025.0,men,(pattern unknown; event condition) [qual],1.925,-1.384,4.751,55,crossed_condition(modelA),52,,,,,PBA_USBC_PWBA,,204.81
+PBA,PBA_2025_pba-owens-illinois-classic,2025.0,men,(pattern unknown; event condition) [qual],1.845,0.354,3.529,80,crossed_condition(modelA),80,,,,,PBA_USBC_PWBA,,218.42
+PBA,PBA_2025_pba-pete-weber-missouri-classic-ptq,2025.0,men,(pattern unknown; event condition) [qual],-6.624,-9.599,-3.411,48,crossed_condition(modelA),46,,,,,PBA_USBC_PWBA,,195.21
+PBA,PBA_2025_pba-pete-weber-missouri-classic,2025.0,men,(pattern unknown; event condition) [qual],-7.622,-9.703,-5.602,76,crossed_condition(modelA),75,,,,,PBA_USBC_PWBA,,208.92
+PBA,PBA_2025_pba-players-championship,2025.0,men,(pattern unknown; event condition) [qual],-5.587,-7.008,-4.263,167,crossed_condition(modelA),165,,,,,PBA_USBC_PWBA,,203.59
+PBA,PBA_2025_pba-ripics-carousel-lanes-open,2025.0,men,(pattern unknown; event condition) [qual],1.428,-1.159,4.588,88,crossed_condition(modelA),77,,,,,PBA_USBC_PWBA,,197.55
+PBA,PBA_2025_pba-rogue-river-open,2025.0,men,(pattern unknown; event condition) [qual],-10.913,-13.998,-7.103,44,crossed_condition(modelA),42,,,,,PBA_USBC_PWBA,,183.53
+PBA,PBA_2025_pba-southwest-starlite-open,2025.0,men,(pattern unknown; event condition) [qual],2.053,-0.767,4.726,80,crossed_condition(modelA),76,,,,,PBA_USBC_PWBA,,197.0
+PBA,PBA_2025_pba-strikerz-open,2025.0,men,(pattern unknown; event condition) [qual],-6.642,-11.326,-2.003,45,crossed_condition(modelA),40,,,,,PBA_USBC_PWBA,,188.67
+PBA,PBA_2025_pba-women-dublin,2025.0,women,(pattern unknown; event condition) [qual],3.376,-1.733,9.049,16,crossed_condition(modelA),15,,,,,PBA_USBC_PWBA,,181.13
+PBA,PBA_2025_tournament-champions-ptq,2025.0,men,(pattern unknown; event condition) [qual],-4.432,-8.632,-0.499,39,crossed_condition(modelA),39,,,,,PBA_USBC_PWBA,,208.58
+PBA,PBA_2025_tournament-champions,2025.0,men,(pattern unknown; event condition) [qual],3.367,1.423,5.073,64,crossed_condition(modelA),63,,,,,PBA_USBC_PWBA,,219.93
+PBA,PBA_WSOB_2021,2021.0,men,Chameleon 39 [Chameleon],-9.803,-11.759,-7.753,95,crossed_condition(modelA),95,39.0,2.47,25.29,,PBA_USBC_PWBA,,205.61
+PBA,PBA_WSOB_2021,2021.0,men,Cheetah 35 [Cheetah],-2.034,-4.462,0.135,95,crossed_condition(modelA),95,35.0,1.32,20.59,,PBA_USBC_PWBA,,213.38
+PBA,PBA_WSOB_2021,2021.0,men,Scorpion 42 [Scorpion],-16.937,-18.778,-15.074,94,crossed_condition(modelA),94,42.0,1.87,26.73,,PBA_USBC_PWBA,,198.55
+PBA,PBA_WSOB_2022,2022.0,men,Cheetah 35 [Cheetah],0.407,-1.603,2.505,96,crossed_condition(modelA),96,35.0,,,,PBA_USBC_PWBA,1.265,215.86
+PBA,PBA_WSOB_2022,2022.0,men,Scorpion 42 [Scorpion],-7.53,-9.587,-5.383,96,crossed_condition(modelA),96,42.0,,,,PBA_USBC_PWBA,-6.672,207.93
+PBA,PBA_WSOB_2022,2022.0,men,Shark 48 [Shark],-2.705,-4.851,-0.405,96,crossed_condition(modelA),96,48.0,,,,PBA_USBC_PWBA,-1.847,212.75
+PBA,PBA_WSOB_2023,2023.0,men,Cheetah 36 [Cheetah],2.669,1.204,4.153,121,crossed_condition(modelA),121,36.0,,,,PBA_USBC_PWBA,,217.16
+PBA,PBA_WSOB_2023,2023.0,men,Scorpion 42 [Scorpion],-9.997,-11.822,-8.464,116,crossed_condition(modelA),116,42.0,,,,PBA_USBC_PWBA,,204.73
+PBA,PBA_WSOB_2023,2023.0,men,Shark 48 [Shark],-9.506,-11.157,-7.908,108,crossed_condition(modelA),108,48.0,,,,PBA_USBC_PWBA,,205.25
+PBA,PBA_WSOB_2024,2024.0,men,Cheetah 35 [Cheetah],13.025,11.294,14.948,108,crossed_condition(modelA),108,35.0,2.0,33.55,0.4143070044709389,PBA_USBC_PWBA,,228.5
+PBA,PBA_WSOB_2024,2024.0,men,Scorpion 42 [Scorpion],0.363,-1.776,2.61,108,crossed_condition(modelA),108,42.0,2.78,35.05,0.3865905848787447,PBA_USBC_PWBA,,215.84
+PBA,PBA_WSOB_2024,2024.0,men,Shark 48 [Shark],8.004,6.285,9.636,108,crossed_condition(modelA),108,48.0,2.78,29.2,0.4280821917808219,PBA_USBC_PWBA,,223.48
+PBA,PBA_WSOB_2025,2025.0,men,Chameleon 41 [Chameleon],16.443,14.994,17.869,200,crossed_condition(modelA),200,41.0,2.66,33.24,0.4858604091456077,PBA_USBC_PWBA,,226.82
+PBA,PBA_WSOB_2025,2025.0,men,Scorpion 44 [Scorpion],-3.881,-5.215,-2.482,201,crossed_condition(modelA),201,44.0,2.67,31.35,0.4688995215311005,PBA_USBC_PWBA,,206.4
+PBA,PBA_WSOB_2025,2025.0,men,Shark 47 [Shark],-1.705,-2.941,-0.166,199,crossed_condition(modelA),199,47.0,2.45,32.7,0.463302752293578,PBA_USBC_PWBA,,208.72
+PBA,PBA_WSOB_2025,2025.0,men,Viper 38 [Viper],1.917,0.557,3.398,200,crossed_condition(modelA),200,38.0,2.26,27.8,0.4658273381294964,PBA_USBC_PWBA,,212.29
+PWBA,PWBA_2016-go-bowling-pwba-players-championship,2016.0,women,PWBA 2016-go-bowling-pwba-players-championship:  [qual],6.555,3.494,9.14,79,crossed_condition(modelA),79,,,,,PBA_USBC_PWBA,,202.89
+PWBA,PWBA_2016-nationwide-pwna-sonoma-county-open,2016.0,women,PWBA 2016-nationwide-pwna-sonoma-county-open:  [qual],-2.183,-5.434,0.966,71,crossed_condition(modelA),70,,,,,PBA_USBC_PWBA,,191.9
+PWBA,PWBA_2016-pepsi-pwba-lincoln-open,2016.0,women,PWBA 2016-pepsi-pwba-lincoln-open:  [qual],0.062,-2.991,2.528,77,crossed_condition(modelA),77,,,,,PBA_USBC_PWBA,,196.48
+PWBA,PWBA_2016-pwba-greater-detroit-open,2016.0,women,PWBA 2016-pwba-greater-detroit-open:  [qual],8.498,5.8,11.266,109,crossed_condition(modelA),102,,,,,PBA_USBC_PWBA,,200.91
+PWBA,PWBA_2016-pwba-las-vegas-open,2016.0,women,PWBA 2016-pwba-las-vegas-open:  [qual],4.02,1.201,6.887,84,crossed_condition(modelA),77,,,,,PBA_USBC_PWBA,,197.18
+PWBA,PWBA_2016-pwba-lexington-open,2016.0,women,PWBA 2016-pwba-lexington-open:  [qual],-1.286,-3.78,1.393,75,crossed_condition(modelA),69,,,,,PBA_USBC_PWBA,,194.05
+PWBA,PWBA_2016-pwba-rochester-open,2016.0,women,PWBA 2016-pwba-rochester-open:  [qual],7.187,4.238,9.604,81,crossed_condition(modelA),70,,,,,PBA_USBC_PWBA,,199.83
+PWBA,PWBA_2016-pwba-st-petersburg-clearwater-open,2016.0,women,PWBA 2016-pwba-st-petersburg-clearwater-open:  [qual],5.961,2.937,8.93,65,crossed_condition(modelA),57,,,,,PBA_USBC_PWBA,,199.72
+PWBA,PWBA_2016-pwba-storm-sacramento-open,2016.0,women,PWBA 2016-pwba-storm-sacramento-open:  [qual],3.8,0.972,6.395,75,crossed_condition(modelA),72,,,,,PBA_USBC_PWBA,,197.85
+PWBA,PWBA_2016-pwba-wichita-open,2016.0,women,PWBA 2016-pwba-wichita-open:  [qual],8.651,6.044,11.441,94,crossed_condition(modelA),88,,,,,PBA_USBC_PWBA,,203.76
+PWBA,PWBA_2016-u-s-women-s-open,2016.0,women,PWBA 2016-u-s-women-s-open:  [qual],-4.62,-6.512,-2.524,132,crossed_condition(modelA),112,,,,,PBA_USBC_PWBA,,188.53
+PWBA,PWBA_2016-usbc-queens,2016.0,women,PWBA 2016-usbc-queens:  [qual],10.673,8.254,12.783,243,crossed_condition(modelA),183,,,,,PBA_USBC_PWBA,,200.75
+PWBA,PWBA_2017-go-bowling-pwba-players-championship,2017.0,women,PWBA 2017-go-bowling-pwba-players-championship:  [qual],-4.292,-6.985,-1.67,65,crossed_condition(modelA),65,38.0,1.48,26.84,,PBA_USBC_PWBA,,194.13
+PWBA,PWBA_2017-nationwide-pwba-rochester-open,2017.0,women,PWBA 2017-nationwide-pwba-rochester-open:  [qual],-2.878,-5.646,-0.625,87,crossed_condition(modelA),63,51.0,2.02,19.114,,PBA_USBC_PWBA,,192.27
+PWBA,PWBA_2017-pepsi-pwba-lincoln-open,2017.0,women,PWBA 2017-pepsi-pwba-lincoln-open:  [qual],-8.912,-11.436,-5.957,75,crossed_condition(modelA),73,36.0,1.45,23.7,,PBA_USBC_PWBA,,188.46
+PWBA,PWBA_2017-pwba-fountain-valley-open,2017.0,women,PWBA 2017-pwba-fountain-valley-open:  [qual],-0.966,-3.981,1.81,71,crossed_condition(modelA),65,38.0,2.69,22.44,,PBA_USBC_PWBA,,191.84
+PWBA,PWBA_2017-pwba-greater-detroit-open,2017.0,women,PWBA 2017-pwba-greater-detroit-open:  [qual],3.933,1.046,6.482,103,crossed_condition(modelA),92,39.0,2.5,25.1,,PBA_USBC_PWBA,,196.43
+PWBA,PWBA_2017-pwba-orlando-open,2017.0,women,PWBA 2017-pwba-orlando-open:  [qual],1.063,-1.913,4.215,67,crossed_condition(modelA),61,37.0,2.75,27.0,,PBA_USBC_PWBA,,196.18
+PWBA,PWBA_2017-pwba-st-petersburg-clearwater-open,2017.0,women,PWBA 2017-pwba-st-petersburg-clearwater-open:  [qual],7.466,4.791,9.835,74,crossed_condition(modelA),62,40.0,2.79,28.117,,PBA_USBC_PWBA,,201.63
+PWBA,PWBA_2017-pwba-storm-sacramento-open,2017.0,women,PWBA 2017-pwba-storm-sacramento-open:  [qual],-6.212,-10.282,-2.608,72,crossed_condition(modelA),68,44.0,2.0,24.0,,PBA_USBC_PWBA,,187.19
+PWBA,PWBA_2017-pwba-wichita-open,2017.0,women,PWBA 2017-pwba-wichita-open:  [qual],-5.368,-7.923,-2.942,97,crossed_condition(modelA),95,42.0,1.56,27.66,,PBA_USBC_PWBA,,190.81
+PWBA,PWBA_2017-qubicaamf-pwba-sonoma-county-open,2017.0,women,PWBA 2017-qubicaamf-pwba-sonoma-county-open:  [qual],-12.937,-15.715,-10.474,63,crossed_condition(modelA),63,40.0,1.0,27.25,,PBA_USBC_PWBA,,182.11
+PWBA,PWBA_2017-u-s-women-s-open,2017.0,women,PWBA 2017-u-s-women-s-open:  [qual],13.336,10.679,15.577,109,crossed_condition(modelA),80,,,,,PBA_USBC_PWBA,,207.12
+PWBA,PWBA_2017-usbc-queens,2017.0,women,PWBA 2017-usbc-queens:  [qual],4.614,2.206,6.756,139,crossed_condition(modelA),135,,,,,PBA_USBC_PWBA,,197.14
+PWBA,PWBA_2021-u-s-women-s-open,2021.0,women,PWBA 2021-u-s-women-s-open:  [qual],-3.135,-5.666,-0.54,67,crossed_condition(modelA),60,,,,,PBA_USBC_PWBA,,197.76
+PWBA,PWBA_2022-bvl-classic,2022.0,women,PWBA 2022-bvl-classic:  [qual],-5.026,-7.123,-2.866,79,crossed_condition(modelA),79,43.0,3.13,25.4,,PBA_USBC_PWBA,-3.72,192.24
+PWBA,PWBA_2022-dallas-classic,2022.0,women,PWBA 2022-dallas-classic:  [qual],-7.263,-9.626,-4.927,82,crossed_condition(modelA),82,36.0,2.37,25.96,,PBA_USBC_PWBA,-6.518,189.4
+PWBA,PWBA_2022-pwba-bowltv-classic,2022.0,women,PWBA 2022-pwba-bowltv-classic:  [qual],-4.16,-7.062,-1.77,80,crossed_condition(modelA),80,50.0,2.29,23.1,,PBA_USBC_PWBA,-2.865,192.64
+PWBA,PWBA_2022-pwba-long-island-classic,2022.0,women,PWBA 2022-pwba-long-island-classic:  [qual],-5.76,-8.115,-3.362,81,crossed_condition(modelA),81,38.0,2.08,28.1,,PBA_USBC_PWBA,-4.465,191.07
+PWBA,PWBA_2022-pwba-pepsi-classic,2022.0,women,PWBA 2022-pwba-pepsi-classic:  [qual],1.515,-0.89,3.678,82,crossed_condition(modelA),82,44.0,2.45,30.85,,PBA_USBC_PWBA,2.26,198.17
+PWBA,PWBA_2022-pwba-rockford-open,2022.0,women,PWBA 2022-pwba-rockford-open:  [qual],6.139,3.566,8.264,77,crossed_condition(modelA),76,39.0,3.53,27.81,,PBA_USBC_PWBA,7.011,203.37
+PWBA,PWBA_2022-pwba-st-petersburg-clearwater-open,2022.0,women,PWBA 2022-pwba-st-petersburg-clearwater-open:  [qual],12.708,9.948,15.344,92,crossed_condition(modelA),68,37.0,2.3,25.05,,PBA_USBC_PWBA,13.122,202.47
+PWBA,PWBA_2022-pwba-tour-championship,2022.0,women,PWBA 2022-pwba-tour-championship:  [qual],-2.874,-5.318,-0.847,81,crossed_condition(modelA),81,40.0,3.89,28.655,,PBA_USBC_PWBA,-2.129,194.27
+PWBA,PWBA_2022-pwba-twin-cities-open,2022.0,women,PWBA 2022-pwba-twin-cities-open:  [qual],9.599,6.803,12.436,77,crossed_condition(modelA),72,45.0,2.86,22.776,,PBA_USBC_PWBA,10.271,206.55
+PWBA,PWBA_2022-u-s-women-s-open,2022.0,women,PWBA 2022-u-s-women-s-open:  [qual],-3.361,-5.281,-1.262,86,crossed_condition(modelA),85,,,,,PBA_USBC_PWBA,-2.142,195.43
+PWBA,PWBA_2023-pwba-bowltv-classic,2023.0,women,PWBA 2023-pwba-bowltv-classic: 5T 2023 PWBA BowlTV Classic [qual],10.635,8.139,13.889,96,crossed_condition(modelA),96,36.0,2.02,25.48,0.3704866562009419,PBA_USBC_PWBA,,204.87
+PWBA,PWBA_2023-pwba-grand-rapids-classic,2023.0,women,PWBA 2023-pwba-grand-rapids-classic: 4T 2023 PWBA Grand Rapids Classic [qual],1.065,-1.924,3.492,96,crossed_condition(modelA),96,44.0,2.0,26.0,0.4307692307692307,PBA_USBC_PWBA,,195.34
+PWBA,PWBA_2023-pwba-great-lakes-classic,2023.0,women,PWBA 2023-pwba-great-lakes-classic: 6T 2023 PWBA Great Lakes Classic [qual],5.763,3.471,7.818,96,crossed_condition(modelA),96,41.0,2.7,27.94,0.4015748031496063,PBA_USBC_PWBA,,200.04
+PWBA,PWBA_2023-pwba-pepsi-open,2023.0,women,PWBA 2023-pwba-pepsi-open: 13T 2023 PWBA Pepsi Open [qual],17.579,14.671,20.166,83,crossed_condition(modelA),82,46.0,3.14,24.35,0.1806981519507187,PBA_USBC_PWBA,,214.68
+PWBA,PWBA_2023-pwba-waterloo-open,2023.0,women,PWBA 2023-pwba-waterloo-open: 12T 2023 PWBA Waterloo Open [qual],15.462,12.642,17.988,83,crossed_condition(modelA),82,37.0,2.34,26.0,0.1784615384615384,PBA_USBC_PWBA,,212.32
+PWBA,PWBA_2024-pwba-bowlers-journal-rockford-open,2024.0,women,PWBA 2024-pwba-bowlers-journal-rockford-open: 2N - 2024 PWBA Bowlers Journal Rockford Open [qual],0.463,-1.9,2.641,73,crossed_condition(modelA),72,44.0,2.97,27.6,0.4166666666666666,PBA_USBC_PWBA,,198.95
+PWBA,PWBA_2024-pwba-bowltv-classic,2024.0,women,PWBA 2024-pwba-bowltv-classic: 5N - 2024 PWBA BowlTV Classic [qual],1.981,-0.365,4.501,93,crossed_condition(modelA),93,41.0,2.44,27.85,0.3321364452423698,PBA_USBC_PWBA,,198.75
+PWBA,PWBA_2024-pwba-greater-detroit-open,2024.0,women,PWBA 2024-pwba-greater-detroit-open: 12N - 2024 PWBA Greater Detroit Open [qual],3.682,0.773,6.361,80,crossed_condition(modelA),79,43.0,2.21,28.15,0.2895204262877442,PBA_USBC_PWBA,,201.04
+PWBA,PWBA_2024-pwba-greater-nashville-classic,2024.0,women,PWBA 2024-pwba-greater-nashville-classic: 4N - 2024 PWBA Greater Nashville Classic [qual],12.511,9.913,15.146,93,crossed_condition(modelA),93,45.0,2.17,26.04,0.3210445468509985,PBA_USBC_PWBA,,209.28
+PWBA,PWBA_2024-pwba-music-city-classic,2024.0,women,PWBA 2024-pwba-music-city-classic: 6N - 2024 PWBA Music City Classic [qual],7.162,5.06,9.473,94,crossed_condition(modelA),94,39.0,2.22,23.9,0.4686192468619247,PBA_USBC_PWBA,,204.0
+PWBA,PWBA_2024-pwba-pepsi-open,2024.0,women,PWBA 2024-pwba-pepsi-open: 13N - 2024 PWBA Pepsi Open [qual],4.535,2.04,7.389,81,crossed_condition(modelA),80,38.0,2.89,28.0,0.5821428571428572,PBA_USBC_PWBA,,201.31
+PWBA,PWBA_2024-pwba-southern-indiana-open,2024.0,women,PWBA 2024-pwba-southern-indiana-open: 7N - 2024 PWBA Southern Indiana Open [qual],15.924,13.584,18.715,83,crossed_condition(modelA),82,37.0,2.44,26.28,0.3356164383561644,PBA_USBC_PWBA,,213.81
+PWBA,PWBA_2024-pwba-twin-cities-open,2024.0,women,PWBA 2024-pwba-twin-cities-open: 1N - 2024 PWBA GoBowling! Twin Cities Open [qual],6.795,4.118,9.885,72,crossed_condition(modelA),72,38.0,2.86,30.0,0.3333333333333333,PBA_USBC_PWBA,,206.48
+PWBA,PWBA_2024-u-s-women-s-open,2024.0,women,PWBA 2024-u-s-women-s-open:  [qual],3.649,1.501,5.786,105,crossed_condition(modelA),95,,,,,PBA_USBC_PWBA,,201.24
+PWBA,PWBA_2025-pwba-anniversary-open,2025.0,women,PWBA 2025-pwba-anniversary-open: 11N - 2025 PWBA ANNIVERSARY [qual],17.851,14.519,20.418,96,crossed_condition(modelA),89,42.0,3.89,27.85,0.3249551166965889,PBA_USBC_PWBA,,211.86
+PWBA,PWBA_2025-pwba-bowltv-open,2025.0,women,PWBA 2025-pwba-bowltv-open: 4N - 2025 PWBA BOWLTV OPEN [qual],14.857,12.228,17.525,95,crossed_condition(modelA),95,47.0,2.68,34.48,0.4164733178654292,PBA_USBC_PWBA,,212.58
+PWBA,PWBA_2025-pwba-cleveland-open,2025.0,women,PWBA 2025-pwba-cleveland-open: 3N - 2025 PWBA CLEVELAND [qual],6.39,3.934,8.809,95,crossed_condition(modelA),94,39.0,2.0,27.0,0.3383333333333333,PBA_USBC_PWBA,,203.95
+PWBA,PWBA_2025-pwba-pepsi-open,2025.0,women,PWBA 2025-pwba-pepsi-open: 13N - 2025 PWBA PEPSI OPEN [qual],8.923,6.217,11.552,81,crossed_condition(modelA),80,40.0,3.03,27.2,0.5220588235294118,PBA_USBC_PWBA,,205.76
+PWBA,PWBA_2025-pwba-rochester-open,2025.0,women,PWBA 2025-pwba-rochester-open: 12N - 2025 PWBA ROCHESTER [qual],7.139,4.041,9.884,83,crossed_condition(modelA),82,50.0,1.49,25.81,0.4980627663696241,PBA_USBC_PWBA,,204.08
+PWBA,PWBA_2025-pwba-rock-n-roll-open,2025.0,women,PWBA 2025-pwba-rock-n-roll-open: 5N - 2025 PWBA ROCK 'N' ROLL [qual],12.366,9.979,15.054,93,crossed_condition(modelA),92,44.0,3.5,30.8,0.3409090909090909,PBA_USBC_PWBA,,209.7
+PWBA,PWBA_2025-pwba-topeka-open,2025.0,women,PWBA 2025-pwba-topeka-open: 1N - 2025 PWBA GO BOWLING [qual],-4.429,-7.058,-1.969,75,crossed_condition(modelA),73,42.0,1.38,31.52,0.4251269035532994,PBA_USBC_PWBA,,194.94
+PWBA,PWBA_2025-pwba-waterloo-open,2025.0,women,PWBA 2025-pwba-waterloo-open: 6N - 2025 BOWLERS JOURNAL [qual],13.32,10.793,16.114,85,crossed_condition(modelA),79,37.0,2.19,28.435,0.2039739757341304,PBA_USBC_PWBA,,211.16
+PWBA,PWBA_2025-u-s-women-s-open,2025.0,women,PWBA 2025-u-s-women-s-open:  [qual],-9.487,-11.789,-7.3,108,crossed_condition(modelA),96,,,,,PBA_USBC_PWBA,,188.23
+PWBA,PWBA_2026-pwba-barbara-chrisman-classic,2026.0,women,PWBA 2026-pwba-barbara-chrisman-classic: 7N - 2026 PWBA BARBARA [qual],3.452,0.8,5.896,108,crossed_condition(modelA),96,43.0,3.21,28.85,0.438474870017331,PBA_USBC_PWBA,,198.55
+PWBA,PWBA_2026-pwba-bowltv-open,2026.0,women,PWBA 2026-pwba-bowltv-open: 5N - 2026 PWBA BOWLTV OPEN [qual],18.035,15.209,20.473,85,crossed_condition(modelA),85,44.0,2.64,33.21,0.3631436314363144,PBA_USBC_PWBA,,217.21
+PWBA,PWBA_2026-pwba-cleveland-open,2026.0,women,PWBA 2026-pwba-cleveland-open: 12N - 2026 PWBA CLEVELAND [qual],-1.823,-4.231,0.956,81,crossed_condition(modelA),81,41.0,1.38,29.8,0.3506711409395973,PBA_USBC_PWBA,,195.9
+PWBA,PWBA_2026-pwba-lilac-city-open,2026.0,women,PWBA 2026-pwba-lilac-city-open: 6N - 2026 PWBA LILAC CITY OPEN [qual],3.209,0.531,6.146,87,crossed_condition(modelA),87,42.0,2.08,28.485,0.2764612954186414,PBA_USBC_PWBA,,202.09
+PWBA,PWBA_2026-pwba-northern-colorado-open,2026.0,women,PWBA 2026-pwba-northern-colorado-open: 2N - 2026 PWBA NORTHERN [qual],7.222,4.568,9.549,75,crossed_condition(modelA),72,39.0,2.13,27.44,0.4227405247813411,PBA_USBC_PWBA,,206.64
+PWBA,PWBA_2026-pwba-pepsi-open,2026.0,women,PWBA 2026-pwba-pepsi-open: 13N - 2026 PWBA PEPSI OPEN [qual],8.901,6.258,11.823,83,crossed_condition(modelA),83,37.0,1.96,24.0,0.45,PBA_USBC_PWBA,,206.14
+PWBA,PWBA_2026-pwba-rochester-open,2026.0,women,PWBA 2026-pwba-rochester-open: 4N - 2026 PWBA ROCHESTER [qual],-0.351,-2.717,2.125,91,crossed_condition(modelA),87,40.0,2.02,27.36,0.2878289473684211,PBA_USBC_PWBA,,197.74
+PWBA,PWBA_2026-pwba-rockford-open,2026.0,women,PWBA 2026-pwba-rockford-open: 1N - 2026 PWBA BOWLERS [qual],-4.689,-7.835,-2.057,75,crossed_condition(modelA),75,45.0,1.53,31.46,0.2148760330578512,PBA_USBC_PWBA,,196.54
+PWBA,PWBA_2026-u-s-women-s-open,2026.0,women,PWBA 2026-u-s-women-s-open:  [qual],-4.376,-6.604,-2.444,104,crossed_condition(modelA),96,,,,,PBA_USBC_PWBA,,192.87
+USBC,USBCMasters_2022,2022.0,men,2022 Masters [qual],-13.034,-14.024,-11.969,383,crossed_condition(modelA),319,40.0,,32.3,0.4845201238390093,PBA_USBC_PWBA,-11.654,190.78
+USBC,USBCMasters_2023,2023.0,men,2023 Masters [qual],-6.259,-7.521,-5.023,374,crossed_condition(modelA),306,46.0,,28.04,0.3352353780313837,PBA_USBC_PWBA,,196.57
+USBC,USBCMasters_2024,2024.0,men,2024 Masters [qual],-3.492,-4.459,-2.488,430,crossed_condition(modelA),366,44.0,,33.795,0.6058588548601864,PBA_USBC_PWBA,,200.73
+USBC,USBCMasters_2025,2025.0,men,2025 Masters [qual],-12.179,-13.261,-11.062,388,crossed_condition(modelA),337,,,,,PBA_USBC_PWBA,,192.32
+USBC,USBCMasters_2026,2026.0,men,2026 Masters [qual],0.725,-0.428,1.888,389,crossed_condition(modelA),321,41.0,1.87,35.59,0.3686428772127002,PBA_USBC_PWBA,,206.22
+USBC,USBCQueens_2022,2022.0,women,2022 Queens [qual],1.109,-0.99,3.037,192,crossed_condition(modelA),138,42.0,,27.25,0.3779816513761468,PBA_USBC_PWBA,2.487,191.71
+USBC,USBCQueens_2023,2023.0,women,2023 Queens [qual],-3.618,-5.787,-1.442,207,crossed_condition(modelA),143,45.0,,28.04,0.3352353780313837,PBA_USBC_PWBA,,188.92
+USBC,USBCQueens_2024,2024.0,women,2024 Queens [qual],1.787,-0.469,3.937,179,crossed_condition(modelA),139,40.0,,30.35,0.42833607907743,PBA_USBC_PWBA,,194.44
+USBC,USBCQueens_2025,2025.0,women,2025 Queens [qual],9.066,6.862,11.247,197,crossed_condition(modelA),163,45.0,2.29,27.36,0.5230263157894737,PBA_USBC_PWBA,,200.39
+USBC,USBCQueens_2026,2026.0,women,2026 Queens [qual],15.908,13.536,17.896,198,crossed_condition(modelA),164,38.0,1.85,30.85,0.2512155591572123,PBA_USBC_PWBA,,209.1
+USBC,USO_2022,2022.0,men,USO 2022 Pattern 1 [R1],-13.582,-15.477,-11.593,103,crossed_condition(modelA),103,45.0,,25.8,0.2829457364341085,PBA_USBC_PWBA,-12.22,200.13
+USBC,USO_2022,2022.0,men,USO 2022 Pattern 2 [R2],-20.72,-22.991,-18.301,103,crossed_condition(modelA),103,37.0,,27.25,0.3211009174311927,PBA_USBC_PWBA,-19.358,193.0
+USBC,USO_2022,2022.0,men,USO 2022 Pattern 3 [R3],-9.715,-12.151,-7.293,103,crossed_condition(modelA),103,41.0,,32.35,0.2890262751159196,PBA_USBC_PWBA,-8.353,204.0
+USBC,USO_2023,2023.0,men,USO 2023 Pattern 1 [R1],-20.373,-22.838,-18.155,106,crossed_condition(modelA),106,49.0,,31.68,0.5,PBA_USBC_PWBA,,194.07
+USBC,USO_2023,2023.0,men,USO 2023 Pattern 2 [R2],-12.284,-14.341,-10.044,106,crossed_condition(modelA),106,43.0,,27.4,0.3248175182481752,PBA_USBC_PWBA,,202.16
+USBC,USO_2023,2023.0,men,USO 2023 Pattern 3 [R3],-17.868,-19.865,-15.581,106,crossed_condition(modelA),106,39.0,,27.25,0.3211009174311927,PBA_USBC_PWBA,,196.58
+USBC,USO_2024,2024.0,men,USO 2024 Pattern 1 [R1],-17.919,-20.021,-15.864,104,crossed_condition(modelA),104,39.0,,27.25,0.3211009174311927,PBA_USBC_PWBA,,196.98
+USBC,USO_2024,2024.0,men,USO 2024 Pattern 2 [R2],-14.22,-16.359,-12.394,104,crossed_condition(modelA),104,43.0,,27.4,0.3248175182481752,PBA_USBC_PWBA,,200.68
+USBC,USO_2024,2024.0,men,USO 2024 Pattern 3 [R3],-22.532,-24.79,-20.281,104,crossed_condition(modelA),104,49.0,,31.68,0.5,PBA_USBC_PWBA,,192.37
+USBC,USO_2026,2026.0,men,USO 2026 Pattern 1 [R1],-12.134,-14.291,-9.853,108,crossed_condition(modelA),108,40.0,1.84,31.0,0.3725806451612903,PBA_USBC_PWBA,,202.29
+USBC,USO_2026,2026.0,men,USO 2026 Pattern 2 [R2],-12.968,-15.306,-10.895,107,crossed_condition(modelA),107,47.0,1.63,29.22,0.4188911704312115,PBA_USBC_PWBA,,201.45
+USBC,USO_2026,2026.0,men,USO 2026 Pattern 3 [R3],-7.515,-10.136,-4.789,104,crossed_condition(modelA),104,35.0,1.36,29.41,0.0,PBA_USBC_PWBA,,206.89
+PBA,(multi-event),,men,PBA Bear 41 [PBA Bear 41],-2.563,,,142,crossed_pattern_series(modelB),2,,,,,PBA_USBC_PWBA,,
+PBA,(multi-event),,men,PBA Carmen Salvino 44 [PBA Carmen Salvino 44],0.945,,,89,crossed_pattern_series(modelB),2,,,,,PBA_USBC_PWBA,,
+PBA,(multi-event),,men,PBA Dragon 45 [PBA Dragon 45],5.517,,,131,crossed_pattern_series(modelB),2,,,,,PBA_USBC_PWBA,,
+PBA,(multi-event),,men,PBA Earl Anthony 43 [PBA Earl Anthony 43],6.113,,,82,crossed_pattern_series(modelB),2,,,,,PBA_USBC_PWBA,,
+PBA,(multi-event),,men,PBA Mark Roth 42 [PBA Mark Roth 42],12.609,,,115,crossed_pattern_series(modelB),3,,,,,PBA_USBC_PWBA,,
+PBA,(multi-event),,men,PBA Scorpion 42 [PBA Scorpion 42],7.4,,,135,crossed_pattern_series(modelB),3,,,,,PBA_USBC_PWBA,,
+PBA,(multi-event),,men,PBA Shark 48 [PBA Shark 48],4.453,,,100,crossed_pattern_series(modelB),2,,,,,PBA_USBC_PWBA,,
+PBA,(multi-event),,men,PBA Viper 36 [PBA Viper 36],4.919,,,92,crossed_pattern_series(modelB),2,,,,,PBA_USBC_PWBA,,
+PBA,(multi-event),,men,PBA Wayne Webb 38 [PBA Wayne Webb 38],-8.374,,,120,crossed_pattern_series(modelB),2,,,,,PBA_USBC_PWBA,,
+PBA,(multi-event),,men,PBA Wolf 32 [PBA Wolf 32],1.033,,,117,crossed_pattern_series(modelB),2,,,,,PBA_USBC_PWBA,,
+USBC,(multi-event),,men,USO 39ft [USO 39ft],-13.733,,,140,crossed_pattern_series(modelB),2,,,,,PBA_USBC_PWBA,,
+USBC,(multi-event),,men,USO 43ft [USO 43ft],-9.082,,,140,crossed_pattern_series(modelB),2,,,,,PBA_USBC_PWBA,,
+USBC,(multi-event),,men,USO 49ft [USO 49ft],-17.281,,,140,crossed_pattern_series(modelB),2,,,,,PBA_USBC_PWBA,,
+PBA,(multi-event),,men,WSOB Cheetah 35 [WSOB Cheetah 35],9.701,,,159,crossed_pattern_series(modelB),3,,,,,PBA_USBC_PWBA,,
+PBA,(multi-event),,men,WSOB Scorpion 42 [WSOB Scorpion 42],-3.674,,,182,crossed_pattern_series(modelB),4,,,,,PBA_USBC_PWBA,,
+PBA,(multi-event),,men,WSOB Shark 48 [WSOB Shark 48],2.016,,,159,crossed_pattern_series(modelB),3,,,,,PBA_USBC_PWBA,,

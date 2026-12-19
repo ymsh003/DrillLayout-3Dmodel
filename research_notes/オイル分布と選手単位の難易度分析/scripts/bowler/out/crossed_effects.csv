@@ -1,0 +1,657 @@
+network,cond,org,event,year,division,pattern_name,effect_pins,ci_low,ci_high,boot_ok,effect_person_year,field_avg,n_bowlers,n_linked,length_ft,ratio,volume,reverse_share
+JG_boys,JG_2024_U12Boys|day1,USBC,Junior Gold U12Boys,2024,U12Boys,JG 2024 U12Boys day1,-7.518,-10.914,-3.717,1.0,,146.69,203,201,37.0,3.39,26.25,0.4304761904761905
+JG_boys,JG_2024_U12Boys|day4,USBC,Junior Gold U12Boys,2024,U12Boys,JG 2024 U12Boys day4,1.991,-1.445,5.645,1.0,,156.63,200,200,46.0,3.24,24.88,0.36012861736334406
+JG_boys,JG_2024_U15Boys|day1,USBC,Junior Gold U15Boys,2024,U15Boys,JG 2024 U15Boys day1,-2.474,-4.578,-0.257,1.0,,171.83,567,567,37.0,3.39,26.25,0.4304761904761905
+JG_boys,JG_2024_U15Boys|day2,USBC,Junior Gold U15Boys,2024,U15Boys,JG 2024 U15Boys day2,-1.446,-3.766,0.472,1.0,,172.88,566,566,40.0,3.52,24.75,0.31313131313131315
+JG_boys,JG_2024_U15Boys|day3,USBC,Junior Gold U15Boys,2024,U15Boys,JG 2024 U15Boys day3,4.25,2.445,6.055,1.0,,178.6,565,565,43.0,3.67,25.5,0.3137254901960784
+JG_boys,JG_2024_U15Boys|day4,USBC,Junior Gold U15Boys,2024,U15Boys,JG 2024 U15Boys day4,3.365,1.176,5.203,1.0,,177.73,564,564,46.0,3.24,24.88,0.36012861736334406
+JG_boys,JG_2024_U18Boys|day1,USBC,Junior Gold U18Boys,2024,U18Boys,JG 2024 U18Boys day1,-6.966,-9.265,-4.788,1.0,0.049,175.67,1225,1223,37.0,2.7,29.45,0.3633276740237691
+JG_boys,JG_2024_U18Boys|day2,USBC,Junior Gold U18Boys,2024,U18Boys,JG 2024 U18Boys day2,-7.714,-10.188,-5.53,1.0,-0.699,174.92,1221,1221,40.0,2.97,29.0,0.2706896551724138
+JG_boys,JG_2024_U18Boys|day3,USBC,Junior Gold U18Boys,2024,U18Boys,JG 2024 U18Boys day3,-6.644,-8.884,-4.376,1.0,0.363,176.02,1220,1220,43.0,3.13,28.95,0.3402417962003454
+JG_boys,JG_2024_U18Boys|day4,USBC,Junior Gold U18Boys,2024,U18Boys,JG 2024 U18Boys day4,-6.721,-8.995,-4.488,1.0,0.287,176.12,1209,1209,46.0,2.23,30.44,0.3534822601839685
+JG_boys,JG_2025_U12Boys|day1,USBC,Junior Gold U12Boys,2025,U12Boys,JG 2025 U12Boys day1,3.772,-0.275,8.154,1.0,,147.14,221,221,36.0,,26.3,0.30798479087452474
+JG_boys,JG_2025_U12Boys|day2,USBC,Junior Gold U12Boys,2025,U12Boys,JG 2025 U12Boys day2,0.483,-3.862,4.919,1.0,,143.76,220,220,39.0,,26.7,0.5262172284644194
+JG_boys,JG_2025_U12Boys|day3,USBC,Junior Gold U12Boys,2025,U12Boys,JG 2025 U12Boys day3,11.594,7.519,16.015,1.0,,154.87,220,220,44.0,,27.6,0.5217391304347826
+JG_boys,JG_2025_U12Boys|day4,USBC,Junior Gold U12Boys,2025,U12Boys,JG 2025 U12Boys day4,2.888,-1.193,7.345,1.0,,146.29,219,219,46.0,,25.6,0.43749999999999994
+JG_boys,JG_2025_U15Boys|day1,USBC,Junior Gold U15Boys,2025,U15Boys,JG 2025 U15Boys day1,3.223,1.006,5.175,1.0,,168.08,608,607,36.0,,27.95,0.29695885509839004
+JG_boys,JG_2025_U15Boys|day2,USBC,Junior Gold U15Boys,2025,U15Boys,JG 2025 U15Boys day2,1.902,-0.46,3.703,1.0,,166.79,608,608,39.0,,27.2,0.5349264705882353
+JG_boys,JG_2025_U15Boys|day3,USBC,Junior Gold U15Boys,2025,U15Boys,JG 2025 U15Boys day3,2.859,0.788,4.644,1.0,,167.89,604,604,44.0,,29.15,0.49399656946826764
+JG_boys,JG_2025_U15Boys|day4,USBC,Junior Gold U15Boys,2025,U15Boys,JG 2025 U15Boys day4,3.602,1.538,5.421,1.0,,168.67,603,603,46.0,,27.3,0.33699633699633696
+JG_boys,JG_2025_U18Boys|day1,USBC,Junior Gold U18Boys,2025,U18Boys,JG 2025 U18Boys day1,-0.986,-3.099,0.899,1.0,,176.89,1191,1191,36.0,,27.95,0.29695885509839004
+JG_boys,JG_2025_U18Boys|day2,USBC,Junior Gold U18Boys,2025,U18Boys,JG 2025 U18Boys day2,-0.201,-2.389,1.822,1.0,,177.68,1191,1191,39.0,,27.2,0.5349264705882353
+JG_boys,JG_2025_U18Boys|day3,USBC,Junior Gold U18Boys,2025,U18Boys,JG 2025 U18Boys day3,0.034,-2.081,1.942,1.0,,178.03,1182,1182,44.0,,29.15,0.49399656946826764
+JG_boys,JG_2025_U18Boys|day4,USBC,Junior Gold U18Boys,2025,U18Boys,JG 2025 U18Boys day4,0.707,-1.282,2.743,1.0,,178.7,1181,1181,46.0,,27.3,0.33699633699633696
+JG_girls,JG_2024_U15Girls|day1,USBC,Junior Gold U15Girls,2024,U15Girls,JG 2024 U15Girls day1,-0.633,-2.617,1.163,1.0,,157.49,270,270,37.0,3.39,26.25,0.4304761904761905
+JG_girls,JG_2024_U15Girls|day4,USBC,Junior Gold U15Girls,2024,U15Girls,JG 2024 U15Girls day4,0.447,-1.744,2.629,1.0,,158.67,268,268,46.0,3.24,24.88,0.36012861736334406
+JG_girls,JG_2024_U18Girls|day1,USBC,Junior Gold U18Girls,2024,U18Girls,JG 2024 U18Girls day1,-2.005,-4.099,-0.03,1.0,-2.013,164.88,486,485,37.0,2.86,28.3,0.3551236749116608
+JG_girls,JG_2024_U18Girls|day2,USBC,Junior Gold U18Girls,2024,U18Girls,JG 2024 U18Girls day2,-0.748,-2.929,1.315,1.0,-0.756,166.3,485,485,40.0,3.0,27.35,0.2943327239488117
+JG_girls,JG_2024_U18Girls|day3,USBC,Junior Gold U18Girls,2024,U18Girls,JG 2024 U18Girls day3,1.587,-0.503,3.657,1.0,1.579,168.71,483,483,43.0,3.29,27.35,0.3601462522851919
+JG_girls,JG_2024_U18Girls|day4,USBC,Junior Gold U18Girls,2024,U18Girls,JG 2024 U18Girls day4,1.198,-0.847,3.277,1.0,1.19,168.32,483,483,46.0,2.2,26.16,0.3547400611620795
+JG_girls,JG_2025_U15Girls|day1,USBC,Junior Gold U15Girls,2025,U15Girls,JG 2025 U15Girls day1,-1.535,-4.376,1.586,1.0,,149.01,283,283,36.0,,26.3,0.30798479087452474
+JG_girls,JG_2025_U15Girls|day2,USBC,Junior Gold U15Girls,2025,U15Girls,JG 2025 U15Girls day2,-0.365,-3.13,2.32,1.0,,150.18,283,283,39.0,,26.7,0.5262172284644194
+JG_girls,JG_2025_U15Girls|day3,USBC,Junior Gold U15Girls,2025,U15Girls,JG 2025 U15Girls day3,2.798,-0.273,5.885,1.0,,153.45,280,280,44.0,,27.6,0.5217391304347826
+JG_girls,JG_2025_U15Girls|day4,USBC,Junior Gold U15Girls,2025,U15Girls,JG 2025 U15Girls day4,5.198,2.343,8.115,1.0,,155.85,280,280,46.0,,25.6,0.43749999999999994
+JG_girls,JG_2025_U18Girls|day1,USBC,Junior Gold U18Girls,2025,U18Girls,JG 2025 U18Girls day1,-3.918,-5.691,-2.04,1.0,,158.98,486,486,36.0,,26.3,0.30798479087452474
+JG_girls,JG_2025_U18Girls|day2,USBC,Junior Gold U18Girls,2025,U18Girls,JG 2025 U18Girls day2,-2.825,-4.63,-1.074,1.0,,160.08,486,486,39.0,,26.7,0.5262172284644194
+JG_girls,JG_2025_U18Girls|day3,USBC,Junior Gold U18Girls,2025,U18Girls,JG 2025 U18Girls day3,0.825,-0.813,2.648,1.0,,163.84,480,480,44.0,,27.6,0.5217391304347826
+JG_girls,JG_2025_U18Girls|day4,USBC,Junior Gold U18Girls,2025,U18Girls,JG 2025 U18Girls day4,-0.025,-1.844,1.851,1.0,,162.99,480,480,46.0,,25.6,0.43749999999999994
+JPBA_men,JPBA_2019_ドリスタカップ2019プロボウリング男子新人戦|qual,JPBA,ドリスタカップ2019プロボウリング男子新人戦,2019,men,大会パターン(Kegelシート p1),7.945,3.151,11.369,1.0,,193.17,41,35,42.0,2.6,32.4,0.3873456790123456
+JPBA_men,JPBA_2021_ドリスタカップ2021プロボウリング男子新人戦|qual,JPBA,ドリスタカップ2021プロボウリング男子新人戦,2021,men,大会パターン(Kegelシート p1),16.342,12.304,20.354,1.0,,204.02,36,36,43.0,2.7,26.2,0.21183206106870228
+JPBA_men,JPBA_2021_第11回 HANDACUPプロボウリングマスターズ|qual,JPBA,第11回 HANDACUPプロボウリングマスターズ,2021,mixed,大会パターン(Kegelシート p1),17.081,12.233,21.035,1.0,,207.61,17,17,41.0,3.79,26.5,0.31320754716981136
+JPBA_men,JPBA_2022_ドリスタカップ2022プロボウリング男子新人戦|qual,JPBA,ドリスタカップ2022プロボウリング男子新人戦,2022,men,大会パターン(Kegelシート p1),13.312,8.864,18.308,1.0,,203.79,35,34,43.0,4.0,28.0,0.5178571428571429
+JPBA_men,JPBA_2023_ドリスタカップ2023プロボウリング男子新人戦|qual,JPBA,ドリスタカップ2023プロボウリング男子新人戦,2023,men,大会パターン(Kegelシート p1),11.959,6.706,17.246,1.0,,208.17,35,30,43.0,2.93,29.95,0.5843071786310517
+JPBA_men,JPBA_2026_「𠮷川高広税理士事務所プレゼンツ男子プロボウリングトーナメント2026」|qual,JPBA,「𠮷川高広税理士事務所プレゼンツ男子プロボウリングトーナメント2026」,2026,men,大会パターン(Kegelシート p1),8.035,5.876,9.971,1.0,5.643,207.35,72,72,42.0,4.8,29.27,0.3368636829518278
+JPBA_men,JPBA_2026_コロナワールドカップ2026プロボウリング男子新人戦|qual,JPBA,コロナワールドカップ2026プロボウリング男子新人戦,2026,men,大会パターン(Kegelシート p1),12.673,11.948,13.279,0.59,28.768,196.25,30,1,44.0,3.63,33.4,0.3817365269461078
+JPBA_men,JPBA_AJ_2019_men|PartI,JPBA,全日本選手権(男子),2019,men,JPBA Mシリーズ ミディアム,-9.486,-11.224,-7.62,1.0,,186.52,95,95,41.0,2.1,30.05,0.44592346089850254
+JPBA_men,JPBA_AJ_2019_men|PartII,JPBA,全日本選手権(男子),2019,men,JPBA Mシリーズ ショート,-11.56,-14.267,-9.482,1.0,,184.45,94,94,33.0,1.23,28.65,0.2879581151832461
+JPBA_men,JPBA_AJ_2019_men|PartIII,JPBA,全日本選手権(男子),2019,men,JPBA Mシリーズ ロング,-0.023,-2.004,2.428,1.0,,196.07,93,93,49.0,2.76,28.45,0.5272407732864675
+JPBA_men,JPBA_AJ_2020_men|PartI,JPBA,全日本選手権(男子),2020,men,JPBA Mシリーズ ミディアム,-8.712,-10.492,-7.03,1.0,,186.25,95,93,41.0,2.1,30.05,0.44592346089850254
+JPBA_men,JPBA_AJ_2020_men|PartII,JPBA,全日本選手権(男子),2020,men,JPBA Mシリーズ ロング,2.536,0.174,4.857,1.0,,197.68,92,92,49.0,2.76,28.45,0.5272407732864675
+JPBA_men,JPBA_AJ_2020_men|PartIII,JPBA,全日本選手権(男子),2020,men,JPBA Mシリーズ ショート,-13.503,-15.807,-11.695,1.0,,181.64,93,93,33.0,1.23,28.65,0.2879581151832461
+JPBA_men,JPBA_AJ_2021_men|PartI,JPBA,全日本選手権(男子),2021,men,JPBA Mシリーズ ショート,-13.729,-15.634,-11.689,1.0,,182.46,95,95,33.0,1.23,28.65,0.2879581151832461
+JPBA_men,JPBA_AJ_2021_men|PartII,JPBA,全日本選手権(男子),2021,men,JPBA Mシリーズ ミディアム,-11.975,-13.993,-10.208,1.0,,184.21,95,95,41.0,2.1,30.05,0.44592346089850254
+JPBA_men,JPBA_AJ_2021_men|PartIII,JPBA,全日本選手権(男子),2021,men,JPBA Mシリーズ ロング,3.848,1.875,6.075,1.0,,200.09,93,93,49.0,2.76,28.45,0.5272407732864675
+JPBA_men,JPBA_AJ_2022_men|PartI,JPBA,全日本選手権(男子),2022,men,JPBA Mシリーズ ミディアム,-7.521,-8.928,-6.011,1.0,,189.56,96,96,41.0,2.1,30.05,0.44592346089850254
+JPBA_men,JPBA_AJ_2022_men|PartII,JPBA,全日本選手権(男子),2022,men,JPBA Nシリーズ ショート,3.653,1.35,6.125,1.0,,200.73,96,96,35.0,2.0,27.1,0.5535055350553505
+JPBA_men,JPBA_AJ_2022_men|PartIII,JPBA,全日本選手権(男子),2022,men,JPBA Mシリーズ ロング,2.379,-0.166,5.193,1.0,,199.46,96,96,49.0,2.76,28.45,0.5272407732864675
+JPBA_men,JPBA_AJ_2023_men|PartI,JPBA,全日本選手権(男子),2023,men,JPBA Mシリーズ ロング,5.386,3.662,7.116,1.0,,202.79,96,96,49.0,2.76,28.45,0.5272407732864675
+JPBA_men,JPBA_AJ_2023_men|PartII,JPBA,全日本選手権(男子),2023,men,JPBA Mシリーズ ミディアム,-12.765,-14.956,-10.783,1.0,,184.64,96,96,41.0,2.1,30.05,0.44592346089850254
+JPBA_men,JPBA_AJ_2023_men|PartIII,JPBA,全日本選手権(男子),2023,men,JPBA Nシリーズ ショート,-1.547,-4.528,0.983,1.0,,195.85,96,96,35.0,2.0,27.1,0.5535055350553505
+JPBA_men,JPBA_AJ_2024_men|PartI,JPBA,全日本選手権(男子),2024,men,JPBA Nシリーズ ショート,3.244,0.869,5.535,1.0,,201.24,96,96,35.0,2.0,27.1,0.5535055350553505
+JPBA_men,JPBA_AJ_2024_men|PartII,JPBA,全日本選手権(男子),2024,men,JPBA Mシリーズ ロング,-4.226,-6.716,-1.709,1.0,,193.77,96,96,49.0,2.76,28.45,0.5272407732864675
+JPBA_men,JPBA_AJ_2024_men|PartIII,JPBA,全日本選手権(男子),2024,men,JPBA Mシリーズ ミディアム,-12.452,-14.953,-9.852,1.0,,185.68,95,95,41.0,2.1,30.05,0.44592346089850254
+JPBA_men,JPBA_AJ_2025_men|PartI,JPBA,全日本選手権(男子),2025,men,JPBA全日本パターン 30ft,0.45,-2.476,3.607,1.0,,198.31,96,96,30.0,4.6,30.15,0.41459369817578773
+JPBA_men,JPBA_AJ_2025_men|PartII,JPBA,全日本選手権(男子),2025,men,JPBA全日本パターン 38ft,8.351,5.959,11.096,1.0,,206.21,96,96,38.0,3.38,31.65,0.44549763033175355
+JPBA_men,JPBA_AJ_2025_men|PartIII,JPBA,全日本選手権(男子),2025,men,JPBA全日本パターン 47ft,11.159,8.805,13.437,1.0,,209.02,96,96,47.0,3.58,31.7,0.3817034700315457
+JPBA_men,JPBA_AJ_2025_men|PartIV,JPBA,全日本選手権(男子),2025,men,JPBA全日本パターン 55ft,5.311,2.768,7.698,1.0,,203.17,96,96,55.0,6.74,30.05,0.4242928452579035
+JPBA_men,JPBA_AJ_2026_men|PartI,JPBA,全日本選手権(男子),2026,men,JPBA全日本パターン 47ft,2.801,0.549,5.248,1.0,0.494,201.44,96,96,47.0,3.58,31.7,0.3817034700315457
+JPBA_men,JPBA_AJ_2026_men|PartII,JPBA,全日本選手権(男子),2026,men,JPBA全日本パターン 55ft,1.678,-1.187,4.434,1.0,-0.63,200.32,96,96,55.0,6.74,30.05,0.4242928452579035
+JPBA_men,JPBA_AJ_2026_men|PartIII,JPBA,全日本選手権(男子),2026,men,JPBA全日本パターン 30ft,-2.661,-5.647,0.605,1.0,-4.968,195.98,96,96,30.0,4.6,30.15,0.41459369817578773
+JPBA_men,JPBA_AJ_2026_men|PartIV,JPBA,全日本選手権(男子),2026,men,JPBA全日本パターン 38ft,1.768,-0.977,4.794,1.0,-0.539,200.41,96,96,38.0,3.38,31.65,0.44549763033175355
+JPBA_men,PATTERN_SERIES|JPBA JPBA Mシリーズ ショート,JPBA,(multi-event),,men,JPBA JPBA Mシリーズ ショート,-12.511,,,,,,127,3,,,,
+JPBA_men,PATTERN_SERIES|JPBA JPBA Mシリーズ ミディアム,JPBA,(multi-event),,men,JPBA JPBA Mシリーズ ミディアム,-9.785,,,,,,171,6,,,,
+JPBA_men,PATTERN_SERIES|JPBA JPBA Mシリーズ ロング,JPBA,(multi-event),,men,JPBA JPBA Mシリーズ ロング,2.677,,,,,,169,6,,,,
+JPBA_men,PATTERN_SERIES|JPBA JPBA Nシリーズ ショート,JPBA,(multi-event),,men,JPBA JPBA Nシリーズ ショート,3.176,,,,,,132,3,,,,
+JPBA_men,PATTERN_SERIES|JPBA JPBA全日本パターン 30ft,JPBA,(multi-event),,men,JPBA JPBA全日本パターン 30ft,-0.601,,,,,,116,2,,,,
+JPBA_men,PATTERN_SERIES|JPBA JPBA全日本パターン 38ft,JPBA,(multi-event),,men,JPBA JPBA全日本パターン 38ft,5.564,,,,,,116,2,,,,
+JPBA_men,PATTERN_SERIES|JPBA JPBA全日本パターン 47ft,JPBA,(multi-event),,men,JPBA JPBA全日本パターン 47ft,7.484,,,,,,116,2,,,,
+JPBA_men,PATTERN_SERIES|JPBA JPBA全日本パターン 55ft,JPBA,(multi-event),,men,JPBA JPBA全日本パターン 55ft,3.998,,,,,,116,2,,,,
+JPBA_mixed,JPBA_2019_第10回 HANDACUPプロボウリングマスターズ|qual,JPBA,第10回 HANDACUPプロボウリングマスターズ,2019,mixed,大会パターン(Kegelシート p1),10.085,9.076,11.111,1.0,0.0,195.46,137,93,44.0,3.4,28.6,0.38636363636363635
+JPBA_mixed,JPBA_2021_第11回 HANDACUPプロボウリングマスターズ|qual,JPBA,第11回 HANDACUPプロボウリングマスターズ,2021,mixed,大会パターン(Kegelシート p1),-25.487,-26.795,-24.226,1.0,,191.63,55,15,41.0,3.79,26.5,0.31320754716981136
+JPBA_mixed,JPBA_2022_ウェッブアイカップ2022 プロボウリングトーナメント|qual,JPBA,ウェッブアイカップ2022 プロボウリングトーナメント,2022,mixed,大会パターン(Kegelシート p1),2.483,0.928,3.941,1.0,,199.92,80,80,42.0,,36.45,0.4679100383982447
+JPBA_mixed,JPBA_2022_コカ・コーラカップ2022千葉オープンボウリングトーナメント|qual,JPBA,コカ・コーラカップ2022千葉オープンボウリングトーナメント,2022,mixed,大会パターン(Kegelシート p1),8.439,7.3,9.487,1.0,,209.7,61,61,41.0,3.79,26.5,0.31320754716981136
+JPBA_mixed,JPBA_2023_第16回MKチャリティカップ|qual,JPBA,第16回MKチャリティカップ,2023,mixed,大会パターン(Kegelシート p1),2.548,1.751,3.266,1.0,,205.59,63,63,42.0,3.62,32.25,0.42015503875968996
+JPBA_mixed,JPBA_2024_中日杯2024東海オープンボウリングトーナメント|qual,JPBA,中日杯2024東海オープンボウリングトーナメント,2024,mixed,大会パターン(Kegelシート p1),-6.982,-7.462,-6.472,1.0,,190.35,92,92,43.0,,34.9,0.4383954154727793
+JPBA_mixed,JPBA_2025_中日杯2025東海オープンボウリングトーナメント|qual,JPBA,中日杯2025東海オープンボウリングトーナメント,2025,mixed,大会パターン(Kegelシート p1),-3.83,-4.491,-3.097,1.0,,193.41,93,93,41.0,3.86,34.3,0.4344023323615161
+JPBA_mixed,JPBA_2026_さわやかカップ2026 第33回千葉オープンチャリティボウリングトーナメント|qual,JPBA,さわやかカップ2026 第33回千葉オープンチャリティボウリングトーナメント,2026,mixed,大会パターン(Kegelシート p1),-12.219,-14.019,-10.383,1.0,,193.2,43,43,42.0,3.38,33.65,0.42793462109955427
+JPBA_mixed,JPBA_2026_中日杯2026東海オープンボウリングトーナメント|qual,JPBA,中日杯2026東海オープンボウリングトーナメント,2026,mixed,大会パターン(Kegelシート p1),-0.524,-1.381,0.372,1.0,,196.72,93,93,42.0,4.35,33.2,0.42921686746987947
+JPBA_women,JPBA_2020_CRYSTAL CUP|qual,JPBA,CRYSTAL CUP,2020,women,大会パターン(Kegelシート p1),3.603,1.042,6.554,1.0,,204.35,47,47,43.0,5.21,28.15,0.4280639431616341
+JPBA_women,JPBA_2020_第36回六甲クイーンズオープン|qual,JPBA,第36回六甲クイーンズオープン,2020,women,大会パターン(Kegelシート p1),3.464,1.639,5.279,1.0,,199.41,94,93,43.0,5.21,28.15,0.4280639431616341
+JPBA_women,JPBA_2021_2021年度 下半期女子トーナメント出場優先順位決定戦|qual,JPBA,2021年度 下半期女子トーナメント出場優先順位決定戦,2021,women,大会パターン(Kegelシート p1),9.614,7.673,11.564,1.0,,196.6,119,116,43.0,5.53,24.35,0.4127310061601643
+JPBA_women,JPBA_2021_スカイAカップ 2021プロボウリングレディース新人戦|qual,JPBA,スカイAカップ 2021プロボウリングレディース新人戦,2021,women,大会パターン(Kegelシート p1),4.59,0.657,8.845,1.0,,196.55,23,23,44.0,3.02,28.89,
+JPBA_women,JPBA_2021_第2回 大岡産業レディース［THE OPEN］トーナメント|qual,JPBA,第2回 大岡産業レディース［THE OPEN］トーナメント,2021,women,大会パターン(Kegelシート p1),-4.083,-5.757,-1.869,1.0,,194.42,83,83,39.0,2.55,36.25,0.48413793103448277
+JPBA_women,JPBA_2022_2022年度 下半期女子トーナメント出場優先順位決定戦|qual,JPBA,2022年度 下半期女子トーナメント出場優先順位決定戦,2022,women,大会パターン(Kegelシート p1),6.07,4.177,8.507,1.0,,191.37,126,122,43.0,4.77,23.65,0.4249471458773785
+JPBA_women,JPBA_2022_第38回六甲クイーンズオープン|qual,JPBA,第38回六甲クイーンズオープン,2022,women,大会パターン(Kegelシート p1),8.309,6.366,10.214,1.0,,206.26,85,85,42.0,4.11,30.35,0.41186161449752884
+JPBA_women,JPBA_2023_2023年度 下半期女子トーナメント出場優先順位決定戦|qual,JPBA,2023年度 下半期女子トーナメント出場優先順位決定戦,2023,women,大会パターン(Kegelシート p1),8.116,6.233,10.312,1.0,11.146,194.66,150,144,43.0,5.5,24.7,0.4109311740890688
+JPBA_women,JPBA_2023_ちゃおちゃおボウリング大会 ～2023 ちゃおちゃおハウス女子プロボウリングトーナメント～|qual,JPBA,ちゃおちゃおボウリング大会 ～2023 ちゃおちゃおハウス女子プロボウリングトーナメント～,2023,women,大会パターン(Kegelシート p1),12.575,10.836,14.427,1.0,13.2,208.72,117,117,43.0,,28.85,0.4038128249566724
+JPBA_women,JPBA_2023_コカ・コーラカップ2023第30回千葉オープン女子ボウリングトーナメント|qual,JPBA,コカ・コーラカップ2023第30回千葉オープン女子ボウリングトーナメント,2023,women,大会パターン(Kegelシート p1),-2.728,-4.753,-0.342,0.64,,196.61,35,35,41.0,3.79,26.5,0.31320754716981136
+JPBA_women,JPBA_2023_大岡産業レディース[THE OPEN]トーナメント2023|qual,JPBA,大岡産業レディース[THE OPEN]トーナメント2023,2023,women,大会パターン(Kegelシート p1),4.789,2.717,6.98,1.0,4.892,204.27,84,84,42.0,3.38,34.25,0.4496350364963504
+JPBA_women,JPBA_2023_第39回六甲クイーンズオープン|qual,JPBA,第39回六甲クイーンズオープン,2023,women,大会パターン(Kegelシート p1),9.352,7.376,11.65,1.0,9.562,208.51,84,84,43.0,5.2,30.3,0.41254125412541254
+JPBA_women,JPBA_2024_「Glicoセブンティーンアイス杯」第11回プロアマボウリングトーナメント|qual,JPBA,「Glicoセブンティーンアイス杯」第11回プロアマボウリングトーナメント,2024,women,大会パターン(Kegelシート p1),6.852,5.836,7.884,0.64,,195.54,63,52,44.0,6.43,31.35,0.5087719298245613
+JPBA_women,JPBA_2025_さわやかカップ2025 第32回千葉オープン女子チャリティボウリングトーナメント|qual,JPBA,さわやかカップ2025 第32回千葉オープン女子チャリティボウリングトーナメント,2025,women,大会パターン(Kegelシート p1),-6.686,-10.3,-3.366,0.64,,189.12,43,43,42.0,2.82,30.55,0.3338788870703764
+JPBA_women,JPBA_2025_大岡産業レディース[THE OPEN]トーナメント2025|qual,JPBA,大岡産業レディース[THE OPEN]トーナメント2025,2025,women,大会パターン(Kegelシート p1),3.059,1.322,5.325,1.0,,203.13,85,84,41.0,3.19,27.75,0.4954954954954955
+JPBA_women,JPBA_2025_第41回六甲クイーンズオープン|qual,JPBA,第41回六甲クイーンズオープン,2025,women,大会パターン(Kegelシート p1),5.042,3.305,7.095,1.0,,205.03,84,84,44.0,3.38,33.35,0.424287856071964
+JPBA_women,JPBA_2026_「Glicoセブンティーンアイス杯」第13回プロアマボウリングトーナメント|qual,JPBA,「Glicoセブンティーンアイス杯」第13回プロアマボウリングトーナメント,2026,women,大会パターン(Kegelシート p1),0.569,-3.953,4.574,0.64,,195.15,47,47,43.0,6.74,33.4,0.4565868263473054
+JPBA_women,JPBA_2026_「サンスクエアボウル グランドフィナーレ 女子プロボウリングトーナメント Presented by 𠮷川高広税理士事務所 ～55年の歴史に感謝を込めて～」|qual,JPBA,「サンスクエアボウル グランドフィナーレ 女子プロボウリングトーナメント Presented by 𠮷川高広税理士事務所 ～55年の歴史に感謝を込めて～」,2026,women,大会パターン(Kegelシート p1),12.004,9.271,15.033,0.64,,205.39,51,51,42.0,5.43,29.7,0.4444444444444444
+JPBA_women,JPBA_2026_第19回MKチャリティカップ|qual,JPBA,第19回MKチャリティカップ,2026,women,大会パターン(Kegelシート p1),-0.045,-3.329,3.139,0.64,,193.92,49,49,42.0,3.82,32.75,0.4351145038167939
+JPBA_women,JPBA_AJ_2019_women|PartI,JPBA,全日本女子選手権,2019,women,JPBA Nシリーズ ミディアム,1.454,-1.163,4.159,1.0,,200.36,72,72,41.0,3.79,26.5,0.31320754716981136
+JPBA_women,JPBA_AJ_2019_women|PartII,JPBA,全日本女子選手権,2019,women,JPBA Nシリーズ ロング,10.411,8.312,12.838,1.0,,209.32,72,72,47.0,4.5,30.75,0.28780487804878047
+JPBA_women,JPBA_AJ_2019_women|PartIII,JPBA,全日本女子選手権,2019,women,JPBA Nシリーズ ショート,4.164,1.348,7.295,1.0,,203.07,72,72,35.0,2.0,27.1,0.5535055350553505
+JPBA_women,JPBA_AJ_2020_women|PartI,JPBA,全日本女子選手権,2020,women,JPBA Nシリーズ ミディアム,5.155,2.544,7.26,1.0,,203.82,72,72,41.0,3.79,26.5,0.31320754716981136
+JPBA_women,JPBA_AJ_2020_women|PartII,JPBA,全日本女子選手権,2020,women,JPBA Nシリーズ ショート,8.397,5.196,11.508,1.0,,206.93,71,71,35.0,2.0,27.1,0.5535055350553505
+JPBA_women,JPBA_AJ_2020_women|PartIII,JPBA,全日本女子選手権,2020,women,JPBA Nシリーズ ロング,11.343,8.224,14.068,1.0,,209.87,71,71,47.0,4.5,30.75,0.28780487804878047
+JPBA_women,JPBA_AJ_2021_women|PartI,JPBA,全日本女子選手権,2021,women,JPBA Nシリーズ ロング,10.452,8.047,13.12,1.0,,210.43,72,72,47.0,4.5,30.75,0.28780487804878047
+JPBA_women,JPBA_AJ_2021_women|PartII,JPBA,全日本女子選手権,2021,women,JPBA Nシリーズ ミディアム,2.289,-0.619,4.816,1.0,,202.27,72,72,41.0,3.79,26.5,0.31320754716981136
+JPBA_women,JPBA_AJ_2021_women|PartIII,JPBA,全日本女子選手権,2021,women,JPBA Nシリーズ ショート,2.936,0.619,5.493,1.0,,202.91,72,72,35.0,2.0,27.1,0.5535055350553505
+JPBA_women,JPBA_AJ_2022_women|PartI,JPBA,全日本女子選手権,2022,women,JPBA Mシリーズ ミディアム,-11.217,-13.179,-9.094,1.0,,188.76,72,72,41.0,2.1,30.05,0.44592346089850254
+JPBA_women,JPBA_AJ_2022_women|PartII,JPBA,全日本女子選手権,2022,women,JPBA Nシリーズ ショート,-3.305,-6.767,0.572,1.0,,196.67,72,72,35.0,2.0,27.1,0.5535055350553505
+JPBA_women,JPBA_AJ_2022_women|PartIII,JPBA,全日本女子選手権,2022,women,JPBA Mシリーズ ロング,-4.11,-7.054,-1.215,1.0,,195.87,72,72,49.0,2.76,28.45,0.5272407732864675
+JPBA_women,JPBA_AJ_2023_women|PartI,JPBA,全日本女子選手権,2023,women,JPBA Mシリーズ ロング,-9.428,-11.451,-7.259,1.0,-10.226,191.46,72,72,49.0,2.76,28.45,0.5272407732864675
+JPBA_women,JPBA_AJ_2023_women|PartII,JPBA,全日本女子選手権,2023,women,JPBA Mシリーズ ミディアム,-17.331,-19.502,-15.381,1.0,-18.129,183.56,72,72,41.0,2.1,30.05,0.44592346089850254
+JPBA_women,JPBA_AJ_2023_women|PartIII,JPBA,全日本女子選手権,2023,women,JPBA Nシリーズ ショート,-9.646,-12.512,-6.829,1.0,-10.444,191.25,72,72,35.0,2.0,27.1,0.5535055350553505
+JPBA_women,JPBA_AJ_2024_women|PartI,JPBA,全日本女子選手権,2024,women,JPBA Nシリーズ ショート,-4.019,-6.559,-1.453,1.0,,198.13,51,51,35.0,2.0,27.1,0.5535055350553505
+JPBA_women,JPBA_AJ_2024_women|PartII,JPBA,全日本女子選手権,2024,women,JPBA Mシリーズ ロング,-9.613,-12.362,-6.37,1.0,,192.54,51,51,49.0,2.76,28.45,0.5272407732864675
+JPBA_women,JPBA_AJ_2024_women|PartIII,JPBA,全日本女子選手権,2024,women,JPBA Mシリーズ ミディアム,-17.12,-19.381,-14.794,1.0,,185.07,70,70,41.0,2.1,30.05,0.44592346089850254
+JPBA_women,JPBA_AJ_2025_women|PartI,JPBA,全日本女子選手権,2025,women,JPBA全日本パターン 30ft,-8.813,-11.42,-5.958,1.0,,192.67,72,72,30.0,4.6,30.15,0.41459369817578773
+JPBA_women,JPBA_AJ_2025_women|PartII,JPBA,全日本女子選手権,2025,women,JPBA全日本パターン 38ft,-2.165,-5.407,0.8,1.0,,199.31,72,72,38.0,3.38,31.65,0.44549763033175355
+JPBA_women,JPBA_AJ_2025_women|PartIII,JPBA,全日本女子選手権,2025,women,JPBA全日本パターン 47ft,5.154,2.253,8.104,1.0,,206.63,72,72,47.0,3.58,31.7,0.3817034700315457
+JPBA_women,JPBA_AJ_2025_women|PartIV,JPBA,全日本女子選手権,2025,women,JPBA全日本パターン 55ft,-7.128,-10.033,-4.479,1.0,,194.35,72,72,55.0,6.74,30.05,0.4242928452579035
+JPBA_women,JPBA_AJ_2026_women|PartI,JPBA,全日本女子選手権,2026,women,JPBA全日本パターン 47ft,-4.973,-8.093,-1.656,1.0,,196.9,72,72,47.0,3.58,31.7,0.3817034700315457
+JPBA_women,JPBA_AJ_2026_women|PartII,JPBA,全日本女子選手権,2026,women,JPBA全日本パターン 55ft,-11.424,-14.517,-8.498,1.0,,190.44,72,72,55.0,6.74,30.05,0.4242928452579035
+JPBA_women,JPBA_AJ_2026_women|PartIII,JPBA,全日本女子選手権,2026,women,JPBA全日本パターン 30ft,-13.156,-15.601,-10.423,1.0,,188.71,72,72,30.0,4.6,30.15,0.41459369817578773
+JPBA_women,JPBA_AJ_2026_women|PartIV,JPBA,全日本女子選手権,2026,women,JPBA全日本パターン 38ft,-12.774,-15.918,-9.411,1.0,,189.09,72,72,38.0,3.38,31.65,0.44549763033175355
+JPBA_women,PATTERN_SERIES|JPBA JPBA Mシリーズ ミディアム,JPBA,(multi-event),,women,JPBA JPBA Mシリーズ ミディアム,-5.597,,,,,,101,3,,,,
+JPBA_women,PATTERN_SERIES|JPBA JPBA Mシリーズ ロング,JPBA,(multi-event),,women,JPBA JPBA Mシリーズ ロング,2.067,,,,,,98,3,,,,
+JPBA_women,PATTERN_SERIES|JPBA JPBA Nシリーズ ショート,JPBA,(multi-event),,women,JPBA JPBA Nシリーズ ショート,4.025,,,,,,128,6,,,,
+JPBA_women,PATTERN_SERIES|JPBA JPBA Nシリーズ ミディアム,JPBA,(multi-event),,women,JPBA JPBA Nシリーズ ミディアム,1.831,,,,,,97,3,,,,
+JPBA_women,PATTERN_SERIES|JPBA JPBA Nシリーズ ロング,JPBA,(multi-event),,women,JPBA JPBA Nシリーズ ロング,9.607,,,,,,97,3,,,,
+JPBA_women,PATTERN_SERIES|JPBA JPBA全日本パターン 30ft,JPBA,(multi-event),,women,JPBA JPBA全日本パターン 30ft,-7.058,,,,,,91,2,,,,
+JPBA_women,PATTERN_SERIES|JPBA JPBA全日本パターン 38ft,JPBA,(multi-event),,women,JPBA JPBA全日本パターン 38ft,-3.543,,,,,,91,2,,,,
+JPBA_women,PATTERN_SERIES|JPBA JPBA全日本パターン 47ft,JPBA,(multi-event),,women,JPBA JPBA全日本パターン 47ft,4.017,,,,,,91,2,,,,
+JPBA_women,PATTERN_SERIES|JPBA JPBA全日本パターン 55ft,JPBA,(multi-event),,women,JPBA JPBA全日本パターン 55ft,-5.35,,,,,,91,2,,,,
+PBA_USBC_PWBA,PBA_2021_2021-kia-pba-tournament-champions|qual,PBA,2021 KIA PBA Tournament of Champions,2021,men,,4.123,1.942,6.209,1.0,,219.14,64,64,,,,
+PBA_USBC_PWBA,PBA_2021_pba-airport-lanes-open|qual,PBA,PBA Airport Lanes Open,2021,men,,-1.402,-3.843,1.029,1.0,,194.39,125,107,,,,
+PBA_USBC_PWBA,PBA_2021_pba-allstate-liberty-lanes-midwestcentral-open|qual,PBA,PBA Allstate Liberty Lanes Midwest/Central Open,2021,men,,-3.375,-7.918,1.829,1.0,,198.24,43,40,,,,
+PBA_USBC_PWBA,PBA_2021_pba-amf-country-club-lanes-open|qual,PBA,PBA AMF Country Club Lanes Open,2021,men,,-7.782,-11.149,-4.509,1.0,,187.95,58,56,,,,
+PBA_USBC_PWBA,PBA_2021_pba-amf-strathmore-lanes-rpi-open|qual,PBA,PBA AMF Strathmore Lanes RPI Open,2021,men,,-4.522,-7.117,-2.038,1.0,,195.25,69,65,,,,
+PBA_USBC_PWBA,PBA_2021_pba-amf-towson-lanes-open|qual,PBA,PBA AMF Towson Lanes Open,2021,men,,14.382,11.493,17.257,1.0,,207.58,126,113,,,,
+PBA_USBC_PWBA,PBA_2021_pba-amf-woodlawn-lanes-open|qual,PBA,PBA AMF Woodlawn Lanes Open,2021,men,,20.807,17.367,24.512,1.0,,218.78,65,63,,,,
+PBA_USBC_PWBA,PBA_2021_pba-boss-snow-plowsobrien-auto-central-open|qual,PBA,PBA Boss Snow Plows/O'Brien Auto Central Open,2021,men,Carmen Salvino 44,-2.773,-7.018,0.539,1.0,,200.82,46,42,,,,
+PBA_USBC_PWBA,PBA_2021_pba-bowl-vard-lanes-open|qual,PBA,PBA Bowl-A-Vard Lanes Open,2021,men,,1.225,-3.793,5.958,1.0,,201.1,36,34,,,,
+PBA_USBC_PWBA,PBA_2021_pba-bowlero-deptford-open|qual,PBA,PBA Bowlero Deptford Open,2021,men,,8.811,5.641,12.142,1.0,,203.6,79,70,,,,
+PBA_USBC_PWBA,PBA_2021_pba-bowlero-lakeside-midwest-open|qual,PBA,PBA Bowlero Lakeside Midwest Open,2021,men,,4.594,-0.901,11.755,1.0,,200.95,20,18,,,,
+PBA_USBC_PWBA,PBA_2021_pba-bowleroevansville-centralmidwest-open-one-day-event|qual,PBA,PBA BOWLERO/Evansville Central/Midwest Open (One Day Event),2021,men,,-2.021,-5.624,1.554,1.0,,192.46,70,63,,,,
+PBA_USBC_PWBA,PBA_2021_pba-bowlerogrove-city-central-open|qual,PBA,PBA BOWLERO/Grove City Central Open,2021,men,,-1.669,-4.915,1.532,1.0,,197.6,59,56,,,,
+PBA_USBC_PWBA,PBA_2021_pba-bowlers-discount-pro-shop-open|qual,PBA,PBA Bowlers Discount Pro Shop Open,2021,men,,-8.044,-10.192,-5.484,1.0,,188.48,96,94,,,,
+PBA_USBC_PWBA,PBA_2021_pba-bowlers-supplystorm-open|qual,PBA,PBA Bowlers Supply/Storm Open,2021,men,,-1.293,-3.242,1.042,1.0,,195.12,92,88,,,,
+PBA_USBC_PWBA,PBA_2021_pba-bowlerstorecom-presented-moxys-xtra-pair|qual,PBA,PBA Bowlerstore.com presented by Moxy's Xtra Pair,2021,men,,-19.115,-21.067,-17.26,1.0,,191.12,95,95,,,,
+PBA_USBC_PWBA,PBA_2021_pba-brighton-construction-myrtle-beach-open|qual,PBA,PBA Brighton Construction Myrtle Beach Open,2021,men,,5.388,2.958,7.754,1.0,,195.54,172,135,,,,
+PBA_USBC_PWBA,PBA_2021_pba-brunswicksouth-lanes-central-open|qual,PBA,PBA Brunswick/South Lanes Central Open,2021,men,Scorpion 42,8.352,6.057,11.642,1.0,,206.73,60,51,,,,
+PBA_USBC_PWBA,PBA_2021_pba-celeste-walker-midwest-open|qual,PBA,PBA Celeste Walker Midwest Open,2021,men,,-1.272,-4.259,1.99,1.0,,194.23,93,83,,,,
+PBA_USBC_PWBA,PBA_2021_pba-chesapeake-open|qual,PBA,PBA Chesapeake Open,2021,men,,2.988,0.291,5.201,1.0,,203.58,144,140,,,,
+PBA_USBC_PWBA,PBA_2021_pba-coatings-solutions-open|qual,PBA,PBA Coatings Solutions Open,2021,men,,-1.814,-5.173,2.229,1.0,,201.71,56,49,,,,
+PBA_USBC_PWBA,PBA_2021_pba-colony-park-lanes-challenge-non-champions|qual,PBA,PBA Colony Park Lanes Challenge (non-champions),2021,men,,-4.342,-7.671,-1.479,1.0,,185.08,84,76,,,,
+PBA_USBC_PWBA,PBA_2021_pba-daniel-adams-construction-open|qual,PBA,PBA Daniel Adams Construction Open,2021,men,Cheetah 33,-0.217,-2.603,2.042,1.0,,192.6,87,79,,,,
+PBA_USBC_PWBA,PBA_2021_pba-debbie-leo-nunan-memorial-central-open|qual,PBA,PBA Debbie & Leo Nunan Memorial Central Open,2021,men,Wayne Webb 38,-10.213,-13.267,-7.011,1.0,,187.12,75,67,,,,
+PBA_USBC_PWBA,PBA_2021_pba-east-providence-lanes-open|qual,PBA,PBA East Providence Lanes Open,2021,men,,-2.335,-6.142,0.988,1.0,,195.91,61,56,,,,
+PBA_USBC_PWBA,PBA_2021_pba-ernst-apparel-central-open|qual,PBA,PBA Ernst Apparel Central Open,2021,men,,-12.23,-14.536,-9.791,1.0,,193.09,85,81,,,,
+PBA_USBC_PWBA,PBA_2021_pba-family-ford-blufftonez-bowl-central-open-rpi-qualifier|qual,PBA,PBA Family Ford of Bluffton/EZ Bowl Central Open (RPI Qualifier),2021,men,,-11.132,-14.162,-7.527,1.0,,190.47,56,53,,,,
+PBA_USBC_PWBA,PBA_2021_pba-farmers-state-bank-centralmidwest-open|qual,PBA,PBA Farmers State Bank Central/Midwest Open,2021,men,Wolf 32,-8.82,-12.328,-4.807,1.0,,190.3,60,53,,,,
+PBA_USBC_PWBA,PBA_2021_pba-fix-auto-daffodil-bowl-open|qual,PBA,PBA Fix Auto @ Daffodil Bowl Open,2021,men,Scorpion 42,2.063,-1.484,5.045,1.0,,197.92,48,47,,,,
+PBA_USBC_PWBA,PBA_2021_pba-fort-sill-southwest-open|qual,PBA,PBA Fort Sill Southwest Open,2021,men,,-1.817,-5.748,1.336,1.0,,195.36,79,72,,,,
+PBA_USBC_PWBA,PBA_2021_pba-grand-casinohotel-southwest-region-invitational|qual,PBA,PBA Grand Casino/Hotel Southwest Region Invitational,2021,men,,-1.141,-4.48,2.001,1.0,,206.55,32,32,,,,
+PBA_USBC_PWBA,PBA_2021_pba-grand-casinohotel-southwest-region-super-open|qual,PBA,PBA Grand Casino/Hotel Southwest Region Super Open,2021,men,,2.239,-0.539,4.927,1.0,,197.74,86,78,,,,
+PBA_USBC_PWBA,PBA_2021_pba-greater-anderson-central-open-one-day-event|qual,PBA,PBA Greater Anderson Central Open (One Day Event),2021,men,Scorpion 42,-3.348,-6.67,0.059,1.0,,194.31,38,34,,,,
+PBA_USBC_PWBA,PBA_2021_pba-guaranteed-rate-world-championship-wsob-ptq-pro-tour-qualifier|qual,PBA,PBA Guaranteed Rate World Championship - WSOB/ PTQ (Pro Tour Qualifier),2021,men,,-17.092,-19.419,-14.885,1.0,,186.02,77,76,,,,
+PBA_USBC_PWBA,PBA_2021_pba-il-valley-super-bowl-midwest-open|qual,PBA,PBA IL Valley Super Bowl Midwest Open,2021,men,,5.745,1.044,10.555,1.0,,202.65,58,50,,,,
+PBA_USBC_PWBA,PBA_2021_pba-jeanne-naccarato-womens-open|qual,PBA,PBA Jeanne Naccarato Womens Open,2021,women,,30.807,25.193,35.794,1.0,,206.67,23,19,,,,
+PBA_USBC_PWBA,PBA_2021_pba-jim-kent-memorial-rpi-qualifier|qual,PBA,PBA Jim Kent Memorial (RPI Qualifier),2021,men,,10.743,7.034,14.69,1.0,,208.29,60,55,,,,
+PBA_USBC_PWBA,PBA_2021_pba-jonesboro-open|qual,PBA,PBA Jonesboro Open,2021,men,,-12.46,-15.004,-10.615,1.0,,192.02,117,109,,,,
+PBA_USBC_PWBA,PBA_2021_pba-lightning-strikes-challenge|qual,PBA,PBA Lightning Strikes Challenge,2021,men,Mark Roth 42,13.669,9.618,17.366,1.0,,206.98,67,56,,,,
+PBA_USBC_PWBA,PBA_2021_pba-lubbock-sports-open|qual,PBA,PBA Lubbock Sports Open,2021,men,,-1.035,-3.289,1.343,1.0,,204.17,121,113,,,,
+PBA_USBC_PWBA,PBA_2021_pba-mahoning-county-convention-visitors-bureauboardman-printing-central-open|qual,PBA,PBA Mahoning County Convention & Visitors Bureau/Boardman Printing Central Open,2021,men,,2.557,-0.679,5.794,1.0,,200.49,98,88,,,,
+PBA_USBC_PWBA,PBA_2021_pba-mike-berlin-midwest-classic|qual,PBA,PBA Mike Berlin Midwest Classic,2021,men,,-5.116,-9.2,-1.715,1.0,,191.89,27,25,,,,
+PBA_USBC_PWBA,PBA_2021_pba-mike-berlin-womens-midwest-classic|qual,PBA,PBA Mike Berlin Women's Midwest  Classic,2021,women,,11.185,-0.603,20.717,0.97,,181.75,8,3,,,,
+PBA_USBC_PWBA,PBA_2021_pba-mk-jetting-and-televising-central-open-one-day-event|qual,PBA,PBA M&K Jetting and Televising Central Open (One Day Event),2021,men,Viper 36,3.219,-0.001,7.192,1.0,,204.52,39,37,,,,
+PBA_USBC_PWBA,PBA_2021_pba-monroe-sport-center-central-challange-one-daynon-champions-event|qual,PBA,PBA Monroe Sport Center Central Challange (One Day/Non Champions Event),2021,men,,3.132,-0.268,7.552,1.0,,194.73,53,47,,,,
+PBA_USBC_PWBA,PBA_2021_pba-northwest-dave-husted-open|qual,PBA,PBA Northwest Dave Husted Open,2021,men,,8.685,3.992,12.894,1.0,,202.49,39,35,,,,
+PBA_USBC_PWBA,PBA_2021_pba-northwest-drake-mechanical-open|qual,PBA,PBA Northwest Drake Mechanical Open,2021,men,,8.048,3.46,12.606,1.0,,201.59,56,42,,,,
+PBA_USBC_PWBA,PBA_2021_pba-northwest-premisant-car-dealership-dual-pattern-challenge-reduced-entry|qual,PBA,PBA Northwest Premisant Car Dealership Dual Pattern Challenge (Reduced Entry),2021,men,Mark Roth 42,1.255,-1.745,4.584,1.0,,191.58,41,36,,,,
+PBA_USBC_PWBA,PBA_2021_pba-northwestwest-klamath-open|qual,PBA,PBA Northwest/West Klamath Open,2021,men,,2.806,-1.144,6.359,1.0,,201.72,25,24,,,,
+PBA_USBC_PWBA,PBA_2021_pba-odessa-southwest-spring-open|qual,PBA,PBA Odessa Southwest Spring Open,2021,men,Don Johnson 40,-6.475,-10.183,-2.795,1.0,,187.31,52,45,,,,
+PBA_USBC_PWBA,PBA_2021_pba-odessa-southwest-super-open|qual,PBA,PBA Odessa Southwest Super Open,2021,men,,-4.39,-7.581,-0.976,1.0,,192.06,59,54,,,,
+PBA_USBC_PWBA,PBA_2021_pba-petersen-classic-midwestcentral-championship|qual,PBA,PBA Petersen Classic Midwest/Central Championship,2021,men,,-19.866,-24.716,-14.96,1.0,,178.77,14,13,,,,
+PBA_USBC_PWBA,PBA_2021_pba-plaza-bowl-rpi-midwest-open|qual,PBA,PBA Plaza Bowl RPI Midwest Open,2021,men,,1.962,-2.951,6.62,1.0,,201.06,39,35,,,,
+PBA_USBC_PWBA,PBA_2021_pba-premisant-car-dealership-non-champions-reduced-entry|qual,PBA,PBA Premisant Car Dealership Non Champions (Reduced Entry),2021,men,Mark Roth 42,13.821,8.882,19.084,1.0,,208.32,29,29,,,,
+PBA_USBC_PWBA,PBA_2021_pba-pro-bowl-west-centralmidwest-challenge-non-champions-event|qual,PBA,PBA Pro Bowl West Central/Midwest Challenge (Non Champions Event),2021,men,Bear 41,-3.748,-6.501,-0.921,1.0,,186.73,65,61,,,,
+PBA_USBC_PWBA,PBA_2021_pba-rockaway-lanes-open|qual,PBA,PBA Rockaway Lanes Open,2021,men,,6.604,4.158,9.349,1.0,,202.28,79,73,,,,
+PBA_USBC_PWBA,PBA_2021_pba-st-charles-lanes-midwest-open|qual,PBA,PBA St. Charles Lanes Midwest Open,2021,men,Dragon 45,-6.142,-8.954,-2.945,1.0,,192.63,58,49,,,,
+PBA_USBC_PWBA,PBA_2021_pba-strike-it-big-oviedo-rpi-south-open|qual,PBA,PBA Strike It Big Oviedo RPI South Open,2021,men,,-5.454,-8.387,-2.752,1.0,,188.74,96,81,,,,
+PBA_USBC_PWBA,PBA_2021_pba-strikerz-presented-angel-winds-resort|qual,PBA,PBA Strikerz Presented by Angel of the Winds Resort,2021,men,Wolf 32,2.863,-1.577,7.344,1.0,,195.4,57,47,,,,
+PBA_USBC_PWBA,PBA_2021_pba-ten-pin-alley-open|qual,PBA,PBA Ten Pin Alley Open,2021,men,,1.508,-1.319,4.829,1.0,,197.84,40,35,,,,
+PBA_USBC_PWBA,PBA_2021_pba-venessa-brown-homes-west-open|qual,PBA,PBA Venessa Brown Homes West Open,2021,men,,13.854,10.426,17.37,1.0,,207.44,56,51,,,,
+PBA_USBC_PWBA,PBA_2021_pba-wallingford-bowl-open|qual,PBA,PBA Wallingford Bowl Open,2021,men,,6.372,2.999,9.771,1.0,,201.08,67,59,,,,
+PBA_USBC_PWBA,PBA_2021_pba-waxahachie-southwest-challenge-non-champions-event|qual,PBA,PBA Waxahachie Southwest Challenge (Non-Champions event),2021,men,,5.863,2.267,9.635,1.0,,194.77,80,61,,,,
+PBA_USBC_PWBA,PBA_2021_pba-west-casino-morongo-open|qual,PBA,PBA West Casino Morongo Open,2021,men,,10.405,7.414,13.581,1.0,,204.55,91,78,,,,
+PBA_USBC_PWBA,PBA_2021_pba-west-channel-lumber-open|qual,PBA,PBA West Channel Lumber Open,2021,men,,-7.476,-10.88,-4.572,1.0,,187.37,44,38,,,,
+PBA_USBC_PWBA,PBA_2021_pba-west-glendale-open-reduced-entry-fee|qual,PBA,PBA West Glendale Open (Reduced Entry Fee),2021,men,Earl Anthony 43,-3.699,-7.801,0.085,1.0,,191.93,51,43,,,,
+PBA_USBC_PWBA,PBA_2021_pba-west-non-champions-presented-south-point|qual,PBA,PBA West Non-Champions presented by South Point,2021,men,,12.181,9.01,15.454,1.0,,201.38,89,74,,,,
+PBA_USBC_PWBA,PBA_2021_pba-west-phoenix-open-presented-carl-and-cathy-ong-realtor|qual,PBA,PBA West Phoenix Open presented by Carl and Cathy Ong Realtor,2021,men,,-8.74,-10.914,-6.366,1.0,,185.29,79,70,,,,
+PBA_USBC_PWBA,PBA_2021_pba-west-pinole-valley-open-presented-galvan-dental-care|qual,PBA,PBA West Pinole Valley Open Presented by Galvan Dental Care,2021,men,,-9.194,-13.215,-5.588,1.0,,183.65,78,63,,,,
+PBA_USBC_PWBA,PBA_2021_pba-westnorthwest-beehive-open|qual,PBA,PBA West/Northwest Beehive Open,2021,men,Bear 41,-8.921,-12.323,-5.752,1.0,,189.66,77,63,,,,
+PBA_USBC_PWBA,PBA_2021_pba-westnorthwest-caveman-open|qual,PBA,PBA West/Northwest Caveman Open,2021,men,Del Ballard 34,6.967,3.159,12.272,1.0,,203.13,46,45,,,,
+PBA_USBC_PWBA,PBA_2022_2021-pba-regional-players-invitational|qual,PBA,2021 PBA Regional Players Invitational,2022,men,,2.068,0.118,3.559,1.0,4.342,209.48,115,111,,,,
+PBA_USBC_PWBA,PBA_2022_guaranteed-rate-pba-world-series-bowling-ptq|qual,PBA,Guaranteed Rate PBA World Series of Bowling - PTQ,2022,men,,-6.811,-9.974,-3.779,1.0,-4.486,199.46,76,74,,,,
+PBA_USBC_PWBA,PBA_2022_kia-pba-tournament-champions|qual,PBA,KIA PBA Tournament of Champions,2022,men,,-2.667,-5.331,-0.396,1.0,-2.018,212.59,64,64,,,,
+PBA_USBC_PWBA,PBA_2022_pba-50-crystal-lanes-open|qual,PBA,PBA 50 Crystal Lanes Open,2022,men,,15.037,12.046,18.349,1.0,13.891,201.42,100,61,,,,
+PBA_USBC_PWBA,PBA_2022_pba-battle-black-oak-members-only|qual,PBA,PBA Battle at Black Oak (Members Only),2022,men,,2.875,-0.261,6.148,1.0,5.721,199.98,44,41,,,,
+PBA_USBC_PWBA,PBA_2022_pba-beehive-open|qual,PBA,PBA Beehive Open,2022,men,,-10.878,-13.886,-7.753,1.0,-7.627,181.89,82,69,,,,
+PBA_USBC_PWBA,PBA_2022_pba-booster-club-hampton-roads-open-super-regional|qual,PBA,PBA Booster Club of Hampton Roads Open (Super Regional),2022,men,,-1.731,-3.809,0.589,1.0,-1.704,194.2,119,115,,,,
+PBA_USBC_PWBA,PBA_2022_pba-boss-snow-plowsobrien-autoradical-central-open|qual,PBA,PBA Boss Snow Plows/O'Brien Auto/Radical Central Open,2022,men,,4.848,1.891,8.087,1.0,6.465,207.56,56,54,,,,
+PBA_USBC_PWBA,PBA_2022_pba-bowlero-jacksonville-open|qual,PBA,PBA Bowlero Jacksonville Open,2022,men,,-7.602,-10.675,-5.199,1.0,-7.095,185.67,96,85,,,,
+PBA_USBC_PWBA,PBA_2022_pba-bowlero-lakeside-midwest-open|qual,PBA,PBA Bowlero Lakeside Midwest Open,2022,men,,-6.408,-9.319,-3.307,1.0,-6.248,187.73,48,43,,,,
+PBA_USBC_PWBA,PBA_2022_pba-bowlero-spring-hill-open|qual,PBA,PBA Bowlero Spring Hill Open,2022,men,,-11.973,-14.857,-9.666,1.0,-10.557,180.76,122,104,,,,
+PBA_USBC_PWBA,PBA_2022_pba-bowleroevansville-centralmidwest-open-one-day-event|qual,PBA,PBA BOWLERO/Evansville Central/Midwest Open (One Day Event),2022,men,,-7.311,-10.573,-4.475,1.0,-4.972,191.14,71,67,,,,
+PBA_USBC_PWBA,PBA_2022_pba-bowlerofindlay-central-open-one-daypba-members-only-event|qual,PBA,PBA BOWLERO/Findlay Central Open (One Day/PBA Members Only Event),2022,men,,-19.501,-22.516,-16.598,1.0,-16.931,179.45,57,56,,,,
+PBA_USBC_PWBA,PBA_2022_pba-bowlerogrove-city-central-open|qual,PBA,PBA BOWLERO/Grove City Central Open,2022,men,,-4.476,-7.85,-1.024,1.0,-1.74,193.05,58,53,,,,
+PBA_USBC_PWBA,PBA_2022_pba-bowlers-discount-pro-shop-open|qual,PBA,PBA Bowlers Discount Pro Shop Open,2022,men,,3.281,0.998,5.55,1.0,5.972,198.36,112,106,,,,
+PBA_USBC_PWBA,PBA_2022_pba-bowlers-supplystorm-open|qual,PBA,PBA Bowlers Supply/Storm Open,2022,men,,1.148,-1.121,3.845,1.0,1.227,197.65,106,99,,,,
+PBA_USBC_PWBA,PBA_2022_pba-bowlerstorecom-classic-presented-moxys-xtra-pair|qual,PBA,PBA Bowlerstore.com Classic presented by Moxy's Xtra Pair,2022,men,,-12.791,-15.018,-10.768,1.0,-10.67,191.47,93,93,,,,
+PBA_USBC_PWBA,PBA_2022_pba-brighton-construction-myrtle-beach-open|qual,PBA,PBA Brighton Construction Myrtle Beach Open,2022,men,,-0.559,-2.827,1.884,1.0,-0.307,189.75,147,130,,,,
+PBA_USBC_PWBA,PBA_2022_pba-capstone-health-alliance-asheville-open|qual,PBA,PBA Capstone Health Alliance Asheville Open,2022,men,,-3.967,-7.333,-0.858,1.0,-4.203,188.07,87,80,,,,
+PBA_USBC_PWBA,PBA_2022_pba-casino-morongo-open|qual,PBA,PBA Casino Morongo Open,2022,men,,7.254,3.622,9.911,1.0,10.053,199.96,71,61,,,,
+PBA_USBC_PWBA,PBA_2022_pba-celeste-walker-midwestcentral-open|qual,PBA,PBA Celeste Walker Midwest/Central Open,2022,men,,-0.554,-3.396,2.015,1.0,1.72,196.69,87,79,,,,
+PBA_USBC_PWBA,PBA_2022_pba-century-lanes-clean-air-solutions-gilberts-service-co-crawlspace-solutions|qual,PBA,PBA Century Lanes / Clean Air Solutions / Gilbert's Service Co & Crawlspace Solutions Open,2022,men,,-7.109,-9.461,-4.696,1.0,-6.909,190.48,74,71,,,,
+PBA_USBC_PWBA,PBA_2022_pba-championsedge-bowling-matthews-open-non-champions|qual,PBA,PBA ChampionsEdge Bowling Matthews Open (Non-Champions),2022,men,,-5.589,-8.368,-2.667,1.0,-5.532,186.58,67,62,,,,
+PBA_USBC_PWBA,PBA_2022_pba-channel-lumber-open|qual,PBA,PBA Channel Lumber Open,2022,men,,1.875,-2.404,5.997,1.0,4.174,196.59,45,43,,,,
+PBA_USBC_PWBA,PBA_2022_pba-dave-husted-open-members-only|qual,PBA,PBA Dave Husted Open (Members Only),2022,men,,-3.17,-7.433,0.749,1.0,1.86,192.35,44,41,,,,
+PBA_USBC_PWBA,PBA_2022_pba-drake-mechanical-open|qual,PBA,PBA Drake Mechanical Open,2022,men,,-2.706,-6.526,1.166,1.0,0.51,190.36,45,37,,,,
+PBA_USBC_PWBA,PBA_2022_pba-earl-anthony-open|qual,PBA,PBA Earl Anthony Open,2022,men,,-0.214,-2.949,3.278,1.0,1.02,193.46,71,64,,,,
+PBA_USBC_PWBA,PBA_2022_pba-east-providence-lanesstrikefx-open|qual,PBA,PBA East Providence Lanes/StrikeFX Open,2022,men,,6.351,2.802,9.911,1.0,7.613,203.44,95,76,,,,
+PBA_USBC_PWBA,PBA_2022_pba-family-ford-blufftonez-bowl-central-open-rpi-qualifier|qual,PBA,PBA Family Ford Of Bluffton/EZ Bowl Central Open (RPI Qualifier),2022,men,,-12.44,-15.618,-8.979,1.0,-9.586,189.63,55,51,,,,
+PBA_USBC_PWBA,PBA_2022_pba-farmers-state-bank-centralmidwest-open|qual,PBA,PBA Farmers State Bank Central/Midwest Open,2022,men,Wayne Webb 38,-15.437,-18.908,-11.771,1.0,-13.205,186.27,60,58,,,,
+PBA_USBC_PWBA,PBA_2022_pba-firelake-shawnee-southwest-region-open|qual,PBA,PBA FireLake Shawnee Southwest Region Open,2022,men,,5.244,2.988,7.506,1.0,8.042,200.74,120,110,,,,
+PBA_USBC_PWBA,PBA_2022_pba-firelake-southwest-invitational|qual,PBA,PBA FireLake Southwest Invitational,2022,men,,-2.164,-5.343,1.285,1.0,-0.793,207.38,32,32,,,,
+PBA_USBC_PWBA,PBA_2022_pba-fix-auto-open-daffodil-bowl|qual,PBA,PBA Fix Auto Open @ Daffodil Bowl,2022,men,,-0.662,-5.417,4.792,1.0,4.094,193.84,48,47,,,,
+PBA_USBC_PWBA,PBA_2022_pba-fort-meade-challenge-non-champions-presented-auto-spa-express|qual,PBA,PBA Fort Meade Challenge (Non-Champions) presented by Auto Spa Express,2022,men,,3.192,-1.312,7.847,1.0,3.756,196.43,30,26,,,,
+PBA_USBC_PWBA,PBA_2022_pba-ft-sill-southwest-open|qual,PBA,PBA Ft. Sill Southwest Open,2022,men,,-13.294,-15.979,-10.674,1.0,-10.701,178.79,74,68,,,,
+PBA_USBC_PWBA,PBA_2022_pba-glendale-open|qual,PBA,PBA Glendale Open,2022,men,,-12.462,-15.269,-9.249,1.0,-12.317,183.91,61,54,,,,
+PBA_USBC_PWBA,PBA_2022_pba-greater-anderson-centralmidwest-open-one-day-event|qual,PBA,PBA Greater Anderson Central/Midwest Open (One Day Event),2022,men,,-9.249,-12.21,-6.76,1.0,-6.648,190.29,77,74,,,,
+PBA_USBC_PWBA,PBA_2022_pba-greater-buffalo-open|qual,PBA,PBA Greater Buffalo Open,2022,men,,-3.737,-6.638,-1.414,1.0,-3.285,192.82,89,82,,,,
+PBA_USBC_PWBA,PBA_2022_pba-greater-nashville-open|qual,PBA,PBA Greater Nashville Open,2022,men,,-4.53,-8.132,-1.304,1.0,-4.698,189.29,98,78,,,,
+PBA_USBC_PWBA,PBA_2022_pba-houston-copperfield-southwest-challenge-non-champions|qual,PBA,PBA Houston Copperfield Southwest Challenge (non-champions),2022,men,,0.447,-1.828,2.958,1.0,3.632,189.36,100,83,,,,
+PBA_USBC_PWBA,PBA_2022_pba-houston-emerald-southwest-challenge-non-champions|qual,PBA,PBA Houston Emerald Southwest Challenge (Non-champions),2022,men,,-4.222,-7.2,-1.022,1.0,-0.662,181.91,80,62,,,,
+PBA_USBC_PWBA,PBA_2022_pba-illinois-valley-super-bowl-midwestcentral-open|qual,PBA,PBA Illinois Valley Super Bowl Midwest/Central Open,2022,men,,-2.741,-5.686,0.646,1.0,-0.833,194.58,58,54,,,,
+PBA_USBC_PWBA,PBA_2022_pba-jax-60-central-open-one-day-event|qual,PBA,PBA JAX-60 Central Open (One Day Event),2022,men,,4.043,0.646,7.822,1.0,5.727,200.9,54,49,,,,
+PBA_USBC_PWBA,PBA_2022_pba-jim-kent-memorial-rpi-qualifier|qual,PBA,PBA Jim Kent Memorial (RPI Qualifier),2022,men,,1.294,-2.526,4.668,1.0,4.701,199.7,57,52,,,,
+PBA_USBC_PWBA,PBA_2022_pba-jonesboro-super-southwest-open|qual,PBA,PBA Jonesboro Super Southwest Open,2022,men,,1.779,-0.516,4.166,1.0,3.568,199.36,91,79,,,,
+PBA_USBC_PWBA,PBA_2022_pba-klamath-falls-open|qual,PBA,PBA Klamath Falls Open,2022,men,,0.55,-3.263,5.021,1.0,2.972,195.31,56,51,,,,
+PBA_USBC_PWBA,PBA_2022_pba-kremer-roofing-central-classic|qual,PBA,PBA Kremer Roofing Central Classic,2022,men,,-13.532,-16.466,-10.816,1.0,-11.762,188.44,68,66,,,,
+PBA_USBC_PWBA,PBA_2022_pba-lafayette-lanes-fayetteville-open|qual,PBA,PBA Lafayette Lanes Fayetteville Open,2022,men,,4.102,0.614,7.558,1.0,4.118,194.45,72,68,,,,
+PBA_USBC_PWBA,PBA_2022_pba-lee-hi-lanes-salem-open|qual,PBA,PBA Lee-Hi Lanes Salem Open,2022,men,,-3.453,-6.301,-0.505,1.0,-1.793,191.86,64,54,,,,
+PBA_USBC_PWBA,PBA_2022_pba-leeward-open|qual,PBA,PBA Leeward Open,2022,men,,-1.429,-4.97,1.968,1.0,-0.132,191.13,70,62,,,,
+PBA_USBC_PWBA,PBA_2022_pba-lightning-strikes-challenge-non-champs|qual,PBA,PBA Lightning Strikes Challenge (non-champs),2022,men,,7.029,3.949,10.95,1.0,7.578,198.46,95,87,,,,
+PBA_USBC_PWBA,PBA_2022_pba-lubbock-sports-shootout-presented-south-plains-lanes-and-storm-2022|qual,PBA,PBA Lubbock Sports Shootout Presented by South Plains Lanes and Storm 2022,2022,men,,-4.48,-7.47,-1.844,1.0,-2.571,194.21,93,86,,,,
+PBA_USBC_PWBA,PBA_2022_pba-lubbock-sports-southwest-open|qual,PBA,PBA Lubbock Sports Southwest Open,2022,men,,5.198,1.087,8.744,1.0,7.235,200.35,56,50,,,,
+PBA_USBC_PWBA,PBA_2022_pba-mahoning-county-convention-visitors-bureauboardman-printing-central-open|qual,PBA,PBA Mahoning County Convention & Visitors Bureau/Boardman Printing Central Open,2022,men,,0.812,-3.228,4.706,1.0,2.349,196.57,91,79,,,,
+PBA_USBC_PWBA,PBA_2022_pba-monroe-sport-center-central-challenge-one-daynon-champions-event|qual,PBA,PBA Monroe Sport Center Central Challenge (One Day/Non-Champions Event),2022,men,,10.313,6.933,13.649,1.0,12.298,196.07,54,49,,,,
+PBA_USBC_PWBA,PBA_2022_pba-norfolk-pba-booster-club-hampton-rds-open|qual,PBA,PBA Norfolk PBA Booster Club of Hampton Rds Open,2022,men,,-6.296,-9.05,-3.646,1.0,-6.35,186.54,77,73,,,,
+PBA_USBC_PWBA,PBA_2022_pba-nw-jeanne-naccarato-womens-open|qual,PBA,PBA NW Jeanne Naccarato Womens Open,2022,women,,15.442,8.605,21.001,1.0,16.672,188.69,24,21,,,,
+PBA_USBC_PWBA,PBA_2022_pba-odessa-southwest-super-open|qual,PBA,PBA Odessa Southwest Super Open,2022,men,,-3.768,-7.074,0.098,1.0,-1.373,192.03,63,60,,,,
+PBA_USBC_PWBA,PBA_2022_pba-odessa-southwest-winter-open|qual,PBA,PBA Odessa Southwest Winter Open,2022,men,,4.578,-0.227,8.965,1.0,7.05,200.2,51,48,,,,
+PBA_USBC_PWBA,PBA_2022_pba-ohio-lotterybowler-xbaldo-campana-memorial-central-open|qual,PBA,PBA Ohio Lottery/Bowler X/Baldo Campana Memorial Central Open,2022,men,Don Carter 39,-5.749,-8.728,-2.933,1.0,-4.043,191.77,80,72,,,,
+PBA_USBC_PWBA,PBA_2022_pba-oklahoma-city-sw-open-rpi-qualifier|qual,PBA,PBA Oklahoma City SW Open (RPI Qualifier),2022,men,,0.86,-1.527,3.034,1.0,2.799,196.24,93,82,,,,
+PBA_USBC_PWBA,PBA_2022_pba-park-lanes-central-open|qual,PBA,PBA Park Lanes Central Open,2022,men,,-15.015,-18.369,-11.503,1.0,-13.674,180.51,70,64,,,,
+PBA_USBC_PWBA,PBA_2022_pba-petersen-classic-midwest-championship|qual,PBA,PBA Petersen Classic Midwest Championship,2022,men,,-26.046,-30.714,-21.939,1.0,-23.503,167.85,27,20,,,,
+PBA_USBC_PWBA,PBA_2022_pba-phoenix-open-presented-virtue-bowling-supply|qual,PBA,PBA Phoenix Open presented by Virtue Bowling Supply,2022,men,,0.978,-2.788,4.586,1.0,1.576,196.12,91,73,,,,
+PBA_USBC_PWBA,PBA_2022_pba-players-championship-east-region-qualifier|qual,PBA,PBA Players Championship - East Region Qualifier,2022,men,,-1.872,-3.252,-0.113,1.0,-0.386,201.0,89,87,,,,
+PBA_USBC_PWBA,PBA_2022_pba-players-championship-finals|qual,PBA,PBA Players Championship Finals,2022,men,,-6.92,-25.595,8.759,0.99,-8.365,212.73,5,5,,,,
+PBA_USBC_PWBA,PBA_2022_pba-players-championship-midwest-region-qualifier|qual,PBA,PBA Players Championship - Midwest Region Qualifier,2022,men,,-1.625,-3.969,0.608,1.0,-0.338,203.71,59,55,,,,
+PBA_USBC_PWBA,PBA_2022_pba-players-championship-south-region-qualifier|qual,PBA,PBA Players Championship - South Region Qualifier,2022,men,,-1.076,-3.217,1.098,1.0,-0.674,199.63,54,50,,,,
+PBA_USBC_PWBA,PBA_2022_pba-players-championship-southwest-region-qualifier|qual,PBA,PBA Players Championship - Southwest Region Qualifier,2022,men,,-0.438,-2.427,1.497,1.0,1.86,204.93,49,49,,,,
+PBA_USBC_PWBA,PBA_2022_pba-players-championship-west-region-qualifier|qual,PBA,PBA Players Championship - West Region Qualifier,2022,men,Chameleon 39,-11.024,-13.206,-8.866,1.0,-8.486,189.84,62,57,,,,
+PBA_USBC_PWBA,PBA_2022_pba-pleasant-day-schoolssuburban-lanes-central-open|qual,PBA,PBA Pleasant Day Schools/Suburban Lanes Central Open,2022,men,Shark 48,-6.1,-9.764,-2.535,1.0,-3.236,191.06,68,57,,,,
+PBA_USBC_PWBA,PBA_2022_pba-primasing-motors-open|qual,PBA,PBA Primasing Motors Open,2022,men,,-0.589,-3.947,2.65,1.0,4.219,193.79,36,35,,,,
+PBA_USBC_PWBA,PBA_2022_pba-pro-bowl-west-centralmidwest-challange-non-champsone-day-event|qual,PBA,PBA Pro Bowl West Central/Midwest Challange (Non-Champs/One-Day Event),2022,men,Dragon 45,7.079,4.219,10.656,1.0,8.962,196.48,76,67,,,,
+PBA_USBC_PWBA,PBA_2022_pba-ripics-carousel-lanes-open|qual,PBA,PBA Ripic's Carousel Lanes Open,2022,men,,13.111,10.387,15.765,1.0,13.394,207.38,89,79,,,,
+PBA_USBC_PWBA,PBA_2022_pba-rita-justice-classic-presented-anchor-buickgmc|qual,PBA,"PBA Rita Justice Classic, presented by Anchor Buick/GMC",2022,men,,6.248,3.202,9.03,1.0,7.921,201.83,102,94,,,,
+PBA_USBC_PWBA,PBA_2022_pba-roadhouse-sportsbar-midwest-rpi|qual,PBA,PBA Roadhouse Sportsbar Midwest RPI,2022,men,,0.523,-2.28,2.985,1.0,3.57,199.61,64,58,,,,
+PBA_USBC_PWBA,PBA_2022_pba-rockaway-lanes-open|qual,PBA,PBA Rockaway Lanes Open,2022,men,,2.682,-0.304,5.329,1.0,2.947,197.95,94,88,,,,
+PBA_USBC_PWBA,PBA_2022_pba-rogue-river-open|qual,PBA,PBA Rogue River Open,2022,men,,3.006,-0.342,6.392,1.0,6.521,194.23,48,44,,,,
+PBA_USBC_PWBA,PBA_2022_pba-schofield-barracks-open|qual,PBA,PBA Schofield Barracks Open,2022,men,,-13.286,-17.458,-9.656,1.0,-11.424,180.0,63,52,,,,
+PBA_USBC_PWBA,PBA_2022_pba-senior-us-open|qual,PBA,PBA Senior U.S. Open,2022,men,,13.033,9.988,15.664,1.0,14.644,206.6,80,69,,,,
+PBA_USBC_PWBA,PBA_2022_pba-south-point-open-rpi-west-qualifier|qual,PBA,PBA South Point Open (RPI West Qualifier),2022,men,,22.366,19.498,25.274,1.0,23.657,221.31,88,87,,,,
+PBA_USBC_PWBA,PBA_2022_pba-st-charles-lanes-midwest-dual-dynamite-open|qual,PBA,PBA St Charles Lanes Midwest Dual Dynamite Open,2022,men,,-7.89,-10.484,-5.157,1.0,-6.477,191.46,40,38,,,,
+PBA_USBC_PWBA,PBA_2022_pba-strike-it-big-oviedo-rpi-south-open|qual,PBA,PBA Strike It Big Oviedo RPI South Open,2022,men,,0.769,-2.526,4.608,1.0,1.218,192.45,88,82,,,,
+PBA_USBC_PWBA,PBA_2022_pba-strikerz-open-angel-winds-casino|qual,PBA,PBA Strikerz Open at Angel of the Winds Casino,2022,men,Viper 36,-1.052,-5.625,2.46,1.0,1.119,195.15,53,49,,,,
+PBA_USBC_PWBA,PBA_2022_pba-tom-lime-remax-lake-ozarks-midwest-never-forget-open|qual,PBA,PBA Tom Lime RE/MAX Lake of the Ozarks Midwest Never Forget Open,2022,men,,0.954,-4.308,5.38,1.0,1.806,195.99,43,37,,,,
+PBA_USBC_PWBA,PBA_2022_pba-tournament-champions-ptq|qual,PBA,PBA Tournament of Champions - PTQ,2022,men,,-13.449,-17.949,-8.852,1.0,-11.745,198.21,39,39,,,,
+PBA_USBC_PWBA,PBA_2022_pba-vanessa-brown-homes-open|qual,PBA,PBA Vanessa Brown Homes Open,2022,men,,2.702,-0.535,6.336,1.0,4.947,196.91,66,61,,,,
+PBA_USBC_PWBA,PBA_2022_pba-veterans-day-classic|qual,PBA,PBA Veterans Day Classic,2022,men,,18.087,13.614,22.597,1.0,21.715,209.11,50,40,,,,
+PBA_USBC_PWBA,PBA_2022_pba-victory-lanes-mooresville-open|qual,PBA,PBA Victory Lanes Mooresville Open,2022,men,,-7.977,-10.73,-5.631,1.0,-6.929,186.77,106,100,,,,
+PBA_USBC_PWBA,PBA_2022_pba-waxahachie-southwest-open-members-only|qual,PBA,PBA Waxahachie Southwest Open (Members Only),2022,men,,-8.249,-10.82,-5.561,1.0,-5.709,186.51,79,75,,,,
+PBA_USBC_PWBA,PBA_2022_pba-west-double-decker-lanes-classic-sports-open|qual,PBA,PBA West Double Decker Lanes/ Classic Sports Open,2022,men,,-3.989,-7.559,0.34,1.0,-2.007,188.25,63,55,,,,
+PBA_USBC_PWBA,PBA_2022_pba-west-non-champions-presented-south-point-0|qual,PBA,PBA West Non Champions presented by South Point,2022,men,,22.961,20.816,25.539,1.0,24.273,215.08,86,83,,,,
+PBA_USBC_PWBA,PBA_2022_pba-west-non-champions-presented-south-point|qual,PBA,PBA West Non Champions presented by South Point,2022,men,,0.459,-2.948,3.576,1.0,1.897,191.76,90,75,,,,
+PBA_USBC_PWBA,PBA_2022_pba-women-drake-mechanical-open|qual,PBA,PBA Women Drake Mechanical Open,2022,women,,-1.527,-10.169,10.419,1.0,5.799,179.26,9,7,,,,
+PBA_USBC_PWBA,PBA_2022_pba-womens-caveman-bowl-open|qual,PBA,PBA Women's Caveman Bowl Open,2022,women,,-2.684,-8.919,4.053,1.0,-1.569,176.33,17,16,,,,
+PBA_USBC_PWBA,PBA_2022_pba-womens-fix-auto-open-daffodil-bowl|qual,PBA,PBA Women's Fix Auto Open @ Daffodil Bowl,2022,women,,13.278,4.097,22.126,1.0,16.033,185.03,19,16,,,,
+PBA_USBC_PWBA,PBA_2022_pba-womens-veterans-day-classic|qual,PBA,PBA Women's Veterans Day Classic,2022,women,,23.909,14.809,30.839,1.0,24.356,203.18,16,15,,,,
+PBA_USBC_PWBA,PBA_2022_storm-cup-pba-colorado-springs-open-ptq|qual,PBA,THE STORM CUP: PBA Colorado Springs Open PTQ,2022,men,,7.963,4.741,10.981,1.0,11.619,209.19,65,61,,,,
+PBA_USBC_PWBA,PBA_2022_storm-cup-pba-colorado-springs-open|qual,PBA,THE STORM CUP: PBA Colorado Springs Open,2022,men,,-4.467,-6.376,-2.376,1.0,-3.058,210.14,73,73,,,,
+PBA_USBC_PWBA,PBA_2022_storm-cup-pba-david-smalls-best-best-championship-ptq|qual,PBA,THE STORM CUP: PBA David Small’s Best of the Best Championship - PTQ,2022,men,,-1.188,-5.251,2.529,1.0,1.218,205.91,55,54,,,,
+PBA_USBC_PWBA,PBA_2022_storm-cup-pba-david-smalls-best-best-championship|qual,PBA,THE STORM CUP: PBA David Small’s Best of the Best Championship,2022,men,,11.321,9.261,13.286,1.0,12.102,227.92,71,71,,,,
+PBA_USBC_PWBA,PBA_2022_storm-cup-pba-david-smalls-kokomo-open-ptq|qual,PBA,THE STORM CUP: PBA David Small's Kokomo Open - PTQ,2022,men,,-6.892,-10.977,-2.134,1.0,-4.736,200.51,45,45,,,,
+PBA_USBC_PWBA,PBA_2022_storm-cup-pba-david-smalls-kokomo-open|qual,PBA,THE STORM CUP: PBA David Small’s Kokomo Open,2022,men,,-12.077,-14.481,-9.889,1.0,-11.363,204.78,63,63,,,,
+PBA_USBC_PWBA,PBA_2022_storm-cup-pba-lubbock-sports-open-ptq|qual,PBA,THE STORM CUP: PBA Lubbock Sports Open- PTQ,2022,men,,6.183,2.962,9.281,1.0,8.41,211.94,60,60,,,,
+PBA_USBC_PWBA,PBA_2022_storm-cup-pba-lubbock-sports-open|qual,PBA,THE STORM CUP: PBA Lubbock Sports Open,2022,men,,-1.056,-3.01,0.834,1.0,0.265,214.1,71,71,,,,
+PBA_USBC_PWBA,PBA_2023_guaranteed-rate-pba-world-series-bowling-xiv-ptq|qual,PBA,Guaranteed Rate PBA World Series of Bowling XIV PTQ,2023,men,,-5.032,-6.954,-3.17,1.0,,199.87,94,93,,,,
+PBA_USBC_PWBA,PBA_2023_pba-booster-club-hampton-roads-chesapeake-super-regional|qual,PBA,PBA Booster Club of Hampton Roads Chesapeake Super Regional,2023,men,,2.05,-0.979,4.686,1.0,,197.21,100,97,,,,
+PBA_USBC_PWBA,PBA_2023_pba-bowlero-charlotte-open-non-champions|qual,PBA,PBA Bowlero Charlotte Open (Non-Champions),2023,men,,-1.839,-4.823,0.821,1.0,,187.57,93,91,,,,
+PBA_USBC_PWBA,PBA_2023_pba-bowlero-columbia-open|qual,PBA,PBA Bowlero Columbia Open,2023,men,,5.043,1.901,8.106,1.0,,194.41,94,81,,,,
+PBA_USBC_PWBA,PBA_2023_pba-bowlero-lakeside-midwest-open|qual,PBA,PBA Bowlero Lakeside Midwest Open,2023,men,,5.323,1.652,9.198,1.0,,198.85,69,61,,,,
+PBA_USBC_PWBA,PBA_2023_pba-bowlero-open|qual,PBA,PBA Bowlero Open,2023,men,,3.235,0.066,6.344,1.0,,198.67,79,68,,,,
+PBA_USBC_PWBA,PBA_2023_pba-bowlero-spring-hill-open|qual,PBA,PBA Bowlero Spring Hill Open,2023,men,,-7.259,-9.886,-4.984,1.0,,186.41,106,96,,,,
+PBA_USBC_PWBA,PBA_2023_pba-bowleroevansville-centralmidwest-open-one-day-event|qual,PBA,PBA BOWLERO/Evansville Central/Midwest Open (One Day Event),2023,men,,-3.976,-7.2,-0.746,1.0,,192.38,71,70,,,,
+PBA_USBC_PWBA,PBA_2023_pba-bowlerofindlay-central-open|qual,PBA,PBA BOWLERO/Findlay Central Open,2023,men,,-10.566,-14.916,-6.171,1.0,,190.86,54,54,,,,
+PBA_USBC_PWBA,PBA_2023_pba-bowlers-discount-pro-shop-open-0|qual,PBA,PBA Bowlers Discount Pro Shop Open,2023,men,,-2.706,-5.664,0.657,1.0,,188.77,68,64,,,,
+PBA_USBC_PWBA,PBA_2023_pba-bowlers-discount-pro-shop-open|qual,PBA,PBA Bowlers Discount Pro Shop Open,2023,men,,-8.185,-10.344,-6.023,1.0,,186.69,119,108,,,,
+PBA_USBC_PWBA,PBA_2023_pba-bowlers-supplystorm-open|qual,PBA,PBA Bowlers Supply/Storm Open,2023,men,,3.218,0.83,5.547,1.0,,199.42,79,74,,,,
+PBA_USBC_PWBA,PBA_2023_pba-bowlerstorecom-classic-presented-moxys-xtra-pair|qual,PBA,PBA Bowlerstore.com Classic presented by Moxy's Xtra Pair,2023,men,,-14.023,-15.893,-11.69,1.0,,190.17,96,95,,,,
+PBA_USBC_PWBA,PBA_2023_pba-bowlmor-lanes-route-66-midwest-open|qual,PBA,PBA Bowlmor Lanes Route 66 Midwest Open,2023,men,,15.105,9.914,19.37,1.0,,215.74,33,33,,,,
+PBA_USBC_PWBA,PBA_2023_pba-brighton-construction-myrtle-beach-open|qual,PBA,PBA Brighton Construction Myrtle Beach Open,2023,men,,-2.101,-4.609,0.272,1.0,,189.44,145,133,,,,
+PBA_USBC_PWBA,PBA_2023_pba-buffalo-wild-wings-central-open|qual,PBA,PBA Buffalo Wild Wings Central Open,2023,men,,1.676,-2.055,5.423,1.0,,196.81,81,76,,,,
+PBA_USBC_PWBA,PBA_2023_pba-celeste-walker-midwestcentral-open|qual,PBA,PBA Celeste Walker Midwest/Central Open,2023,men,,1.82,-0.775,4.169,1.0,,193.8,118,103,,,,
+PBA_USBC_PWBA,PBA_2023_pba-championship-lanes-centralmidwest-open|qual,PBA,PBA Championship Lanes Central/Midwest Open,2023,men,,-12.797,-16.323,-9.585,1.0,,186.36,49,45,,,,
+PBA_USBC_PWBA,PBA_2023_pba-colorado-springs-southwest-open|qual,PBA,PBA Colorado Springs Southwest Open,2023,men,,-9.345,-11.673,-6.438,1.0,,182.12,72,66,,,,
+PBA_USBC_PWBA,PBA_2023_pba-copperfield-southwest-challenge-non-champions|qual,PBA,PBA Copperfield Southwest Challenge (non-champions),2023,men,,5.257,2.328,8.38,1.0,,186.67,100,87,,,,
+PBA_USBC_PWBA,PBA_2023_pba-earl-anthony-open|qual,PBA,PBA Earl Anthony Open,2023,men,,-0.206,-2.962,2.435,1.0,,192.6,79,75,,,,
+PBA_USBC_PWBA,PBA_2023_pba-east-providence-lanesstrikefx-open|qual,PBA,PBA East Providence Lanes/StrikeFX Open,2023,men,,-1.434,-4.756,1.848,1.0,,196.93,59,53,,,,
+PBA_USBC_PWBA,PBA_2023_pba-edmond-southwest-open|qual,PBA,PBA Edmond Southwest Open,2023,men,,-2.837,-5.54,0.073,1.0,,189.86,100,93,,,,
+PBA_USBC_PWBA,PBA_2023_pba-emerald-southwest-challenge-non-champions|qual,PBA,PBA Emerald Southwest Challenge (non-champions),2023,men,Marshall Holman 37,-1.088,-4.104,1.833,1.0,,181.62,99,90,,,,
+PBA_USBC_PWBA,PBA_2023_pba-family-ford-blufftonyergys-bbqez-bowl-central-open-rpi-qualifier|qual,PBA,PBA Family Ford of Bluffton/Yergy's BBQ/EZ Bowl Central Open (RPI Qualifier),2023,men,,-7.647,-10.112,-5.103,1.0,,192.81,64,63,,,,
+PBA_USBC_PWBA,PBA_2023_pba-farmers-union-insurance-midway-lanes-midwest-open|qual,PBA,PBA Farmers Union Insurance Midway Lanes Midwest Open,2023,men,,-11.611,-15.222,-7.637,1.0,,180.87,67,47,,,,
+PBA_USBC_PWBA,PBA_2023_pba-farmers-union-insurance-sunset-lanes-midwest-open|qual,PBA,PBA Farmers Union Insurance Sunset Lanes Midwest Open,2023,men,,-11.808,-15.134,-8.09,1.0,,183.87,69,52,,,,
+PBA_USBC_PWBA,PBA_2023_pba-firelake-southwest-invitational|qual,PBA,PBA FireLake Southwest Invitational,2023,men,Earl Anthony 43,6.456,3.425,9.544,1.0,,215.1,32,32,,,,
+PBA_USBC_PWBA,PBA_2023_pba-firelake-southwest-open|qual,PBA,PBA FireLake Southwest Open,2023,men,,1.09,-1.296,3.337,1.0,,193.64,109,101,,,,
+PBA_USBC_PWBA,PBA_2023_pba-fort-meade-challenge-non-champions-presented-auto-spa-express|qual,PBA,PBA Fort Meade Challenge (Non-Champions) presented by Auto Spa Express,2023,men,,3.326,-1.631,8.07,1.0,,194.77,46,44,,,,
+PBA_USBC_PWBA,PBA_2023_pba-fort-meade-open-presented-auto-spa-express|qual,PBA,PBA Fort Meade Open presented by Auto Spa Express,2023,men,,3.47,-0.293,6.612,1.0,,200.81,51,47,,,,
+PBA_USBC_PWBA,PBA_2023_pba-ft-sill-southwest-open|qual,PBA,PBA Ft Sill Southwest Open,2023,men,,-1.677,-5.256,1.498,1.0,,194.33,62,61,,,,
+PBA_USBC_PWBA,PBA_2023_pba-glo-bowl-fun-center-mwcentral-open-presented-trio-grille|qual,PBA,"PBA Glo-Bowl Fun Center MW/Central Open, presented by Trio Grille",2023,men,,15.805,12.734,19.236,1.0,,215.07,48,47,,,,
+PBA_USBC_PWBA,PBA_2023_pba-granville-financial-sandhills-open|qual,PBA,PBA Granville Financial Sandhills Open,2023,men,,3.041,0.695,5.216,1.0,,195.38,111,105,,,,
+PBA_USBC_PWBA,PBA_2023_pba-greater-buffalo-open|qual,PBA,PBA Greater Buffalo Open,2023,men,,1.766,-1.082,4.245,1.0,,198.7,103,92,,,,
+PBA_USBC_PWBA,PBA_2023_pba-hot-springs-village-southwest-open|qual,PBA,PBA Hot Springs Village Southwest Open,2023,men,,-5.61,-8.049,-2.889,1.0,,187.98,79,72,,,,
+PBA_USBC_PWBA,PBA_2023_pba-jackson-classic-ptq|qual,PBA,PBA Jackson Classic PTQ,2023,men,,2.36,-0.067,5.123,1.0,,204.72,85,81,,,,
+PBA_USBC_PWBA,PBA_2023_pba-jackson-classic|qual,PBA,PBA Jackson Classic,2023,men,,2.644,0.683,4.571,1.0,,219.48,64,64,,,,
+PBA_USBC_PWBA,PBA_2023_pba-jax-60-central-open|qual,PBA,PBA JAX-60 Central Open,2023,men,,9.204,6.438,12.661,1.0,,204.61,57,53,,,,
+PBA_USBC_PWBA,PBA_2023_pba-jax-60-centralmidwest-challenge-one-daynon-champions-event|qual,PBA,PBA JAX-60 Central/Midwest Challenge (One Day/Non-Champions Event),2023,men,,4.325,1.71,6.67,1.0,,193.71,91,79,,,,
+PBA_USBC_PWBA,PBA_2023_pba-kokomo-classic-ptq|qual,PBA,PBA Kokomo Classic PTQ,2023,men,,2.58,-0.007,5.316,1.0,,208.06,81,80,,,,
+PBA_USBC_PWBA,PBA_2023_pba-kokomo-classic|qual,PBA,PBA Kokomo Classic,2023,men,,-1.795,-3.684,0.244,1.0,,215.78,64,64,,,,
+PBA_USBC_PWBA,PBA_2023_pba-kremer-roofing-central-classic|qual,PBA,PBA Kremer Roofing Central Classic,2023,men,,-4.972,-7.763,-1.528,1.0,,198.67,70,69,,,,
+PBA_USBC_PWBA,PBA_2023_pba-lafayette-lanes-fayetteville-open|qual,PBA,PBA Lafayette Lanes Fayetteville Open,2023,men,,6.96,4.208,10.019,1.0,,198.56,74,68,,,,
+PBA_USBC_PWBA,PBA_2023_pba-leeward-open|qual,PBA,PBA Leeward Open,2023,men,,3.522,0.3,6.706,1.0,,199.18,71,65,,,,
+PBA_USBC_PWBA,PBA_2023_pba-lightning-strikes-challenge-non-champions|qual,PBA,PBA Lightning Strikes Challenge (Non-Champions),2023,men,,8.265,5.301,11.282,1.0,,199.1,95,82,,,,
+PBA_USBC_PWBA,PBA_2023_pba-monroe-sport-center-central-challenge-reduced-entry-feenon-championsone-day|qual,PBA,PBA Monroe Sport Center Central Challenge (Reduced Entry Fee/Non-Champions/One Day Event),2023,men,,-5.255,-8.643,-1.822,1.0,,182.13,60,51,,,,
+PBA_USBC_PWBA,PBA_2023_pba-non-champions-presented-south-point-casino|qual,PBA,PBA Non Champions presented by South Point Casino,2023,men,,3.031,0.561,6.013,1.0,,192.82,89,81,,,,
+PBA_USBC_PWBA,PBA_2023_pba-norfolk-pba-booster-club-hampton-rds-open|qual,PBA,PBA Norfolk PBA Booster Club Of Hampton Rds Open,2023,men,,4.667,0.742,8.274,1.0,,198.14,73,67,,,,
+PBA_USBC_PWBA,PBA_2023_pba-northrock-southwest-open|qual,PBA,PBA Northrock Southwest Open,2023,men,,-4.998,-7.23,-2.525,1.0,,187.08,94,91,,,,
+PBA_USBC_PWBA,PBA_2023_pba-nw-jim-kent-memorial-rpi-qualifier|qual,PBA,PBA NW Jim Kent Memorial (RPI Qualifier),2023,men,,-2.925,-7.558,0.878,1.0,,193.28,59,56,,,,
+PBA_USBC_PWBA,PBA_2023_pba-odessa-southwest-open|qual,PBA,PBA Odessa Southwest Open,2023,men,,-4.478,-7.567,-1.042,1.0,,190.49,54,51,,,,
+PBA_USBC_PWBA,PBA_2023_pba-ohio-lotterybaldo-campana-dave-dentremont-memorial-central-open|qual,PBA,PBA Ohio Lottery/Baldo Campana & Dave D'Entremont Memorial Central Open,2023,men,,1.073,-1.82,3.924,1.0,,195.29,117,97,,,,
+PBA_USBC_PWBA,PBA_2023_pba-oklahoma-city-sw-open-rpi-qualifier|qual,PBA,PBA Oklahoma City SW Open (RPI Qualifier),2023,men,,-5.896,-8.671,-3.665,1.0,,188.06,96,92,,,,
+PBA_USBC_PWBA,PBA_2023_pba-overland-park-southwestmidwest-open|qual,PBA,PBA Overland Park Southwest/Midwest Open,2023,men,,-9.017,-11.704,-6.167,1.0,,185.75,120,98,,,,
+PBA_USBC_PWBA,PBA_2023_pba-players-championship-ptq|qual,PBA,PBA Players Championship PTQ,2023,men,,6.726,4.035,9.492,1.0,,209.11,91,85,,,,
+PBA_USBC_PWBA,PBA_2023_pba-players-championship|qual,PBA,PBA Players Championship,2023,men,,-5.971,-7.353,-4.818,1.0,,206.75,128,128,,,,
+PBA_USBC_PWBA,PBA_2023_pba-plaza-bowl-midwest-rpi|qual,PBA,PBA The Plaza Bowl Midwest RPI,2023,men,,1.999,-1.401,5.103,1.0,,199.69,50,46,,,,
+PBA_USBC_PWBA,PBA_2023_pba-plaza-lanes-midwest-invitational|qual,PBA,PBA Plaza Lanes Midwest Invitational,2023,men,,0.528,-5.073,6.587,1.0,,200.25,20,19,,,,
+PBA_USBC_PWBA,PBA_2023_pba-pleasant-day-schoolssuburban-lanes-central-open|qual,PBA,PBA Pleasant Day Schools/Suburban Lanes Central Open,2023,men,,2.769,-0.394,5.853,1.0,,199.73,78,65,,,,
+PBA_USBC_PWBA,PBA_2023_pba-regional-players-invitational-2022|qual,PBA,PBA Regional Players Invitational 2022,2023,men,,8.447,6.208,10.245,1.0,,219.12,84,84,,,,
+PBA_USBC_PWBA,PBA_2023_pba-rita-justice-classic-presented-ballys-dover-casino-resort|qual,PBA,PBA Rita Justice Classic presented by Bally's Dover Casino Resort,2023,men,,-4.934,-7.55,-2.276,1.0,,192.49,96,90,,,,
+PBA_USBC_PWBA,PBA_2023_pba-rogue-river-open|qual,PBA,PBA Rogue River Open,2023,men,,3.11,-1.471,7.493,1.0,,196.81,48,45,,,,
+PBA_USBC_PWBA,PBA_2023_pba-senior-us-open|qual,PBA,PBA Senior US Open,2023,men,,5.442,3.564,7.407,1.0,,198.13,132,114,,,,
+PBA_USBC_PWBA,PBA_2023_pba-shawnee-classic-ptq|qual,PBA,PBA Shawnee Classic PTQ,2023,men,,-0.382,-3.948,3.148,1.0,,206.98,60,60,,,,
+PBA_USBC_PWBA,PBA_2023_pba-shawnee-classic|qual,PBA,PBA Shawnee Classic,2023,men,,-2.581,-4.687,-0.215,1.0,,214.18,67,67,,,,
+PBA_USBC_PWBA,PBA_2023_pba-showtime-cup-asheville-open|qual,PBA,PBA Showtime Cup Asheville Open,2023,men,,1.065,-2.03,3.971,1.0,,194.17,83,79,,,,
+PBA_USBC_PWBA,PBA_2023_pba-skill-ball-challenge|qual,PBA,PBA Skill Ball Challenge,2023,men,,-30.233,-37.743,-26.612,0.96,,190.7,4,4,,,,
+PBA_USBC_PWBA,PBA_2023_pba-south-point-open-rpi-west-qualifier|qual,PBA,PBA South Point Open (RPI West Qualifier),2023,men,,2.359,-0.608,4.571,1.0,,199.39,87,84,,,,
+PBA_USBC_PWBA,PBA_2023_pba-springfield-classic-ptq|qual,PBA,PBA Springfield Classic PTQ,2023,men,,0.577,-2.638,3.759,1.0,,206.68,81,80,,,,
+PBA_USBC_PWBA,PBA_2023_pba-springfield-classic|qual,PBA,PBA Springfield Classic,2023,men,,-0.004,-2.252,2.259,1.0,,216.86,63,63,,,,
+PBA_USBC_PWBA,PBA_2023_pba-st-charles-lanes-midwest-open|qual,PBA,PBA St Charles Lanes Midwest Open,2023,men,,-6.888,-9.869,-3.49,1.0,,188.27,65,61,,,,
+PBA_USBC_PWBA,PBA_2023_pba-starlite-southwest-open|qual,PBA,PBA Starlite Southwest Open,2023,men,,-3.02,-5.938,-0.696,1.0,,194.49,79,73,,,,
+PBA_USBC_PWBA,PBA_2023_pba-strike-it-big-oviedo-rpi-south-open|qual,PBA,PBA Strike It Big Oviedo RPI South Open,2023,men,,15.299,12.458,18.282,1.0,,211.34,88,84,,,,
+PBA_USBC_PWBA,PBA_2023_pba-thousand-oaks-southwest-open|qual,PBA,PBA Thousand Oaks Southwest Open,2023,men,,7.225,3.896,9.785,1.0,,195.36,114,98,,,,
+PBA_USBC_PWBA,PBA_2023_pba-tournament-champions-ptq|qual,PBA,PBA Tournament of Champions PTQ,2023,men,,-4.121,-7.497,-0.892,1.0,,208.06,52,52,,,,
+PBA_USBC_PWBA,PBA_2023_pba-tournament-champions|qual,PBA,PBA Tournament of Champions,2023,men,,-4.427,-6.181,-2.44,1.0,,211.09,64,64,,,,
+PBA_USBC_PWBA,PBA_2023_pba-victory-lanes-mooresville-open|qual,PBA,PBA Victory Lanes Mooresville Open,2023,men,,-8.113,-10.52,-5.806,1.0,,186.33,104,97,,,,
+PBA_USBC_PWBA,PBA_2023_pba-waxahachie-southwest-members-only-event|qual,PBA,PBA Waxahachie Southwest Members Only Event,2023,men,,-4.248,-7.599,-1.052,1.0,,186.94,64,59,,,,
+PBA_USBC_PWBA,PBA_2023_pba-west-battle-black-oak-double-points|qual,PBA,PBA West Battle at Black Oak (Double Points),2023,men,,-4.016,-6.698,-0.808,1.0,,194.06,47,45,,,,
+PBA_USBC_PWBA,PBA_2023_pba-westnw-klamath-falls-open|qual,PBA,PBA West/NW Klamath Falls Open,2023,men,,10.778,7.223,14.604,1.0,,207.22,46,44,,,,
+PBA_USBC_PWBA,PBA_2023_pba-wichita-classic-ptq|qual,PBA,PBA Wichita Classic PTQ,2023,men,,-8.916,-11.482,-6.514,1.0,,197.41,91,91,,,,
+PBA_USBC_PWBA,PBA_2023_pba-wichita-classic|qual,PBA,PBA Wichita Classic,2023,men,,-1.573,-3.898,0.596,1.0,,215.57,62,62,,,,
+PBA_USBC_PWBA,PBA_2023_pba-women-tracy-open|qual,PBA,PBA Women Tracy Open,2023,women,,29.103,20.564,36.15,1.0,,203.58,19,14,,,,
+PBA_USBC_PWBA,PBA_2023_pba-womens-caveman-classic|qual,PBA,PBA Womens Caveman Classic,2023,women,,12.356,3.709,19.22,1.0,,193.1,16,15,,,,
+PBA_USBC_PWBA,PBA_2023_pba-womens-earl-anthony-classic|qual,PBA,PBA Women's Earl Anthony Classic,2023,women,,6.888,-0.305,15.199,1.0,,189.76,15,14,,,,
+PBA_USBC_PWBA,PBA_2023_pba-womens-naccarato-open|qual,PBA,PBA Women's Naccarato Open,2023,women,,8.5,2.788,12.79,1.0,,187.53,19,18,,,,
+PBA_USBC_PWBA,PBA_2023_pba-womens-pba-booster-club-hampton-rds-open|qual,PBA,PBA Women's PBA Booster Club of Hampton Rds Open,2023,women,,11.65,1.19,23.795,0.99,,181.99,20,5,,,,
+PBA_USBC_PWBA,PBA_2023_pba-wwwgoodbowlercom-open|qual,PBA,PBA www.GoodBowler.com Open,2023,men,,11.236,7.668,14.996,1.0,,205.68,66,61,,,,
+PBA_USBC_PWBA,PBA_2023_pba-yankee-lanes-open|qual,PBA,PBA Yankee Lanes Open,2023,men,,-0.572,-4.294,3.085,1.0,,194.28,83,66,,,,
+PBA_USBC_PWBA,PBA_2024_2023-bowltv-pba-regional-players-invitational|qual,PBA,2023 BowlTV PBA Regional Players Invitational,2024,men,,5.563,3.609,7.32,1.0,,216.22,70,70,,,,
+PBA_USBC_PWBA,PBA_2024_2024-pba-bowltv-regional-players-invitational|qual,PBA,2024 PBA BowlTV Regional Players Invitational,2024,men,,-1.398,-3.031,0.201,1.0,,207.85,95,94,,,,
+PBA_USBC_PWBA,PBA_2024_foxx-view-lanes-open|qual,PBA,Foxx View Lanes Open,2024,men,Carmen Salvino 44,-3.639,-8.41,0.866,1.0,,198.54,48,41,,,,
+PBA_USBC_PWBA,PBA_2024_just-bare-pba-indiana-classic-ptq|qual,PBA,Just Bare PBA Indiana Classic PTQ,2024,men,,0.359,-1.853,2.579,1.0,,205.66,87,87,,,,
+PBA_USBC_PWBA,PBA_2024_just-bare-pba-indiana-classic|qual,PBA,Just Bare PBA Indiana Classic,2024,men,,10.452,8.498,12.288,1.0,,227.77,64,64,,,,
+PBA_USBC_PWBA,PBA_2024_pba-abc-gates-bowl-open|qual,PBA,PBA ABC Gates Bowl Open,2024,men,,-1.879,-4.937,0.61,1.0,,193.8,58,49,,,,
+PBA_USBC_PWBA,PBA_2024_pba-battle-black-oak|qual,PBA,PBA Battle at Black Oak,2024,men,,1.217,-2.668,5.372,1.0,,197.93,54,52,,,,
+PBA_USBC_PWBA,PBA_2024_pba-bayport-mortgage-chesapeake-super-regional|qual,PBA,PBA Bayport Mortgage Chesapeake Super Regional,2024,men,,-1.829,-5.495,1.532,1.0,,188.98,87,80,,,,
+PBA_USBC_PWBA,PBA_2024_pba-beehive-open|qual,PBA,PBA Beehive Open,2024,men,,-1.754,-4.26,0.966,1.0,,195.27,87,74,,,,
+PBA_USBC_PWBA,PBA_2024_pba-best-western-boulder-falls-inn-open|qual,PBA,PBA Best Western Boulder Falls Inn Open,2024,men,,3.206,-0.803,7.263,1.0,,199.72,45,41,,,,
+PBA_USBC_PWBA,PBA_2024_pba-boss-snow-plowsobrien-autogilliatte-general-contractors-central-open-rpi|qual,PBA,PBA Boss Snow Plows/O'Brien Auto/Gilliatte General Contractors Central Open (RPI),2024,men,,3.493,-0.69,8.08,1.0,,207.58,45,43,,,,
+PBA_USBC_PWBA,PBA_2024_pba-bowlero-greensboro-open-non-champions-0|qual,PBA,PBA Bowlero Greensboro Open (Non-Champions),2024,men,,4.916,2.036,8.179,1.0,,189.89,76,67,,,,
+PBA_USBC_PWBA,PBA_2024_pba-bowlero-lakeside-midwest-open|qual,PBA,PBA Bowlero Lakeside Midwest Open,2024,men,,7.252,4.327,10.4,1.0,,206.61,77,70,,,,
+PBA_USBC_PWBA,PBA_2024_pba-bowlero-manassas-open|qual,PBA,PBA Bowlero Manassas Open,2024,men,,10.918,8.343,13.628,1.0,,200.63,98,78,,,,
+PBA_USBC_PWBA,PBA_2024_pba-bowleroevansville-centralmidwest-open-one-day-event|qual,PBA,PBA BOWLERO/Evansville Central/Midwest Open (One-Day Event),2024,men,,-3.589,-7.303,0.095,1.0,,190.88,71,70,,,,
+PBA_USBC_PWBA,PBA_2024_pba-bowlerofairlawn-central-open-one-day-event|qual,PBA,PBA BOWLERO/Fairlawn Central Open (One Day Event),2024,men,,-2.156,-5.193,0.756,1.0,,195.17,65,60,,,,
+PBA_USBC_PWBA,PBA_2024_pba-bowlerogrove-city-central-open-one-day-event|qual,PBA,PBA BOWLERO/Grove City Central Open (One Day Event),2024,men,,-6.046,-8.82,-2.342,1.0,,194.06,58,47,,,,
+PBA_USBC_PWBA,PBA_2024_pba-bowlers-discount-pro-shop-open-0|qual,PBA,PBA Bowlers Discount Pro Shop Open,2024,men,,-1.116,-4.072,2.675,1.0,,193.62,55,53,,,,
+PBA_USBC_PWBA,PBA_2024_pba-bowlers-supplystorm-open|qual,PBA,PBA Bowlers Supply/Storm Open,2024,men,,-2.046,-4.934,0.466,1.0,,194.62,96,90,,,,
+PBA_USBC_PWBA,PBA_2024_pba-bowlerstorecom-central-classic-presented-moxys-xtra-pair|qual,PBA,PBA Bowlerstore.com Central Classic presented by Moxy's Xtra Pair,2024,men,,-15.45,-17.609,-13.224,1.0,,186.62,93,89,,,,
+PBA_USBC_PWBA,PBA_2024_pba-bowlerx-open|qual,PBA,PBA BowlerX Open,2024,men,,6.334,3.555,8.703,1.0,,203.57,96,85,,,,
+PBA_USBC_PWBA,PBA_2024_pba-brighton-construction-myrtle-beach-super-regional|qual,PBA,PBA Brighton Construction Myrtle Beach Super Regional,2024,men,,-6.171,-8.152,-4.141,1.0,,186.4,171,163,,,,
+PBA_USBC_PWBA,PBA_2024_pba-buffalo-wild-wings-central-open|qual,PBA,PBA Buffalo Wild Wings Central Open,2024,men,,-8.986,-11.667,-6.123,1.0,,187.04,61,56,,,,
+PBA_USBC_PWBA,PBA_2024_pba-celeste-walker-midwestcentral-open|qual,PBA,PBA Celeste Walker Midwest/Central Open,2024,men,,2.631,-0.133,5.971,1.0,,195.8,119,104,,,,
+PBA_USBC_PWBA,PBA_2024_pba-championship-lanes-centralmidwest-open|qual,PBA,PBA Championship Lanes Central/Midwest Open,2024,men,,-7.1,-10.226,-3.834,1.0,,192.74,53,49,,,,
+PBA_USBC_PWBA,PBA_2024_pba-channel-lumber-open|qual,PBA,PBA Channel Lumber Open,2024,men,,0.059,-3.37,3.076,1.0,,196.85,52,51,,,,
+PBA_USBC_PWBA,PBA_2024_pba-colony-park-lanes-challenge-non-champions-event|qual,PBA,PBA Colony Park Lanes Challenge (non-champions event),2024,men,,6.65,2.783,11.056,1.0,,196.12,63,60,,,,
+PBA_USBC_PWBA,PBA_2024_pba-colorado-springs-southwest-open|qual,PBA,PBA Colorado Springs Southwest Open,2024,men,,-0.503,-4.11,2.818,1.0,,189.66,70,62,,,,
+PBA_USBC_PWBA,PBA_2024_pba-copperfield-southwest-challenge-non-champions|qual,PBA,PBA Copperfield Southwest Challenge (non-champions),2024,men,,-2.092,-5.278,0.574,1.0,,182.07,99,92,,,,
+PBA_USBC_PWBA,PBA_2024_pba-delaware-classic-ptq|qual,PBA,PBA Delaware Classic PTQ,2024,men,,-0.938,-3.678,1.687,1.0,,204.56,78,78,,,,
+PBA_USBC_PWBA,PBA_2024_pba-delaware-classic|qual,PBA,PBA Delaware Classic,2024,men,,-2.066,-4.115,0.198,1.0,,215.49,63,63,,,,
+PBA_USBC_PWBA,PBA_2024_pba-drake-mechanical-open|qual,PBA,PBA Drake Mechanical Open,2024,men,,3.222,-0.53,6.77,1.0,,198.93,61,53,,,,
+PBA_USBC_PWBA,PBA_2024_pba-earl-anthony-open|qual,PBA,PBA Earl Anthony Open,2024,men,,0.969,-1.983,3.491,1.0,,194.76,80,73,,,,
+PBA_USBC_PWBA,PBA_2024_pba-east-providence-lanesstrikefx-open|qual,PBA,PBA East Providence Lanes/StrikeFX Open,2024,men,,-2.112,-5.754,1.584,1.0,,194.72,58,52,,,,
+PBA_USBC_PWBA,PBA_2024_pba-eastown-recreation-central-open-one-day-event|qual,PBA,PBA Eastown Recreation Central Open (One Day Event),2024,men,,-12.805,-16.694,-8.856,1.0,,183.89,50,48,,,,
+PBA_USBC_PWBA,PBA_2024_pba-edmond-southwest-open-presented-pbr|qual,PBA,PBA Edmond Southwest Open presented by PBR,2024,men,,-0.928,-3.457,1.534,1.0,,193.64,103,100,,,,
+PBA_USBC_PWBA,PBA_2024_pba-emerald-southwest-challenge-non-champions|qual,PBA,PBA Emerald Southwest Challenge (non-champions),2024,men,,0.611,-2.575,2.934,1.0,,183.1,84,70,,,,
+PBA_USBC_PWBA,PBA_2024_pba-family-ford-blufftonyergys-bbqez-bowl-central-open|qual,PBA,PBA Family Ford of Bluffton/Yergy's BBQ/EZ Bowl Central Open,2024,men,,-8.175,-11.618,-3.872,1.0,,195.58,45,42,,,,
+PBA_USBC_PWBA,PBA_2024_pba-firelake-southwest-invitational|qual,PBA,PBA FireLake Southwest Invitational,2024,men,Shark 48,9.349,5.635,13.174,1.0,,217.27,32,31,,,,
+PBA_USBC_PWBA,PBA_2024_pba-firelake-southwest-open|qual,PBA,PBA FireLake Southwest Open,2024,men,,7.87,5.074,10.262,1.0,,202.74,94,92,,,,
+PBA_USBC_PWBA,PBA_2024_pba-fort-meade-challenge-non-champions|qual,PBA,PBA Fort Meade Challenge (Non-Champions),2024,men,,-1.646,-5.522,2.041,1.0,,189.03,51,47,,,,
+PBA_USBC_PWBA,PBA_2024_pba-fort-meade-open|qual,PBA,PBA Fort Meade Open,2024,men,,9.161,4.488,12.858,1.0,,206.63,48,46,,,,
+PBA_USBC_PWBA,PBA_2024_pba-ft-sill-southwest-open|qual,PBA,PBA Ft Sill Southwest Open,2024,men,,-7.999,-10.579,-5.272,1.0,,188.02,64,61,,,,
+PBA_USBC_PWBA,PBA_2024_pba-gilberts-service-company-hampton-open|qual,PBA,PBA Gilbert's Service Company Hampton Open,2024,men,,8.267,4.482,13.007,1.0,,203.66,45,43,,,,
+PBA_USBC_PWBA,PBA_2024_pba-glo-bowl-fun-center-midwest-open-presented-trio-grille|qual,PBA,PBA Glo-Bowl Fun Center Midwest Open presented by Trio Grille,2024,men,,10.065,6.331,14.351,1.0,,208.32,40,38,,,,
+PBA_USBC_PWBA,PBA_2024_pba-greater-buffalo-open|qual,PBA,PBA Greater Buffalo Open,2024,men,,6.906,2.996,10.081,1.0,,206.65,61,59,,,,
+PBA_USBC_PWBA,PBA_2024_pba-greater-hershey-open|qual,PBA,PBA Greater Hershey Open,2024,men,,15.296,12.479,17.815,1.0,,211.89,95,91,,,,
+PBA_USBC_PWBA,PBA_2024_pba-howell-lanes-open|qual,PBA,PBA Howell Lanes Open,2024,men,,11.416,8.398,14.117,1.0,,206.01,86,76,,,,
+PBA_USBC_PWBA,PBA_2024_pba-illinois-classic-ptq|qual,PBA,PBA Illinois Classic PTQ,2024,men,,6.931,4.076,9.251,1.0,,211.68,85,85,,,,
+PBA_USBC_PWBA,PBA_2024_pba-illinois-classic|qual,PBA,PBA Illinois Classic,2024,men,,2.411,0.473,4.481,1.0,,219.85,64,64,,,,
+PBA_USBC_PWBA,PBA_2024_pba-jack-jones-memorial-open|qual,PBA,PBA Jack Jones Memorial Open,2024,men,,2.309,-3.364,8.903,1.0,,196.92,23,17,,,,
+PBA_USBC_PWBA,PBA_2024_pba-jax-60-central-open-one-day-event|qual,PBA,PBA JAX-60 Central Open (One Day Event),2024,men,,-4.936,-9.591,-0.724,1.0,,194.89,44,41,,,,
+PBA_USBC_PWBA,PBA_2024_pba-jim-kent-memorial-rpi-qualifier|qual,PBA,PBA Jim Kent Memorial (RPI Qualifier),2024,men,,1.479,-2.335,4.676,1.0,,200.36,60,57,,,,
+PBA_USBC_PWBA,PBA_2024_pba-kingpins-family-fun-center-bowltv-rpi-open|qual,PBA,PBA Kingpins Family Fun Center BowlTV RPI Open,2024,men,,0.588,-2.883,3.679,1.0,,200.04,62,56,,,,
+PBA_USBC_PWBA,PBA_2024_pba-kremer-roofing-central-classic|qual,PBA,PBA Kremer Roofing Central Classic,2024,men,,-1.223,-3.882,2.091,1.0,,205.63,61,61,,,,
+PBA_USBC_PWBA,PBA_2024_pba-lafayette-lanes-fayetteville-open|qual,PBA,PBA Lafayette Lanes Fayetteville Open,2024,men,,7.614,5.369,9.963,1.0,,199.44,78,75,,,,
+PBA_USBC_PWBA,PBA_2024_pba-lakewood-southwest-super-open|qual,PBA,PBA Lakewood Southwest Super Open,2024,men,,7.229,4.685,9.231,1.0,,200.15,120,96,,,,
+PBA_USBC_PWBA,PBA_2024_pba-liberty-lanes-southwest-open|qual,PBA,PBA Liberty Lanes Southwest Open,2024,men,,6.849,3.049,11.083,1.0,,198.71,76,67,,,,
+PBA_USBC_PWBA,PBA_2024_pba-lightning-strikes-challenge-non-champions|qual,PBA,PBA Lightning Strikes Challenge (Non-Champions),2024,men,,5.07,1.681,7.934,1.0,,195.3,82,68,,,,
+PBA_USBC_PWBA,PBA_2024_pba-mike-eaton-sr-memorial-centralmidwest-open-presented-miller-lite-modelo-long|qual,PBA,"PBA Mike Eaton Sr. Memorial Central/Midwest Open presented by Miller Lite, Modelo & Long Drink",2024,men,,0.036,-3.174,3.419,1.0,,200.58,77,74,,,,
+PBA_USBC_PWBA,PBA_2024_pba-monroe-sport-center-central-challenge-reduced-entry-feenon-championsone-day|qual,PBA,PBA Monroe Sport Center Central Challenge (Reduced Entry Fee/Non-Champions/One Day Event),2024,men,,2.92,-0.425,6.047,1.0,,193.86,72,65,,,,
+PBA_USBC_PWBA,PBA_2024_pba-norfolk-pba-booster-club-hampton-rds-open|qual,PBA,PBA Norfolk PBA Booster Club Of Hampton Rds Open,2024,men,,-2.952,-7.215,0.67,1.0,,191.4,53,52,,,,
+PBA_USBC_PWBA,PBA_2024_pba-northrock-southwest-open|qual,PBA,PBA Northrock Southwest Open,2024,men,,20.109,17.91,22.622,1.0,,213.99,104,100,,,,
+PBA_USBC_PWBA,PBA_2024_pba-nw-dave-husted-open|qual,PBA,PBA NW Dave Husted Open,2024,men,,-0.226,-3.138,2.463,1.0,,196.59,56,53,,,,
+PBA_USBC_PWBA,PBA_2024_pba-nw-non-champions-presented-best-western-premier|qual,PBA,PBA NW Non Champions presented by Best Western Premier,2024,men,,8.156,4.254,11.994,1.0,,202.98,35,32,,,,
+PBA_USBC_PWBA,PBA_2024_pba-ohio-lotterybaldo-campana-dave-dentremont-memorial-central-open|qual,PBA,PBA Ohio Lottery/Baldo Campana & Dave D'Entremont Memorial Central Open,2024,men,,11.535,8.953,14.473,1.0,,206.93,120,101,,,,
+PBA_USBC_PWBA,PBA_2024_pba-oklahoma-city-sw-open-rpi-qualifier|qual,PBA,PBA Oklahoma City SW Open (RPI Qualifier),2024,men,,-3.527,-5.905,-1.006,1.0,,192.97,96,94,,,,
+PBA_USBC_PWBA,PBA_2024_pba-pete-weber-missouri-classic-ptq|qual,PBA,PBA Pete Weber Missouri Classic PTQ,2024,men,,-6.8,-9.02,-4.712,1.0,,199.0,89,86,,,,
+PBA_USBC_PWBA,PBA_2024_pba-pete-weber-missouri-classic|qual,PBA,PBA Pete Weber Missouri Classic,2024,men,,-3.25,-5.247,-0.942,1.0,,213.54,64,64,,,,
+PBA_USBC_PWBA,PBA_2024_pba-players-championship-presented-snickers|qual,PBA,PBA Players Championship presented by Snickers,2024,men,,8.139,6.111,9.995,1.0,,223.82,89,89,,,,
+PBA_USBC_PWBA,PBA_2024_pba-players-championship-ptq-presented-snickers|qual,PBA,PBA Players Championship PTQ presented by Snickers,2024,men,,-0.483,-3.641,2.548,1.0,,206.06,88,87,,,,
+PBA_USBC_PWBA,PBA_2024_pba-pro-bowl-west-centralmidwest-challenge-reduced-entry-feeone-daynon-champions|qual,PBA,PBA Pro Bowl West Central/Midwest Challenge (Reduced Entry Fee/One Day/Non-Champions Event),2024,men,,2.938,0.279,5.594,1.0,,195.38,99,89,,,,
+PBA_USBC_PWBA,PBA_2024_pba-qubicaamf-neoverse-midwest-open|qual,PBA,PBA QubicaAMF Neoverse Midwest Open,2024,men,,1.324,-2.036,4.51,1.0,,194.27,80,55,,,,
+PBA_USBC_PWBA,PBA_2024_pba-ripics-carousel-lanes-open|qual,PBA,PBA Ripic's Carousel Lanes Open,2024,men,,0.459,-2.498,3.017,1.0,,192.06,76,67,,,,
+PBA_USBC_PWBA,PBA_2024_pba-rita-justice-classic-presented-ballys-dover-casino-resort|qual,PBA,PBA Rita Justice Classic presented by Bally's Dover Casino Resort,2024,men,,0.516,-2.021,2.747,1.0,,197.63,94,90,,,,
+PBA_USBC_PWBA,PBA_2024_pba-rogue-river-open|qual,PBA,PBA Rogue River Open,2024,men,,-4.828,-8.755,-1.452,1.0,,190.08,59,57,,,,
+PBA_USBC_PWBA,PBA_2024_pba-san-antonio-southwest-open|qual,PBA,PBA San Antonio Southwest Open,2024,men,,-8.313,-11.536,-5.779,1.0,,181.67,100,85,,,,
+PBA_USBC_PWBA,PBA_2024_pba-santa-maria-open|qual,PBA,PBA Santa Maria Open,2024,men,,4.968,1.635,9.032,1.0,,196.39,69,55,,,,
+PBA_USBC_PWBA,PBA_2024_pba-senior-us-open|qual,PBA,PBA Senior US Open,2024,men,,-0.173,-2.08,1.802,1.0,,193.3,111,101,,,,
+PBA_USBC_PWBA,PBA_2024_pba-showtime-cup-asheville-open|qual,PBA,PBA Showtime Cup Asheville Open,2024,men,,2.25,-1.354,5.155,1.0,,192.85,80,70,,,,
+PBA_USBC_PWBA,PBA_2024_pba-spokane-valley-open-presented-salas-real-estate|qual,PBA,PBA Spokane Valley Open Presented by Salas Real Estate,2024,men,,9.879,6.351,13.169,1.0,,201.67,58,49,,,,
+PBA_USBC_PWBA,PBA_2024_pba-st-charles-lanes-midwest-open|qual,PBA,PBA St Charles Lanes Midwest Open,2024,men,,6.41,3.012,9.797,1.0,,203.78,62,53,,,,
+PBA_USBC_PWBA,PBA_2024_pba-starlite-southwest-open|qual,PBA,PBA Starlite Southwest Open,2024,men,,-4.994,-7.607,-2.325,1.0,,187.45,80,79,,,,
+PBA_USBC_PWBA,PBA_2024_pba-strike-it-big-oviedo-rpi-south-open|qual,PBA,PBA Strike It Big Oviedo RPI South Open,2024,men,,-2.249,-5.396,0.716,1.0,,193.12,94,83,,,,
+PBA_USBC_PWBA,PBA_2024_pba-strike-n-spare-2-midwest-rpi|qual,PBA,PBA Strike N Spare 2 Midwest RPI,2024,men,,1.329,-1.365,4.424,1.0,,202.28,61,58,,,,
+PBA_USBC_PWBA,PBA_2024_pba-strikerz-open|qual,PBA,PBA Strikerz Open,2024,men,,6.737,2.221,11.131,1.0,,201.73,51,46,,,,
+PBA_USBC_PWBA,PBA_2024_pba-tour-trials-ptq|qual,PBA,PBA Tour Trials PTQ,2024,men,,4.13,1.197,7.211,1.0,,203.55,33,33,,,,
+PBA_USBC_PWBA,PBA_2024_pba-tour-trials|qual,PBA,PBA Tour Trials,2024,men,,3.411,1.996,4.928,1.0,,214.04,82,82,,,,
+PBA_USBC_PWBA,PBA_2024_pba-tournament-champions-ptq|qual,PBA,PBA Tournament of Champions PTQ,2024,men,,-11.172,-14.488,-7.426,1.0,,200.98,49,49,,,,
+PBA_USBC_PWBA,PBA_2024_pba-tournament-champions|qual,PBA,PBA Tournament of Champions,2024,men,,-10.659,-12.43,-8.715,1.0,,205.8,68,67,,,,
+PBA_USBC_PWBA,PBA_2024_pba-vanessa-brown-homes-open|qual,PBA,PBA Vanessa Brown Homes Open,2024,men,,9.513,5.733,13.386,1.0,,202.88,70,66,,,,
+PBA_USBC_PWBA,PBA_2024_pba-waxahachie-southwest-members-only-event|qual,PBA,PBA Waxahachie Southwest Members Only Event,2024,men,,13.833,11.068,17.01,1.0,,208.48,78,76,,,,
+PBA_USBC_PWBA,PBA_2024_pba-west-non-champions-presented-south-point-casino|qual,PBA,PBA West Non Champions presented by South Point Casino,2024,men,,15.958,13.192,19.243,1.0,,206.9,90,80,,,,
+PBA_USBC_PWBA,PBA_2024_pba-west-rpi-qualifier-presented-south-point-casino|qual,PBA,PBA West RPI Qualifier presented by South Point Casino,2024,men,,1.956,-0.693,4.796,1.0,,198.99,83,80,,,,
+PBA_USBC_PWBA,PBA_2024_pba-westnw-klamath-falls-open|qual,PBA,PBA WEST/NW KLAMATH FALLS OPEN,2024,men,,-1.018,-3.473,1.616,1.0,,198.77,56,53,,,,
+PBA_USBC_PWBA,PBA_2024_pba-women-drake-mechanical-open|qual,PBA,PBA Women Drake Mechanical Open,2024,women,,9.864,4.972,16.039,1.0,,181.61,22,13,,,,
+PBA_USBC_PWBA,PBA_2024_pba-women-holman-appraisals-open|qual,PBA,PBA Women Holman Appraisals Open,2024,women,,20.849,11.289,29.294,1.0,,196.02,17,15,,,,
+PBA_USBC_PWBA,PBA_2024_pba-women-qubicaamf-neoverse-midwest-open|qual,PBA,PBA Women QubicaAMF Neoverse Midwest Open,2024,women,,-10.814,-25.035,-1.926,1.0,,183.02,11,5,,,,
+PBA_USBC_PWBA,PBA_2024_pba-womens-earl-anthony-classic|qual,PBA,PBA Women's Earl Anthony Classic,2024,women,,9.218,1.602,16.419,1.0,,186.81,14,14,,,,
+PBA_USBC_PWBA,PBA_2024_pba-womens-santa-maria-open|qual,PBA,PBA Women's Santa Maria Open,2024,women,,6.234,-6.297,16.499,1.0,,185.7,12,10,,,,
+PBA_USBC_PWBA,PBA_2024_pba-world-championships-ptq|qual,PBA,PBA World Championships PTQ,2024,men,,5.782,3.851,7.781,1.0,,208.62,97,94,,,,
+PBA_USBC_PWBA,PBA_2025_g3-entertainment-midwest-open|qual,PBA,G3 Entertainment Midwest Open,2025,men,,-0.854,-4.305,2.789,1.0,,201.61,64,55,,,,
+PBA_USBC_PWBA,PBA_2025_mike-aulby-pba-nevada-classic-ptq|qual,PBA,Mike Aulby PBA Nevada Classic PTQ,2025,men,,7.629,4.06,11.234,1.0,,212.78,43,40,,,,
+PBA_USBC_PWBA,PBA_2025_mike-aulby-pba-nevada-classic|qual,PBA,Mike Aulby PBA Nevada Classic,2025,men,,2.842,0.54,4.68,1.0,,220.29,70,70,,,,
+PBA_USBC_PWBA,PBA_2025_pba-bowlero-open|qual,PBA,PBA Bowlero Open,2025,men,,1.381,-1.846,4.404,1.0,,198.17,87,78,,,,
+PBA_USBC_PWBA,PBA_2025_pba-bowlers-academy-open|qual,PBA,PBA Bowlers Academy Open,2025,men,,2.827,-0.872,6.486,1.0,,195.88,68,61,,,,
+PBA_USBC_PWBA,PBA_2025_pba-bowlers-discount-pro-shop-open-0|qual,PBA,PBA Bowlers Discount Pro Shop Open,2025,men,,0.796,-1.687,3.297,1.0,,196.34,105,98,,,,
+PBA_USBC_PWBA,PBA_2025_pba-copperfield-southwest-challenge-non-champions|qual,PBA,PBA Copperfield Southwest Challenge (non-champions),2025,men,,-1.603,-4.687,1.624,1.0,,180.65,100,81,,,,
+PBA_USBC_PWBA,PBA_2025_pba-delaware-classic-ptq|qual,PBA,PBA Delaware Classic PTQ,2025,men,,4.117,1.173,7.156,1.0,,203.98,63,60,,,,
+PBA_USBC_PWBA,PBA_2025_pba-delaware-classic|qual,PBA,PBA Delaware Classic,2025,men,,11.877,9.673,14.134,1.0,,229.37,70,70,,,,
+PBA_USBC_PWBA,PBA_2025_pba-discover-lake-county-tavares-open-non-champs|qual,PBA,PBA Discover Lake County Tavares Open (Non-Champs),2025,men,,-8.354,-11.878,-4.804,1.0,,179.77,73,57,,,,
+PBA_USBC_PWBA,PBA_2025_pba-earl-anthony-open|qual,PBA,PBA Earl Anthony Open,2025,men,,-1.413,-5.136,2.231,1.0,,195.36,64,59,,,,
+PBA_USBC_PWBA,PBA_2025_pba-eastown-recreation-central-open-one-day-event|qual,PBA,PBA Eastown Recreation Central Open (One Day Event),2025,men,,-19.039,-22.676,-14.698,1.0,,179.08,50,47,,,,
+PBA_USBC_PWBA,PBA_2025_pba-firelake-sw-open|qual,PBA,PBA FireLake SW Open,2025,men,,4.74,2.01,7.649,1.0,,199.0,94,90,,,,
+PBA_USBC_PWBA,PBA_2025_pba-greater-buffalo-open|qual,PBA,PBA Greater Buffalo Open,2025,men,,-2.396,-6.985,2.188,1.0,,199.72,38,37,,,,
+PBA_USBC_PWBA,PBA_2025_pba-lucky-strike-greensboro-open-non-champions|qual,PBA,PBA Lucky Strike Greensboro Open (Non-Champions),2025,men,,-6.724,-9.728,-3.825,1.0,,182.45,72,59,,,,
+PBA_USBC_PWBA,PBA_2025_pba-lucky-strikeevansville-centralmidwest-open-one-day-event|qual,PBA,PBA Lucky Strike/Evansville Central/Midwest Open (One Day Event),2025,men,,-0.751,-4.219,3.077,1.0,,194.37,72,65,,,,
+PBA_USBC_PWBA,PBA_2025_pba-owens-illinois-classic-ptq|qual,PBA,PBA Owens Illinois Classic PTQ,2025,men,,1.925,-1.384,4.751,1.0,,204.81,55,52,,,,
+PBA_USBC_PWBA,PBA_2025_pba-owens-illinois-classic|qual,PBA,PBA Owens Illinois Classic,2025,men,,1.845,0.354,3.529,1.0,,218.42,80,80,,,,
+PBA_USBC_PWBA,PBA_2025_pba-pete-weber-missouri-classic-ptq|qual,PBA,PBA Pete Weber Missouri Classic PTQ,2025,men,,-6.624,-9.599,-3.411,1.0,,195.21,48,46,,,,
+PBA_USBC_PWBA,PBA_2025_pba-pete-weber-missouri-classic|qual,PBA,PBA Pete Weber Missouri Classic,2025,men,,-7.622,-9.703,-5.602,1.0,,208.92,76,75,,,,
+PBA_USBC_PWBA,PBA_2025_pba-players-championship|qual,PBA,PBA Players Championship,2025,men,,-5.587,-7.008,-4.263,1.0,,203.59,167,165,,,,
+PBA_USBC_PWBA,PBA_2025_pba-ripics-carousel-lanes-open|qual,PBA,PBA Ripic's Carousel Lanes Open,2025,men,,1.428,-1.159,4.588,1.0,,197.55,88,77,,,,
+PBA_USBC_PWBA,PBA_2025_pba-rogue-river-open|qual,PBA,PBA Rogue River Open,2025,men,,-10.913,-13.998,-7.103,1.0,,183.53,44,42,,,,
+PBA_USBC_PWBA,PBA_2025_pba-southwest-starlite-open|qual,PBA,PBA Southwest Starlite Open,2025,men,,2.053,-0.767,4.726,1.0,,197.0,80,76,,,,
+PBA_USBC_PWBA,PBA_2025_pba-strikerz-open|qual,PBA,PBA Strikerz Open,2025,men,,-6.642,-11.326,-2.003,1.0,,188.67,45,40,,,,
+PBA_USBC_PWBA,PBA_2025_pba-women-dublin|qual,PBA,PBA Women Dublin,2025,women,,3.376,-1.733,9.049,1.0,,181.13,16,15,,,,
+PBA_USBC_PWBA,PBA_2025_tournament-champions-ptq|qual,PBA,Tournament of Champions PTQ,2025,men,,-4.432,-8.632,-0.499,1.0,,208.58,39,39,,,,
+PBA_USBC_PWBA,PBA_2025_tournament-champions|qual,PBA,Tournament of Champions,2025,men,,3.367,1.423,5.073,1.0,,219.93,64,63,,,,
+PBA_USBC_PWBA,PBA_WSOB_2021|Chameleon,PBA,2021 PBA Chameleon Qualifying,2021,men,Chameleon 39,-9.803,-11.759,-7.753,1.0,,205.61,95,95,39.0,2.47,25.29,
+PBA_USBC_PWBA,PBA_WSOB_2021|Cheetah,PBA,2021 PBA Cheetah Qualifying,2021,men,Cheetah 35,-2.034,-4.462,0.135,1.0,,213.38,95,95,35.0,1.32,20.59,
+PBA_USBC_PWBA,PBA_WSOB_2021|Scorpion,PBA,2021 PBA Scorpion Qualifying,2021,men,Scorpion 42,-16.937,-18.778,-15.074,1.0,,198.55,94,94,42.0,1.87,26.73,
+PBA_USBC_PWBA,PBA_WSOB_2022|Cheetah,PBA,PBA Cheetah Championship,2022,men,Cheetah 35,0.407,-1.603,2.505,1.0,1.265,215.86,96,96,35.0,,,
+PBA_USBC_PWBA,PBA_WSOB_2022|Scorpion,PBA,PBA Scorpion Championship,2022,men,Scorpion 42,-7.53,-9.587,-5.383,1.0,-6.672,207.93,96,96,42.0,,,
+PBA_USBC_PWBA,PBA_WSOB_2022|Shark,PBA,PBA Shark Championship,2022,men,Shark 48,-2.705,-4.851,-0.405,1.0,-1.847,212.75,96,96,48.0,,,
+PBA_USBC_PWBA,PBA_WSOB_2023|Cheetah,PBA,Guaranteed Rate PBA World Series of Bowling XIV Cheetah Championship,2023,men,Cheetah 36,2.669,1.204,4.153,1.0,,217.16,121,121,36.0,,,
+PBA_USBC_PWBA,PBA_WSOB_2023|Scorpion,PBA,Guaranteed Rate PBA World Series of Bowling XIV Scorpion Championship,2023,men,Scorpion 42,-9.997,-11.822,-8.464,1.0,,204.73,116,116,42.0,,,
+PBA_USBC_PWBA,PBA_WSOB_2023|Shark,PBA,Guaranteed Rate PBA World Series of Bowling XIV Shark Championship,2023,men,Shark 48,-9.506,-11.157,-7.908,1.0,,205.25,108,108,48.0,,,
+PBA_USBC_PWBA,PBA_WSOB_2024|Cheetah,PBA,PBA Cheetah Championship,2024,men,Cheetah 35,13.025,11.294,14.948,1.0,,228.5,108,108,35.0,2.0,33.55,0.41430700447093893
+PBA_USBC_PWBA,PBA_WSOB_2024|Scorpion,PBA,PBA Scorpion Championship,2024,men,Scorpion 42,0.363,-1.776,2.61,1.0,,215.84,108,108,42.0,2.78,35.05,0.3865905848787447
+PBA_USBC_PWBA,PBA_WSOB_2024|Shark,PBA,PBA Shark Championship,2024,men,Shark 48,8.004,6.285,9.636,1.0,,223.48,108,108,48.0,2.78,29.2,0.4280821917808219
+PBA_USBC_PWBA,PBA_WSOB_2025|Chameleon,PBA,PBA WSOB XVI Chameleon Championship,2025,men,Chameleon 41,16.443,14.994,17.869,1.0,,226.82,200,200,41.0,2.66,33.24,0.48586040914560774
+PBA_USBC_PWBA,PBA_WSOB_2025|Scorpion,PBA,PBA WSOB XVI Scorpion Championship,2025,men,Scorpion 44,-3.881,-5.215,-2.482,1.0,,206.4,201,201,44.0,2.67,31.35,0.4688995215311005
+PBA_USBC_PWBA,PBA_WSOB_2025|Shark,PBA,PBA WSOB XVI Shark Championship,2025,men,Shark 47,-1.705,-2.941,-0.166,1.0,,208.72,199,199,47.0,2.45,32.7,0.463302752293578
+PBA_USBC_PWBA,PBA_WSOB_2025|Viper,PBA,PBA WSOB XVI Viper Championship,2025,men,Viper 38,1.917,0.557,3.398,1.0,,212.29,200,200,38.0,2.26,27.8,0.46582733812949645
+PBA_USBC_PWBA,PWBA_2016-go-bowling-pwba-players-championship|qual,PWBA,2016-go-bowling-pwba-players-championship,2016,women,PWBA 2016-go-bowling-pwba-players-championship: ,6.555,3.494,9.14,1.0,,202.89,79,79,,,,
+PBA_USBC_PWBA,PWBA_2016-nationwide-pwna-sonoma-county-open|qual,PWBA,2016-nationwide-pwna-sonoma-county-open,2016,women,PWBA 2016-nationwide-pwna-sonoma-county-open: ,-2.183,-5.434,0.966,1.0,,191.9,71,70,,,,
+PBA_USBC_PWBA,PWBA_2016-pepsi-pwba-lincoln-open|qual,PWBA,2016-pepsi-pwba-lincoln-open,2016,women,PWBA 2016-pepsi-pwba-lincoln-open: ,0.062,-2.991,2.528,1.0,,196.48,77,77,,,,
+PBA_USBC_PWBA,PWBA_2016-pwba-greater-detroit-open|qual,PWBA,2016-pwba-greater-detroit-open,2016,women,PWBA 2016-pwba-greater-detroit-open: ,8.498,5.8,11.266,1.0,,200.91,109,102,,,,
+PBA_USBC_PWBA,PWBA_2016-pwba-las-vegas-open|qual,PWBA,2016-pwba-las-vegas-open,2016,women,PWBA 2016-pwba-las-vegas-open: ,4.02,1.201,6.887,1.0,,197.18,84,77,,,,
+PBA_USBC_PWBA,PWBA_2016-pwba-lexington-open|qual,PWBA,2016-pwba-lexington-open,2016,women,PWBA 2016-pwba-lexington-open: ,-1.286,-3.78,1.393,1.0,,194.05,75,69,,,,
+PBA_USBC_PWBA,PWBA_2016-pwba-rochester-open|qual,PWBA,2016-pwba-rochester-open,2016,women,PWBA 2016-pwba-rochester-open: ,7.187,4.238,9.604,1.0,,199.83,81,70,,,,
+PBA_USBC_PWBA,PWBA_2016-pwba-st-petersburg-clearwater-open|qual,PWBA,2016-pwba-st-petersburg-clearwater-open,2016,women,PWBA 2016-pwba-st-petersburg-clearwater-open: ,5.961,2.937,8.93,1.0,,199.72,65,57,,,,
+PBA_USBC_PWBA,PWBA_2016-pwba-storm-sacramento-open|qual,PWBA,2016-pwba-storm-sacramento-open,2016,women,PWBA 2016-pwba-storm-sacramento-open: ,3.8,0.972,6.395,1.0,,197.85,75,72,,,,
+PBA_USBC_PWBA,PWBA_2016-pwba-wichita-open|qual,PWBA,2016-pwba-wichita-open,2016,women,PWBA 2016-pwba-wichita-open: ,8.651,6.044,11.441,1.0,,203.76,94,88,,,,
+PBA_USBC_PWBA,PWBA_2016-u-s-women-s-open|qual,PWBA,2016-u-s-women-s-open,2016,women,PWBA 2016-u-s-women-s-open: ,-4.62,-6.512,-2.524,1.0,,188.53,132,112,,,,
+PBA_USBC_PWBA,PWBA_2016-usbc-queens|qual,PWBA,2016-usbc-queens,2016,women,PWBA 2016-usbc-queens: ,10.673,8.254,12.783,1.0,,200.75,243,183,,,,
+PBA_USBC_PWBA,PWBA_2017-go-bowling-pwba-players-championship|qual,PWBA,2017-go-bowling-pwba-players-championship,2017,women,PWBA 2017-go-bowling-pwba-players-championship: ,-4.292,-6.985,-1.67,1.0,,194.13,65,65,38.0,1.48,26.84,
+PBA_USBC_PWBA,PWBA_2017-nationwide-pwba-rochester-open|qual,PWBA,2017-nationwide-pwba-rochester-open,2017,women,PWBA 2017-nationwide-pwba-rochester-open: ,-2.878,-5.646,-0.625,1.0,,192.27,87,63,51.0,2.02,19.114,
+PBA_USBC_PWBA,PWBA_2017-pepsi-pwba-lincoln-open|qual,PWBA,2017-pepsi-pwba-lincoln-open,2017,women,PWBA 2017-pepsi-pwba-lincoln-open: ,-8.912,-11.436,-5.957,1.0,,188.46,75,73,36.0,1.45,23.7,
+PBA_USBC_PWBA,PWBA_2017-pwba-fountain-valley-open|qual,PWBA,2017-pwba-fountain-valley-open,2017,women,PWBA 2017-pwba-fountain-valley-open: ,-0.966,-3.981,1.81,1.0,,191.84,71,65,38.0,2.69,22.44,
+PBA_USBC_PWBA,PWBA_2017-pwba-greater-detroit-open|qual,PWBA,2017-pwba-greater-detroit-open,2017,women,PWBA 2017-pwba-greater-detroit-open: ,3.933,1.046,6.482,1.0,,196.43,103,92,39.0,2.5,25.1,
+PBA_USBC_PWBA,PWBA_2017-pwba-orlando-open|qual,PWBA,2017-pwba-orlando-open,2017,women,PWBA 2017-pwba-orlando-open: ,1.063,-1.913,4.215,1.0,,196.18,67,61,37.0,2.75,27.0,
+PBA_USBC_PWBA,PWBA_2017-pwba-st-petersburg-clearwater-open|qual,PWBA,2017-pwba-st-petersburg-clearwater-open,2017,women,PWBA 2017-pwba-st-petersburg-clearwater-open: ,7.466,4.791,9.835,1.0,,201.63,74,62,40.0,2.79,28.117,
+PBA_USBC_PWBA,PWBA_2017-pwba-storm-sacramento-open|qual,PWBA,2017-pwba-storm-sacramento-open,2017,women,PWBA 2017-pwba-storm-sacramento-open: ,-6.212,-10.282,-2.608,1.0,,187.19,72,68,44.0,2.0,24.0,
+PBA_USBC_PWBA,PWBA_2017-pwba-wichita-open|qual,PWBA,2017-pwba-wichita-open,2017,women,PWBA 2017-pwba-wichita-open: ,-5.368,-7.923,-2.942,1.0,,190.81,97,95,42.0,1.56,27.66,
+PBA_USBC_PWBA,PWBA_2017-qubicaamf-pwba-sonoma-county-open|qual,PWBA,2017-qubicaamf-pwba-sonoma-county-open,2017,women,PWBA 2017-qubicaamf-pwba-sonoma-county-open: ,-12.937,-15.715,-10.474,1.0,,182.11,63,63,40.0,1.0,27.25,
+PBA_USBC_PWBA,PWBA_2017-u-s-women-s-open|qual,PWBA,2017-u-s-women-s-open,2017,women,PWBA 2017-u-s-women-s-open: ,13.336,10.679,15.577,1.0,,207.12,109,80,,,,
+PBA_USBC_PWBA,PWBA_2017-usbc-queens|qual,PWBA,2017-usbc-queens,2017,women,PWBA 2017-usbc-queens: ,4.614,2.206,6.756,1.0,,197.14,139,135,,,,
+PBA_USBC_PWBA,PWBA_2021-u-s-women-s-open|qual,PWBA,2021-u-s-women-s-open,2021,women,PWBA 2021-u-s-women-s-open: ,-3.135,-5.666,-0.54,1.0,,197.76,67,60,,,,
+PBA_USBC_PWBA,PWBA_2022-bvl-classic|qual,PWBA,2022-bvl-classic,2022,women,PWBA 2022-bvl-classic: ,-5.026,-7.123,-2.866,1.0,-3.72,192.24,79,79,43.0,3.13,25.4,
+PBA_USBC_PWBA,PWBA_2022-dallas-classic|qual,PWBA,2022-dallas-classic,2022,women,PWBA 2022-dallas-classic: ,-7.263,-9.626,-4.927,1.0,-6.518,189.4,82,82,36.0,2.37,25.96,
+PBA_USBC_PWBA,PWBA_2022-pwba-bowltv-classic|qual,PWBA,2022-pwba-bowltv-classic,2022,women,PWBA 2022-pwba-bowltv-classic: ,-4.16,-7.062,-1.77,1.0,-2.865,192.64,80,80,50.0,2.29,23.1,
+PBA_USBC_PWBA,PWBA_2022-pwba-long-island-classic|qual,PWBA,2022-pwba-long-island-classic,2022,women,PWBA 2022-pwba-long-island-classic: ,-5.76,-8.115,-3.362,1.0,-4.465,191.07,81,81,38.0,2.08,28.1,
+PBA_USBC_PWBA,PWBA_2022-pwba-pepsi-classic|qual,PWBA,2022-pwba-pepsi-classic,2022,women,PWBA 2022-pwba-pepsi-classic: ,1.515,-0.89,3.678,1.0,2.26,198.17,82,82,44.0,2.45,30.85,
+PBA_USBC_PWBA,PWBA_2022-pwba-rockford-open|qual,PWBA,2022-pwba-rockford-open,2022,women,PWBA 2022-pwba-rockford-open: ,6.139,3.566,8.264,1.0,7.011,203.37,77,76,39.0,3.53,27.81,
+PBA_USBC_PWBA,PWBA_2022-pwba-st-petersburg-clearwater-open|qual,PWBA,2022-pwba-st-petersburg-clearwater-open,2022,women,PWBA 2022-pwba-st-petersburg-clearwater-open: ,12.708,9.948,15.344,1.0,13.122,202.47,92,68,37.0,2.3,25.05,
+PBA_USBC_PWBA,PWBA_2022-pwba-tour-championship|qual,PWBA,2022-pwba-tour-championship,2022,women,PWBA 2022-pwba-tour-championship: ,-2.874,-5.318,-0.847,1.0,-2.129,194.27,81,81,40.0,3.89,28.655,
+PBA_USBC_PWBA,PWBA_2022-pwba-twin-cities-open|qual,PWBA,2022-pwba-twin-cities-open,2022,women,PWBA 2022-pwba-twin-cities-open: ,9.599,6.803,12.436,1.0,10.271,206.55,77,72,45.0,2.86,22.776,
+PBA_USBC_PWBA,PWBA_2022-u-s-women-s-open|qual,PWBA,2022-u-s-women-s-open,2022,women,PWBA 2022-u-s-women-s-open: ,-3.361,-5.281,-1.262,1.0,-2.142,195.43,86,85,,,,
+PBA_USBC_PWBA,PWBA_2023-pwba-bowltv-classic|qual,PWBA,2023-pwba-bowltv-classic,2023,women,PWBA 2023-pwba-bowltv-classic: 5T 2023 PWBA BowlTV Classic,10.635,8.139,13.889,1.0,,204.87,96,96,36.0,2.02,25.48,0.37048665620094196
+PBA_USBC_PWBA,PWBA_2023-pwba-grand-rapids-classic|qual,PWBA,2023-pwba-grand-rapids-classic,2023,women,PWBA 2023-pwba-grand-rapids-classic: 4T 2023 PWBA Grand Rapids Classic,1.065,-1.924,3.492,1.0,,195.34,96,96,44.0,2.0,26.0,0.43076923076923074
+PBA_USBC_PWBA,PWBA_2023-pwba-great-lakes-classic|qual,PWBA,2023-pwba-great-lakes-classic,2023,women,PWBA 2023-pwba-great-lakes-classic: 6T 2023 PWBA Great Lakes Classic,5.763,3.471,7.818,1.0,,200.04,96,96,41.0,2.7,27.94,0.40157480314960636
+PBA_USBC_PWBA,PWBA_2023-pwba-pepsi-open|qual,PWBA,2023-pwba-pepsi-open,2023,women,PWBA 2023-pwba-pepsi-open: 13T 2023 PWBA Pepsi Open,17.579,14.671,20.166,1.0,,214.68,83,82,46.0,3.14,24.35,0.1806981519507187
+PBA_USBC_PWBA,PWBA_2023-pwba-waterloo-open|qual,PWBA,2023-pwba-waterloo-open,2023,women,PWBA 2023-pwba-waterloo-open: 12T 2023 PWBA Waterloo Open,15.462,12.642,17.988,1.0,,212.32,83,82,37.0,2.34,26.0,0.17846153846153845
+PBA_USBC_PWBA,PWBA_2024-pwba-bowlers-journal-rockford-open|qual,PWBA,2024-pwba-bowlers-journal-rockford-open,2024,women,PWBA 2024-pwba-bowlers-journal-rockford-open: 2N - 2024 PWBA Bowlers Journal Rockford Open,0.463,-1.9,2.641,1.0,,198.95,73,72,44.0,2.97,27.6,0.41666666666666663
+PBA_USBC_PWBA,PWBA_2024-pwba-bowltv-classic|qual,PWBA,2024-pwba-bowltv-classic,2024,women,PWBA 2024-pwba-bowltv-classic: 5N - 2024 PWBA BowlTV Classic,1.981,-0.365,4.501,1.0,,198.75,93,93,41.0,2.44,27.85,0.33213644524236985
+PBA_USBC_PWBA,PWBA_2024-pwba-greater-detroit-open|qual,PWBA,2024-pwba-greater-detroit-open,2024,women,PWBA 2024-pwba-greater-detroit-open: 12N - 2024 PWBA Greater Detroit Open,3.682,0.773,6.361,1.0,,201.04,80,79,43.0,2.21,28.15,0.28952042628774427
+PBA_USBC_PWBA,PWBA_2024-pwba-greater-nashville-classic|qual,PWBA,2024-pwba-greater-nashville-classic,2024,women,PWBA 2024-pwba-greater-nashville-classic: 4N - 2024 PWBA Greater Nashville Classic,12.511,9.913,15.146,1.0,,209.28,93,93,45.0,2.17,26.04,0.3210445468509985
+PBA_USBC_PWBA,PWBA_2024-pwba-music-city-classic|qual,PWBA,2024-pwba-music-city-classic,2024,women,PWBA 2024-pwba-music-city-classic: 6N - 2024 PWBA Music City Classic,7.162,5.06,9.473,1.0,,204.0,94,94,39.0,2.22,23.9,0.4686192468619247
+PBA_USBC_PWBA,PWBA_2024-pwba-pepsi-open|qual,PWBA,2024-pwba-pepsi-open,2024,women,PWBA 2024-pwba-pepsi-open: 13N - 2024 PWBA Pepsi Open,4.535,2.04,7.389,1.0,,201.31,81,80,38.0,2.89,28.0,0.5821428571428572
+PBA_USBC_PWBA,PWBA_2024-pwba-southern-indiana-open|qual,PWBA,2024-pwba-southern-indiana-open,2024,women,PWBA 2024-pwba-southern-indiana-open: 7N - 2024 PWBA Southern Indiana Open,15.924,13.584,18.715,1.0,,213.81,83,82,37.0,2.44,26.28,0.3356164383561644
+PBA_USBC_PWBA,PWBA_2024-pwba-twin-cities-open|qual,PWBA,2024-pwba-twin-cities-open,2024,women,PWBA 2024-pwba-twin-cities-open: 1N - 2024 PWBA GoBowling! Twin Cities Open,6.795,4.118,9.885,1.0,,206.48,72,72,38.0,2.86,30.0,0.3333333333333333
+PBA_USBC_PWBA,PWBA_2024-u-s-women-s-open|qual,PWBA,2024-u-s-women-s-open,2024,women,PWBA 2024-u-s-women-s-open: ,3.649,1.501,5.786,1.0,,201.24,105,95,,,,
+PBA_USBC_PWBA,PWBA_2025-pwba-anniversary-open|qual,PWBA,2025-pwba-anniversary-open,2025,women,PWBA 2025-pwba-anniversary-open: 11N - 2025 PWBA ANNIVERSARY,17.851,14.519,20.418,1.0,,211.86,96,89,42.0,3.89,27.85,0.3249551166965889
+PBA_USBC_PWBA,PWBA_2025-pwba-bowltv-open|qual,PWBA,2025-pwba-bowltv-open,2025,women,PWBA 2025-pwba-bowltv-open: 4N - 2025 PWBA BOWLTV OPEN,14.857,12.228,17.525,1.0,,212.58,95,95,47.0,2.68,34.48,0.4164733178654292
+PBA_USBC_PWBA,PWBA_2025-pwba-cleveland-open|qual,PWBA,2025-pwba-cleveland-open,2025,women,PWBA 2025-pwba-cleveland-open: 3N - 2025 PWBA CLEVELAND,6.39,3.934,8.809,1.0,,203.95,95,94,39.0,2.0,27.0,0.3383333333333333
+PBA_USBC_PWBA,PWBA_2025-pwba-pepsi-open|qual,PWBA,2025-pwba-pepsi-open,2025,women,PWBA 2025-pwba-pepsi-open: 13N - 2025 PWBA PEPSI OPEN,8.923,6.217,11.552,1.0,,205.76,81,80,40.0,3.03,27.2,0.5220588235294118
+PBA_USBC_PWBA,PWBA_2025-pwba-rochester-open|qual,PWBA,2025-pwba-rochester-open,2025,women,PWBA 2025-pwba-rochester-open: 12N - 2025 PWBA ROCHESTER,7.139,4.041,9.884,1.0,,204.08,83,82,50.0,1.49,25.81,0.49806276636962415
+PBA_USBC_PWBA,PWBA_2025-pwba-rock-n-roll-open|qual,PWBA,2025-pwba-rock-n-roll-open,2025,women,PWBA 2025-pwba-rock-n-roll-open: 5N - 2025 PWBA ROCK 'N' ROLL,12.366,9.979,15.054,1.0,,209.7,93,92,44.0,3.5,30.8,0.3409090909090909
+PBA_USBC_PWBA,PWBA_2025-pwba-topeka-open|qual,PWBA,2025-pwba-topeka-open,2025,women,PWBA 2025-pwba-topeka-open: 1N - 2025 PWBA GO BOWLING,-4.429,-7.058,-1.969,1.0,,194.94,75,73,42.0,1.38,31.52,0.42512690355329946
+PBA_USBC_PWBA,PWBA_2025-pwba-waterloo-open|qual,PWBA,2025-pwba-waterloo-open,2025,women,PWBA 2025-pwba-waterloo-open: 6N - 2025 BOWLERS JOURNAL,13.32,10.793,16.114,1.0,,211.16,85,79,37.0,2.19,28.435,0.20397397573413045
+PBA_USBC_PWBA,PWBA_2025-u-s-women-s-open|qual,PWBA,2025-u-s-women-s-open,2025,women,PWBA 2025-u-s-women-s-open: ,-9.487,-11.789,-7.3,1.0,,188.23,108,96,,,,
+PBA_USBC_PWBA,PWBA_2026-pwba-barbara-chrisman-classic|qual,PWBA,2026-pwba-barbara-chrisman-classic,2026,women,PWBA 2026-pwba-barbara-chrisman-classic: 7N - 2026 PWBA BARBARA,3.452,0.8,5.896,1.0,,198.55,108,96,43.0,3.21,28.85,0.438474870017331
+PBA_USBC_PWBA,PWBA_2026-pwba-bowltv-open|qual,PWBA,2026-pwba-bowltv-open,2026,women,PWBA 2026-pwba-bowltv-open: 5N - 2026 PWBA BOWLTV OPEN,18.035,15.209,20.473,1.0,,217.21,85,85,44.0,2.64,33.21,0.3631436314363144
+PBA_USBC_PWBA,PWBA_2026-pwba-cleveland-open|qual,PWBA,2026-pwba-cleveland-open,2026,women,PWBA 2026-pwba-cleveland-open: 12N - 2026 PWBA CLEVELAND,-1.823,-4.231,0.956,1.0,,195.9,81,81,41.0,1.38,29.8,0.3506711409395973
+PBA_USBC_PWBA,PWBA_2026-pwba-lilac-city-open|qual,PWBA,2026-pwba-lilac-city-open,2026,women,PWBA 2026-pwba-lilac-city-open: 6N - 2026 PWBA LILAC CITY OPEN,3.209,0.531,6.146,1.0,,202.09,87,87,42.0,2.08,28.485,0.2764612954186414
+PBA_USBC_PWBA,PWBA_2026-pwba-northern-colorado-open|qual,PWBA,2026-pwba-northern-colorado-open,2026,women,PWBA 2026-pwba-northern-colorado-open: 2N - 2026 PWBA NORTHERN,7.222,4.568,9.549,1.0,,206.64,75,72,39.0,2.13,27.44,0.4227405247813411
+PBA_USBC_PWBA,PWBA_2026-pwba-pepsi-open|qual,PWBA,2026-pwba-pepsi-open,2026,women,PWBA 2026-pwba-pepsi-open: 13N - 2026 PWBA PEPSI OPEN,8.901,6.258,11.823,1.0,,206.14,83,83,37.0,1.96,24.0,0.45
+PBA_USBC_PWBA,PWBA_2026-pwba-rochester-open|qual,PWBA,2026-pwba-rochester-open,2026,women,PWBA 2026-pwba-rochester-open: 4N - 2026 PWBA ROCHESTER,-0.351,-2.717,2.125,1.0,,197.74,91,87,40.0,2.02,27.36,0.2878289473684211
+PBA_USBC_PWBA,PWBA_2026-pwba-rockford-open|qual,PWBA,2026-pwba-rockford-open,2026,women,PWBA 2026-pwba-rockford-open: 1N - 2026 PWBA BOWLERS,-4.689,-7.835,-2.057,1.0,,196.54,75,75,45.0,1.53,31.46,0.21487603305785122
+PBA_USBC_PWBA,PWBA_2026-u-s-women-s-open|qual,PWBA,2026-u-s-women-s-open,2026,women,PWBA 2026-u-s-women-s-open: ,-4.376,-6.604,-2.444,1.0,,192.87,104,96,,,,
+PBA_USBC_PWBA,USBCMasters_2022|qual,USBC,USBC Masters,2022,men,2022 Masters,-13.034,-14.024,-11.969,1.0,-11.654,190.78,383,319,40.0,,32.3,0.48452012383900933
+PBA_USBC_PWBA,USBCMasters_2023|qual,USBC,USBC Masters,2023,men,2023 Masters,-6.259,-7.521,-5.023,1.0,,196.57,374,306,46.0,,28.04,0.33523537803138376
+PBA_USBC_PWBA,USBCMasters_2024|qual,USBC,USBC Masters,2024,men,2024 Masters,-3.492,-4.459,-2.488,1.0,,200.73,430,366,44.0,,33.795,0.6058588548601864
+PBA_USBC_PWBA,USBCMasters_2025|qual,USBC,USBC Masters,2025,men,2025 Masters,-12.179,-13.261,-11.062,1.0,,192.32,388,337,,,,
+PBA_USBC_PWBA,USBCMasters_2026|qual,USBC,USBC Masters,2026,men,2026 Masters,0.725,-0.428,1.888,1.0,,206.22,389,321,41.0,1.87,35.59,0.3686428772127002
+PBA_USBC_PWBA,USBCQueens_2022|qual,USBC,USBC Queens,2022,women,2022 Queens,1.109,-0.99,3.037,1.0,2.487,191.71,192,138,42.0,,27.25,0.3779816513761468
+PBA_USBC_PWBA,USBCQueens_2023|qual,USBC,USBC Queens,2023,women,2023 Queens,-3.618,-5.787,-1.442,1.0,,188.92,207,143,45.0,,28.04,0.33523537803138376
+PBA_USBC_PWBA,USBCQueens_2024|qual,USBC,USBC Queens,2024,women,2024 Queens,1.787,-0.469,3.937,1.0,,194.44,179,139,40.0,,30.35,0.42833607907743
+PBA_USBC_PWBA,USBCQueens_2025|qual,USBC,USBC Queens,2025,women,2025 Queens,9.066,6.862,11.247,1.0,,200.39,197,163,45.0,2.29,27.36,0.5230263157894737
+PBA_USBC_PWBA,USBCQueens_2026|qual,USBC,USBC Queens,2026,women,2026 Queens,15.908,13.536,17.896,1.0,,209.1,198,164,38.0,1.85,30.85,0.25121555915721233
+PBA_USBC_PWBA,USO_2022|R1,USBC,U.S. Open,2022,men,USO 2022 Pattern 1,-13.582,-15.477,-11.593,1.0,-12.22,200.13,103,103,45.0,,25.8,0.28294573643410853
+PBA_USBC_PWBA,USO_2022|R2,USBC,U.S. Open,2022,men,USO 2022 Pattern 2,-20.72,-22.991,-18.301,1.0,-19.358,193.0,103,103,37.0,,27.25,0.3211009174311927
+PBA_USBC_PWBA,USO_2022|R3,USBC,U.S. Open,2022,men,USO 2022 Pattern 3,-9.715,-12.151,-7.293,1.0,-8.353,204.0,103,103,41.0,,32.35,0.2890262751159196
+PBA_USBC_PWBA,USO_2023|R1,USBC,U.S. Open,2023,men,USO 2023 Pattern 1,-20.373,-22.838,-18.155,1.0,,194.07,106,106,49.0,,31.68,0.5
+PBA_USBC_PWBA,USO_2023|R2,USBC,U.S. Open,2023,men,USO 2023 Pattern 2,-12.284,-14.341,-10.044,1.0,,202.16,106,106,43.0,,27.4,0.32481751824817523
+PBA_USBC_PWBA,USO_2023|R3,USBC,U.S. Open,2023,men,USO 2023 Pattern 3,-17.868,-19.865,-15.581,1.0,,196.58,106,106,39.0,,27.25,0.3211009174311927
+PBA_USBC_PWBA,USO_2024|R1,USBC,U.S. Open,2024,men,USO 2024 Pattern 1,-17.919,-20.021,-15.864,1.0,,196.98,104,104,39.0,,27.25,0.3211009174311927
+PBA_USBC_PWBA,USO_2024|R2,USBC,U.S. Open,2024,men,USO 2024 Pattern 2,-14.22,-16.359,-12.394,1.0,,200.68,104,104,43.0,,27.4,0.32481751824817523
+PBA_USBC_PWBA,USO_2024|R3,USBC,U.S. Open,2024,men,USO 2024 Pattern 3,-22.532,-24.79,-20.281,1.0,,192.37,104,104,49.0,,31.68,0.5
+PBA_USBC_PWBA,USO_2026|R1,USBC,U.S. Open,2026,men,USO 2026 Pattern 1,-12.134,-14.291,-9.853,1.0,,202.29,108,108,40.0,1.84,31.0,0.37258064516129036
+PBA_USBC_PWBA,USO_2026|R2,USBC,U.S. Open,2026,men,USO 2026 Pattern 2,-12.968,-15.306,-10.895,1.0,,201.45,107,107,47.0,1.63,29.22,0.41889117043121155
+PBA_USBC_PWBA,USO_2026|R3,USBC,U.S. Open,2026,men,USO 2026 Pattern 3,-7.515,-10.136,-4.789,1.0,,206.89,104,104,35.0,1.36,29.41,0.0
+PBA_USBC_PWBA,PATTERN_SERIES|PBA Bear 41,PBA,(multi-event),,men,PBA Bear 41,-2.563,,,,,,142,2,,,,
+PBA_USBC_PWBA,PATTERN_SERIES|PBA Carmen Salvino 44,PBA,(multi-event),,men,PBA Carmen Salvino 44,0.945,,,,,,89,2,,,,
+PBA_USBC_PWBA,PATTERN_SERIES|PBA Dragon 45,PBA,(multi-event),,men,PBA Dragon 45,5.517,,,,,,131,2,,,,
+PBA_USBC_PWBA,PATTERN_SERIES|PBA Earl Anthony 43,PBA,(multi-event),,men,PBA Earl Anthony 43,6.113,,,,,,82,2,,,,
+PBA_USBC_PWBA,PATTERN_SERIES|PBA Mark Roth 42,PBA,(multi-event),,men,PBA Mark Roth 42,12.609,,,,,,115,3,,,,
+PBA_USBC_PWBA,PATTERN_SERIES|PBA Scorpion 42,PBA,(multi-event),,men,PBA Scorpion 42,7.4,,,,,,135,3,,,,
+PBA_USBC_PWBA,PATTERN_SERIES|PBA Shark 48,PBA,(multi-event),,men,PBA Shark 48,4.453,,,,,,100,2,,,,
+PBA_USBC_PWBA,PATTERN_SERIES|PBA Viper 36,PBA,(multi-event),,men,PBA Viper 36,4.919,,,,,,92,2,,,,
+PBA_USBC_PWBA,PATTERN_SERIES|PBA Wayne Webb 38,PBA,(multi-event),,men,PBA Wayne Webb 38,-8.374,,,,,,120,2,,,,
+PBA_USBC_PWBA,PATTERN_SERIES|PBA Wolf 32,PBA,(multi-event),,men,PBA Wolf 32,1.033,,,,,,117,2,,,,
+PBA_USBC_PWBA,PATTERN_SERIES|USO 39ft,USBC,(multi-event),,men,USO 39ft,-13.733,,,,,,140,2,,,,
+PBA_USBC_PWBA,PATTERN_SERIES|USO 43ft,USBC,(multi-event),,men,USO 43ft,-9.082,,,,,,140,2,,,,
+PBA_USBC_PWBA,PATTERN_SERIES|USO 49ft,USBC,(multi-event),,men,USO 49ft,-17.281,,,,,,140,2,,,,
+PBA_USBC_PWBA,PATTERN_SERIES|WSOB Cheetah 35,PBA,(multi-event),,men,WSOB Cheetah 35,9.701,,,,,,159,3,,,,
+PBA_USBC_PWBA,PATTERN_SERIES|WSOB Scorpion 42,PBA,(multi-event),,men,WSOB Scorpion 42,-3.674,,,,,,182,4,,,,
+PBA_USBC_PWBA,PATTERN_SERIES|WSOB Shark 48,PBA,(multi-event),,men,WSOB Shark 48,2.016,,,,,,159,3,,,,
