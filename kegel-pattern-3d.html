@@ -100,6 +100,14 @@
     .zone-table .zn { color: #cfe0f4; white-space: nowrap; }
     .zone-table .zr { display: block; font-size: 10px; color: #b9cde6; }
     .zone-note { color: #b9cde6; font-size: 11px; margin-top: 10px; }
+
+    /* ---- lane view ---- */
+    .lane-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    .lane-head h2 { margin: 0; }
+    #laneView { height: 620px; border-radius: 6px; cursor: grab; touch-action: none; }
+    #laneView.dragging { cursor: grabbing; }
+    .lane-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 18px; margin-top: 10px; }
+    .legend .sw { display: inline-block; width: 14px; height: 10px; vertical-align: middle; margin-right: 4px; border-radius: 2px; }
     @media (max-width: 980px) {
       .app { grid-template-columns: 1fr; }
       aside { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -183,11 +191,40 @@
 
   <main>
     <div class="tabs">
-      <button data-tab="zone" class="on">ゾーン表示</button>
+      <button data-tab="lane" class="on">レーン表示</button>
+      <button data-tab="zone">ゾーン表示</button>
       <button data-tab="detail">詳細分析（3D・減衰）</button>
     </div>
 
-    <div id="zoneTab">
+    <div id="laneTab">
+      <section class="card lane-card">
+        <div class="lane-head">
+          <h2 id="lTitle">–</h2>
+          <div class="views" style="margin-top:0">
+            <button data-lview="bowler">投球者の視点</button>
+            <button data-lview="low">低い位置から</button>
+            <button data-lview="over">俯瞰</button>
+            <button data-lview="top">真上</button>
+          </div>
+        </div>
+        <canvas id="laneView"></canvas>
+        <div class="lane-controls">
+          <label class="row">段階の数 <output id="lLevelsOut"></output><input id="lLevels" type="range" min="2" max="8" step="1" value="5"></label>
+          <label class="row">1 段の高さ（誇張） <output id="lStepOut"></output><input id="lStep" type="range" min="0" max="0.4" step="0.01" value="0.1"></label>
+          <label class="row">オイルの透明度 <output id="lAlphaOut"></output><input id="lAlpha" type="range" min="0.3" max="1" step="0.05" value="0.82"></label>
+          <div>
+            <div class="seg"><label><input type="radio" name="lThresh" value="rel" checked> 段階＝このパターンの最大値で等分</label></div>
+            <div class="seg"><label><input type="radio" name="lThresh" value="abs"> 段階＝固定の units（パターン間で比較）</label></div>
+            <label class="check" style="margin-top:6px"><input type="checkbox" id="lPins" checked> ピンを表示</label>
+            <label class="check"><input type="checkbox" id="lMarks" checked> 距離の目盛りとパターン長</label>
+          </div>
+        </div>
+        <div class="legend" id="lLegend"></div>
+        <p class="note">ドラッグで視点を回転、ホイールで寄る／引く。オイルは量に応じて段階化し、各段を高さのある半透明の層として盛り上げて描いています（厚みは誇張）。値はロード表から再構成した塗布量で、実測テープではありません。</p>
+      </section>
+    </div>
+
+    <div id="zoneTab" hidden>
       <section class="zone-screen">
         <h3 id="zName">–</h3>
         <div class="zone-meta" id="zMeta"></div>
@@ -1028,6 +1065,281 @@ function renderZoneScreen() {
   $("zNote").textContent = "Avg＝ゾーン内（各 1 ft 区間の平均）の板平均。Left＝外側 3L–7L、Right＝外側 3R–7R、センター＝18L–18R。Ratio＝センター ÷ Left / Right。値はロード表から再構成した塗布量で、実測テープではありません。";
 }
 
+// ---------- realistic lane view ----------
+
+const LANE = {
+  bw: 41.5 / 39 / 12,          // board width (ft)
+  half: 41.5 / 24,             // half lane width (ft)
+  gutter: 9.25 / 12,           // gutter width (ft)
+  cap: 0.55,                   // capping width (ft)
+  deck: 63, pit: 65
+};
+state.lane = { yaw: 0, pitch: 0.19, dist: 37, ty: 26 };
+const LANE_VIEWS = {
+  bowler: { yaw: 0, pitch: 0.19, dist: 37, ty: 26 },
+  low: { yaw: 0.06, pitch: 0.06, dist: 30, ty: 22 },
+  over: { yaw: 0.3, pitch: 0.5, dist: 46, ty: 30 },
+  top: { yaw: 0, pitch: 1.5, dist: 74, ty: 31 }
+};
+const boardX = (b) => (b - 20) * LANE.bw;        // board centre, board 1 = left gutter side
+
+function laneCamera(w, h) {
+  const L = state.lane;
+  const T = [0, L.ty, 0];
+  const E = [T[0] + L.dist * Math.cos(L.pitch) * Math.sin(L.yaw), T[1] - L.dist * Math.cos(L.pitch) * Math.cos(L.yaw), T[2] + L.dist * Math.sin(L.pitch)];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const norm = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
+  const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const f = norm(sub(T, E));
+  let r = crs(f, [0, 0, 1]);
+  if (Math.hypot(...r) < 1e-6) r = [1, 0, 0];
+  r = norm(r);
+  const u = crs(r, f);
+  const F = h * 0.95;
+  const near = 0.4;
+  const cam = (P) => { const d = sub(P, E); return [dot(d, r), dot(d, u), dot(d, f)]; };
+  const scr = ([x, y, z]) => [w / 2 + (x / z) * F, h * 0.5 - (y / z) * F, z];
+  // clip a 3D polygon against the near plane, return screen points (or null)
+  const poly = (pts) => {
+    const c = pts.map(cam);
+    const out = [];
+    for (let i = 0; i < c.length; i++) {
+      const a = c[i], b = c[(i + 1) % c.length];
+      const ain = a[2] >= near, bin = b[2] >= near;
+      if (ain) out.push(a);
+      if (ain !== bin) {
+        const t = (near - a[2]) / (b[2] - a[2]);
+        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, near]);
+      }
+    }
+    return out.length >= 3 ? out.map(scr) : null;
+  };
+  const pt = (P) => { const c = cam(P); return c[2] >= near ? scr(c) : null; };
+  return { poly, pt, cam, F, E };
+}
+
+function fillPoly(ctx, pts, fill, stroke, lw = 1) {
+  if (!pts) return;
+  ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+
+function oilLevels() {
+  const n = Number($("lLevels").value);
+  const abs = document.querySelector("input[name=lThresh]:checked").value === "abs";
+  const div = unitLabel() === "units" ? 1 : UL_PER_UNIT;   // thresholds are defined in units
+  let th;
+  if (abs) {
+    const base = [1, 5, 10, 15, 20, 25, 30, 40];             // units
+    th = base.slice(0, n).map((u) => u * div);
+    if (n === 2) th = [1 * div, 15 * div];
+  } else {
+    th = Array.from({ length: n }, (_, k) => (k === 0 ? Math.max(state.max * 0.03, 1e-9) : (state.max * k) / n));
+  }
+  const level = (v) => { let k = 0; for (let i = 0; i < th.length; i++) if (v >= th[i]) k = i + 1; return k; };
+  const colors = Array.from({ length: n }, (_, i) => {
+    const t = n === 1 ? 1 : i / (n - 1);
+    const a = [96, 226, 238], m = [40, 150, 226], b = [22, 38, 176];
+    const mix = (c0, c1, k) => c0.map((c, j) => Math.round(c + (c1[j] - c) * k));
+    return t < 0.5 ? mix(a, m, t * 2) : mix(m, b, (t - 0.5) * 2);
+  });
+  return { n, th, level, colors };
+}
+
+function drawPin(ctx, C, x, y) {
+  const prof = [[0, 0.085], [0.12, 0.15], [0.375, 0.199], [0.62, 0.14], [0.83, 0.075], [0.98, 0.095], [1.12, 0.106], [1.22, 0.07], [1.25, 0]];
+  const base = C.pt([x, y, 0]);
+  if (!base) return;
+  const pts = prof.map(([z]) => C.pt([x, y, z]));
+  if (pts.some((q) => !q)) return;
+  const s = C.F / C.cam([x, y, 0])[2];
+  ctx.beginPath();
+  prof.forEach(([, r], i) => { const [px, py] = pts[i]; i ? ctx.lineTo(px - r * s, py) : ctx.moveTo(px - r * s, py); });
+  for (let i = prof.length - 1; i >= 0; i--) { const [px, py] = pts[i]; ctx.lineTo(px + prof[i][1] * s, py); }
+  ctx.closePath();
+  const g = ctx.createLinearGradient(base[0] - 0.2 * s, 0, base[0] + 0.2 * s, 0);
+  g.addColorStop(0, "#c9ccd2"); g.addColorStop(0.45, "#ffffff"); g.addColorStop(1, "#b5b9c0");
+  ctx.fillStyle = g; ctx.fill();
+  // neck stripes
+  ctx.fillStyle = "#d3263a";
+  for (const z of [0.86, 0.93]) {
+    const q = C.pt([x, y, z]);
+    if (q) ctx.fillRect(q[0] - 0.08 * s, q[1] - 0.012 * s, 0.16 * s, 0.024 * s);
+  }
+}
+
+function drawLaneView() {
+  const c = $("laneView");
+  const { ctx, w, h } = setupCanvas(c);
+  const p = state.pattern;
+  if (!p || !state.grid) return;
+  const C = laneCamera(w, h);
+  const { half, gutter, cap, deck, pit } = LANE;
+  const xL = -half, xR = half;
+
+  // background / masking unit
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, "#1b2130"); bg.addColorStop(1, "#0d1016");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+  const outer = half + gutter + cap + 2.5;
+  fillPoly(ctx, C.poly([[-outer - 4, pit, 0], [outer + 4, pit, 0], [outer + 4, pit, 7], [-outer - 4, pit, 7]]), "#141822");
+  fillPoly(ctx, C.poly([[-outer - 4, pit, 4.2], [outer + 4, pit, 4.2], [outer + 4, pit, 7], [-outer - 4, pit, 7]]), "#222a3a");
+  // pit
+  fillPoly(ctx, C.poly([[xL - gutter, deck, 0], [xR + gutter, deck, 0], [xR + gutter, pit, 0], [xL - gutter, pit, 0]]), "#07080b");
+
+  // neighbouring approach / floor
+  fillPoly(ctx, C.poly([[-outer - 6, -16, -0.02], [outer + 6, -16, -0.02], [outer + 6, 0, -0.02], [-outer - 6, 0, -0.02]]), "#d9c7a1");
+
+  // gutters (two slopes each) and cappings
+  const gutterSide = (x0, x1) => {
+    const mid = (x0 + x1) / 2;
+    fillPoly(ctx, C.poly([[x0, 0, 0], [mid, 0, -0.16], [mid, deck, -0.16], [x0, deck, 0]]), "#8d96a1");
+    fillPoly(ctx, C.poly([[mid, 0, -0.16], [x1, 0, 0], [x1, deck, 0], [mid, deck, -0.16]]), "#a9b1bb");
+  };
+  gutterSide(xL - gutter, xL);
+  gutterSide(xR, xR + gutter);
+  for (const [x0, x1] of [[xL - gutter - cap, xL - gutter], [xR + gutter, xR + gutter + cap]]) {
+    fillPoly(ctx, C.poly([[x0, 0, 0.1], [x1, 0, 0.1], [x1, deck, 0.1], [x0, deck, 0.1]]), "#c8ced6");
+    const inner = x0 < 0 ? x1 : x0;
+    fillPoly(ctx, C.poly([[inner, 0, 0], [inner, 0, 0.1], [inner, deck, 0.1], [inner, deck, 0]]), "#98a0aa");
+  }
+  // next lanes (dimmed)
+  for (const side of [-1, 1]) {
+    const o = side * (2 * half + 2 * gutter + cap);
+    fillPoly(ctx, C.poly([[o - half, 0, 0], [o + half, 0, 0], [o + half, deck, 0], [o - half, deck, 0]]), "#b9a47c");
+  }
+
+  // lane boards (wood)
+  for (let b = 1; b <= NB; b++) {
+    const x0 = boardX(b) - LANE.bw / 2, x1 = x0 + LANE.bw;
+    const j = ((b * 37) % 7) / 7;
+    const col = `rgb(${232 - j * 14},${210 - j * 14},${163 - j * 12})`;
+    fillPoly(ctx, C.poly([[x0, 0, 0], [x1, 0, 0], [x1, 60, 0], [x0, 60, 0]]), col);
+    fillPoly(ctx, C.poly([[x0, 60, 0], [x1, 60, 0], [x1, deck, 0], [x0, deck, 0]]), `rgb(${214 - j * 10},${190 - j * 10},${146 - j * 10})`);
+    fillPoly(ctx, C.poly([[x0, -15, 0], [x1, -15, 0], [x1, 0, 0], [x0, 0, 0]]), `rgb(${238 - j * 8},${222 - j * 8},${184 - j * 8})`);
+  }
+  // board seams
+  ctx.strokeStyle = "rgba(120,90,50,.18)"; ctx.lineWidth = 0.6;
+  for (let b = 1; b < NB; b++) {
+    const x = boardX(b) + LANE.bw / 2;
+    const a = C.poly([[x, 0, 0.001], [x + 0.001, 0, 0.001], [x + 0.001, deck, 0.001], [x, deck, 0.001]]);
+    if (a) { ctx.beginPath(); ctx.moveTo(a[0][0], a[0][1]); ctx.lineTo(a[3][0], a[3][1]); ctx.stroke(); }
+  }
+  // foul line
+  fillPoly(ctx, C.poly([[xL - gutter, -0.03, 0.002], [xR + gutter, -0.03, 0.002], [xR + gutter, 0.03, 0.002], [xL - gutter, 0.03, 0.002]]), "#1a1a1a");
+  // dots at 7 ft and approach dots
+  const dot = (b, y, r, col) => {
+    const pts = [];
+    for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; pts.push([boardX(b) + Math.cos(a) * r, y + Math.sin(a) * r * 1.4, 0.003]); }
+    fillPoly(ctx, C.poly(pts), col);
+  };
+  for (const b of [3, 5, 8, 11, 14, 26, 29, 32, 35, 37]) dot(b, 7, 0.045, "#3b2a1a");
+  for (const b of [3, 5, 8, 11, 14, 20, 26, 29, 32, 35, 37]) { dot(b, -2, 0.05, "#3b2a1a"); dot(b, -12, 0.05, "#3b2a1a"); }
+  // arrows (V shape, centre farthest)
+  for (const b of [5, 10, 15, 20, 25, 30, 35]) {
+    const y = 16 - 0.25 * Math.abs(20 - b);
+    const x = boardX(b);
+    fillPoly(ctx, C.poly([[x, y + 0.55, 0.003], [x - 0.05, y, 0.003], [x + 0.05, y, 0.003]]), "#2b1d12");
+  }
+  // range finders
+  for (const b of [10, 30]) {
+    const x = boardX(b);
+    fillPoly(ctx, C.poly([[x - 0.012, 34, 0.003], [x + 0.012, 34, 0.003], [x + 0.012, 40, 0.003], [x - 0.012, 40, 0.003]]), "rgba(43,29,18,.85)");
+  }
+
+  // distance marks and pattern length on cappings
+  if ($("lMarks").checked) {
+    ctx.font = "11px system-ui"; ctx.fillStyle = "#e6ebf2";
+    for (let ft = 10; ft <= 60; ft += 10) {
+      const q = C.pt([xL - gutter - cap - 0.25, ft, 0.12]);
+      const a = C.poly([[xL - gutter - cap, ft - 0.04, 0.101], [xL - gutter, ft - 0.04, 0.101], [xL - gutter, ft + 0.04, 0.101], [xL - gutter - cap, ft + 0.04, 0.101]]);
+      fillPoly(ctx, a, "#5d6672");
+      if (q) { ctx.textAlign = "right"; ctx.fillText(`${ft} ft`, q[0], q[1] + 4); }
+    }
+    for (const [x0, x1] of [[xL - gutter - cap, xL - gutter], [xR + gutter, xR + gutter + cap]]) {
+      fillPoly(ctx, C.poly([[x0, p.distance - 0.12, 0.102], [x1, p.distance - 0.12, 0.102], [x1, p.distance + 0.12, 0.102], [x0, p.distance + 0.12, 0.102]]), "#ff4d5e");
+    }
+    const q = C.pt([xR + gutter + cap + 0.2, p.distance, 0.12]);
+    if (q) { ctx.textAlign = "left"; ctx.fillStyle = "#ff8a95"; ctx.fillText(`パターン長 ${p.distance} ft`, q[0], q[1] + 4); }
+    ctx.textAlign = "left";
+  }
+
+  // pins (behind the oil)
+  if ($("lPins").checked) {
+    const spots = [[0, 0], [-0.5, 1], [0.5, 1], [-1, 2], [0, 2], [1, 2], [-1.5, 3], [-0.5, 3], [0.5, 3], [1.5, 3]];
+    const list = spots.map(([x, row]) => [x, 60 + row * 0.866]);
+    list.sort((a, b) => C.cam([b[0], b[1], 0])[2] - C.cam([a[0], a[1], 0])[2]);
+    for (const [x, y] of list) drawPin(ctx, C, x, y);
+  }
+
+  // oil terraces, rendered opaque off-screen and composited with transparency
+  const L = oilLevels();
+  const step = Number($("lStep").value);
+  const g = state.grid;
+  const lev = g.map((row) => Array.from(row, (v) => L.level(v)));
+  const off = document.createElement("canvas");
+  off.width = c.width; off.height = c.height;
+  const o = off.getContext("2d");
+  const dpr = c.width / w;
+  o.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cells = [];
+  for (let b = 1; b <= NB; b++) for (let f = 0; f < NF; f++) {
+    const k = lev[b - 1][f];
+    if (!k) continue;
+    cells.push([b, f, k, C.cam([boardX(b), f + 0.5, 0])[2]]);
+  }
+  cells.sort((a, b) => b[3] - a[3]);
+  const shade = (col, m) => `rgb(${col.map((v) => Math.round(v * m)).join(",")})`;
+  const lowZ = 0.004;
+  for (const [b, f, k, depth] of cells) {
+    if (depth < 0.4) continue;
+    const col = L.colors[k - 1];
+    const z = lowZ + k * step;
+    const x0 = boardX(b) - LANE.bw / 2, x1 = x0 + LANE.bw;
+    const nb = (bb, ff) => (bb >= 1 && bb <= NB && ff >= 0 && ff < NF ? lev[bb - 1][ff] : 0);
+    const walls = [
+      [nb(b - 1, f), [[x0, f], [x0, f + 1]], 0.62],
+      [nb(b + 1, f), [[x1, f], [x1, f + 1]], 0.62],
+      [nb(b, f - 1), [[x0, f], [x1, f]], 0.78],
+      [nb(b, f + 1), [[x0, f + 1], [x1, f + 1]], 0.7]
+    ];
+    if (step > 0) {
+      for (const [kn, [[ax, ay], [bx, by]], m] of walls) {
+        if (kn >= k) continue;
+        const zn = kn ? lowZ + kn * step : lowZ;
+        const q = C.poly([[ax, ay, zn], [bx, by, zn], [bx, by, z], [ax, ay, z]]);
+        if (q) { o.beginPath(); q.forEach(([x, y], i) => (i ? o.lineTo(x, y) : o.moveTo(x, y))); o.closePath(); o.fillStyle = shade(col, m); o.fill(); o.strokeStyle = shade(col, m); o.lineWidth = 0.6; o.stroke(); }
+      }
+    }
+    const top = C.poly([[x0, f, z], [x1, f, z], [x1, f + 1, z], [x0, f + 1, z]]);
+    if (top) { o.beginPath(); top.forEach(([x, y], i) => (i ? o.lineTo(x, y) : o.moveTo(x, y))); o.closePath(); o.fillStyle = shade(col, 1); o.fill(); o.strokeStyle = shade(col, 1); o.lineWidth = 0.7; o.stroke(); }
+  }
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = Number($("lAlpha").value);
+  ctx.drawImage(off, 0, 0);
+  ctx.restore();
+
+  // legend
+  const fmtTh = (v) => fmt(v / (unitLabel() === "units" ? 1 : 1), unitLabel() === "units" ? 1 : 0);
+  $("lLegend").innerHTML = L.colors.map((col, i) => {
+    const lo = L.th[i], hi = L.th[i + 1];
+    return `<span><span class="sw" style="background:rgb(${col.join(",")})"></span>${fmtTh(lo)}${hi !== undefined ? `–${fmtTh(hi)}` : " 以上"} ${unitLabel()}</span>`;
+  }).join("") + `<span>（表示：${document.querySelector("input[name=comp]:checked").value === "F" ? "フォワード" : document.querySelector("input[name=comp]:checked").value === "R" ? "リバース" : "合計"}${$("carry").checked ? "・ブラシ運搬モデル ON" : ""}）</span>`;
+}
+
+function renderLane() {
+  const p = state.pattern;
+  if (!p || $("laneTab").hidden) return;
+  $("lTitle").textContent = `${p.name}（${p.distance} ft）`;
+  $("lLevelsOut").textContent = $("lLevels").value;
+  $("lStepOut").textContent = `${Math.round(Number($("lStep").value) * 120) / 10} in`;
+  $("lAlphaOut").textContent = `${Math.round(Number($("lAlpha").value) * 100)}%`;
+  drawLaneView();
+}
+
 function updateOutputs() {
   $("zscaleOut").textContent = `×${$("zscale").value}`;
   $("xscaleOut").textContent = `×${$("xscale").value}`;
@@ -1041,6 +1353,7 @@ function redrawAll() {
   if (!state.pattern) return;
   rebuild();
   renderInfo();
+  renderLane();
   renderZoneScreen();
   drawDetail();
 }
@@ -1064,11 +1377,28 @@ function setPattern(p) {
 document.querySelectorAll("[data-tab]").forEach((btn) => btn.addEventListener("click", () => {
   const tab = btn.dataset.tab;
   document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b === btn));
+  $("laneTab").hidden = tab !== "lane";
   $("zoneTab").hidden = tab !== "zone";
   $("detailTab").hidden = tab !== "detail";
   $("detailTab").style.display = tab === "detail" ? "grid" : "none";
-  if (state.pattern) { renderZoneScreen(); drawDetail(); }
+  if (state.pattern) { renderLane(); renderZoneScreen(); drawDetail(); }
 }));
+document.querySelectorAll("#lLevels, #lStep, #lAlpha, input[name=lThresh], #lPins, #lMarks").forEach((el) => el.addEventListener("input", renderLane));
+document.querySelectorAll("[data-lview]").forEach((b) => b.addEventListener("click", () => { state.lane = { ...LANE_VIEWS[b.dataset.lview] }; renderLane(); }));
+{
+  const lv = $("laneView");
+  let ld = null;
+  lv.addEventListener("pointerdown", (e) => { ld = { x: e.clientX, y: e.clientY, yaw: state.lane.yaw, pitch: state.lane.pitch }; lv.setPointerCapture(e.pointerId); lv.classList.add("dragging"); });
+  lv.addEventListener("pointermove", (e) => {
+    if (!ld) return;
+    state.lane.yaw = Math.max(-1.3, Math.min(1.3, ld.yaw + (e.clientX - ld.x) * 0.005));
+    state.lane.pitch = Math.max(0.02, Math.min(1.54, ld.pitch + (e.clientY - ld.y) * 0.004));
+    drawLaneView();
+  });
+  const end = () => { ld = null; lv.classList.remove("dragging"); };
+  lv.addEventListener("pointerup", end); lv.addEventListener("pointercancel", end);
+  lv.addEventListener("wheel", (e) => { e.preventDefault(); state.lane.dist = Math.max(8, Math.min(120, state.lane.dist * Math.exp(e.deltaY * 0.0012))); drawLaneView(); }, { passive: false });
+}
 $("zones").addEventListener("change", () => renderZoneScreen());
 $("zonesAuto").addEventListener("click", () => { if (state.pattern) { $("zones").value = defaultZones(state.pattern.distance).join(","); renderZoneScreen(); } });
 $("zoneAvg").addEventListener("input", () => renderZoneScreen());
@@ -1157,7 +1487,7 @@ function hover(e) {
   tip.style.top = `${e.clientY + 10}px`;
 }
 
-window.addEventListener("resize", () => { if (state.pattern) { renderZoneScreen(); drawDetail(); } });
+window.addEventListener("resize", () => { if (state.pattern) { renderLane(); renderZoneScreen(); drawDetail(); } });
 
 fillList();
 const initial = LIB.findIndex((p) => /2024 PBA Shark/.test(p.name));
