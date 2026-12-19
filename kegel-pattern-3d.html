@@ -375,16 +375,31 @@ function parseCsv(text, distance) {
 
 function zeros() { return Array.from({ length: NB }, () => new Float64Array(NF)); }
 
+// Kegel Sanction: the oil head crosses the transfer brush at constant speed
+// (one stream = one pass ≈ 1.68 s whatever the boards), while the machine moves at the
+// line's speed, so a line covers loads × 1.68 s × speed. The very first forward stream is
+// laid as the machine seats on the lane (at the foul line), so the first forward line covers
+// only (loads − 1) passes. Oil per board per foot = µL / (speed × 1.68 s).
+const PASS_S = 1.68;
 function deposit(loads) {
   const g = zeros();
+  const put = (b0, b1, f, amt) => { f = Math.min(Math.max(0, f), NF - 1); for (let b = b0; b <= b1; b++) g[b - 1][f] += amt; };
+  let firstF = true;
   for (const l of loads) {
-    const amt = l.loads * l.ul;
+    if (!l.loads) continue;
+    let n = l.loads;
     const b0 = Math.max(1, l.b0), b1 = Math.min(NB, l.b1);
-    if (l.d1 - l.d0 < 1e-6) {
-      const f = Math.min(Math.floor(l.d0), NF - 1);
-      for (let b = b0; b <= b1; b++) g[b - 1][f] += amt;
-      continue;
+    if (l.dir === "F" && firstF) {
+      firstF = false;
+      const span = (l.d1 - l.d0) * 12;
+      if (l.d0 < 1e-6 && l.speed > 0 && Math.abs(span - (n - 1) * PASS_S * l.speed) < 0.06 * PASS_S * l.speed + 0.5) {
+        put(b0, b1, 0, l.ul);            // first stream at the foul line
+        n -= 1;
+        if (!n) continue;
+      }
     }
+    const amt = n * l.ul;
+    if (l.d1 - l.d0 < 1e-6) { put(b0, b1, Math.floor(l.d0), amt); continue; }
     const dens = amt / (l.d1 - l.d0);
     for (let f = Math.floor(l.d0); f < Math.min(Math.ceil(l.d1), NF); f++) {
       const ov = Math.min(l.d1, f + 1) - Math.max(l.d0, f);
