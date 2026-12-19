@@ -1,0 +1,13 @@
+model,features,n,events,clusters,within_r2
+M_S,distance_ft + log_ratio_sheet + vol_ml,71,22,25,0.09458314562725101
+M_A,applied_end_frac + gradw_07L + bf_last5_ml,71,22,25,0.14270570954356587
+M_B,ratio_min_10plus + outside_ul_22 + abs_lr_ratio_diff,71,22,25,0.15563485852959136
+M_len,distance_ft,71,22,25,0.06215864946545857
+M_S4,distance_ft + log_ratio_sheet + vol_ml + reverse_share_grid,71,22,25,0.12413210334897706
+P_P1,applied_end_frac,71,22,25,0.0014023274361256721
+P_P2,dry_gap_ft,71,22,25,0.01125519147074694
+P_P3,gradw_07L,71,22,25,0.11729395092951633
+P_P4,bf_last5_ml,71,22,25,0.028940581109369257
+P_P5,ratio_min_10plus,71,22,25,0.02397870294097626
+P_P6,outside_ul_22,71,22,25,0.014128194718569631
+P_P7,abs_lr_ratio_diff,71,22,25,0.11636627529089238

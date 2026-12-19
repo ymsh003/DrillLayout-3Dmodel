@@ -1,0 +1,9 @@
+model,features,n,events,clusters,within_r2
+M_len,distance_ft,7,2,7,0.15876383015885798
+P_P1,applied_end_frac,7,2,7,0.0005649915435158581
+P_P2,dry_gap_ft,7,2,7,0.017084083027342656
+P_P3,gradw_07L,7,2,7,0.03420751021818613
+P_P4,bf_last5_ml,7,2,7,0.167949003684844
+P_P5,ratio_min_10plus,7,2,7,0.5337385337238656
+P_P6,outside_ul_22,7,2,7,0.025603768482620914
+P_P7,abs_lr_ratio_diff,7,2,7,0.09371619239097673
