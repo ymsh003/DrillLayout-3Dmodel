@@ -105,3 +105,16 @@ O.evaluateDifficulty(patternC, { weights });
 
 これらは同じパターンでも体感難易度を大きく変える。必要なら `params` / `weights`
 をセンター・投球者ごとに調整するか、追加の部分スコアとして拡張する。
+
+## Kegel パターンの 3D 表示（`kegel-pattern-3d.html`）
+
+Kegel のロード表（距離つき）からオイル分布を再構成し、立体表示と減衰のグラフを出すページ。
+
+- データ：`kegel-patterns.js`（169 パターン）。`python3 tools/build-kegel-patterns.py` で
+  `research_notes/オイル分布と選手単位の難易度分析/data/load_programs.json.gz` から再生成する。
+- 貼り付け入力：Kegel Pattern Library の JSON（`/api/v1/patterns/{id}`）、または
+  `方向,開始板,終了板,ロード数,µL,開始ft,終了ft` の CSV。
+- 表示：3D（セル／曲面、等高線、断面）、レーン長方向の減衰（ゾーン別と 75/50/25% 残存距離）、
+  幅方向の減衰（距離別の横断面、中央の 50%・25% まで落ちる板数）、距離ごとのレシオと半値幅。
+- 再構成は「各ロードの油をその区間に均一に置く」だけで、ブラシの運搬・吸収・トランジションは含まない。
+  ブラシ運搬モデル（λ と横方向 1-2-1）は文献の裏付けのない感度確認用の仮定。
