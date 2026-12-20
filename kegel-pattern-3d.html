@@ -1176,11 +1176,11 @@ function drawZone3d(zs) {
     const [x, y] = P(b, 0, 0); ctx.fillText(lab, x, y + 15);
   }
   ctx.font = "10px system-ui";
-  for (const [b, lab] of [[39, "1"], [20, "20"], [1, "39"]]) { const [x, y] = P(b, 0, 0); ctx.fillText(lab, x, y + 28); }
+  for (const [b, lab] of [[39, "39"], [20, "20"], [1, "1"]]) { const [x, y] = P(b, 0, 0); ctx.fillText(lab, x, y + 28); }   // page board numbers (1 = left gutter)
   { const [x, y] = P(33, 0, 0); ctx.fillText("10ピン", x, y + 28); }
   { const [x, y] = P(7, 0, 0); ctx.fillText("7ピン", x, y + 28); }
   ctx.font = "bold 13px system-ui";
-  { const [x, y] = P(20, 0, 0); ctx.fillText("ボード", x, y + 44); }
+  { const [x, y] = P(20, 0, 0); ctx.fillText("ボード（ピン側から見た向き）", x, y + 44); }
   ctx.save(); ctx.translate(22, oy - plotH / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(unitLabel() === "units" ? "ユニット" : "µL/板・ft", 0, 0); ctx.restore();
   // legend
   ctx.font = "11px system-ui"; ctx.textAlign = "left";
