@@ -187,7 +187,7 @@
       <label class="row">ブラシの吐き出し率（倍率） <output id="k2mOut"></output><input id="k2m" type="range" min="0.5" max="2" step="0.05" value="1"></label>
       <label class="row">横方向のなじみ（σ、ボード） <output id="sigmaOut"></output><input id="sigma" type="range" min="0" max="3" step="0.1" value="1.5"></label>
       <label class="row">続けて塗るレーン数 <output id="lanesOut"></output><input id="lanes" type="range" min="1" max="10" step="1" value="3"></label>
-      <p class="note"><b>実測テープに合わせたブラシモデル（既定）</b>：噴霧された油は注油側（トランスファー）からバッファーブラシへ 0.13/ft の割合で受け渡され、ブラシは前進で残量の 8 %/ft、後退で 3 %/ft をレーンに置きます。噴霧量の 20 % はその場に直接載ります。ブラシに残った油は次のレーンへ持ち越されます（3 レーン目で一定）。前進はパターン長でブラシが上がるので、そこでオイルが切れます。<br>係数は次の実測に同時に合わせて決めました：Kegel が公開した Turnpike（EBT Masters 2012）の塗りたてテープ（8/22/32/39 ft の中央・外側）、USBC Ball Motion Study（8/32/47 ft で 30/8/5 units）、Hooper (2023) の Boardwalk 実測で最大が 7〜13 ft にあること。Turnpike の 8 点の誤差は平均 19 %、最大 40 %（32 ft の外側、モデルが少ない）です。<br>ブラシ開始位置（既定 30 インチ、取扱説明書の工場出荷値）より手前は、塗布が直線的に増えるとしています（仮定）。横方向のなじみは σ ボードのガウス分布で、ガター際では折り返します（実測テープでは 1〜2 枚目でも落ち込まないため）。<br>「ブラシ 2 段モデル（Hooper 2023）」も選べますが、Turnpike では 39 ft で実測の約 2 倍、USBC の 47 ft で約 2.6 倍と、奥が多すぎます。</p>
+      <p class="note"><b>実測テープに合わせたブラシモデル（既定）</b>：噴霧された油は注油側（トランスファー）からバッファーブラシへ 0.13/ft の割合で受け渡され、ブラシは前進で残量の 10 %/ft、後退で 3 %/ft をレーンに置きます。噴霧量の 10 % はその場に直接載ります。ブラシに残った油は次のレーンへ持ち越されますが、レーンとレーンの間にその 8 割が毛先から注油側へ戻るとしています（これがないと、持ち越した油が塗り始めに一気に出て、手前に偽の山ができます）。3 レーン目で一定になります。前進はパターン長でブラシが上がるので、そこでオイルが切れます。<br>係数は次の実測に同時に合わせて決めました：Kegel が公開した Turnpike（EBT Masters 2012）の塗りたてテープ（8/22/32/39 ft の中央・外側）、USBC Ball Motion Study（8/32/47 ft で 30/8/5 units）、Hooper (2023) の Boardwalk 実測で最大が 7〜13 ft にあること、奥で塗り直さないパターン（Turnpike・Boardwalk・Highway to Hell・Shark）で手前に二つ目の山ができないこと。Turnpike の 8 点の誤差は平均 14 %、最大 35 % です。山の数を一つに決め打ちしてはいないので、ロード表が奥で再び塗る場合の二つ目の山はそのまま出ます。<br>ブラシ開始位置（既定 30 インチ、取扱説明書の工場出荷値）より手前は、塗布が直線的に増えるとしています（仮定）。横方向のなじみは σ ボードのガウス分布で、ガター際では折り返します（実測テープでは 1〜2 枚目でも落ち込まないため）。<br>「ブラシ 2 段モデル（Hooper 2023）」も選べますが、Turnpike では 39 ft で実測の約 2 倍、USBC の 47 ft で約 2.6 倍と、奥が多すぎます。</p>
     </fieldset>
 
     <p class="note">板番号は Kegel の表記に合わせ、左ガターを 1、右ガターを 39 としています（右投げの「1 枚目」は 39）。1 unit ≈ 0.40 µL/板・ft（実測テープからの較正：Kegel Turnpike/EBT Masters 2012 で 0.36〜0.44、USBC Ball Motion Study で 0.42）。</p>
@@ -535,8 +535,10 @@ function blendBoards(g, sigma) {
 //    BRUSH.kr × V per ft (net transfer depends on brush vs lane oil, cf. Hooper's (V̂2 − ViF) term)
 //  - the brush carries over between lanes (steady state by lane 3); crosslane brush blending σ boards
 //  - before the brush turn-on point the lay-down ramps up from 0
-// Fit quality: see score in OIL_PATTERN_DIFFICULTY.md (Turnpike 8 points, USBC, Boardwalk peak at 9 ft).
-const BRUSH = { a: 0.2, k1: 0.13, k: 0.08, kr: 0.03, pick: 0 };
+// Fit quality: see OIL_PATTERN_DIFFICULTY.md (Turnpike 8 points, USBC, Boardwalk peak at 9 ft, no spurious front peak).
+//  - carryW: between lanes most of the carried oil soaks back from the bristle tips to the transfer side, so it is
+//    released gradually; without it the carried oil dumps right after the brush turns on (a false first peak).
+const BRUSH = { a: 0.1, k1: 0.13, k: 0.1, kr: 0.03, pick: 0, carryW: 0.8 };
 function brushGrids(p, brushOnFt, sigma, lanes = 3, kmult = 1) {
   const D = Math.min(p.distance, NF);
   const rbd = Math.min(p.reverseBrushDrop || D, D);
@@ -550,6 +552,7 @@ function brushGrids(p, brushOnFt, sigma, lanes = 3, kmult = 1) {
     const oF = gF[b], oR = gR[b];
     for (let lane = 0; lane < lanes; lane++) {
       oF.fill(0); oR.fill(0);
+      { const m = (BRUSH.carryW || 0) * V; V -= m; W += m; }   // between lanes the carried oil soaks back from the bristle tips
       for (let f = 0; f < D; f++) {                        // forward 0 → D
         const r = ramp(f), loc = a * r * sF[b][f];
         W += sF[b][f] - loc;
