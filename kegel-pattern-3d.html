@@ -179,10 +179,13 @@
     </fieldset>
 
     <fieldset>
-      <legend>ブラシ運搬モデル（仮定）</legend>
-      <label class="check"><input type="checkbox" id="carry"> ブラシによる下流への運搬と横方向のにじみを加える</label>
-      <label class="row">運搬の減衰長 λ <output id="lambdaOut"></output><input id="lambda" type="range" min="1" max="16" step="0.5" value="4"></label>
-      <p class="note">オフ：各ロードの油を、その区間に均一に置くだけ（塗布量そのもの）。オン：前進時の油を指数関数でパターン終端まで、後退時の油をファウルラインまで運び、隣の板へ 1-2-1 でにじませます。λ も含めて文献の裏付けはなく、感度を見るための仮定です。</p>
+      <legend>塗布モデル（Kegel Lane Walker）</legend>
+      <div class="seg"><label><input type="radio" name="model" value="hooper" checked> ブラシ 2 段モデル（Hooper 2023）</label></div>
+      <div class="seg"><label><input type="radio" name="model" value="simple"> 単純計算（ロードを区間に均一）</label></div>
+      <label class="row">ブラシが回り始める位置 <output id="brushOnOut"></output><input id="brushOn" type="range" min="9" max="60" step="1" value="30"></label>
+      <label class="row">バッファーブラシの吐き出し（k₂ の倍率） <output id="k2mOut"></output><input id="k2m" type="range" min="0.5" max="2" step="0.05" value="1"></label>
+      <label class="row">続けて塗るレーン数 <output id="lanesOut"></output><input id="lanes" type="range" min="1" max="5" step="1" value="3"></label>
+      <p class="note">ブラシ 2 段モデル：オイルヘッドの各ストリームが各ボードに当たる位置（1 往復 1.68 秒、斜めに移動）でトランスファーブラシに油を置き、バッファーブラシを経てレーンに塗る過程を、Hooper (2023) の連立微分方程式で計算します（k₁ = 12.796 /m、k₂ = 0.312 /m、k₀ = 0.060。Highway to Hell のテープ比で合わせ込み、Boardwalk で検証された値）。バッファーブラシは、前進ではブラシ開始位置〜パターン長、リバースではブラシ下降位置〜ブラシ開始位置でレーンに接します。リバース中はレーン上の油を一部拾い直します。ブラシに残った油は次のレーンへ持ち越され、Kegel の説明どおり 3 レーン目でほぼ一定になります。ブラシ開始位置の既定 30 インチは取扱説明書の工場出荷値です。k₂ の倍率を上げると、ブラシが油を早く吐き出し、前後のテーパーが急になります（ブラシの摩耗に相当。Kegel は「摩耗したブラシは油を手前で吐き出し、テーパーが急になる」と説明しています）。USBC Ball Motion Study の実測（2–2 を 6 ロード 8 ft まで、49 ft までバフ → 8/32/47 ft で 30/8/5 units）には、倍率 1.3 前後が合います。</p>
     </fieldset>
 
     <p class="note">板番号は Kegel の表記に合わせ、左ガターを 1、右ガターを 39 としています（右投げの「1 枚目」は 39）。1 unit ≈ 1.48 µL/板・ft（USBC：0.0167 mL/ft²、板幅 41.5″/39）。</p>
@@ -409,41 +412,107 @@ function deposit(loads) {
   return g;
 }
 
-function carry(g, dir, distance, lambda) {
-  const out = zeros();
-  const end = Math.min(Math.ceil(distance), NF);
-  for (let b = 0; b < NB; b++) {
-    for (let f = 0; f < NF; f++) {
-      const v = g[b][f];
-      if (!v) continue;
-      const lo = dir === "F" ? f : 0;
-      const hi = dir === "F" ? Math.max(f, end - 1) : f;
-      let s = 0;
-      for (let t = lo; t <= hi; t++) s += Math.exp(-Math.abs(t - f) / lambda);
-      for (let t = lo; t <= hi; t++) out[b][t] += v * Math.exp(-Math.abs(t - f) / lambda) / s;
+// ---------- Hooper (2023) two-brush model of Kegel Sanction technology ----------
+// TB: dV1/dx = P(x) − k1 (V1 − V2);  BB: dV2/dx = k1 (V1 − V2) − k2 (V2 − pickup)
+// Deposition to the lane is taken as the BB release k2·V2 per unit length (∝ V2, i.e. Hooper's imprint k3·V2,
+// written so that oil is conserved). On the reverse pass the BB re-wets from the forward oil (Hooper's k2·ViF
+// term, = k3 × forward lane oil per unit length with k3 = 0.091).
+const HOOPER = { k0: 0.060, k1: 12.796 * 0.3048, k2: 0.312 * 0.3048, k3: 0.091 };   // per ft
+const HDX = 0.05;                                                                    // integration step (ft)
+
+function streamEvents(p) {
+  // per board, list of [x, µL] for forward and reverse, from the head timing:
+  // one pass 2R↔2L = 1.68 s whatever the boards; the first forward stream is laid at the foul line.
+  const ev = Array.from({ length: NB }, () => ({ F: [], R: [] }));
+  const frac = (b, rightToLeft) => {
+    const c = Math.min(38, Math.max(2, b));
+    return rightToLeft ? (38 - c + 0.5) / 37 : (c - 2 + 0.5) / 37;
+  };
+  for (const dir of ["F", "R"]) {
+    let rtl = true;                     // first pass runs 2R → 2L (Hooper)
+    let firstF = dir === "F";
+    for (const l of p.loads) {
+      if (l.dir !== dir || !l.loads) continue;
+      const span = l.d1 - l.d0;
+      let n = l.loads;
+      let passLen = l.speed > 0 ? (l.speed * PASS_S) / 12 : span / n;
+      const b0 = Math.max(1, l.b0), b1 = Math.min(NB, l.b1);
+      if (firstF) {
+        firstF = false;
+        if (l.speed > 0 && l.d0 < 1e-6 && Math.abs(span - (n - 1) * passLen) < 0.06 * passLen + 0.05) {
+          for (let b = b0; b <= b1; b++) ev[b - 1].F.push([0, l.ul]);
+          n -= 1; rtl = !rtl;
+        }
+      }
+      if (n > 0 && !(l.speed > 0)) passLen = span / n;
+      const start = dir === "F" ? l.d0 : l.d1, sgn = dir === "F" ? 1 : -1;
+      for (let k = 0; k < n; k++) {
+        for (let b = b0; b <= b1; b++) ev[b - 1][dir].push([start + sgn * (k + frac(b, rtl)) * passLen, l.ul]);
+        rtl = !rtl;
+      }
     }
   }
-  const sm = zeros();
-  for (let b = 0; b < NB; b++) {
-    for (let f = 0; f < NF; f++) {
-      let s = 2 * out[b][f], w = 2;
-      if (b > 0) { s += out[b - 1][f]; w += 1; }
-      if (b < NB - 1) { s += out[b + 1][f]; w += 1; }
-      sm[b][f] = s / w;
-    }
-  }
-  return sm;
+  return ev;
 }
 
+function hooperGrids(p, brushOnFt, lanes, k2mult = 1) {
+  const { k0, k1, k3 } = HOOPER;
+  const k2 = HOOPER.k2 * k2mult;
+  const D = Math.min(p.distance, NF);
+  const rbd = Math.min(p.reverseBrushDrop || D, D);
+  const N = Math.round(NF / HDX);
+  const ev = streamEvents(p);
+  const gF = zeros(), gR = zeros();
+  for (let b = 0; b < NB; b++) {
+    const eF = ev[b].F.slice().sort((x, y) => x[0] - y[0]);
+    const eR = ev[b].R.slice().sort((x, y) => y[0] - x[0]);
+    let V1 = 0, V2 = 0;
+    let depF, depR;
+    for (let lane = 0; lane < lanes; lane++) {
+      depF = new Float64Array(N); depR = new Float64Array(N);
+      // forward pass: x = 0 → D
+      let i = 0;
+      for (let j = 0; j * HDX < D; j++) {
+        const x = j * HDX;
+        while (i < eF.length && eF[i][0] < x + HDX) {
+          V1 += eF[i][1];
+          if (eF[i][0] < 1e-9) { const t = k0 * eF[i][1]; V1 -= t; V2 += t; }
+          i++;
+        }
+        const q = k1 * (V1 - V2) * HDX; V1 -= q; V2 += q;
+        if (x >= brushOnFt) { const d = k2 * V2 * HDX; V2 -= d; depF[j] += d; }
+      }
+      // reverse pass: x = D → 0
+      i = 0;
+      for (let j = Math.ceil(D / HDX) - 1; j >= 0; j--) {
+        const x = j * HDX;
+        while (i < eR.length && eR[i][0] >= x) { V1 += eR[i][1]; i++; }
+        const q = k1 * (V1 - V2) * HDX; V1 -= q; V2 += q;
+        if (x < rbd && x >= brushOnFt) {
+          const pick = Math.min(depF[j], k3 * depF[j]);       // re-wetting from the forward oil
+          depF[j] -= pick; V2 += pick;
+          const d = k2 * V2 * HDX; V2 -= d; depR[j] += d;
+        }
+      }
+    }
+    for (let j = 0; j < N; j++) {
+      const f = Math.min(NF - 1, Math.floor(j * HDX + 1e-9));
+      gF[b][f] += depF[j]; gR[b][f] += depR[j];
+    }
+  }
+  return { gF, gR };
+}
+
+const modelName = () => document.querySelector("input[name=model]:checked").value;
 function rebuild() {
   const p = state.pattern;
   if (!p) return;
-  let gF = deposit(p.loads.filter((l) => l.dir === "F"));
-  let gR = deposit(p.loads.filter((l) => l.dir === "R"));
-  if ($("carry").checked) {
-    const lam = Number($("lambda").value);
-    gF = carry(gF, "F", p.distance, lam);
-    gR = carry(gR, "R", p.distance, lam);
+  let gF, gR;
+  if (modelName() === "hooper") {
+    ({ gF, gR } = hooperGrids(p, Number($("brushOn").value) / 12, Number($("lanes").value), Number($("k2m").value)));
+  } else {
+    gF = deposit(p.loads.filter((l) => l.dir === "F"));
+    gR = deposit(p.loads.filter((l) => l.dir === "R"));
   }
   state.gridF = gF; state.gridR = gR;
   const comp = document.querySelector("input[name=comp]:checked").value;
@@ -1072,7 +1141,7 @@ function renderZoneScreen() {
     `前進時の塗布終端: ${fmt(tot.appliedEnd)} フィート`,
     `リバースのブラシ下降: ${p.reverseBrushDrop ? `${p.reverseBrushDrop} フィート` : "–"}`,
     `積算レシオ（左 / 右）: ${fmt(tot.left, 2)} / ${fmt(tot.right, 2)}${p.sheet && p.sheet.ratio ? `（シート記載 ${p.sheet.ratio}）` : ""}`,
-    `ブラシ運搬モデル: ${$("carry").checked ? `オン（λ ${$("lambda").value} ft・仮定）` : "オフ（塗布量そのもの）"}`
+    `塗布モデル: ${modelName() === "hooper" ? `ブラシ 2 段（Hooper 2023）・ブラシ開始 ${$("brushOn").value} in・k₂×${Number($("k2m").value).toFixed(2)}・${$("lanes").value} レーン目` : "単純計算（ロードを区間に均一）"}`
   ].map((t) => `<div>${t}</div>`).join("");
   $("zTables").innerHTML = zs.map((z, i) => `
     <div class="zone-table"><table>
@@ -1483,7 +1552,7 @@ function drawLaneView() {
   $("lLegend").innerHTML = ($("lBuffer").checked ? `<span><span class="sw" style="background:rgb(${L.bufferColor.join(",")})"></span>バッファーゾーン（${fmt(L.th[0])} ${unitLabel()} 未満・塗布なし、0–${p.distance} ft）</span>` : "") + L.colors.map((col, i) => {
     const lo = L.th[i], hi = L.th[i + 1];
     return `<span><span class="sw" style="background:rgb(${col.join(",")})"></span>${fmtTh(lo)}${hi !== undefined ? `–${fmtTh(hi)}` : " 以上"} ${unitLabel()}</span>`;
-  }).join("") + "" + `<span>（表示：${document.querySelector("input[name=comp]:checked").value === "F" ? "フォワード" : document.querySelector("input[name=comp]:checked").value === "R" ? "リバース" : "合計"}${$("carry").checked ? "・ブラシ運搬モデル ON" : ""}）</span>`;
+  }).join("") + "" + `<span>（表示：${document.querySelector("input[name=comp]:checked").value === "F" ? "フォワード" : document.querySelector("input[name=comp]:checked").value === "R" ? "リバース" : "合計"}${modelName() === "hooper" ? "・ブラシ 2 段モデル" : "・単純計算"}）</span>`;
 }
 
 let laneRaf = 0;
@@ -1507,7 +1576,9 @@ function updateOutputs() {
   $("xscaleOut").textContent = `×${$("xscale").value}`;
   $("distOut").textContent = `${$("dist").value}–${Number($("dist").value) + 1} ft`;
   $("boardOut").textContent = boardLabel(Number($("board").value));
-  $("lambdaOut").textContent = `${$("lambda").value} ft`;
+  $("brushOnOut").textContent = `${$("brushOn").value} in（${fmt(Number($("brushOn").value) / 12, 1)} ft）`;
+  $("k2mOut").textContent = `×${Number($("k2m").value).toFixed(2)}`;
+  $("lanesOut").textContent = `${$("lanes").value} レーン目`;
 }
 
 function redrawAll() {
@@ -1594,7 +1665,7 @@ $("loadPaste").addEventListener("click", () => {
   }
 });
 
-document.querySelectorAll("input[name=comp], input[name=unit], #carry, #lambda").forEach((el) => el.addEventListener("input", redrawAll));
+document.querySelectorAll("input[name=comp], input[name=unit], input[name=model], #brushOn, #k2m, #lanes").forEach((el) => el.addEventListener("input", () => { updateOutputs(); redrawAll(); }));
 document.querySelectorAll("input[name=mode], #contours, #zscale, #xscale").forEach((el) => el.addEventListener("input", redrawViewOnly));
 document.querySelectorAll("#dist, #board, #normalize").forEach((el) => el.addEventListener("input", () => {
   updateOutputs(); if (!state.pattern) return; drawDetail();
