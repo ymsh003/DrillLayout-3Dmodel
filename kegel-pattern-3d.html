@@ -180,10 +180,11 @@
 
     <fieldset>
       <legend>塗布モデル（Kegel Lane Walker）</legend>
-      <div class="seg"><label><input type="radio" name="model" value="hooper" checked> ブラシ 2 段モデル（Hooper 2023）</label></div>
-      <div class="seg"><label><input type="radio" name="model" value="simple"> 単純計算（ロードを区間に均一）</label></div>
+      <div class="seg"><label><input type="radio" name="model" value="local" checked> 局所塗布（実測テープ準拠・既定）</label></div>
+      <div class="seg"><label><input type="radio" name="model" value="hooper"> ブラシ 2 段モデル（Hooper 2023）</label></div>
+      <div class="seg"><label><input type="radio" name="model" value="simple"> 単純計算（ならし無し）</label></div>
       <label class="row">ブラシが回り始める位置 <output id="brushOnOut"></output><input id="brushOn" type="range" min="9" max="60" step="1" value="30"></label>
-      <label class="row">バッファーブラシの吐き出し（k₂ の倍率） <output id="k2mOut"></output><input id="k2m" type="range" min="0.5" max="2" step="0.05" value="1"></label>
+      <label class="row">バッファーブラシの吐き出し率（倍率） <output id="k2mOut"></output><input id="k2m" type="range" min="0.5" max="2" step="0.05" value="1"></label>
       <label class="row">横方向のなじみ（σ、ボード） <output id="sigmaOut"></output><input id="sigma" type="range" min="0" max="3" step="0.1" value="1.5"></label>
       <label class="row">続けて塗るレーン数 <output id="lanesOut"></output><input id="lanes" type="range" min="1" max="5" step="1" value="3"></label>
       <p class="note">ブラシ 2 段モデル：オイルヘッドの各ストリームが各ボードに当たる位置（1 往復 1.68 秒、斜めに移動）でトランスファーブラシに油を置き、バッファーブラシを経てレーンに塗る過程を、Hooper (2023) の連立微分方程式で計算します（k₁ = 12.796 /m、k₂ = 0.312 /m、k₀ = 0.060。Highway to Hell のテープ比で合わせ込み、Boardwalk で検証された値）。バッファーブラシは、前進ではブラシ開始位置〜パターン長、リバースではブラシ下降位置〜ブラシ開始位置でレーンに接します。リバース中はレーン上の油を一部拾い直します。ブラシに残った油は次のレーンへ持ち越され、Kegel の説明どおり 3 レーン目でほぼ一定になります。ブラシ開始位置の既定 30 インチは取扱説明書の工場出荷値です。k₂ の倍率を上げると、ブラシが油を早く吐き出し、前後のテーパーが急になります（ブラシの摩耗に相当。Kegel は「摩耗したブラシは油を手前で吐き出し、テーパーが急になる」と説明しています）。USBC Ball Motion Study の実測（2–2 を 6 ロード 8 ft まで、49 ft までバフ → 8/32/47 ft で 30/8/5 units）には、倍率 1.3 前後が合います。<br>ブラシ開始位置より手前では、ブラシの回転が止まっている分だけ塗布が減るとし、ファウルラインで 0、開始位置で通常になる直線で近似しています（仮定）。<br>横方向のなじみ：バッファーブラシの毛先がオイルを隣のボードへ広げる効果を、ガウス分布（σ ボード）で近似します。既定値 1.5 は、Kegel が公開している実測テープの横断面（2015 US Open、EBT Masters 2012）で、境目が 3〜5 ボードかけてなめらかに変わる様子に合わせた値です（目視での当てはめ）。ガターより外に押し出された分は失われます。</p>
@@ -521,12 +522,64 @@ function blendBoards(g, sigma) {
   return out;
 }
 
+// Local imprint (default): measured tapes show plateaus that follow the load steps, a gradual
+// taper behind the last stream and a cliff where the brush lifts. So a fraction LOCAL_A of the oil lands
+// where it is sprayed (smoothed over about one head pass, ~2 ft); the rest stays in the buffer brush and is
+// laid down at LOCAL_K per ft until the brush lifts (pattern end forward, reverse brush drop backward).
+// LOCAL_K = 0.05/ft reproduces the USBC Ball Motion Study tapes (2-2 × 6 loads to 8 ft, buffed to 49 ft:
+// 30/8/5 units at 8/32/47 ft → model 30/8.8/4.1). LOCAL_A is set by eye to the Kegel 3D tape graphs.
+// Before the brush turn-on point the brush is still spinning up: lay-down ramps up from 0.
+// Crosslane: buffer brush blending (Gaussian σ boards). The brush carries over from lane to lane.
+const LOCAL_A = 0.7, LOCAL_K = 0.05;
+function localGrids(p, brushOnFt, sigma, lanes = 3, kmult = 1) {
+  const D = Math.min(p.distance, NF);
+  const rbd = Math.min(p.reverseBrushDrop || D, D);
+  const smooth = (g, w) => g.map((row) => {
+    const out = new Array(NF).fill(0), h = w / 2;
+    for (let f = 0; f < NF; f++) {
+      const v = row[f]; if (!v) continue;
+      const lo = f + 0.5 - h, hi = f + 0.5 + h;
+      for (let t = Math.max(0, Math.floor(lo)); t <= Math.min(NF - 1, Math.floor(hi)); t++) {
+        const ov = Math.min(hi, t + 1) - Math.max(lo, t);
+        if (ov > 0) out[t] += v * ov / w;
+      }
+    }
+    return out;
+  });
+  const sF = smooth(deposit(p.loads.filter((l) => l.dir === "F")), 2);
+  const sR = smooth(deposit(p.loads.filter((l) => l.dir === "R")), 2);
+  const k = LOCAL_K * kmult;
+  const ramp = (f) => brushOnFt > 0 ? Math.min(1, (f + 0.5) / brushOnFt) : 1;
+  const gF = zeros(), gR = zeros();
+  for (let b = 0; b < NB; b++) {
+    let V = 0;
+    for (let lane = 0; lane < lanes; lane++) {
+      const oF = gF[b], oR = gR[b];
+      oF.fill(0); oR.fill(0);
+      for (let f = 0; f < D; f++) {                      // forward 0 → D
+        const r = ramp(f), loc = LOCAL_A * r * sF[b][f];
+        V += sF[b][f] - loc;
+        const d = k * r * V; V -= d; oF[f] = loc + d;
+      }
+      for (let f = D - 1; f >= 0; f--) {                 // reverse D → 0 (brush down below the drop point)
+        if (f >= rbd) { V += sR[b][f]; continue; }
+        const r = ramp(f), loc = LOCAL_A * r * sR[b][f];
+        V += sR[b][f] - loc;
+        const d = k * r * V; V -= d; oR[f] = loc + d;
+      }
+    }
+  }
+  return { gF: blendBoards(gF, sigma), gR: blendBoards(gR, sigma) };
+}
+
 const modelName = () => document.querySelector("input[name=model]:checked").value;
 function rebuild() {
   const p = state.pattern;
   if (!p) return;
   let gF, gR;
-  if (modelName() === "hooper") {
+  if (modelName() === "local") {
+    ({ gF, gR } = localGrids(p, Number($("brushOn").value) / 12, Number($("sigma").value), Number($("lanes").value), Number($("k2m").value)));
+  } else if (modelName() === "hooper") {
     ({ gF, gR } = hooperGrids(p, Number($("brushOn").value) / 12, Number($("lanes").value), Number($("k2m").value), Number($("sigma").value)));
   } else {
     gF = deposit(p.loads.filter((l) => l.dir === "F"));
@@ -1159,7 +1212,7 @@ function renderZoneScreen() {
     `前進時の塗布終端: ${fmt(tot.appliedEnd)} フィート`,
     `リバースのブラシ下降: ${p.reverseBrushDrop ? `${p.reverseBrushDrop} フィート` : "–"}`,
     `積算レシオ（左 / 右）: ${fmt(tot.left, 2)} / ${fmt(tot.right, 2)}${p.sheet && p.sheet.ratio ? `（シート記載 ${p.sheet.ratio}）` : ""}`,
-    `塗布モデル: ${modelName() === "hooper" ? `ブラシ 2 段（Hooper 2023）・ブラシ開始 ${$("brushOn").value} in・k₂×${Number($("k2m").value).toFixed(2)}・${$("lanes").value} レーン目` : "単純計算（ロードを区間に均一）"}`
+    `塗布モデル: ${modelName() === "hooper" ? `ブラシ 2 段（Hooper 2023）・ブラシ開始 ${$("brushOn").value} in・k₂×${Number($("k2m").value).toFixed(2)}・${$("lanes").value} レーン目` : modelName() === "local" ? `局所塗布・ブラシ開始 ${$("brushOn").value} in・横 σ ${Number($("sigma").value).toFixed(1)}` : "単純計算（ならし無し）"}`
   ].map((t) => `<div>${t}</div>`).join("");
   $("zTables").innerHTML = zs.map((z, i) => `
     <div class="zone-table"><table>
@@ -1570,7 +1623,7 @@ function drawLaneView() {
   $("lLegend").innerHTML = ($("lBuffer").checked ? `<span><span class="sw" style="background:rgb(${L.bufferColor.join(",")})"></span>バッファーゾーン（${fmt(L.th[0])} ${unitLabel()} 未満・塗布なし、0–${p.distance} ft）</span>` : "") + L.colors.map((col, i) => {
     const lo = L.th[i], hi = L.th[i + 1];
     return `<span><span class="sw" style="background:rgb(${col.join(",")})"></span>${fmtTh(lo)}${hi !== undefined ? `–${fmtTh(hi)}` : " 以上"} ${unitLabel()}</span>`;
-  }).join("") + "" + `<span>（表示：${document.querySelector("input[name=comp]:checked").value === "F" ? "フォワード" : document.querySelector("input[name=comp]:checked").value === "R" ? "リバース" : "合計"}${modelName() === "hooper" ? "・ブラシ 2 段モデル" : "・単純計算"}）</span>`;
+  }).join("") + "" + `<span>（表示：${document.querySelector("input[name=comp]:checked").value === "F" ? "フォワード" : document.querySelector("input[name=comp]:checked").value === "R" ? "リバース" : "合計"}${modelName() === "hooper" ? "・ブラシ 2 段モデル" : modelName() === "local" ? "・局所塗布" : "・単純計算"}）</span>`;
 }
 
 let laneRaf = 0;
