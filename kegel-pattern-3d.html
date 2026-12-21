@@ -192,7 +192,7 @@
       <label class="row">ブラシの吐き出し率（倍率） <output id="k2mOut"></output><input id="k2m" type="range" min="0.5" max="2" step="0.05" value="1"></label>
       <label class="row">横方向のなじみ（σ、ボード） <output id="sigmaOut"></output><input id="sigma" type="range" min="0" max="3" step="0.1" value="1.5"></label>
       <label class="row">続けて塗るレーン数 <output id="lanesOut"></output><input id="lanes" type="range" min="1" max="10" step="1" value="3"></label>
-      <p class="note"><b>ゾーン準拠モデル（既定）</b>：パターンは「ゾーン」の集まりです。ゾーンはプログラムが一つの横断形を塗る区間で、その中では各ボードの量が長さ方向に一定です。Brunswick はパターンをこの形（ゾーン終端距離と、ボードごとの units）で定義しています。Kegel のロード表も、各ロードが開始〜終了距離で一様に塗られるので同じ構造です。そこで、ロードの量をその区間に一様に置き、バッファーブラシの働きは次の二つだけとしています。<br>① ゾーンの境目をなだらかにする。<br>② 最後のロードの先からパターン長まで油を引き伸ばす。<br>噴霧量の 80 % がいったんブラシに入り、ブラシは前進で保持量の 5 %/ft、後退で 2 %/ft をレーンに置きます。ブラシは前のレーンで濡れた状態で来る（定常状態）ので、ゾーンの頭から設計どおりの量が出て、手前で徐々に増えることはありません。ボードごとの総量はロード表の量に一致させています。係数は Kegel 公開の Turnpike 塗りたてテープ（8 点、誤差 平均 24 %・最大 41 %）と USBC Ball Motion Study（30/8.8/4.9 units、実測 30/8/5）に合わせました。<br>ブラシ開始位置（既定 30 インチ）より手前は、直接載る 20 % だけになります。「続けて塗るレーン数」を 1 にすると、乾いたブラシで塗り始める 1 レーン目になります。<br><b>旧ブラシモデル</b>：注油側からブラシへの受け渡しに約 8 ft の遅れ（0.13/ft）を入れたものです。テープ 8 点の誤差は平均 14 % と小さくなります。しかし、Hooper (2023) の実測値（3.9/ft、ほぼ即時）とかけ離れており、ゾーンの頭で量が徐々に増えてゾーンの構造が崩れるため、既定から外しました。<br>「ブラシ 2 段モデル（Hooper 2023）」も選べますが、Turnpike の 39 ft で実測の約 2 倍、USBC の 47 ft で約 2.6 倍と、奥が多すぎます。</p>
+      <p class="note"><b>ゾーン準拠モデル（既定）</b>：パターンは「ゾーン」の集まりです。ゾーンはプログラムが一つの横断形を塗る区間で、その中では各ボードの量が長さ方向に一定です。Brunswick はパターンをこの形（ゾーン終端距離と、ボードごとの units）で定義しています。Kegel のロード表も、各ロードが開始〜終了距離で一様に塗られるので同じ構造です。そこで、ロードの量をその区間に一様に置き、バッファーブラシの働きは次の二つだけとしています。<br>① ゾーンの境目をなだらかにする。<br>② 最後のロードの先からパターン長まで油を引き伸ばす。<br>噴霧量の 80 % がいったんブラシに入り、ブラシは前進で保持量の 5 %/ft、後退で 2 %/ft をレーンに置きます。ブラシは前のレーンで濡れた状態で来る（定常状態）ので、ゾーンの頭から設計どおりの量が出て、手前で徐々に増えることはありません。ボードごとの総量はロード表の量に一致させています。係数は Kegel 公開の Turnpike 塗りたてテープ（8 点、誤差 平均 24 %・最大 41 %）と USBC Ball Motion Study（30/8.8/4.9 units、実測 30/8/5）に合わせました。<br>ブラシ開始位置（既定 30 インチ）より手前は、直接載る 20 % だけになります。「続けて塗るレーン数」を 1 にすると、乾いたブラシで塗り始める 1 レーン目になります。<br><b>Brunswick のパターン</b>（Authority22/Envoy）：39 本のインジェクターが 1 枚ずつ、1.2 インチごとにレーンへ直接噴射します。取扱説明書では「ゾーン終端の 1 ft 手前のテープが設定 units と一致する」ことで検証すると定めています。そのためブラシのならしを弱くしています（30 % がブラシ経由、前進 20 %/ft、後退 8 %/ft、横方向は σ の 1/3）。NCAA3 では検証点での設定値との差は平均 4.6 % です。最後のゾーンを 1〜3 units にすると「注油せず往復でバフ」、0 にすると「前進のみバフ」です（取扱説明書 7 章）。どちらも油は置きません。<br><b>旧ブラシモデル</b>：注油側からブラシへの受け渡しに約 8 ft の遅れ（0.13/ft）を入れたものです。テープ 8 点の誤差は平均 14 % と小さくなります。しかし、Hooper (2023) の実測値（3.9/ft、ほぼ即時）とかけ離れており、ゾーンの頭で量が徐々に増えてゾーンの構造が崩れるため、既定から外しました。<br>「ブラシ 2 段モデル（Hooper 2023）」も選べますが、Turnpike の 39 ft で実測の約 2 倍、USBC の 47 ft で約 2.6 倍と、奥が多すぎます。</p>
     </fieldset>
 
     <p class="note">板番号は Kegel の表記に合わせ、左ガターを 1、右ガターを 39 としています（右投げの「1 枚目」は 39）。1 unit = 0.419 µL/板・ft（Brunswick 公式パターンシートの「ゾーン量 mL ＝ units × 板数 × ft」から逆算した値。実測テープからの較正値 Turnpike 0.36〜0.44、USBC 0.42 とも一致）。</p>
@@ -407,8 +407,19 @@ function parseBrunswick(text, name) {
   if (!zones.length) throw new Error("ゾーンがありません");
   zones.sort((a, b) => a.end - b.end);
   const distance = zones[zones.length - 1].end;
+  // Authority22 manual (Section 7): the last zone is a buff zone. 1–3 units on a board there mean "buff both ways
+  // without injecting conditioner"; all 0 means the brush buffs it on the forward pass only (it lowers again at
+  // the next-to-last zone on the way back). So no oil is laid in such a last zone.
+  let reverseBrushDrop = distance;
+  if (zones.length > 1) {
+    const last = zones[zones.length - 1], mx = Math.max(...last.units);
+    if (mx <= 3) {
+      if (mx === 0) reverseBrushDrop = zones[zones.length - 2].end;
+      last.buff = true; last.units = last.units.map(() => 0);
+    }
+  }
   return { name: name || "貼り付けたパターン（Brunswick ゾーン）", source: "貼り付け（Brunswick ゾーン形式）", url: "",
-    distance, reverseBrushDrop: distance, sheet: { brunswick: zones }, loads: brunswickZonesToLoads(zones) };
+    distance, reverseBrushDrop, machine: "brunswick", sheet: { brunswick: zones }, loads: brunswickZonesToLoads(zones) };
 }
 const BRUNSWICK_SAMPLES = [{
   name: "Brunswick 2026-27 NCAA3（Authority22・ゾーン定義）",
@@ -627,6 +638,12 @@ function brushGrids(p, brushOnFt, sigma, lanes = 3, kmult = 1) {
 //  - before the brush turn-on point only the direct share lands; per board the total equals the program volume
 // Fitted to the Turnpike tapes (8 points, mean 24 %, worst 41 %) and the USBC tapes (30/8.8/4.9 vs 30/8/5).
 const ZONE = { c: 0.8, k: 0.05, kr: 0.02 };
+// Brunswick Authority22/Envoy: 39 injectors (one per board) pulse conditioner straight onto the lane every 1.2 in,
+// and the manual's verification rule is that a tape 1 ft before a zone's end reads the programmed units. So the
+// brush blends far less than on a Kegel (oil sprayed onto the transfer brush): 30 % through the brush, 20 %/ft
+// forward, 8 %/ft back, crosslane σ one third of the slider. NCAA3: mean 4.6 % off the programmed units at the
+// verification points; the buff zone keeps a taper (centre ≈ 6 units at 37 ft).
+const ZONE_BRUNSWICK = { c: 0.3, k: 0.2, kr: 0.08, sigmaScale: 1 / 3 };
 function uniformDeposit(loads) {
   const g = zeros();
   for (const l of loads) {
@@ -645,7 +662,9 @@ function zoneGrids(p, brushOnFt, sigma, lanes = 3, kmult = 1) {
   const D = Math.min(p.distance, NF), rbd = Math.min(p.reverseBrushDrop || D, D);
   const sF = uniformDeposit(p.loads.filter((l) => l.dir === "F"));
   const sR = uniformDeposit(p.loads.filter((l) => l.dir === "R"));
-  const c = ZONE.c, k = ZONE.k * kmult, kr = ZONE.kr * kmult;
+  const Z = p.machine === "brunswick" ? ZONE_BRUNSWICK : ZONE;
+  if (Z.sigmaScale) sigma *= Z.sigmaScale;
+  const c = Z.c, k = Z.k * kmult, kr = Z.kr * kmult;
   const gF = zeros(), gR = zeros();
   for (let b = 0; b < NB; b++) {
     let f0 = 0; while (f0 < D - 1 && sF[b][f0] <= 0) f0++;
