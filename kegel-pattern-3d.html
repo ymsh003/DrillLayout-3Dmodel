@@ -220,7 +220,8 @@
           <div>
             <div class="seg"><label><input type="radio" name="lThresh" value="rel"> 段階＝このパターンの最大値で等分</label></div>
             <div class="seg"><label><input type="radio" name="lThresh" value="abs" checked> 段階＝固定の units（パターン間で比較）</label></div>
-            <div class="seg" style="margin-top:6px"><label><input type="radio" name="lShape" value="smooth" checked> なめらかな輪郭（補間）</label></div>
+            <div class="seg" style="margin-top:6px"><label><input type="radio" name="lShape" value="surface" checked> 連続した面（高さ＝オイル量）</label></div>
+            <div class="seg"><label><input type="radio" name="lShape" value="smooth"> 段（等高線で切った層）</label></div>
             <div class="seg"><label><input type="radio" name="lShape" value="block"> ボード×1 ft のブロック（元の格子）</label></div>
           </div>
           <div>
@@ -230,7 +231,7 @@
           </div>
         </div>
         <div class="legend" id="lLegend"></div>
-        <p class="note">ドラッグで視点を回転、ホイールで寄る／引く。オイルは量に応じて段階化し、各段を高さのある半透明の層として盛り上げて描いています（厚みは誇張）。値はロード表から再構成した塗布量で、実測テープではありません。<br>なめらかな輪郭は、ボード中心・1 ft ごとの値を双線形補間して等高線で段を切ったものです。<br><b>バッファーゾーン</b>＝ファウルラインからパターン長までのブラシが通る範囲のうち、オイルが噴霧されない部分（外側のボード、塗布終了より奥など）。同じカラースケールの最も淡い色の薄い層として描き、その上にオイルの段が載ります。</p>
+        <p class="note">ドラッグで視点を回転、ホイールで寄る／引く。値はロード表から再構成した塗布量で、実測テープではありません。<br><b>連続した面</b>（既定）：ボード中心・1 ft ごとの値をなめらかに補間し、高さと色をオイル量そのものに比例させた面です（厚みは誇張）。色は凡例の段の色の間を連続的に変化します。<br><b>段</b>：同じ値を凡例のしきい値（等高線）で切った層です。値がしきい値付近で平らに続く所（例：外側のボードが約 40 units で横ばい）では、境界線がわずかな差で大きく動くため階段状に見えます。これは表示上の量子化で、オイル分布そのものの段差ではありません。<br><b>バッファーゾーン</b>＝ファウルラインからパターン長までのブラシが通る範囲のうち、オイルが噴霧されない部分（外側のボード、塗布終了より奥など）。同じカラースケールの最も淡い色の薄い層として描き、その上にオイルが載ります。</p>
       </section>
     </div>
 
@@ -1476,6 +1477,95 @@ function drawOilSmooth(o, C, L, zOf, shade) {
   });
 }
 
+// Catmull-Rom up-sampling (C1, so shading has no seams every foot / board); each value is clamped to the
+// range of its four nearest samples so no overshoot appears at the pattern end or at load edges.
+function oilFieldSmooth(up) {
+  const g = state.grid;
+  const nx = NB + 2, ny = NF + 1;
+  const at = (i, j) => { i = Math.max(0, Math.min(nx - 1, i)); j = Math.max(0, Math.min(ny - 1, j)); return i < 1 || i > NB ? 0 : g[i - 1][Math.max(0, Math.min(NF - 1, j - 1))]; };
+  const cr = (p0, p1, p2, p3, t) => 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+  const X = (nx - 1) * up + 1, Y = (ny - 1) * up + 1;
+  const v = new Float32Array(X * Y);
+  for (let i = 0; i < X; i++) for (let j = 0; j < Y; j++) {
+    const fi = i / up, fj = j / up, i0 = Math.min(Math.floor(fi), nx - 2), j0 = Math.min(Math.floor(fj), ny - 2), tx = fi - i0, ty = fj - j0;
+    const col = (ii) => cr(at(ii, j0 - 1), at(ii, j0), at(ii, j0 + 1), at(ii, j0 + 2), ty);
+    let x = cr(col(i0 - 1), col(i0), col(i0 + 1), col(i0 + 2), tx);
+    const a = at(i0, j0), b = at(i0 + 1, j0), c = at(i0, j0 + 1), d = at(i0 + 1, j0 + 1);
+    x = Math.max(Math.min(a, b, c, d), Math.min(Math.max(a, b, c, d), x));
+    v[i * Y + j] = x;
+  }
+  const wx = (i) => boardX(i / up);
+  const wy = (j) => { const t = j / up; return t <= 1 ? t * 0.5 : t - 0.5; };
+  return { v, X, Y, wx, wy };
+}
+
+// continuous surface: height and colour follow the (bilinearly up-sampled) value itself, so a flat plateau
+// stays flat and nothing jumps where a plateau sits close to a band threshold (terraces do that).
+function surfaceGeometry(L) {
+  const key = state.grid, thKey = L.th.join(",");
+  const G = state.laneSurf;
+  if (G && G.key === key && G.thKey === thKey) return G.quads;
+  const { v, X, Y, wx, wy } = oilFieldSmooth(3);
+  const n = L.n, th = L.th;
+  const top = th[n - 1] + (n > 1 ? th[n - 1] - th[n - 2] : th[0]);     // value drawn at full height
+  const frac = (x) => {                                                  // fractional band index, 0 at th[0], −1 at 0
+    if (x < th[0]) return -1 + Math.max(0, x) / th[0];                 // −1…0: buffer colour → first band
+    for (let k = 0; k < n - 1; k++) if (x < th[k + 1]) return k + (x - th[k]) / (th[k + 1] - th[k]);
+    return Math.min(n - 1 + (x - th[n - 1]) / (top - th[n - 1]), n);
+  };
+  const colAt = (t) => {                                                 // interpolate the band colours
+    const c = L.colors;
+    if (t < 0) { const u = t + 1; return L.bufferColor.map((a, m) => a + (c[0][m] - a) * u); }
+    const i = Math.max(0, Math.min(c.length - 1, Math.floor(t))), j = Math.min(c.length - 1, i + 1), u = Math.max(0, Math.min(1, t - i));
+    return c[i].map((a, m) => a + (c[j][m] - a) * u);
+  };
+  const quads = [];
+  for (let i = 0; i < X - 1; i++) for (let j = 0; j < Y - 1; j++) {
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+    const val = c.map(([a, b]) => v[a * Y + b]);
+    if (Math.max(...val) <= 0.01 * th[0]) continue;                     // no oil at all: the buffer layer shows
+    const h = val.map((x) => Math.min(x, top) / top);                    // 0..1 of full height
+    const H2 = (a, b) => Math.min(v[Math.max(0, Math.min(X - 1, a)) * Y + Math.max(0, Math.min(Y - 1, b))], top) / top;
+    // slope over ±1 board / ±1 ft (box-averaged) so the shading is smooth, not speckled
+    let gx = 0, gy = 0;
+    for (let d = -1; d <= 2; d++) { gx += H2(i + 4, j + d) - H2(i - 3, j + d); gy += H2(i + d, j + 4) - H2(i + d, j - 3); }
+    gx /= 4; gy /= 4;
+    const lit = 0.88 + 0.12 * Math.max(-1, Math.min(1, (-gx * 0.5 - gy * 1.2) * 2.5));   // lit from the bowler's front-left
+    quads.push({ pts: c.map(([a, b]) => [wx(a), wy(b)]), h, t: frac(val.reduce((x, y) => x + y, 0) / 4), tn: frac((val[0] + val[1]) / 2), tf: frac((val[2] + val[3]) / 2), lit });
+  }
+  state.laneSurf = { key, thKey, quads, colAt };
+  return quads;
+}
+
+function drawOilSurface(o, C, L, z0, zTop, shade) {
+  const quads = surfaceGeometry(L), colAt = state.laneSurf.colAt;
+  const H = zTop - z0;
+  const list = [];
+  for (const q of quads) {
+    const cx = (q.pts[0][0] + q.pts[2][0]) / 2, cy = (q.pts[0][1] + q.pts[2][1]) / 2;
+    const d = C.cam([cx, cy, z0])[2];
+    if (d >= 0.4) list.push([q, d]);
+  }
+  list.sort((a, b) => b[1] - a[1]);
+  o.lineWidth = 1; o.lineJoin = "round";
+  for (const [q, ] of list) {
+    const pr = C.poly(q.pts.map(([x, y], m) => [x, y, z0 + q.h[m] * H]));
+    if (!pr) continue;
+    // fill + stroke in the same colour (0.5 px all round along each edge's normal) so neighbours overlap: no anti-aliasing seams
+    o.beginPath();
+    pr.forEach(([x, y], m) => (m ? o.lineTo(x, y) : o.moveTo(x, y)));
+    o.closePath();
+    // a quad that covers several pixels gets a gradient foul-line edge → pin edge, so colour has no steps
+    const nx = (pr[0][0] + pr[1][0]) / 2, ny = (pr[0][1] + pr[1][1]) / 2, fx = (pr[2][0] + pr[3][0]) / 2, fy = (pr[2][1] + pr[3][1]) / 2;
+    if (Math.abs(q.tn - q.tf) > 0.02 && Math.hypot(fx - nx, fy - ny) > 1.5) {
+      const gr = o.createLinearGradient(nx, ny, fx, fy);
+      gr.addColorStop(0, shade(colAt(q.tn), q.lit)); gr.addColorStop(1, shade(colAt(q.tf), q.lit));
+      o.fillStyle = gr;
+    } else o.fillStyle = shade(colAt(q.t), q.lit);
+    o.strokeStyle = o.fillStyle; o.fill(); o.stroke();
+  }
+}
+
 // buffer zone: the whole brushed area (all boards, foul line → pattern distance)
 // is a thin base layer in the lowest colour of the same palette; oil terraces sit on it,
 // so what stays visible is exactly the part of the pattern where no oil is sprayed.
@@ -1608,9 +1698,10 @@ function drawLaneView() {
   o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, off.width, off.height);
   o.setTransform(dpr, 0, 0, dpr, 0, 0);
   const shade = (col, m) => `rgb(${col.map((v) => Math.min(255, Math.round(v * m))).join(",")})`;
-  const smooth = document.querySelector("input[name=lShape]:checked").value === "smooth";
+  const shape = document.querySelector("input[name=lShape]:checked").value;
   if (showBuf) drawBufferSlab(o, C, L.bufferColor, lowZ, bufTop, Math.min(p.distance, NF), shade);
-  if (smooth) drawOilSmooth(o, C, L, zOf, shade);
+  if (shape === "surface") drawOilSurface(o, C, L, bufTop, zOf(L.n), shade);
+  else if (shape === "smooth") drawOilSmooth(o, C, L, zOf, shade);
   else drawOilBlocks(o, C, L, zOf, shade, step);
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
