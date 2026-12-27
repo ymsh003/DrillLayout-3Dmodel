@@ -5,340 +5,93 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kegel Pattern 3D</title>
   <style>
-    :root {
-      color-scheme: dark;
-      --bg: #0f1217;
-      --panel: #171c23;
-      --line: #303846;
-      --text: #eef3f8;
-      --muted: #9ca8b6;
-      --accent: #58d7e6;
-      --center: #ffd166;
-      --track: #58d7e6;
-      --outside: #ff7eb6;
-      --board: #b986ff;
-    }
+    :root { color-scheme: dark; --bg: #0f1217; --panel: #171c23; --line: #303846; --text: #eef3f8; --muted: #9ca8b6; --accent: #58d7e6; }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: var(--bg);
-      color: var(--text);
-      font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-    .app { display: grid; grid-template-columns: 320px 1fr; min-height: 100vh; }
-    aside { padding: 16px; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; max-height: 100vh; position: sticky; top: 0; }
-    main { padding: 16px; min-width: 0; display: grid; gap: 14px; align-content: start; }
-    h1 { margin: 0 0 2px; font-size: 18px; }
-    h2 { margin: 0 0 8px; font-size: 14px; }
-    .sub { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
-    fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 0 0 12px; }
-    legend { padding: 0 6px; font-weight: 700; }
-    label.row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin-bottom: 8px; font-size: 13px; }
-    label.row input[type=range] { grid-column: 1 / -1; width: 100%; }
-    output { color: var(--accent); font-variant-numeric: tabular-nums; }
-    select, input[type=search], textarea {
-      width: 100%; background: #0f1217; color: var(--text);
-      border: 1px solid var(--line); border-radius: 6px; padding: 6px; font: inherit;
-    }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .app { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+    aside { padding: 16px; background: var(--panel); border-right: 1px solid var(--line); }
+    main { padding: 16px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+    h1 { margin: 0 0 12px; font-size: 18px; }
+    h2 { margin: 0 0 8px; font-size: 15px; }
+    select, input, textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px; font: inherit; }
     select { margin-top: 6px; }
-    textarea { min-height: 90px; font: 12px/1.4 ui-monospace, monospace; }
-    button {
-      background: #223040; color: var(--text); border: 1px solid var(--line);
-      border-radius: 6px; padding: 5px 10px; font: inherit; cursor: pointer;
-    }
+    textarea { min-height: 80px; font: 12px/1.4 ui-monospace, monospace; margin-top: 12px; }
+    button { background: #223040; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; font: inherit; cursor: pointer; }
     button:hover { border-color: var(--accent); }
-    .seg { display: flex; flex-wrap: wrap; gap: 6px; }
-    .seg label { display: flex; align-items: center; gap: 4px; font-size: 13px; }
-    .check { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-bottom: 6px; }
     .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    canvas { display: block; width: 100%; }
-    #view { height: 520px; cursor: grab; touch-action: none; }
-    #view.dragging { cursor: grabbing; }
-    .chart { height: 260px; }
+    .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .views { display: flex; gap: 6px; flex-wrap: wrap; }
+    #laneView { display: block; width: 100%; height: 600px; border-radius: 6px; cursor: grab; touch-action: none; }
+    .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; margin-top: 8px; }
+    .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
     .note { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
-    .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
-    .stats div { font-size: 12px; color: var(--muted); }
-    .stats b { display: block; font-size: 17px; color: var(--text); font-variant-numeric: tabular-nums; }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
-    th, td { border-bottom: 1px solid var(--line); padding: 3px 6px; text-align: right; }
+    .err { color: #ff8a95; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
     th { color: var(--muted); font-weight: 600; }
-    td:first-child, th:first-child { text-align: left; }
-    .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); margin-top: 6px; }
-    .legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 4px; }
-    .tip {
-      position: fixed; pointer-events: none; background: rgba(15,18,23,.92); border: 1px solid var(--line);
-      border-radius: 6px; padding: 4px 8px; font-size: 12px; display: none; z-index: 10;
-    }
-    .views { display: flex; gap: 6px; margin-top: 8px; }
-    .err { color: #ff8a8a; font-size: 12px; }
-    a { color: var(--accent); }
-
-    /* ---- zone screen ---- */
-    .tabs { display: flex; gap: 6px; }
-    .tabs button.on { border-color: var(--accent); background: #2b4256; }
-    .zone-screen {
-      background: #0b3b70; color: #fff; border-radius: 8px; padding: 14px 16px 18px;
-      max-width: 760px; width: 100%; margin: 0 auto; box-shadow: 0 0 0 1px #1d4f88 inset;
-    }
-    .zone-screen h3 { margin: 0; font-size: 22px; letter-spacing: .5px; }
-    .zone-meta { font-size: 11px; font-weight: 700; margin: 2px 0 10px 54px; line-height: 1.35; }
-    .zone-cap { text-align: center; font-size: 13px; margin: 2px 0 4px; }
-    .zone-screen canvas { width: 100%; }
-    #zoneStrip { height: 170px; }
-    #zoneBar { height: 34px; margin-top: 2px; }
-    #zone3d { height: 340px; margin-top: 12px; }
-    .zone-bar-cap { font-size: 11px; margin-top: 6px; }
-    .zone-info { margin: 14px 0 0; font-size: 14px; line-height: 1.55; }
-    .zone-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 6px; margin-top: 22px; }
-    .zone-table { border: 1px solid #8fb2d8; padding: 4px 8px 6px; font-size: 13px; }
-    .zone-table table { font-size: 13px; }
-    .zone-table th, .zone-table td { border: 0; padding: 1px 4px; color: #fff; text-align: right; font-weight: 400; }
-    .zone-table th:first-child, .zone-table td:first-child { text-align: left; }
-    .zone-table thead th { color: #fff; }
-    .zone-table .zn { color: #cfe0f4; white-space: nowrap; }
-    .zone-tables { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-    .zone-grid { grid-column: 1 / -1; overflow-x: auto; margin-top: 10px; }
-    .zone-grid table { border-collapse: collapse; font-size: 10.5px; }
-    .zone-grid th, .zone-grid td { border: 1px solid #5c86b8; padding: 2px 3px; color: #fff; text-align: center; font-weight: 400; min-width: 22px; }
-    .zone-table .zr { display: block; font-size: 10px; color: #b9cde6; }
-    .zone-note { color: #b9cde6; font-size: 11px; margin-top: 10px; }
-
-    /* ---- lane view ---- */
-    .lane-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-    .lane-head h2 { margin: 0; }
-    #laneView { height: 620px; border-radius: 6px; cursor: grab; touch-action: none; }
-    #laneView.dragging { cursor: grabbing; }
-    .lane-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 18px; margin-top: 10px; }
-    .legend .sw { display: inline-block; width: 14px; height: 10px; vertical-align: middle; margin-right: 4px; border-radius: 2px; }
-    @media (max-width: 980px) {
-      .app { grid-template-columns: 1fr; }
-      aside { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
-      .grid2 { grid-template-columns: 1fr; }
-    }
+    .wrap { overflow-x: auto; }
+    @media (max-width: 800px) { .app { grid-template-columns: 1fr; } #laneView { height: 420px; } }
   </style>
 </head>
 <body>
 <div class="app">
   <aside>
-    <h1>Kegel パターン 3D</h1>
-    <div class="sub">ロード表からオイル分布を再構成し、幅方向とレーン長方向の減衰を可視化します</div>
-
-    <fieldset>
-      <legend>パターン</legend>
-      <input id="search" type="search" placeholder="名前で絞り込み（例: Shark, PWBA, 全日本）">
-      <select id="pattern" size="8"></select>
-      <div class="note" id="count"></div>
-    </fieldset>
-
-    <fieldset>
-      <legend>ロード表を貼り付け</legend>
-      <textarea id="paste" placeholder="Kegel Pattern Library の JSON（/api/v1/patterns/{id} の応答）&#10;または 1 行 1 ロードの CSV:&#10;F,3,37,2,50,0,4.2&#10;（方向,開始板,終了板,ロード数,µL,開始ft,終了ft）"></textarea>
-      <div class="views">
-        <input id="pasteDistance" type="search" placeholder="パターン長 ft（CSV 時）" style="flex:1">
-        <button id="loadPaste">読み込む</button>
-      </div>
-      <div class="err" id="pasteErr"></div>
-    </fieldset>
-
-    <fieldset>
-      <legend>表示</legend>
-      <div class="seg" style="margin-bottom:8px">
-        <label><input type="radio" name="comp" value="total" checked> 合計</label>
-        <label><input type="radio" name="comp" value="F"> フォワード</label>
-        <label><input type="radio" name="comp" value="R"> リバース</label>
-      </div>
-      <div class="seg" style="margin-bottom:8px">
-        <label><input type="radio" name="unit" value="units" checked> units</label>
-        <label><input type="radio" name="unit" value="ul"> µL/板・ft</label>
-      </div>
-      <div class="seg" style="margin-bottom:8px">
-        <label><input type="radio" name="mode" value="bars" checked> セル（段差）</label>
-        <label><input type="radio" name="mode" value="surface"> 曲面</label>
-      </div>
-      <label class="check"><input type="checkbox" id="contours" checked> 等高線（最大値の 75/50/25%）</label>
-      <label class="row">高さの誇張 <output id="zscaleOut"></output><input id="zscale" type="range" min="0.2" max="4" step="0.1" value="1.4"></label>
-      <label class="row">幅の誇張 <output id="xscaleOut"></output><input id="xscale" type="range" min="1" max="8" step="0.5" value="4"></label>
-      <div class="views">
-        <button data-view="oblique">斜め</button>
-        <button data-view="top">真上</button>
-        <button data-view="foul">手前から</button>
-        <button data-view="side">真横</button>
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>ゾーン</legend>
-      <label class="row" style="grid-template-columns:1fr">ゾーンの終端距離 ft（カンマ区切り）<input id="zones" type="search" placeholder="空欄＝ロード表の切れ目"></label>
-      <div class="views" style="margin-top:0"><button id="zonesAuto">ロード表の切れ目から自動</button></div>
-      <label class="check" style="margin-top:8px"><input type="checkbox" id="zoneAvg" checked> 上面図をゾーンの設計値で塗る（外すとブラシ後）</label>
-    </fieldset>
-
-    <fieldset>
-      <legend>断面</legend>
-      <label class="row">距離（幅方向の断面） <output id="distOut"></output><input id="dist" type="range" min="0" max="59" step="1" value="22"></label>
-      <label class="row">板（長さ方向の断面） <output id="boardOut"></output><input id="board" type="range" min="1" max="39" step="1" value="10"></label>
-      <label class="check"><input type="checkbox" id="normalize"> グラフを正規化（%）</label>
-    </fieldset>
-
-    <fieldset>
-      <legend>塗布モデル（Kegel Lane Walker）</legend>
-      <div class="seg"><label><input type="radio" name="model" value="zone" checked> ゾーン準拠モデル（既定）</label></div>
-      <div class="seg"><label><input type="radio" name="model" value="brush"> 旧ブラシモデル（受け渡しの遅れあり・参考）</label></div>
-      <div class="seg"><label><input type="radio" name="model" value="hooper"> ブラシ 2 段モデル（Hooper 2023）</label></div>
-      <div class="seg"><label><input type="radio" name="model" value="simple"> 単純計算（ならし無し）</label></div>
-      <label class="row">ブラシが回り始める位置 <output id="brushOnOut"></output><input id="brushOn" type="range" min="9" max="60" step="1" value="30"></label>
-      <label class="row">ブラシの吐き出し率（倍率） <output id="k2mOut"></output><input id="k2m" type="range" min="0.5" max="2" step="0.05" value="1"></label>
-      <label class="row">横方向のなじみ（σ、ボード） <output id="sigmaOut"></output><input id="sigma" type="range" min="0" max="3" step="0.1" value="1.5"></label>
-      <label class="row">続けて塗るレーン数 <output id="lanesOut"></output><input id="lanes" type="range" min="1" max="10" step="1" value="3"></label>
-      <p class="note"><b>ゾーン準拠モデル（既定）</b>：パターンは「ゾーン」の集まりです。ゾーンはプログラムが一つの横断形を塗る区間で、その中では各ボードの量が長さ方向に一定です。Brunswick はパターンをこの形（ゾーン終端距離と、ボードごとの units）で定義しています。Kegel のロード表も、各ロードが開始〜終了距離で一様に塗られるので同じ構造です。そこで、ロードの量をその区間に一様に置き、バッファーブラシの働きは次の二つだけとしています。<br>① ゾーンの境目をなだらかにする。<br>② 最後のロードの先からパターン長まで油を引き伸ばす。<br>噴霧量の 80 % がいったんブラシに入り、ブラシは前進で保持量の 5 %/ft、後退で 2 %/ft をレーンに置きます。ブラシは前のレーンで濡れた状態で来る（定常状態）ので、ゾーンの頭から設計どおりの量が出て、手前で徐々に増えることはありません。ボードごとの総量はロード表の量に一致させています。係数は Kegel 公開の Turnpike 塗りたてテープ（8 点、誤差 平均 24 %・最大 41 %）と USBC Ball Motion Study（30/8.8/4.9 units、実測 30/8/5）に合わせました。<br>ブラシ開始位置（既定 30 インチ）より手前は、直接載る 20 % だけになります。「続けて塗るレーン数」を 1 にすると、乾いたブラシで塗り始める 1 レーン目になります。<br><b>Brunswick のパターン</b>（Authority22/Envoy）：39 本のインジェクターが 1 枚ずつ、1.2 インチごとにレーンへ直接噴射します。取扱説明書では「ゾーン終端の 1 ft 手前のテープが設定 units と一致する」ことで検証すると定めています。そのためブラシのならしを弱くしています（30 % がブラシ経由、前進 20 %/ft、後退 8 %/ft、横方向は σ の 1/3）。NCAA3 では検証点での設定値との差は平均 4.6 % です。最後のゾーンを 1〜3 units にすると「注油せず往復でバフ」、0 にすると「前進のみバフ」です（取扱説明書 7 章）。どちらも油は置きません。<br><b>旧ブラシモデル</b>：注油側からブラシへの受け渡しに約 8 ft の遅れ（0.13/ft）を入れたものです。テープ 8 点の誤差は平均 14 % と小さくなります。しかし、Hooper (2023) の実測値（3.9/ft、ほぼ即時）とかけ離れており、ゾーンの頭で量が徐々に増えてゾーンの構造が崩れるため、既定から外しました。<br>「ブラシ 2 段モデル（Hooper 2023）」も選べますが、Turnpike の 39 ft で実測の約 2 倍、USBC の 47 ft で約 2.6 倍と、奥が多すぎます。</p>
-    </fieldset>
-
-    <p class="note">板番号は Kegel の表記に合わせ、左ガターを 1、右ガターを 39 としています（右投げの「1 枚目」は 39）。1 unit = 0.419 µL/板・ft（Brunswick 公式パターンシートの「ゾーン量 mL ＝ units × 板数 × ft」から逆算した値。実測テープからの較正値 Turnpike 0.36〜0.44、USBC 0.42 とも一致）。</p>
-    <p class="note"><a href="oil-pattern.html">難易度デモ</a> ・ <a href="index.html">ドリルレイアウト</a></p>
+    <h1>オイルパターン 3D</h1>
+    <input id="search" type="search" placeholder="名前で絞り込み（例: Shark, NCAA）">
+    <select id="pattern" size="12"></select>
+    <p class="note" id="count"></p>
+    <textarea id="paste" placeholder="貼り付けて読み込み&#10;・Kegel Pattern Library の JSON&#10;・Brunswick のゾーン：1 行 1 ゾーンで「終端 ft, units…」（L1〜C20 の 20 値、または L1〜R1 の 39 値）"></textarea>
+    <button id="loadPaste" style="margin-top:6px">読み込む</button>
+    <div class="err" id="pasteErr"></div>
   </aside>
-
   <main>
-    <div class="tabs">
-      <button data-tab="lane" class="on">レーン表示</button>
-      <button data-tab="zone">ゾーン表示</button>
-      <button data-tab="detail">詳細分析（3D・減衰）</button>
-    </div>
-
-    <div id="laneTab">
-      <section class="card lane-card">
-        <div class="lane-head">
-          <h2 id="lTitle">–</h2>
-          <div class="views" style="margin-top:0">
-            <button data-lview="bowler">投球者の視点</button>
-            <button data-lview="low">低い位置から</button>
-            <button data-lview="over">俯瞰</button>
-            <button data-lview="top">真上</button>
-          </div>
-        </div>
-        <canvas id="laneView"></canvas>
-        <div class="lane-controls">
-          <label class="row">段階の数 <output id="lLevelsOut"></output><input id="lLevels" type="range" min="2" max="8" step="1" value="5"></label>
-          <label class="row">1 段の高さ（誇張） <output id="lStepOut"></output><input id="lStep" type="range" min="0" max="0.4" step="0.01" value="0.1"></label>
-          <label class="row">オイルの透明度 <output id="lAlphaOut"></output><input id="lAlpha" type="range" min="0.3" max="1" step="0.05" value="0.82"></label>
-          <div>
-            <div class="seg"><label><input type="radio" name="lThresh" value="rel"> 段階＝このパターンの最大値で等分</label></div>
-            <div class="seg"><label><input type="radio" name="lThresh" value="abs" checked> 段階＝固定の units（パターン間で比較）</label></div>
-            <div class="seg" style="margin-top:6px"><label><input type="radio" name="lShape" value="surface" checked> 連続した面（高さ＝オイル量）</label></div>
-            <div class="seg"><label><input type="radio" name="lShape" value="smooth"> 段（等高線で切った層）</label></div>
-            <div class="seg"><label><input type="radio" name="lShape" value="block"> ボード×1 ft のブロック（元の格子）</label></div>
-          </div>
-          <div>
-            <label class="check"><input type="checkbox" id="lBuffer" checked> バッファーゾーン</label>
-            <label class="check"><input type="checkbox" id="lPins" checked> ピンを表示</label>
-            <label class="check"><input type="checkbox" id="lMarks" checked> 距離の目盛りとパターン長</label>
-          </div>
-        </div>
-        <div class="legend" id="lLegend"></div>
-        <p class="note">ドラッグで視点を回転、ホイールで寄る／引く。値はロード表から再構成した塗布量で、実測テープではありません。<br><b>連続した面</b>（既定）：ボード中心・1 ft ごとの値をなめらかに補間し、高さと色をオイル量そのものに比例させた面です（厚みは誇張）。色は凡例の段の色の間を連続的に変化します。<br><b>段</b>：同じ値を凡例のしきい値（等高線）で切った層です。値がしきい値付近で平らに続く所（例：外側のボードが約 40 units で横ばい）では、境界線がわずかな差で大きく動くため階段状に見えます。これは表示上の量子化で、オイル分布そのものの段差ではありません。<br><b>バッファーゾーン</b>＝ファウルラインからパターン長までのブラシが通る範囲のうち、オイルが噴霧されない部分（外側のボード、塗布終了より奥など）。同じカラースケールの最も淡い色の薄い層として描き、その上にオイルが載ります。</p>
-      </section>
-    </div>
-
-    <div id="zoneTab" hidden>
-      <section class="zone-screen">
-        <h3 id="zName">–</h3>
-        <div class="zone-meta" id="zMeta"></div>
-        <div class="zone-cap">ゾーン詳細</div>
-        <canvas id="zoneStrip"></canvas>
-        <div class="zone-bar-cap">オイル塗布範囲（数字＝パターン長 ft、白線＝前進時の塗布終端）</div>
-        <canvas id="zoneBar"></canvas>
-        <canvas id="zone3d"></canvas>
-        <div class="zone-info" id="zInfo"></div>
-        <div class="zone-tables" id="zTables"></div>
-        <div class="zone-note" id="zNote"></div>
-      </section>
-    </div>
-
-    <div id="detailTab" hidden style="display:none;gap:14px">
     <section class="card">
-      <h2 id="title">–</h2>
-      <div class="stats" id="stats"></div>
-      <p class="note" id="source"></p>
-    </section>
-
-    <section class="card">
-      <canvas id="view"></canvas>
-      <p class="note">ドラッグで回転、ホイールで拡大縮小、カーソルを合わせると値を表示します。赤の破線＝パターン長、紫の破線＝リバースのブラシ下降位置、水色の面＝幅方向の断面、紫の線＝長さ方向の断面。</p>
-    </section>
-
-    <div class="grid2">
-      <section class="card">
-        <h2>レーン長方向の減衰（ゾーン別）</h2>
-        <canvas id="lenChart" class="chart"></canvas>
-        <div class="legend">
-          <span><i style="background:var(--center)"></i>中央 18L–18R</span>
-          <span><i style="background:var(--track)"></i>中間 8–17（左右平均）</span>
-          <span><i style="background:var(--outside)"></i>外側 3–7（左右平均）</span>
-          <span><i style="background:var(--board)"></i>選択した板</span>
+      <div class="head">
+        <h2 id="title">–</h2>
+        <div class="views">
+          <button data-view="bowler">投球者の視点</button>
+          <button data-view="low">低い位置から</button>
+          <button data-view="over">俯瞰</button>
+          <button data-view="top">真上</button>
         </div>
-        <table id="lenTable" style="margin-top:8px"></table>
-      </section>
-
-      <section class="card">
-        <h2>幅方向の減衰（距離別の横断面）</h2>
-        <canvas id="crossChart" class="chart"></canvas>
-        <div class="legend" id="crossLegend"></div>
-        <table id="crossTable" style="margin-top:8px"></table>
-      </section>
-    </div>
-
-    <section class="card">
-      <h2>長さ方向に沿った幅方向の減衰（レシオと半値幅）</h2>
-      <canvas id="profileChart" class="chart"></canvas>
-      <div class="legend">
-        <span><i style="background:var(--center)"></i>幅方向レシオ（中央 ÷ 外側、左右の大きい方、対数軸）</span>
-        <span><i style="background:var(--track)"></i>半値幅（中央の 50% 以上ある板の数）</span>
       </div>
-      <p class="note">レシオは各距離の 1 ft 区間で、中央 18L–18R の平均を外側 3–7 の平均で割った値です（USBC のテープ比と同じ板の定義）。外側が 0 になる区間は 20 で頭打ちにしています。</p>
+      <canvas id="laneView"></canvas>
+      <div class="legend" id="legend"></div>
+      <p class="note">ドラッグで回転、ホイールで寄る／引く。高さと色はオイル量（厚みは誇張）。1 unit = 0.419 µL/板・ft。値はロード表から計算した塗布量で、実測テープではありません。</p>
     </section>
-
+    <section class="card">
+      <h2>ゾーン</h2>
+      <div class="wrap"><table id="zones"></table></div>
+      <p class="note">ゾーン＝プログラムが一つの横断形を塗る区間です。区間内では、各ボードの量が長さ方向に一定です。終端はロード表の切れ目です。Left＝3L–7L、Right＝3R–7R、センター＝18L–18R、Ratio＝センター ÷ 外側。</p>
+    </section>
     <section class="card">
       <h2>ロード表</h2>
-      <table id="loads"></table>
+      <div class="wrap"><table id="loads"></table></div>
+      <p class="note" id="source"></p>
     </section>
-    </div>
   </main>
 </div>
-<div class="tip" id="tip"></div>
 
 <script src="kegel-patterns.js"></script>
 <script>
 "use strict";
-
-const NB = 39;          // boards
-const NF = 60;          // 1-ft bins, 0..60 ft
-const UL_PER_UNIT = 0.419;  // µL per board-ft per unit: Brunswick pattern sheets (zone mL = units × boards × ft × 0.419 µL), matches the tapes (Turnpike 0.36–0.44, USBC 0.42)
-const CENTER = [18, 19, 20, 21, 22];
-const OUT_L = [3, 4, 5, 6, 7];
-const OUT_R = [33, 34, 35, 36, 37];
-const MID_L = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
-const MID_R = [23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
-const RATIO_CAP = 20;
-
+const NB = 39, NF = 60;
+const UL_PER_UNIT = 0.419;          // µL per board-ft per unit (Brunswick sheets: zone mL = units × boards × ft × 0.419 µL)
+const OIL_START = 0.5;              // the injectors start about 6 in past the foul line
+const CENTER = [18, 19, 20, 21, 22], OUT_L = [3, 4, 5, 6, 7], OUT_R = [33, 34, 35, 36, 37];
 const $ = (id) => document.getElementById(id);
-const state = {
-  pattern: null,
-  yaw: 0.5, pitch: 0.75, zoom: 1,
-  grid: null, gridF: null, gridR: null,
-  hover: null, faces: []
-};
+const state = { pattern: null, grid: null, laneSurf: null };
+const zeros = () => Array.from({ length: NB }, () => new Float64Array(NF));
+const fmt = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : "–");
+const boardLabel = (b) => (b === 20 ? "20" : b < 20 ? `${b}L` : `${40 - b}R`);
+const ratioText = (r) => (!Number.isFinite(r) ? "–" : r >= 100 ? "> 99 : 1" : `${r.toFixed(1)} : 1`);
 
-// ---------- pattern data ----------
-
+// ---------- patterns ----------
 function fromLibrary(p) {
-  return {
-    name: p.name, source: p.source, url: p.url, distance: p.distance,
-    reverseBrushDrop: p.reverseBrushDrop, sheet: p.sheet,
-    loads: p.loads.map(([dir, b0, b1, loads, ul, d0, d1, speed]) => ({ dir, b0, b1, loads, ul, d0, d1, speed }))
-  };
+  return { name: p.name, source: p.source, url: p.url, distance: p.distance, reverseBrushDrop: p.reverseBrushDrop,
+    loads: p.loads.map(([dir, b0, b1, loads, ul, d0, d1, speed]) => ({ dir, b0, b1, loads, ul, d0, d1, speed })) };
 }
-
 function parseKegelJson(obj) {
   const d = obj.Pattern || obj;
   if (!Array.isArray(d.LoadScreens)) throw new Error("LoadScreens が見つかりません");
@@ -361,29 +114,7 @@ function parseKegelJson(obj) {
   };
 }
 
-function parseCsv(text, distance) {
-  const loads = [];
-  text.split(/\r?\n/).forEach((line, i) => {
-    const s = line.trim();
-    if (!s || s.startsWith("#")) return;
-    const c = s.split(/[,\t]/).map((x) => x.trim());
-    if (c.length < 7) throw new Error(`${i + 1} 行目: 7 列（方向,開始板,終了板,ロード数,µL,開始ft,終了ft）が必要です`);
-    const dir = c[0].toUpperCase().startsWith("R") ? "R" : "F";
-    const n = c.slice(1, 7).map(Number);
-    if (n.some((v) => !Number.isFinite(v))) throw new Error(`${i + 1} 行目に数値でない値があります`);
-    loads.push({ dir, b0: Math.min(n[0], n[1]), b1: Math.max(n[0], n[1]), loads: n[2], ul: n[3], d0: Math.min(n[4], n[5]), d1: Math.max(n[4], n[5]), speed: null });
-  });
-  if (!loads.length) throw new Error("ロードがありません");
-  const maxEnd = Math.max(...loads.map((l) => l.d1));
-  return {
-    name: "貼り付けたパターン（CSV）", source: "貼り付け（CSV）", url: "",
-    distance: Number(distance) > 0 ? Number(distance) : Math.ceil(maxEnd),
-    reverseBrushDrop: null, sheet: {}, loads
-  };
-}
 
-// Brunswick zone pattern (Authority22 / Envoy sheets): one line per zone, "end ft, units per board".
-// 20 values = L1…C20 (mirrored to the right), 39 values = L1…R1. Oil per board in a zone is constant along it.
 function brunswickZonesToLoads(zones) {
   const loads = [];
   let start = 0;
@@ -394,6 +125,7 @@ function brunswickZonesToLoads(zones) {
   }
   return loads;
 }
+
 function parseBrunswick(text, name) {
   const zones = [];
   text.split(/\r?\n/).forEach((line, i) => {
@@ -421,148 +153,38 @@ function parseBrunswick(text, name) {
   return { name: name || "貼り付けたパターン（Brunswick ゾーン）", source: "貼り付け（Brunswick ゾーン形式）", url: "",
     distance, reverseBrushDrop, machine: "brunswick", sheet: { brunswick: zones }, loads: brunswickZonesToLoads(zones) };
 }
-const BRUNSWICK_SAMPLES = [{
-  name: "Brunswick 2026-27 NCAA3（Authority22・ゾーン定義）",
-  source: "NCAA 2026-27 Brunswick Pattern 3（Brunswick 公式パターンシート：ゾーン終端 8/21/33/40 ft、ゾーン量 7.43/11.09/6.15/0.00 mL、Pattern Ratio by Volume 2.70）",
+
+const BRUNSWICK_SAMPLE = {
+  name: "Brunswick 2026-27 NCAA3（Authority22）", distance: 40,
+  source: "NCAA 2026-27 Brunswick Pattern 3（Brunswick 公式パターンシート）",
   url: "https://ncaaorg.s3.amazonaws.com/championships/sports/bowling/rules/patterns/PRWBO_BrunswickPattern3.pdf",
-  text: ["8, 22,22,22,22,47,47,47,47,58,58,58,58,80,80,80,80,80,80,80,80",
-         "21, 17,17,17,17,38,38,38,38,57,57,57,57,76,76,76,76,76,76,76,76",
-         "33, 9,9,9,9,14,14,14,14,36,36,36,36,50,50,50,50,50,50,50,50",
-         "40, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1"].join("\n")
-}];
+  text: "8, 22,22,22,22,47,47,47,47,58,58,58,58,80,80,80,80,80,80,80,80\n21, 17,17,17,17,38,38,38,38,57,57,57,57,76,76,76,76,76,76,76,76\n33, 9,9,9,9,14,14,14,14,36,36,36,36,50,50,50,50,50,50,50,50\n40, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1"
+};
 
-// ---------- oil reconstruction ----------
-
-function zeros() { return Array.from({ length: NB }, () => new Float64Array(NF)); }
-
-// Kegel Sanction: the oil head crosses the transfer brush at constant speed
-// (one stream = one pass ≈ 1.68 s whatever the boards), while the machine moves at the
-// line's speed, so a line covers loads × 1.68 s × speed. The very first forward stream is
-// laid as the machine seats on the lane (at the foul line), so the first forward line covers
-// only (loads − 1) passes. Oil per board per foot = µL / (speed × 1.68 s).
-const PASS_S = 1.68;
-function deposit(loads) {
+// ---------- oil on the lane ----------
+// Each load is laid evenly over its distance range (a zone: constant along the lane), starting no closer than 6 in.
+function uniformDeposit(loads) {
   const g = zeros();
-  const put = (b0, b1, f, amt) => { f = Math.min(Math.max(0, f), NF - 1); for (let b = b0; b <= b1; b++) g[b - 1][f] += amt; };
-  let firstF = true;
   for (const l of loads) {
     if (!l.loads) continue;
-    let n = l.loads;
-    const b0 = Math.max(1, l.b0), b1 = Math.min(NB, l.b1);
-    if (l.dir === "F" && firstF) {
-      firstF = false;
-      const span = (l.d1 - l.d0) * 12;
-      if (l.d0 < 1e-6 && l.speed > 0 && Math.abs(span - (n - 1) * PASS_S * l.speed) < 0.06 * PASS_S * l.speed + 0.5) {
-        put(b0, b1, 0, l.ul);            // first stream at the foul line
-        n -= 1;
-        if (!n) continue;
-      }
-    }
-    const amt = n * l.ul;
-    if (l.d1 - l.d0 < 1e-6) { put(b0, b1, Math.floor(l.d0), amt); continue; }
-    const dens = amt / (l.d1 - l.d0);
-    for (let f = Math.floor(l.d0); f < Math.min(Math.ceil(l.d1), NF); f++) {
-      const ov = Math.min(l.d1, f + 1) - Math.max(l.d0, f);
+    const b0 = Math.max(1, l.b0), b1 = Math.min(NB, l.b1), amt = l.loads * l.ul;
+    if (l.d1 - l.d0 < 1e-6) { for (let b = b0; b <= b1; b++) g[b - 1][Math.min(NF - 1, Math.floor(l.d0))] += amt; continue; }
+    const a = Math.max(l.d0, OIL_START), b = Math.max(l.d1, a + 0.01), dens = amt / (b - a);
+    for (let f = Math.floor(a); f < Math.min(Math.ceil(b), NF); f++) {
+      const ov = Math.min(b, f + 1) - Math.max(a, f);
       if (ov > 0) for (let b = b0; b <= b1; b++) g[b - 1][f] += dens * ov;
     }
   }
   return g;
 }
 
-// ---------- Hooper (2023) two-brush model of Kegel Sanction technology ----------
-// TB: dV1/dx = P(x) − k1 (V1 − V2);  BB: dV2/dx = k1 (V1 − V2) − k2 (V2 − pickup)
-// Deposition to the lane is taken as the BB release k2·V2 per unit length (∝ V2, i.e. Hooper's imprint k3·V2,
-// written so that oil is conserved). On the reverse pass the BB re-wets from the forward oil (Hooper's k2·ViF
-// term, = k3 × forward lane oil per unit length with k3 = 0.091).
-const HOOPER = { k0: 0.060, k1: 12.796 * 0.3048, k2: 0.312 * 0.3048, k3: 0.091 };   // per ft
-const HDX = 0.05;                                                                    // integration step (ft)
-
-function streamEvents(p) {
-  // per board, list of [x, µL] for forward and reverse, from the head timing:
-  // one pass 2R↔2L = 1.68 s whatever the boards; the first forward stream is laid at the foul line.
-  const ev = Array.from({ length: NB }, () => ({ F: [], R: [] }));
-  const frac = (b, rightToLeft) => {
-    const c = Math.min(38, Math.max(2, b));
-    return rightToLeft ? (38 - c + 0.5) / 37 : (c - 2 + 0.5) / 37;
-  };
-  for (const dir of ["F", "R"]) {
-    let rtl = true;                     // first pass runs 2R → 2L (Hooper)
-    let firstF = dir === "F";
-    for (const l of p.loads) {
-      if (l.dir !== dir || !l.loads) continue;
-      const span = l.d1 - l.d0;
-      let n = l.loads;
-      let passLen = l.speed > 0 ? (l.speed * PASS_S) / 12 : span / n;
-      const b0 = Math.max(1, l.b0), b1 = Math.min(NB, l.b1);
-      if (firstF) {
-        firstF = false;
-        if (l.speed > 0 && l.d0 < 1e-6 && Math.abs(span - (n - 1) * passLen) < 0.06 * passLen + 0.05) {
-          for (let b = b0; b <= b1; b++) ev[b - 1].F.push([0, l.ul]);
-          n -= 1; rtl = !rtl;
-        }
-      }
-      if (n > 0 && !(l.speed > 0)) passLen = span / n;
-      const start = dir === "F" ? l.d0 : l.d1, sgn = dir === "F" ? 1 : -1;
-      for (let k = 0; k < n; k++) {
-        for (let b = b0; b <= b1; b++) ev[b - 1][dir].push([start + sgn * (k + frac(b, rtl)) * passLen, l.ul]);
-        rtl = !rtl;
-      }
-    }
-  }
-  return ev;
-}
-
-function hooperGrids(p, brushOnFt, lanes, k2mult = 1, sigma = 0) {
-  const { k0, k1, k3 } = HOOPER;
-  const k2 = HOOPER.k2 * k2mult;
-  const D = Math.min(p.distance, NF);
-  const rbd = Math.min(p.reverseBrushDrop || D, D);
-  const N = Math.round(NF / HDX);
-  const ev = streamEvents(p);
-  const gF = zeros(), gR = zeros();
-  for (let b = 0; b < NB; b++) {
-    const eF = ev[b].F.slice().sort((x, y) => x[0] - y[0]);
-    const eR = ev[b].R.slice().sort((x, y) => y[0] - x[0]);
-    let V1 = 0, V2 = 0;
-    let depF, depR;
-    for (let lane = 0; lane < lanes; lane++) {
-      depF = new Float64Array(N); depR = new Float64Array(N);
-      // forward pass: x = 0 → D
-      let i = 0;
-      for (let j = 0; j * HDX < D; j++) {
-        const x = j * HDX;
-        while (i < eF.length && eF[i][0] < x + HDX) {
-          V1 += eF[i][1];
-          if (eF[i][0] < 1e-9) { const t = k0 * eF[i][1]; V1 -= t; V2 += t; }
-          i++;
-        }
-        const q = k1 * (V1 - V2) * HDX; V1 -= q; V2 += q;
-        { const r = x >= brushOnFt ? 1 : x / brushOnFt;      // brush not yet spinning: reduced, not zero (manual: "reduce the oil near the foul line")
-          const d = k2 * r * V2 * HDX; V2 -= d; depF[j] += d; }
-      }
-      // reverse pass: x = D → 0
-      i = 0;
-      for (let j = Math.ceil(D / HDX) - 1; j >= 0; j--) {
-        const x = j * HDX;
-        while (i < eR.length && eR[i][0] >= x) { V1 += eR[i][1]; i++; }
-        const q = k1 * (V1 - V2) * HDX; V1 -= q; V2 += q;
-        if (x < rbd) {
-          const r = x >= brushOnFt ? 1 : x / brushOnFt;
-          const pick = k3 * r * depF[j];                     // re-wetting from the forward oil
-          depF[j] -= pick; V2 += pick;
-          const d = k2 * r * V2 * HDX; V2 -= d; depR[j] += d;
-        }
-      }
-    }
-    for (let j = 0; j < N; j++) {
-      const f = Math.min(NF - 1, Math.floor(j * HDX + 1e-9));
-      gF[b][f] += depF[j]; gR[b][f] += depR[j];
-    }
-  }
-  return { gF: blendBoards(gF, sigma), gR: blendBoards(gR, sigma) };
-}
-
-// Crosslane blending by the buffer brush bristles: Gaussian over boards (σ in boards).
+// Buffer brush: a share c of the oil passes through the brush, which lays down k (forward) / kr (reverse) of what it
+// holds per ft. It arrives wet from the previous lane, so each zone gets its programmed amount from its start; the
+// brush only rounds the zone edges and carries oil on to the pattern end. Per board the total equals the load table.
+//  Kegel (oil sprayed onto the transfer brush): fitted to Kegel's Turnpike tapes and the USBC Ball Motion Study.
+//  Brunswick (39 injectors straight onto the lane): its manual's check is that a tape 1 ft before a zone's end reads
+//  the programmed units, so the brush blends much less.
+const BRUSH = { kegel: { c: 0.8, k: 0.05, kr: 0.02, sigma: 1.5 }, brunswick: { c: 0.3, k: 0.2, kr: 0.08, sigma: 0.5 } };
 function blendBoards(g, sigma) {
   if (!(sigma > 0)) return g;
   const R = Math.ceil(3 * sigma), w = [];
@@ -579,575 +201,30 @@ function blendBoards(g, sigma) {
   return out;
 }
 
-// Measured-tape model (default). Fitted to Kegel's published fresh tapes of Turnpike (EBT Masters 2012:
-// centre/outside 85/42, 51/25, 25/18, 11/6 units at 8/22/32/39 ft) together with the USBC Ball Motion Study
-// tapes (2-2 × 6 loads to 8 ft, buffed to 49 ft: 30/8/5 units at 8/32/47 ft), with the peak of the
-// Boardwalk tapes at 7–13 ft (Hooper 2023) as a further condition.
-//  - sprayed oil goes to the transfer side W, which hands it to the buffer brush V at BRUSH.k1 per ft (lag)
-//  - BRUSH.a of the spray lands directly where it is sprayed
-//  - forward: the buffer brush lays down BRUSH.k × V per ft until it lifts at the pattern end (→ the cliff)
-//  - reverse: the brush runs over oil already laid; it picks up BRUSH.pick of it per ft and lays down only
-//    BRUSH.kr × V per ft (net transfer depends on brush vs lane oil, cf. Hooper's (V̂2 − ViF) term)
-//  - the brush carries over between lanes (steady state by lane 3); crosslane brush blending σ boards
-//  - before the brush turn-on point the lay-down ramps up from 0
-// Fit quality: see OIL_PATTERN_DIFFICULTY.md (Turnpike 8 points, USBC, Boardwalk peak at 9 ft, no spurious front peak).
-//  - carryW: between lanes most of the carried oil soaks back from the bristle tips to the transfer side, so it is
-//    released gradually; without it the carried oil dumps right after the brush turns on (a false first peak).
-const BRUSH = { a: 0.1, k1: 0.13, k: 0.1, kr: 0.03, pick: 0, carryW: 0.8 };
-function brushGrids(p, brushOnFt, sigma, lanes = 3, kmult = 1) {
-  const D = Math.min(p.distance, NF);
-  const rbd = Math.min(p.reverseBrushDrop || D, D);
-  const sF = deposit(p.loads.filter((l) => l.dir === "F"));
-  const sR = deposit(p.loads.filter((l) => l.dir === "R"));
-  const { a, k1, pick } = BRUSH, k = BRUSH.k * kmult, kr = BRUSH.kr * kmult;
-  const ramp = (f) => brushOnFt > 0 ? Math.min(1, (f + 0.5) / brushOnFt) : 1;
-  const gF = zeros(), gR = zeros();
-  for (let b = 0; b < NB; b++) {
-    let V = 0, W = 0;
-    const oF = gF[b], oR = gR[b];
-    for (let lane = 0; lane < lanes; lane++) {
-      oF.fill(0); oR.fill(0);
-      { const m = (BRUSH.carryW || 0) * V; V -= m; W += m; }   // between lanes the carried oil soaks back from the bristle tips
-      for (let f = 0; f < D; f++) {                        // forward 0 → D
-        const r = ramp(f), loc = a * r * sF[b][f];
-        W += sF[b][f] - loc;
-        const q = k1 * W; W -= q; V += q;
-        const d = k * r * V; V -= d; oF[f] = loc + d;
-      }
-      for (let f = D - 1; f >= 0; f--) {                   // reverse D → 0
-        if (f >= rbd) { W += sR[b][f]; const q = k1 * W; W -= q; V += q; continue; }   // brush up
-        const r = ramp(f), loc = a * r * sR[b][f];
-        const pk = pick * r * oF[f]; oF[f] -= pk; V += pk;
-        W += sR[b][f] - loc;
-        const q = k1 * W; W -= q; V += q;
-        const d = kr * r * V; V -= d; oR[f] = loc + d;
-      }
-    }
-  }
-  return { gF: blendBoards(gF, sigma), gR: blendBoards(gR, sigma) };
-}
 
-// Zone model (default, 2026-12). A pattern is a set of zones: each load lays a fixed amount per board, spread
-// evenly over the distance it covers (Kegel's own load graph; Brunswick defines patterns directly as zones with
-// units per board, 1 unit = 0.419 µL per board-ft). So inside a zone every board's oil is constant along the lane.
-// The buffer brush only blurs the zone edges and carries oil on past the last load to the pattern end:
-//  - a share ZONE.c of the spray passes through the brush, the rest stays where it is sprayed
-//  - the brush lays down ZONE.k (forward) / ZONE.kr (reverse) of what it holds per ft
-//  - the brush arrives already wet from the previous lane (steady state): in a zone with spray s it holds c·s/k,
-//    so the lay-down is exactly s from the first foot (no ramp, no dump); with 1 lane the brush starts dry
-//  - before the brush turn-on point only the direct share lands; per board the total equals the program volume
-// Fitted to the Turnpike tapes (8 points, mean 24 %, worst 41 %) and the USBC tapes (30/8.8/4.9 vs 30/8/5).
-const ZONE = { c: 0.8, k: 0.05, kr: 0.02 };
-// Brunswick Authority22/Envoy: 39 injectors (one per board) pulse conditioner straight onto the lane every 1.2 in,
-// and the manual's verification rule is that a tape 1 ft before a zone's end reads the programmed units. So the
-// brush blends far less than on a Kegel (oil sprayed onto the transfer brush): 30 % through the brush, 20 %/ft
-// forward, 8 %/ft back, crosslane σ one third of the slider. NCAA3: mean 4.6 % off the programmed units at the
-// verification points; the buff zone keeps a taper (centre ≈ 6 units at 37 ft).
-const ZONE_BRUNSWICK = { c: 0.3, k: 0.2, kr: 0.08, sigmaScale: 1 / 3 };
-function uniformDeposit(loads) {
-  const g = zeros();
-  for (const l of loads) {
-    if (!l.loads) continue;
-    const b0 = Math.max(1, l.b0), b1 = Math.min(NB, l.b1), amt = l.loads * l.ul;
-    if (l.d1 - l.d0 < 1e-6) { for (let b = b0; b <= b1; b++) g[b - 1][Math.min(NF - 1, Math.floor(l.d0))] += amt; continue; }
-    const dens = amt / (l.d1 - l.d0);
-    for (let f = Math.floor(l.d0); f < Math.min(Math.ceil(l.d1), NF); f++) {
-      const ov = Math.min(l.d1, f + 1) - Math.max(l.d0, f);
-      if (ov > 0) for (let b = b0; b <= b1; b++) g[b - 1][f] += dens * ov;
-    }
-  }
-  return g;
-}
-function zoneGrids(p, brushOnFt, sigma, lanes = 3, kmult = 1) {
+function oilGrid(p) {
+  const Z = BRUSH[p.machine === "brunswick" ? "brunswick" : "kegel"];
   const D = Math.min(p.distance, NF), rbd = Math.min(p.reverseBrushDrop || D, D);
-  const sF = uniformDeposit(p.loads.filter((l) => l.dir === "F"));
-  const sR = uniformDeposit(p.loads.filter((l) => l.dir === "R"));
-  const Z = p.machine === "brunswick" ? ZONE_BRUNSWICK : ZONE;
-  if (Z.sigmaScale) sigma *= Z.sigmaScale;
-  const c = Z.c, k = Z.k * kmult, kr = Z.kr * kmult;
-  const gF = zeros(), gR = zeros();
+  const sF = uniformDeposit(p.loads.filter((l) => l.dir === "F")), sR = uniformDeposit(p.loads.filter((l) => l.dir === "R"));
+  const out = zeros();
   for (let b = 0; b < NB; b++) {
     let f0 = 0; while (f0 < D - 1 && sF[b][f0] <= 0) f0++;
-    let V = lanes > 1 ? c * sF[b][f0] / k : 0;
+    let V = Z.c * sF[b][Math.min(f0 + 1, D - 1)] / Z.k;       // wet brush (steady state)
     const want = sF[b].reduce((a, x) => a + x, 0) + sR[b].reduce((a, x) => a + x, 0);
-    for (let f = 0; f < D; f++) {
-      const s = sF[b][f]; V += c * s;
-      const d = f + 0.5 >= brushOnFt ? k * V : 0; V -= d; gF[b][f] = (1 - c) * s + d;
-    }
+    const o = out[b];
+    for (let f = 0; f < D; f++) { const s = sF[b][f]; V += Z.c * s; const d = Z.k * V; V -= d; o[f] += (1 - Z.c) * s + d; }
     for (let f = D - 1; f >= 0; f--) {
       const s = sR[b][f];
-      if (f >= rbd) { V += s; continue; }                 // brush up: the spray goes onto the brush
-      V += c * s;
-      const d = f + 0.5 >= brushOnFt ? kr * V : 0; V -= d; gR[b][f] = (1 - c) * s + d;
+      if (f >= rbd) { V += s; continue; }                    // brush up: the spray goes onto the brush
+      V += Z.c * s; const d = Z.kr * V; V -= d; o[f] += (1 - Z.c) * s + d;
     }
-    const got = gF[b].reduce((a, x) => a + x, 0) + gR[b].reduce((a, x) => a + x, 0);
-    if (got > 0) { const m = want / got; for (let f = 0; f < NF; f++) { gF[b][f] *= m; gR[b][f] *= m; } }
+    const got = o.reduce((a, x) => a + x, 0);
+    if (got > 0) for (let f = 0; f < NF; f++) o[f] *= want / got / UL_PER_UNIT;   // → units
   }
-  return { gF: blendBoards(gF, sigma), gR: blendBoards(gR, sigma) };
+  return blendBoards(out, Z.sigma);
 }
 
-const modelName = () => document.querySelector("input[name=model]:checked").value;
-function rebuild() {
-  const p = state.pattern;
-  if (!p) return;
-  let gF, gR;
-  if (modelName() === "zone") {
-    ({ gF, gR } = zoneGrids(p, Number($("brushOn").value) / 12, Number($("sigma").value), Number($("lanes").value), Number($("k2m").value)));
-  } else if (modelName() === "brush") {
-    ({ gF, gR } = brushGrids(p, Number($("brushOn").value) / 12, Number($("sigma").value), Number($("lanes").value), Number($("k2m").value)));
-  } else if (modelName() === "hooper") {
-    ({ gF, gR } = hooperGrids(p, Number($("brushOn").value) / 12, Number($("lanes").value), Number($("k2m").value), Number($("sigma").value)));
-  } else {
-    gF = deposit(p.loads.filter((l) => l.dir === "F"));
-    gR = deposit(p.loads.filter((l) => l.dir === "R"));
-  }
-  state.gridF = gF; state.gridR = gR;
-  const comp = document.querySelector("input[name=comp]:checked").value;
-  const unitDiv = document.querySelector("input[name=unit]:checked").value === "units" ? UL_PER_UNIT : 1;
-  const g = zeros();
-  for (let b = 0; b < NB; b++) for (let f = 0; f < NF; f++) {
-    const v = comp === "F" ? gF[b][f] : comp === "R" ? gR[b][f] : gF[b][f] + gR[b][f];
-    g[b][f] = v / unitDiv;
-  }
-  state.grid = g;
-  state.max = Math.max(1e-9, ...g.map((row) => Math.max(...row)));
-}
-
-// ---------- metrics ----------
-
-const meanBoards = (g, boards, f) => boards.reduce((a, b) => a + g[b - 1][f], 0) / boards.length;
-const zoneSeries = (g, boards) => Array.from({ length: NF }, (_, f) => meanBoards(g, boards, f));
-const sideAvg = (g, L, R) => Array.from({ length: NF }, (_, f) => (meanBoards(g, L, f) + meanBoards(g, R, f)) / 2);
-
-function ratioAt(g, f) {
-  const c = meanBoards(g, CENTER, f);
-  if (c <= 0) return NaN;
-  const r = (o) => (o > 1e-9 ? Math.min(RATIO_CAP, c / o) : RATIO_CAP);
-  return Math.max(r(meanBoards(g, OUT_L, f)), r(meanBoards(g, OUT_R, f)));
-}
-
-function halfWidthAt(g, f) {
-  const c = meanBoards(g, CENTER, f);
-  if (c <= 0) return NaN;
-  let n = 0;
-  for (let b = 0; b < NB; b++) if (g[b][f] >= 0.5 * c) n++;
-  return n;
-}
-
-// Lengthwise decay: last distance (ft) where the zone still holds >= pct of its own maximum.
-function decayPoint(series, pct) {
-  const m = Math.max(...series);
-  if (m <= 0) return NaN;
-  let last = NaN;
-  series.forEach((v, f) => { if (v >= pct * m) last = f + 1; });
-  return last;
-}
-
-// Crosslane decay: boards from the lane center (board 20) outward until oil < pct of center, averaged L/R.
-function crossDecay(g, f, pct) {
-  const c = meanBoards(g, CENTER, f);
-  if (c <= 0) return NaN;
-  const walk = (step) => {
-    let n = 0;
-    for (let b = 20 + step; b >= 1 && b <= NB; b += step) {
-      if (g[b - 1][f] < pct * c) return n;
-      n++;
-    }
-    return n;
-  };
-  return (walk(-1) + walk(1)) / 2;
-}
-
-function sheetTotals(p) {
-  let fwd = 0, rev = 0;
-  const boardTot = new Float64Array(NB);
-  for (const l of p.loads) {
-    const nb = l.b1 - l.b0 + 1;
-    const ml = (l.loads * l.ul * nb) / 1000;
-    if (l.dir === "F") fwd += ml; else rev += ml;
-    for (let b = l.b0; b <= l.b1; b++) boardTot[b - 1] += l.loads * l.ul;
-  }
-  const m = (bs) => bs.reduce((a, b) => a + boardTot[b - 1], 0) / bs.length;
-  const c = m(CENTER);
-  const left = m(OUT_L) > 0 ? c / m(OUT_L) : Infinity;
-  const right = m(OUT_R) > 0 ? c / m(OUT_R) : Infinity;
-  const appliedEnd = Math.max(0, ...p.loads.filter((l) => l.dir === "F").map((l) => l.d1));
-  return { fwd, rev, left, right, ratio: Math.max(left, right), appliedEnd };
-}
-
-// ---------- formatting ----------
-
-const fmt = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : "–");
-const unitLabel = () => (document.querySelector("input[name=unit]:checked").value === "units" ? "units" : "µL/板・ft");
-const boardLabel = (b) => (b === 20 ? "20" : b < 20 ? `${b}L` : `${40 - b}R`);
-
-function colorFor(t) {
-  // perceptual-ish ramp: deep blue -> teal -> yellow -> orange-red
-  const stops = [[0, [20, 30, 48]], [0.15, [28, 70, 120]], [0.4, [30, 160, 170]], [0.7, [235, 210, 90]], [1, [240, 110, 70]]];
-  t = Math.max(0, Math.min(1, t));
-  for (let i = 1; i < stops.length; i++) {
-    if (t <= stops[i][0]) {
-      const [t0, c0] = stops[i - 1], [t1, c1] = stops[i];
-      const k = (t - t0) / (t1 - t0);
-      return c0.map((c, j) => Math.round(c + (c1[j] - c) * k));
-    }
-  }
-  return stops[stops.length - 1][1];
-}
-
-// ---------- 3D view ----------
-
-function setupCanvas(c) {
-  const dpr = window.devicePixelRatio || 1;
-  const w = c.clientWidth, h = c.clientHeight;
-  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
-    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
-  }
-  const ctx = c.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  return { ctx, w, h };
-}
-
-function makeProjector(w, h) {
-  const xs = Number($("xscale").value);
-  const zs = Number($("zscale").value);
-  const laneW = (41.5 / 12) * xs;           // ft, exaggerated
-  const zUnit = (12 / state.max) * zs;       // tallest cell = 12 ft * zscale
-  const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
-  const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
-  // world: x across lane (centered), y down lane (centered), z up
-  const toWorld = (board, ft, val) => [((board - 0.5) / NB - 0.5) * laneW, 30 - ft, val * zUnit];
-  const raw = ([x, y, z]) => {
-    const x1 = x * cy - y * sy;
-    const y1 = x * sy + y * cy;
-    return [x1, -(z * cp) + y1 * sp, y1 * cp + z * sp];
-  };
-  // fit the lane box (floor + tallest column) into the canvas, then apply user zoom
-  const corners = [];
-  for (const b of [0.5, NB + 0.5]) for (const f of [-2, NF]) for (const v of [0, state.max * 1.05]) corners.push(raw(toWorld(b, f, v)));
-  const xsP = corners.map((c) => c[0]), ysP = corners.map((c) => c[1]);
-  const bx0 = Math.min(...xsP), bx1 = Math.max(...xsP), by0 = Math.min(...ysP), by1 = Math.max(...ysP);
-  const margin = 28;
-  const scale = Math.min((w - 2 * margin) / Math.max(1e-6, bx1 - bx0), (h - 2 * margin) / Math.max(1e-6, by1 - by0)) * state.zoom;
-  const ox = w / 2 - ((bx0 + bx1) / 2) * scale, oy = h / 2 - ((by0 + by1) / 2) * scale;
-  const project = (pt) => { const [x, y, d] = raw(pt); return [ox + x * scale, oy + y * scale, d]; };
-  return { P: (b, f, v) => project(toWorld(b, f, v)), laneW };
-}
-
-function drawView() {
-  const c = $("view");
-  const { ctx, w, h } = setupCanvas(c);
-  const p = state.pattern;
-  if (!p || !state.grid) return;
-  const g = state.grid;
-  const { P } = makeProjector(w, h);
-  const mode = document.querySelector("input[name=mode]:checked").value;
-  const faces = [];
-
-  // lane floor
-  const floor = [P(0.5, 0, 0), P(NB + 0.5, 0, 0), P(NB + 0.5, NF, 0), P(0.5, NF, 0)];
-  ctx.fillStyle = "#1a2029";
-  ctx.beginPath(); floor.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = "#3a4452"; ctx.stroke();
-
-  // arrows (around 12-16 ft) and dots (7 ft) as guides
-  ctx.fillStyle = "#4b5666";
-  for (const b of [5, 10, 15, 20, 25, 30, 35]) {
-    const off = Math.abs(20 - b);
-    const ft = 16 - off * 0.25;
-    const [x, y] = P(b, ft, 0);
-    ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
-  }
-
-  const val = (b, f) => g[b - 1][f];
-  if (mode === "bars") {
-    for (let b = 1; b <= NB; b++) {
-      for (let f = 0; f < NF; f++) {
-        const v = val(b, f);
-        if (v <= 0) continue;
-        const col = colorFor(v / state.max);
-        const top = [P(b - 0.5, f, v), P(b + 0.5, f, v), P(b + 0.5, f + 1, v), P(b - 0.5, f + 1, v)];
-        faces.push({ pts: top, col, shade: 1, b, f, v, top: true });
-        // side walls toward lower neighbours
-        const walls = [
-          [b - 1 >= 1 ? val(b - 1, f) : 0, [[b - 0.5, f], [b - 0.5, f + 1]], 0.72],
-          [b + 1 <= NB ? val(b + 1, f) : 0, [[b + 0.5, f], [b + 0.5, f + 1]], 0.72],
-          [f - 1 >= 0 ? val(b, f - 1) : 0, [[b - 0.5, f], [b + 0.5, f]], 0.85],
-          [f + 1 < NF ? val(b, f + 1) : 0, [[b - 0.5, f + 1], [b + 0.5, f + 1]], 0.85]
-        ];
-        for (const [nv, [[ba, fa], [bb, fb]], shade] of walls) {
-          if (nv >= v) continue;
-          faces.push({ pts: [P(ba, fa, nv), P(bb, fb, nv), P(bb, fb, v), P(ba, fa, v)], col, shade, b, f, v });
-        }
-      }
-    }
-  } else {
-    // surface through cell centers
-    for (let b = 1; b < NB; b++) {
-      for (let f = 0; f < NF - 1; f++) {
-        const vs = [val(b, f), val(b + 1, f), val(b + 1, f + 1), val(b, f + 1)];
-        const vm = (vs[0] + vs[1] + vs[2] + vs[3]) / 4;
-        if (vm <= 0 && Math.max(...vs) <= 0) continue;
-        const pts = [P(b, f + 0.5, vs[0]), P(b + 1, f + 0.5, vs[1]), P(b + 1, f + 1.5, vs[2]), P(b, f + 1.5, vs[3])];
-        const slope = Math.min(1, Math.abs(vs[1] - vs[0]) / state.max * 3);
-        faces.push({ pts, col: colorFor(vm / state.max), shade: 1 - slope * 0.35, b, f, v: val(b, f), top: true });
-      }
-    }
-  }
-
-  faces.forEach((fc) => { fc.depth = fc.pts.reduce((a, q) => a + q[2], 0) / fc.pts.length; });
-  faces.sort((a, b) => b.depth - a.depth);
-  for (const fc of faces) {
-    const [r, gg, bb] = fc.col.map((c0) => Math.round(c0 * fc.shade));
-    ctx.fillStyle = `rgb(${r},${gg},${bb})`;
-    ctx.beginPath();
-    fc.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.closePath();
-    ctx.fill();
-    if (mode === "bars" && fc.top) { ctx.strokeStyle = "rgba(0,0,0,.12)"; ctx.lineWidth = 0.4; ctx.stroke(); }
-  }
-  state.faces = faces.filter((fc) => fc.top);
-
-  // contours (iso-lines of 75/50/25% of the maximum), drawn on top using cell-edge marching
-  if ($("contours").checked) {
-    const levels = [[0.75, "rgba(255,255,255,.85)"], [0.5, "rgba(255,255,255,.6)"], [0.25, "rgba(255,255,255,.35)"]];
-    for (const [lvl, stroke] of levels) {
-      const th = lvl * state.max;
-      ctx.strokeStyle = stroke; ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      for (let b = 1; b <= NB; b++) {
-        for (let f = 0; f < NF; f++) {
-          const v = val(b, f);
-          const hz = th;
-          if (b < NB && (v >= th) !== (val(b + 1, f) >= th)) {
-            const [x0, y0] = P(b + 0.5, f, hz), [x1, y1] = P(b + 0.5, f + 1, hz);
-            ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
-          }
-          if (f < NF - 1 && (v >= th) !== (val(b, f + 1) >= th)) {
-            const [x0, y0] = P(b - 0.5, f + 1, hz), [x1, y1] = P(b + 0.5, f + 1, hz);
-            ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
-          }
-        }
-      }
-      ctx.stroke();
-    }
-  }
-
-  // markers: pattern distance, reverse brush drop
-  const marker = (ft, color, label) => {
-    if (!Number.isFinite(ft)) return;
-    const [x0, y0] = P(0.5, ft, 0), [x1, y1] = P(NB + 0.5, ft, 0);
-    ctx.strokeStyle = color; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = color; ctx.font = "11px system-ui"; ctx.fillText(label, x1 + 4, y1);
-  };
-  marker(p.distance, "#ff6b6b", `${p.distance} ft`);
-  if (p.reverseBrushDrop) marker(p.reverseBrushDrop, "#b986ff", `R ${p.reverseBrushDrop} ft`);
-
-  // cross-section plane at selected distance
-  const d = Number($("dist").value);
-  const hmax = state.max * 1.05;
-  const plane = [P(0.5, d + 0.5, 0), P(NB + 0.5, d + 0.5, 0), P(NB + 0.5, d + 0.5, hmax), P(0.5, d + 0.5, hmax)];
-  ctx.fillStyle = "rgba(88,215,230,.10)"; ctx.strokeStyle = "rgba(88,215,230,.7)"; ctx.lineWidth = 1;
-  ctx.beginPath(); plane.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = "#58d7e6"; ctx.lineWidth = 2; ctx.beginPath();
-  for (let b = 1; b <= NB; b++) { const [x, y] = P(b, d + 0.5, val(b, d)); b === 1 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
-  ctx.stroke();
-
-  // lengthwise section at selected board
-  const bsel = Number($("board").value);
-  ctx.strokeStyle = "#b986ff"; ctx.lineWidth = 2; ctx.beginPath();
-  for (let f = 0; f < NF; f++) { const [x, y] = P(bsel, f + 0.5, val(bsel, f)); f === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
-  ctx.stroke();
-
-  // axis labels
-  ctx.fillStyle = "#9ca8b6"; ctx.font = "11px system-ui";
-  for (const ft of [0, 10, 20, 30, 40, 50, 60]) { const [x, y] = P(0.5, ft, 0); ctx.fillText(`${ft}`, x - 22, y + 4); }
-  for (const b of [1, 10, 20, 30, 39]) { const [x, y] = P(b, 0, 0); ctx.fillText(boardLabel(b), x - 6, y + 14); }
-  const [fx, fy] = P(20, -5, 0); ctx.fillText("ファウルライン", fx - 30, fy + 18);
-
-  // color scale
-  const gx = w - 150, gy = 14;
-  for (let i = 0; i < 120; i++) { const [r, gg, bb] = colorFor(i / 119); ctx.fillStyle = `rgb(${r},${gg},${bb})`; ctx.fillRect(gx + i, gy, 1, 8); }
-  ctx.fillStyle = "#9ca8b6"; ctx.fillText("0", gx, gy + 20); ctx.fillText(`${fmt(state.max)} ${unitLabel()}`, gx + 50, gy + 20);
-}
-
-// ---------- 2D charts ----------
-
-function chartFrame(c, { xmin, xmax, ymin, ymax, xlabel, ylabel, xticks, yticks, ylog, yfmt }) {
-  const { ctx, w, h } = setupCanvas(c);
-  const pad = { l: 44, r: 12, t: 10, b: 30 };
-  const W = w - pad.l - pad.r, H = h - pad.t - pad.b;
-  const tx = (x) => pad.l + ((x - xmin) / (xmax - xmin)) * W;
-  const ty = ylog
-    ? (y) => pad.t + H - ((Math.log(Math.max(y, ymin)) - Math.log(ymin)) / (Math.log(ymax) - Math.log(ymin))) * H
-    : (y) => pad.t + H - ((y - ymin) / (ymax - ymin)) * H;
-  ctx.strokeStyle = "#2a323d"; ctx.lineWidth = 1; ctx.fillStyle = "#9ca8b6"; ctx.font = "11px system-ui";
-  for (const yv of yticks) { const y = ty(yv); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + W, y); ctx.stroke(); ctx.textAlign = "right"; ctx.fillText((yfmt || String)(yv), pad.l - 5, y + 4); }
-  ctx.textAlign = "center";
-  for (const [xv, lab] of xticks) ctx.fillText(lab, tx(xv), pad.t + H + 14);
-  ctx.fillText(xlabel, pad.l + W / 2, h - 2);
-  ctx.save(); ctx.translate(10, pad.t + H / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(ylabel, 0, 0); ctx.restore();
-  ctx.textAlign = "left";
-  return { ctx, tx, ty, pad, W, H };
-}
-
-function line(ctx, pts, color, width = 2, dash = []) {
-  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.beginPath();
-  let started = false;
-  for (const [x, y] of pts) {
-    if (!Number.isFinite(y)) { started = false; continue; }
-    started ? ctx.lineTo(x, y) : ctx.moveTo(x, y); started = true;
-  }
-  ctx.stroke(); ctx.setLineDash([]);
-}
-
-function niceTicks(max, n = 5) {
-  if (!(max > 0)) return [0, 1];
-  const step = Math.pow(10, Math.floor(Math.log10(max / n)));
-  const m = [1, 2, 5, 10].find((k) => max / (k * step) <= n) * step;
-  const out = [];
-  for (let v = 0; ; v += m) { out.push(+v.toFixed(6)); if (v >= max - 1e-9) break; }
-  return out;
-}
-
-const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-
-function drawLengthChart() {
-  const g = state.grid, p = state.pattern;
-  const norm = $("normalize").checked;
-  const bsel = Number($("board").value);
-  const series = [
-    ["中央 18L–18R", zoneSeries(g, CENTER), css("--center")],
-    ["中間 8–17", sideAvg(g, MID_L, MID_R), css("--track")],
-    ["外側 3–7", sideAvg(g, OUT_L, OUT_R), css("--outside")],
-    [`板 ${boardLabel(bsel)}`, Array.from({ length: NF }, (_, f) => g[bsel - 1][f]), css("--board")]
-  ];
-  const shown = series.map(([n, s, c]) => {
-    const m = Math.max(...s);
-    return [n, norm ? s.map((v) => (m > 0 ? (v / m) * 100 : 0)) : s, c, s];
-  });
-  const ymax = norm ? 100 : Math.max(...shown.flatMap(([, s]) => s)) * 1.08 || 1;
-  const yt = norm ? [0, 25, 50, 75, 100] : niceTicks(ymax);
-  const fr = chartFrame($("lenChart"), {
-    xmin: 0, xmax: 60, ymin: 0, ymax: norm ? 100 : yt[yt.length - 1],
-    xlabel: "ファウルラインからの距離 (ft)", ylabel: norm ? "各ゾーンの最大に対する %" : unitLabel(),
-    xticks: [0, 10, 20, 30, 40, 50, 60].map((v) => [v, String(v)]), yticks: yt
-  });
-  const { ctx, tx, ty, pad, H } = fr;
-  // pattern distance + applied end
-  const tot = sheetTotals(p);
-  ctx.fillStyle = "rgba(255,107,107,.08)";
-  ctx.fillRect(tx(tot.appliedEnd), pad.t, tx(p.distance) - tx(tot.appliedEnd), H);
-  line(ctx, [[tx(p.distance), pad.t], [tx(p.distance), pad.t + H]], "#ff6b6b", 1, [5, 4]);
-  if (norm) line(ctx, [[tx(0), ty(50)], [tx(60), ty(50)]], "rgba(255,255,255,.35)", 1, [3, 3]);
-  for (const [, s, c] of shown) line(ctx, s.map((v, f) => [tx(f + 0.5), ty(v)]), c);
-
-  const rows = shown.map(([n, , c, raw]) => {
-    const peak = Math.max(...raw);
-    return `<tr><td><span style="color:${c}">●</span> ${n}</td><td>${fmt(peak)}</td><td>${fmt(decayPoint(raw, 0.75), 0)}</td><td>${fmt(decayPoint(raw, 0.5), 0)}</td><td>${fmt(decayPoint(raw, 0.25), 0)}</td></tr>`;
-  });
-  $("lenTable").innerHTML = `<tr><th>ゾーン</th><th>最大 (${unitLabel()})</th><th>75% 残存</th><th>50% 残存</th><th>25% 残存</th></tr>${rows.join("")}`
-    + `<tr><td colspan="5" style="text-align:left;color:var(--muted)">残存＝そのゾーンの最大値の何 % 以上が残る最後の距離 (ft)。薄赤の帯は機械の塗布終端（${fmt(tot.appliedEnd)} ft）からパターン長（${p.distance} ft）までの、ブラシの残り油だけの区間。</td></tr>`;
-}
-
-function drawCrossChart() {
-  const g = state.grid, p = state.pattern;
-  const norm = $("normalize").checked;
-  const dsel = Number($("dist").value);
-  const L = p.distance;
-  const picks = [...new Set([3, 10, Math.round(L * 0.5), Math.max(0, Math.round(L) - 2), dsel].filter((d) => d >= 0 && d < NF))].sort((a, b) => a - b);
-  const palette = ["#ffd166", "#ff9f5a", "#ff7eb6", "#b986ff", "#73b7ff"];
-  const sets = picks.map((d, i) => {
-    const raw = g.map((row) => row[d]);
-    const c = meanBoards(g, CENTER, d);
-    return { d, raw, s: norm ? raw.map((v) => (c > 0 ? (v / c) * 100 : 0)) : raw, color: d === dsel ? "#58d7e6" : palette[i % palette.length] };
-  });
-  const ymaxRaw = Math.max(...sets.flatMap((x) => x.s)) * 1.08 || 1;
-  const yt = norm ? niceTicks(Math.max(100, ymaxRaw), 5) : niceTicks(ymaxRaw);
-  const fr = chartFrame($("crossChart"), {
-    xmin: 0.5, xmax: 39.5, ymin: 0, ymax: yt[yt.length - 1],
-    xlabel: "板（左ガター 1 → 右ガター 39）", ylabel: norm ? "中央 18L–18R に対する %" : unitLabel(),
-    xticks: [1, 5, 10, 15, 20, 25, 30, 35, 39].map((b) => [b, boardLabel(b)]), yticks: yt
-  });
-  const { ctx, tx, ty, pad, H } = fr;
-  ctx.fillStyle = "rgba(255,209,102,.07)"; ctx.fillRect(tx(17.5), pad.t, tx(22.5) - tx(17.5), H);
-  ctx.fillStyle = "rgba(255,126,182,.07)";
-  ctx.fillRect(tx(2.5), pad.t, tx(7.5) - tx(2.5), H); ctx.fillRect(tx(32.5), pad.t, tx(37.5) - tx(32.5), H);
-  if (norm) line(ctx, [[tx(0.5), ty(50)], [tx(39.5), ty(50)]], "rgba(255,255,255,.35)", 1, [3, 3]);
-  for (const st of sets) line(ctx, st.s.map((v, b) => [tx(b + 1), ty(v)]), st.color, st.d === dsel ? 2.6 : 1.6);
-  $("crossLegend").innerHTML = sets.map((st) => `<span><i style="background:${st.color}"></i>${st.d}–${st.d + 1} ft${st.d === dsel ? "（選択）" : ""}</span>`).join("")
-    + `<span>黄の帯＝中央、ピンクの帯＝外側 3–7</span>`;
-  const rows = sets.map((st) => `<tr><td><span style="color:${st.color}">●</span> ${st.d}–${st.d + 1} ft</td><td>${fmt(meanBoards(g, CENTER, st.d))}</td><td>${fmt((meanBoards(g, OUT_L, st.d) + meanBoards(g, OUT_R, st.d)) / 2)}</td><td>${fmt(ratioAt(g, st.d), 2)}</td><td>${fmt(crossDecay(g, st.d, 0.5), 1)}</td><td>${fmt(crossDecay(g, st.d, 0.25), 1)}</td></tr>`);
-  $("crossTable").innerHTML = `<tr><th>距離</th><th>中央</th><th>外側</th><th>レシオ</th><th>50% まで（枚）</th><th>25% まで（枚）</th></tr>${rows.join("")}`
-    + `<tr><td colspan="6" style="text-align:left;color:var(--muted)">「50% まで」＝板 20 から外へ、中央平均の 50% を下回るまでの板数（左右平均）。小さいほど中央から急に減る＝外側が乾いている。</td></tr>`;
-}
-
-function drawProfileChart() {
-  const g = state.grid, p = state.pattern;
-  const end = Math.min(NF, Math.ceil(p.distance) + 4);
-  const ratios = Array.from({ length: NF }, (_, f) => (f < end ? ratioAt(g, f) : NaN));
-  const hw = Array.from({ length: NF }, (_, f) => (f < end ? halfWidthAt(g, f) : NaN));
-  const fr = chartFrame($("profileChart"), {
-    xmin: 0, xmax: 60, ymin: 1, ymax: RATIO_CAP, ylog: true,
-    xlabel: "ファウルラインからの距離 (ft)", ylabel: "レシオ（対数）",
-    xticks: [0, 10, 20, 30, 40, 50, 60].map((v) => [v, String(v)]), yticks: [1, 2, 3, 5, 10, 20]
-  });
-  const { ctx, tx, ty, pad, W, H } = fr;
-  [[3, "USBC Sport 3:1"], [8, "Standard 8:1"]].forEach(([r, lab]) => {
-    line(ctx, [[tx(0), ty(r)], [tx(60), ty(r)]], "rgba(255,255,255,.25)", 1, [3, 3]);
-    ctx.fillStyle = "#6b7685"; ctx.fillText(lab, tx(60) - 90, ty(r) - 3);
-  });
-  line(ctx, [[tx(p.distance), pad.t], [tx(p.distance), pad.t + H]], "#ff6b6b", 1, [5, 4]);
-  line(ctx, ratios.map((v, f) => [tx(f + 0.5), Number.isFinite(v) ? ty(v) : NaN]), css("--center"));
-  // half-width on a secondary linear axis 0..39 (right side)
-  const ty2 = (v) => pad.t + H - (v / NB) * H;
-  ctx.fillStyle = css("--track"); ctx.textAlign = "left";
-  for (const v of [0, 10, 20, 30, 39]) ctx.fillText(`${v}枚`, pad.l + W - 30, ty2(v) - 2);
-  line(ctx, hw.map((v, f) => [tx(f + 0.5), Number.isFinite(v) ? ty2(v) : NaN]), css("--track"));
-  const d = Number($("dist").value);
-  line(ctx, [[tx(d + 0.5), pad.t], [tx(d + 0.5), pad.t + H]], "rgba(88,215,230,.6)", 1);
-}
-
-// ---------- page ----------
-
-function renderInfo() {
-  const p = state.pattern;
-  const t = sheetTotals(p);
-  $("title").textContent = p.name;
-  const sheetRatio = p.sheet && p.sheet.ratio ? `${p.sheet.ratio}` : "–";
-  const g = state.grid;
-  const tape22 = ratioAt(g, 22), tapeEnd = ratioAt(g, Math.max(0, Math.round(p.distance) - 2));
-  $("stats").innerHTML = [
-    ["パターン長", `${p.distance} ft`],
-    ["塗布終端（前進）", `${fmt(t.appliedEnd)} ft`],
-    ["総量", `${fmt(t.fwd + t.rev, 2)} mL`],
-    ["フォワード / リバース", `${fmt(t.fwd, 2)} / ${fmt(t.rev, 2)}`],
-    ["積算レシオ 左 / 右", `${fmt(t.left, 2)} / ${fmt(t.right, 2)}`],
-    ["シート記載レシオ", sheetRatio],
-    ["22 ft のレシオ", fmt(tape22, 2)],
-    [`${Math.max(0, Math.round(p.distance) - 2)} ft のレシオ`, fmt(tapeEnd, 2)]
-  ].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join("");
-  $("source").innerHTML = `出典: ${p.source}${p.url ? ` — <a href="${p.url}" target="_blank" rel="noopener">${p.url}</a>` : ""}。積算レシオ＝板ごとの全長合計で中央 18L–18R ÷ 外側 3–7（Kegel シートの RATIO は左右の大きい方）。22 ft とパターン長−2 ft のレシオは再構成した分布の 1 ft 区間の値で、実測テープではありません。`;
-  $("loads").innerHTML = `<tr><th>#</th><th>方向</th><th>板</th><th>ロード</th><th>µL</th><th>開始 ft</th><th>終了 ft</th><th>速度 ips</th><th>量 mL</th></tr>`
-    + p.loads.map((l, i) => `<tr><td>${i + 1}</td><td>${l.dir === "F" ? "フォワード" : "リバース"}</td><td>${boardLabel(l.b0)} – ${boardLabel(l.b1)}</td><td>${l.loads}</td><td>${l.ul}</td><td>${fmt(l.d0, 2)}</td><td>${fmt(l.d1, 2)}</td><td>${l.speed ?? "–"}</td><td>${fmt((l.loads * l.ul * (l.b1 - l.b0 + 1)) / 1000, 2)}</td></tr>`).join("");
-}
-
-
-// ---------- zone screen ----------
-
-const ZONE_COLORS = [[170, 112, 92], [224, 120, 128], [244, 176, 52], [245, 225, 80], [184, 224, 112], [120, 200, 220], [150, 150, 230], [214, 140, 220], [120, 190, 160], [230, 150, 100], [170, 170, 170], [100, 150, 210]];
-const zoneColor = (i) => ZONE_COLORS[i % ZONE_COLORS.length];
-
-// A zone is a stretch of the lane over which the program lays one crosslane shape: every board gets a fixed
-// amount per foot all along it (Brunswick defines patterns exactly this way; a Kegel load table has the same
-// structure, each load being uniform from its start to its end distance). So the zone ends are where some load
-// starts or stops. The last zone (last load end → pattern length) has no spray: the brush only spreads oil there.
-const compLoads = (p) => {
-  const comp = document.querySelector("input[name=comp]:checked").value;
-  return p.loads.filter((l) => comp === "total" || l.dir === comp);
-};
+// ---------- zones ----------
 function programZoneEnds(p) {
   const D = p.distance, cuts = new Set([D]);
   for (const l of p.loads) for (const d of [l.d0, l.d1]) if (d > 0.05 && d < D - 0.05) cuts.add(Math.round(d * 100) / 100);
@@ -1161,7 +238,7 @@ function programZoneEnds(p) {
   }
   return ends;
 }
-// mean programmed oil per board over [a, b] (µL per board-ft), from the load table (uniform along each load)
+
 function programProfile(loads, a, b) {
   const prof = new Float64Array(NB), len = b - a;
   if (len <= 0) return prof;
@@ -1175,234 +252,57 @@ function programProfile(loads, a, b) {
   return prof;
 }
 
-function readZones() {
-  const p = state.pattern;
-  const vals = $("zones").value.split(/[,\s、]+/).map(Number).filter((v) => Number.isFinite(v) && v > 0 && v <= NF);
-  const uniq = [...new Set(vals.map((v) => Math.round(v * 100) / 100))].sort((a, b) => a - b);
-  return uniq.length ? uniq : programZoneEnds(p);
-}
 
-function zoneStats(g, zones) {
-  const p = state.pattern, loads = compLoads(p);
-  const div = unitLabel() === "units" ? UL_PER_UNIT : 1;
-  let start = 0;
-  return zones.map((end, i) => {
-    const ul = programProfile(loads, start, end);                       // µL per board-ft
-    const profile = Array.from(ul, (v) => v / div);
-    const avg = (boards) => boards.reduce((a, b) => a + profile[b - 1], 0) / boards.length;
-    const center = avg(CENTER), left = avg(OUT_L), right = avg(OUT_R);
-    // what the brush model leaves on the lane in the same stretch (1-ft bins it overlaps)
-    const bins = []; for (let f = Math.floor(start); f < Math.min(Math.ceil(end), NF); f++) bins.push(f);
-    const mprof = Array.from({ length: NB }, (_, b) => (bins.length ? bins.reduce((a, f) => a + g[b][f], 0) / bins.length : 0));
-    const mavg = (boards) => boards.reduce((a, b) => a + mprof[b - 1], 0) / boards.length;
-    const z = { index: i, start, end, profile, center, left, right,
-      ml: ul.reduce((a, v) => a + v, 0) * (end - start) / 1000,
-      model: { center: mavg(CENTER), left: mavg(OUT_L), right: mavg(OUT_R) },
-      ratioL: left > 1e-9 ? center / left : Infinity, ratioR: right > 1e-9 ? center / right : Infinity };
+function renderZones() {
+  const p = state.pattern, ends = programZoneEnds(p);
+  let start = 0, sC = 0, sL = 0, sR = 0;
+  const rows = ends.map((end, i) => {
+    const prof = Array.from(programProfile(p.loads, start, end), (v) => v / UL_PER_UNIT);
+    const avg = (bs) => bs.reduce((a, b) => a + prof[b - 1], 0) / bs.length;
+    const c = avg(CENTER), l = avg(OUT_L), r = avg(OUT_R), len = end - start;
+    const ml = prof.reduce((a, v) => a + v, 0) * UL_PER_UNIT * len / 1000;
+    sC += c * len; sL += l * len; sR += r * len;
+    const row = `<tr><td>${i + 1}</td><td>${fmt(start, 2)}–${fmt(end, 2)}</td><td>${fmt(l)}</td><td>${fmt(c)}</td><td>${fmt(r)}</td><td>${ratioText(l > 0 ? c / l : Infinity)} / ${ratioText(r > 0 ? c / r : Infinity)}</td><td>${ml > 0 ? fmt(ml, 2) : "0（バフのみ）"}</td></tr>`;
     start = end;
-    return z;
+    return row;
   });
+  $("zones").innerHTML = `<tr><th>ゾーン</th><th>区間 ft</th><th>Left</th><th>センター</th><th>Right</th><th>Ratio 左 / 右</th><th>量 mL</th></tr>` + rows.join("")
+    + `<tr><td colspan="5">全体（長さで重み付け）</td><td>${ratioText(sL > 0 ? sC / sL : Infinity)} / ${ratioText(sR > 0 ? sC / sR : Infinity)}</td><td>${fmt(p.loads.reduce((a, l) => a + l.loads * l.ul * (l.b1 - l.b0 + 1), 0) / 1000, 2)}</td></tr>`;
 }
 
-function jet(t) {
-  const stops = [[0, [0, 40, 200]], [0.25, [0, 200, 230]], [0.5, [40, 210, 90]], [0.72, [235, 225, 40]], [1, [235, 20, 20]]];
-  t = Math.max(0, Math.min(1, t));
-  for (let i = 1; i < stops.length; i++) {
-    if (t <= stops[i][0]) {
-      const [t0, c0] = stops[i - 1], [t1, c1] = stops[i];
-      const k = (t - t0) / (t1 - t0);
-      return c0.map((c, j) => Math.round(c + (c1[j] - c) * k));
-    }
-  }
-  return stops[stops.length - 1][1];
-}
-
-const ratioText = (r) => (!Number.isFinite(r) ? "– : 1" : r >= 100 ? "> 99 : 1" : `${r.toFixed(1)} : 1`);
-
-function drawZoneStrip(zs) {
-  const { ctx, w, h } = setupCanvas($("zoneStrip"));
-  const p = state.pattern, g = state.grid;
-  const arrowW = 22, laneX0 = 6, laneX1 = w - arrowW - 4, top = 6, bottom = h - 6;
-  const X = (ft) => laneX0 + (ft / NF) * (laneX1 - laneX0);
-  const Y = (b) => top + ((b - 1) / NB) * (bottom - top);   // board 1 at the top
-  const useAvg = $("zoneAvg").checked;
-  const maxV = useAvg ? Math.max(1e-9, ...zs.flatMap((z) => z.profile)) : state.max;
-  ctx.fillStyle = "#e9eef5"; ctx.fillRect(laneX0, top, laneX1 - laneX0, bottom - top);
-  const zoneOf = (f) => zs.find((z) => f >= z.start && f < z.end);
-  for (let f = 0; f < NF; f++) {
-    const z = zoneOf(f);
-    for (let b = 1; b <= NB; b++) {
-      let col;
-      if (f >= p.distance || !z) col = [215, 185, 142];
-      else {
-        const v = useAvg ? z.profile[b - 1] : g[b - 1][f];
-        col = v > 0 ? jet(v / maxV) : [0, 40, 200];
-      }
-      ctx.fillStyle = `rgb(${col.join(",")})`;
-      ctx.fillRect(X(f), Y(b), X(f + 1) - X(f) + 0.6, Y(b + 1) - Y(b) + 0.6);
-    }
-  }
-  // center dotted line
-  ctx.strokeStyle = "rgba(40,40,40,.7)"; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(laneX0, Y(20.5)); ctx.lineTo(laneX1, Y(20.5)); ctx.stroke(); ctx.setLineDash([]);
-  // zone boundaries and labels
-  ctx.font = "bold 10px system-ui"; ctx.textAlign = "center";
-  for (const z of zs) {
-    const x = X(z.end);
-    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
-    const label = String(z.end), tw = ctx.measureText(label).width + 8;
-    ctx.fillStyle = "#e8e2dc"; ctx.fillRect(x - tw - 2, bottom - 15, tw, 12);
-    ctx.fillStyle = "#222"; ctx.fillText(label, x - tw / 2 - 2, bottom - 5);
-  }
-  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(laneX0, top, laneX1 - laneX0, bottom - top);
-  // pin-deck pointer
-  ctx.fillStyle = "#2a7fd6"; ctx.strokeStyle = "#ffffff";
-  ctx.beginPath(); ctx.moveTo(laneX1 + 2, (top + bottom) / 2); ctx.lineTo(w - 2, top + 4); ctx.lineTo(w - 2, bottom - 4); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.textAlign = "left";
-}
-
-function drawZoneBar(tot) {
-  const { ctx, w, h } = setupCanvas($("zoneBar"));
+function renderLoads() {
   const p = state.pattern;
-  const x0 = 6, x1 = w - 26, X = (ft) => x0 + (ft / NF) * (x1 - x0);
-  ctx.fillStyle = "#082a52"; ctx.fillRect(x0, 4, x1 - x0, h - 8);
-  ctx.strokeStyle = "#5c86b8"; ctx.strokeRect(x0, 4, x1 - x0, h - 8);
-  ctx.fillStyle = "#22b5c9"; ctx.fillRect(x0 + 2, 7, X(p.distance) - x0 - 2, h - 14);
-  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(X(tot.appliedEnd), 6); ctx.lineTo(X(tot.appliedEnd), h - 6); ctx.stroke();
-  ctx.fillStyle = "#2a7fd6"; ctx.fillRect(X(p.distance) - 1, 4, 3, h - 8);
-  ctx.font = "bold 10px system-ui";
-  const label = String(p.distance), tw = ctx.measureText(label).width + 8;
-  ctx.fillStyle = "#e8e2dc"; ctx.fillRect(X(p.distance) - tw - 3, 9, tw, 13);
-  ctx.fillStyle = "#222"; ctx.textAlign = "center"; ctx.fillText(label, X(p.distance) - tw / 2 - 3, 19); ctx.textAlign = "left";
+  $("loads").innerHTML = `<tr><th>#</th><th>方向</th><th>板</th><th>ロード</th><th>µL</th><th>開始 ft</th><th>終了 ft</th><th>量 mL</th></tr>`
+    + p.loads.map((l, i) => `<tr><td>${i + 1}</td><td>${l.dir === "F" ? "前進" : "後退"}</td><td>${boardLabel(l.b0)} – ${boardLabel(l.b1)}</td><td>${l.loads}</td><td>${fmt(l.ul, 1)}</td><td>${fmt(l.d0, 2)}</td><td>${fmt(l.d1, 2)}</td><td>${fmt(l.loads * l.ul * (l.b1 - l.b0 + 1) / 1000, 2)}</td></tr>`).join("");
+  $("source").innerHTML = `出典: ${p.source || "–"}${p.url ? ` — <a href="${p.url}" target="_blank" rel="noopener" style="color:var(--accent)">${p.url}</a>` : ""}`;
 }
 
-function drawZone3d(zs) {
-  const { ctx, w, h } = setupCanvas($("zone3d"));
-  const n = zs.length;
-  const maxV = Math.max(1e-9, ...zs.flatMap((z) => z.profile));
-  const yt = niceTicks(maxV * 1.05, 4);
-  const ymax = yt[yt.length - 1];
-  // layout: plot width / height, depth offset per zone
-  const depthTotal = Math.min(120, w * 0.16), dx = depthTotal * 0.75, dy = depthTotal * 0.62;
-  const left = 70, right = 20, topPad = 18, bottomPad = 46;
-  const plotW = w - left - right - dx, plotH = h - topPad - bottomPad - dy;
-  const ox = left, oy = h - bottomPad;        // front-bottom-left corner
-  // depth d in [0,1]: 0 = front, 1 = back. Board axis drawn R1 (Kegel 39) on the left to L1 (Kegel 1) on the right.
-  const P = (b, v, d) => [ox + ((NB - b) / (NB - 1)) * plotW + d * dx, oy - (v / ymax) * plotH - d * dy];
-  // walls (Excel-style grey box)
-  const poly = (pts, fill, stroke) => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); } };
-  poly([P(NB, 0, 1), P(1, 0, 1), P(1, ymax, 1), P(NB, ymax, 1)], "#d6d6d6", "#9a9a9a");            // back wall
-  poly([P(NB, 0, 0), P(NB, 0, 1), P(NB, ymax, 1), P(NB, ymax, 0)], "#c4c4c4", "#9a9a9a");          // left wall
-  poly([P(NB, 0, 0), P(1, 0, 0), P(1, 0, 1), P(NB, 0, 1)], "#b8b8b8", "#9a9a9a");                  // floor
-  ctx.lineWidth = 1;
-  for (const v of yt) {
-    ctx.strokeStyle = "rgba(90,90,90,.55)";
-    ctx.beginPath(); const a = P(NB, v, 0), b0 = P(NB, v, 1), c = P(1, v, 1);
-    ctx.moveTo(a[0], a[1]); ctx.lineTo(b0[0], b0[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
-    ctx.fillStyle = "#ffffff"; ctx.font = "11px system-ui"; ctx.textAlign = "right"; ctx.fillText(String(v), a[0] - 6, a[1] + 4);
+// ---------- lane view ----------
+function setupCanvas(c) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
   }
-  // ribbons: back (zone 1) to front (last zone)
-  const slot = 1 / n, thick = slot * 0.55;
-  for (let i = 0; i < n; i++) {
-    const z = zs[i];
-    const dFront = 1 - (i + 1) * slot + (slot - thick) / 2, dBack = dFront + thick;
-    const [r, g0, b0] = zoneColor(i);
-    const topCol = `rgb(${Math.round(r * 0.78)},${Math.round(g0 * 0.78)},${Math.round(b0 * 0.78)})`;
-    // top surface between front and back edges
-    for (let b = NB; b > 1; b--) {
-      const v0 = z.profile[b - 1], v1 = z.profile[b - 2];
-      poly([P(b, v0, dFront), P(b - 1, v1, dFront), P(b - 1, v1, dBack), P(b, v0, dBack)], topCol);
-    }
-    // right end cap
-    poly([P(1, 0, dFront), P(1, 0, dBack), P(1, z.profile[0], dBack), P(1, z.profile[0], dFront)], topCol);
-    // front face
-    ctx.beginPath();
-    let [x, y] = P(NB, 0, dFront); ctx.moveTo(x, y);
-    for (let b = NB; b >= 1; b--) { [x, y] = P(b, z.profile[b - 1], dFront); ctx.lineTo(x, y); }
-    [x, y] = P(1, 0, dFront); ctx.lineTo(x, y); ctx.closePath();
-    ctx.fillStyle = `rgba(${r},${g0},${b0},.95)`; ctx.fill();
-    ctx.strokeStyle = topCol; ctx.lineWidth = 1; ctx.stroke();
-  }
-  // axes labels
-  ctx.fillStyle = "#ffffff"; ctx.font = "12px system-ui"; ctx.textAlign = "center";
-  for (const [b, lab] of [[39, "R1"], [30, "R10"], [20, "C20"], [10, "L10"], [1, "L1"]]) {
-    const [x, y] = P(b, 0, 0); ctx.fillText(lab, x, y + 15);
-  }
-  ctx.font = "10px system-ui";
-  for (const [b, lab] of [[39, "39"], [20, "20"], [1, "1"]]) { const [x, y] = P(b, 0, 0); ctx.fillText(lab, x, y + 28); }   // page board numbers (1 = left gutter)
-  { const [x, y] = P(33, 0, 0); ctx.fillText("10ピン", x, y + 28); }
-  { const [x, y] = P(7, 0, 0); ctx.fillText("7ピン", x, y + 28); }
-  ctx.font = "bold 13px system-ui";
-  { const [x, y] = P(20, 0, 0); ctx.fillText("ボード（ピン側から見た向き）", x, y + 44); }
-  ctx.save(); ctx.translate(22, oy - plotH / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(unitLabel() === "units" ? "ユニット" : "µL/板・ft", 0, 0); ctx.restore();
-  // legend
-  ctx.font = "11px system-ui"; ctx.textAlign = "left";
-  const lx = w - 96, ly = 8;
-  ctx.fillStyle = "#ffffff"; ctx.fillRect(lx - 6, ly - 4, 92, n * 14 + 8);
-  zs.forEach((z, i) => {
-    ctx.fillStyle = `rgb(${zoneColor(i).join(",")})`; ctx.fillRect(lx, ly + i * 14, 16, 9);
-    ctx.fillStyle = "#222"; ctx.fillText(`ゾーン ${i + 1}`, lx + 22, ly + i * 14 + 9);
-  });
+  const ctx = c.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
 }
 
-function renderZoneScreen() {
-  const p = state.pattern;
-  if (!p || $("zoneTab").hidden) return;
-  const zones = readZones();
-  const zs = zoneStats(state.grid, zones);
-  const tot = sheetTotals(p);
-  const comp = document.querySelector("input[name=comp]:checked").value;
-  $("zName").textContent = p.name;
-  $("zMeta").innerHTML = `パターン長: ${p.distance} ft<br>総量: ${fmt(tot.fwd + tot.rev, 2)} mL（F ${fmt(tot.fwd, 2)} / R ${fmt(tot.rev, 2)}）`;
-  drawZoneStrip(zs);
-  drawZoneBar(tot);
-  drawZone3d(zs);
-  $("zInfo").innerHTML = [
-    `表示: ${comp === "F" ? "フォワードのみ" : comp === "R" ? "リバースのみ" : "合計"}（${unitLabel()}）`,
-    `前進時の塗布終端: ${fmt(tot.appliedEnd)} フィート`,
-    `リバースのブラシ下降: ${p.reverseBrushDrop ? `${p.reverseBrushDrop} フィート` : "–"}`,
-    `積算レシオ（左 / 右）: ${fmt(tot.left, 2)} / ${fmt(tot.right, 2)}${p.sheet && p.sheet.ratio ? `（シート記載 ${p.sheet.ratio}）` : ""}`,
-    `塗布モデル: ${modelName() === "hooper" ? `ブラシ 2 段（Hooper 2023）・ブラシ開始 ${$("brushOn").value} in・k₂×${Number($("k2m").value).toFixed(2)}・${$("lanes").value} レーン目` : modelName() === "zone" ? `ゾーン準拠・ブラシ開始 ${$("brushOn").value} in・横 σ ${Number($("sigma").value).toFixed(1)}` : modelName() === "brush" ? `旧ブラシ・ブラシ開始 ${$("brushOn").value} in・横 σ ${Number($("sigma").value).toFixed(1)}` : "単純計算（ならし無し）"}`
-  ].map((t) => `<div>${t}</div>`).join("");
-  const sumC = zs.reduce((a, z) => a + z.center * (z.end - z.start), 0);
-  const sumL = zs.reduce((a, z) => a + z.left * (z.end - z.start), 0), sumR = zs.reduce((a, z) => a + z.right * (z.end - z.start), 0);
-  $("zInfo").innerHTML += `<div>Pattern Ratio by Volume（左 / 右）: ${ratioText(sumL > 0 ? sumC / sumL : Infinity)} / ${ratioText(sumR > 0 ? sumC / sumR : Infinity)}</div>`
-    + `<div>ゾーン量の合計: ${fmt(zs.reduce((a, z) => a + z.ml, 0), 2)} mL</div>`;
-  $("zTables").innerHTML = zs.map((z, i) => `
-    <div class="zone-table"><table>
-      <thead><tr><th class="zn">ゾーン ${i + 1}<span class="zr">${fmt(z.start, 2)}–${fmt(z.end, 2)} ft${z.ml < 1e-6 ? "・塗布なし" : ""}</span></th><th>設計</th><th>Ratio</th><th>ブラシ後</th></tr></thead>
-      <tbody>
-        <tr><td style="padding-left:20px">Left</td><td>${fmt(z.left)}</td><td>${ratioText(z.ratioL)}</td><td>${fmt(z.model.left)}</td></tr>
-        <tr><td style="padding-left:20px">Right</td><td>${fmt(z.right)}</td><td>${ratioText(z.ratioR)}</td><td>${fmt(z.model.right)}</td></tr>
-        <tr><td>センター</td><td>${fmt(z.center)}</td><td></td><td>${fmt(z.model.center)}</td></tr>
-        <tr><td>ゾーン量</td><td colspan="3">${fmt(z.ml, 2)} mL</td></tr>
-      </tbody></table></div>`).join("")
-    + `<div class="zone-grid"><table><thead><tr><th>ゾーン</th><th>終端 ft</th>${Array.from({ length: NB }, (_, b) => `<th>${boardLabel(b + 1)}</th>`).join("")}</tr></thead><tbody>`
-    + zs.map((z, i) => `<tr><td>${i + 1}</td><td>${fmt(z.end, 2)}</td>${z.profile.map((v) => `<td>${v >= 10 ? v.toFixed(0) : v.toFixed(1)}</td>`).join("")}</tr>`).join("")
-    + `</tbody></table></div>`;
-  $("zNote").textContent = `ゾーン＝プログラムが一つの横断形を塗る区間。区間内では各ボードの量が長さ方向に一定です（Brunswick のパターンはこの形で定義され、Kegel のロード表も各ロードが開始〜終了距離で一様なので同じ構造です）。既定の終端はロード表の切れ目（どれかのロードが始まる／終わる距離。1 ft 未満の切れ端は隣に併合）。設計＝ロード表から求めた区間内の量（${unitLabel()}、1 unit = 0.419 µL/板・ft）、ブラシ後＝塗布モデルでレーンに残る量の区間平均。Left＝3L–7L、Right＝3R–7R、センター＝18L–18R、Ratio＝センター ÷ Left / Right（Brunswick の Zone Ratio と同じ）。最後の区間（最後のロード終端〜パターン長）は噴霧がなく、ブラシが油を引き伸ばすだけの区間です。`;
-}
 
-// ---------- realistic lane view ----------
-
-const LANE = {
-  bw: 41.5 / 39 / 12,          // board width (ft)
-  half: 41.5 / 24,             // half lane width (ft)
-  gutter: 9.25 / 12,           // gutter width (ft)
-  cap: 0.55,                   // capping width (ft)
-  deck: 63, pit: 65
-};
-state.lane = { yaw: 0, pitch: 0.19, dist: 37, ty: 26 };
-const LANE_VIEWS = {
-  bowler: { yaw: 0, pitch: 0.19, dist: 37, ty: 26 },
-  low: { yaw: 0.06, pitch: 0.06, dist: 30, ty: 22 },
-  over: { yaw: 0.3, pitch: 0.5, dist: 46, ty: 30 },
-  top: { yaw: 0, pitch: 1.5, dist: 74, ty: 31 }
-};
-const boardX = (b) => (b - 20) * LANE.bw;        // board centre, board 1 = left gutter side
-
+const LANE = { bw: 41.5 / 39 / 12, half: 41.5 / 24, gutter: 9.25 / 12, cap: 0.55, deck: 63, pit: 65 };
+const VIEWS = { bowler: { yaw: 0, pitch: 0.19, dist: 37, ty: 26 }, low: { yaw: 0.06, pitch: 0.06, dist: 30, ty: 22 },
+  over: { yaw: 0.3, pitch: 0.5, dist: 46, ty: 30 }, top: { yaw: 0, pitch: 1.5, dist: 74, ty: 31 } };
+state.lane = { ...VIEWS.bowler };
+const boardX = (b) => (b - 20) * LANE.bw;
+// colour scale (units): buffer (brushed, no oil) → 3, 20, 40, 60, 80
+const LEVELS = (() => {
+  const th = [3, 20, 40, 60, 80], n = th.length;
+  const mix = (c0, c1, k) => c0.map((c, j) => Math.round(c + (c1[j] - c) * k));
+  const pal = Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return t < 0.2 ? mix([178, 240, 246], [96, 226, 238], t / 0.2) : t < 0.6 ? mix([96, 226, 238], [40, 150, 226], (t - 0.2) / 0.4) : mix([40, 150, 226], [22, 38, 176], (t - 0.6) / 0.4); });
+  return { n, th, colors: pal.slice(1), bufferColor: pal[0] };
+})();
 function laneCamera(w, h) {
   const L = state.lane;
   const T = [0, L.ty, 0];
@@ -1446,30 +346,6 @@ function fillPoly(ctx, pts, fill, stroke, lw = 1) {
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
 }
 
-function oilLevels() {
-  const n = Number($("lLevels").value);
-  const abs = document.querySelector("input[name=lThresh]:checked").value === "abs";
-  const div = unitLabel() === "units" ? 1 : UL_PER_UNIT;   // thresholds are defined in units
-  let th;
-  if (abs) {
-    const base = [3, 20, 40, 60, 80, 100, 120, 150];          // units
-    th = base.slice(0, n).map((u) => u * div);
-    if (n === 2) th = [3 * div, 60 * div];
-  } else {
-    th = Array.from({ length: n }, (_, k) => (k === 0 ? Math.max(state.max * 0.03, 1e-9) : (state.max * k) / n));
-  }
-  const level = (v) => { let k = 0; for (let i = 0; i < th.length; i++) if (v >= th[i]) k = i + 1; return k; };
-  // one continuous palette: step 0 = buffer (brushed, no oil sprayed), 1..n = oil levels
-  const pal = Array.from({ length: n + 1 }, (_, i) => {
-    const t = i / n;
-    const a = [96, 226, 238], m = [40, 150, 226], b = [22, 38, 176];
-    const mix = (c0, c1, k) => c0.map((c, j) => Math.round(c + (c1[j] - c) * k));
-    const a0 = [178, 240, 246];
-    return t < 0.2 ? mix(a0, a, t / 0.2) : t < 0.6 ? mix(a, m, (t - 0.2) / 0.4) : mix(m, b, (t - 0.6) / 0.4);
-  });
-  return { n, th, level, colors: pal.slice(1), bufferColor: pal[0] };
-}
-
 function drawPin(ctx, C, x, y) {
   const prof = [[0, 0.085], [0.12, 0.15], [0.375, 0.199], [0.62, 0.14], [0.83, 0.075], [0.98, 0.095], [1.12, 0.106], [1.22, 0.07], [1.25, 0]];
   const base = C.pt([x, y, 0]);
@@ -1499,145 +375,6 @@ function laneOffscreen(c) {
   return laneOff;
 }
 
-// board-by-board blocks (the raw 1 board × 1 ft grid)
-function drawOilBlocks(o, C, L, zOf, shade, step) {
-  const g = state.grid;
-  const lev = g.map((row) => Array.from(row, (v) => L.level(v)));
-  const cells = [];
-  for (let b = 1; b <= NB; b++) for (let f = 0; f < NF; f++) {
-    const k = lev[b - 1][f];
-    if (k) cells.push([b, f, k, C.cam([boardX(b), f + 0.5, 0])[2]]);
-  }
-  cells.sort((a, b) => b[3] - a[3]);
-  const nb = (bb, ff) => (bb >= 1 && bb <= NB && ff >= 0 && ff < NF ? lev[bb - 1][ff] : 0);
-  const quad = (pts, col) => { const q = C.poly(pts); if (!q) return; o.beginPath(); q.forEach(([x, y], i) => (i ? o.lineTo(x, y) : o.moveTo(x, y))); o.closePath(); o.fillStyle = col; o.fill(); o.strokeStyle = col; o.lineWidth = 0.6; o.stroke(); };
-  for (const [b, f, k, depth] of cells) {
-    if (depth < 0.4) continue;
-    const col = L.colors[k - 1], z = zOf(k);
-    const x0 = boardX(b) - LANE.bw / 2, x1 = x0 + LANE.bw;
-    if (step > 0) {
-      for (const [kn, ax, ay, bx, by, m] of [[nb(b - 1, f), x0, f, x0, f + 1, 0.62], [nb(b + 1, f), x1, f, x1, f + 1, 0.62], [nb(b, f - 1), x0, f, x1, f, 0.78], [nb(b, f + 1), x0, f + 1, x1, f + 1, 0.7]]) {
-        if (kn >= k) continue;
-        const zn = zOf(kn);
-        quad([[ax, ay, zn], [bx, by, zn], [bx, by, z], [ax, ay, z]], shade(col, m));
-      }
-    }
-    quad([[x0, f, z], [x1, f, z], [x1, f + 1, z], [x0, f + 1, z]], shade(col, 1));
-  }
-}
-
-// smooth terraces: each level is a slab bounded by the iso-contour of the
-// (bilinearly up-sampled) oil field, drawn low → high, walls before tops.
-// The contour geometry (world coordinates) is cached; each frame only projects it.
-function oilField(up) {
-  const g = state.grid;
-  // samples at board centres (b = 0..40; 0 and 40 are zero padding at the gutters)
-  // and foot centres f+0.5 (f = 0..NF-1) plus an extra row at the foul line (ft 0, copy of the first foot)
-  const nx = NB + 2, ny = NF + 1;
-  const at = (i, j) => (i < 1 || i > NB ? 0 : g[i - 1][Math.max(0, Math.min(NF - 1, j - 1))]);
-  const X = (nx - 1) * up + 1, Y = (ny - 1) * up + 1;
-  const v = new Float32Array(X * Y);
-  for (let i = 0; i < X; i++) for (let j = 0; j < Y; j++) {
-    const fi = i / up, fj = j / up, i0 = Math.min(Math.floor(fi), nx - 2), j0 = Math.min(Math.floor(fj), ny - 2), tx = fi - i0, ty = fj - j0;
-    v[i * Y + j] = at(i0, j0) * (1 - tx) * (1 - ty) + at(i0 + 1, j0) * tx * (1 - ty) + at(i0, j0 + 1) * (1 - tx) * ty + at(i0 + 1, j0 + 1) * tx * ty;
-  }
-  const wx = (i) => boardX(i / up);
-  const wy = (j) => { const t = j / up; return t <= 1 ? t * 0.5 : t - 0.5; };   // row 0 = foul line, row 1 = 0.5 ft, then foot centres
-  return { v, X, Y, wx, wy };
-}
-
-function oilGeometry(L) {
-  const key = state.grid;
-  const thKey = L.th.join(",");
-  const G = state.laneGeom;
-  if (G && G.key === key && G.thKey === thKey) return G.levels;
-  const { v, X, Y, wx, wy } = oilField(3);
-  const light = [-0.45, -0.75];
-  const litOf = (nx, ny) => { const l = Math.hypot(nx, ny) || 1; return 0.6 + 0.32 * Math.max(0, (nx * light[0] + ny * light[1]) / l); };
-  const levels = [];
-  for (let k = 1; k <= L.n; k++) {
-    const th = L.th[k - 1];
-    const tops = [], walls = [];
-    for (let i = 0; i < X - 1; i++) {
-      let run = -1;
-      const flush = (jEnd) => {
-        if (run >= 0) tops.push([[wx(i), wy(run)], [wx(i + 1), wy(run)], [wx(i + 1), wy(jEnd)], [wx(i), wy(jEnd)]]);
-        run = -1;
-      };
-      for (let j = 0; j < Y - 1; j++) {
-        const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
-        const val = c.map(([a, b]) => v[a * Y + b]);
-        const ins = val.map((x) => x >= th);
-        if (j === 0 && (ins[0] || ins[1])) {
-          // front face at the foul line
-          let A = [wx(i), 0], B = [wx(i + 1), 0];
-          if (!ins[0]) A = [wx(i) + (wx(i + 1) - wx(i)) * (th - val[0]) / (val[1] - val[0]), 0];
-          if (!ins[1]) B = [wx(i) + (wx(i + 1) - wx(i)) * (th - val[0]) / (val[1] - val[0]), 0];
-          walls.push([A, B, litOf(0, -1)]);
-        }
-        if (ins.every(Boolean)) { if (run < 0) run = j; continue; }
-        flush(j);
-        if (!ins.some(Boolean)) continue;
-        const poly = [], cross = [];
-        for (let e = 0; e < 4; e++) {
-          const n = (e + 1) % 4;
-          const P = [wx(c[e][0]), wy(c[e][1])], Q = [wx(c[n][0]), wy(c[n][1])];
-          if (ins[e]) poly.push(P);
-          if (ins[e] !== ins[n]) {
-            const t = (th - val[e]) / (val[n] - val[e]);
-            const R = [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t];
-            poly.push(R); cross.push(R);
-          }
-        }
-        tops.push(poly);
-        const gx = val[1] + val[2] - val[0] - val[3], gy = val[2] + val[3] - val[0] - val[1];
-        for (let s2 = 0; s2 + 1 < cross.length; s2 += 2) {
-          const A = cross[s2], B = cross[s2 + 1];
-          let nx = -(B[1] - A[1]), ny = B[0] - A[0];
-          if (nx * gx + ny * gy > 0) { nx = -nx; ny = -ny; }
-          walls.push([A, B, litOf(nx, ny)]);
-        }
-      }
-      flush(Y - 1);
-    }
-    levels.push({ tops, walls });
-  }
-  state.laneGeom = { key, thKey, levels };
-  return levels;
-}
-
-function drawOilSmooth(o, C, L, zOf, shade) {
-  const levels = oilGeometry(L);
-  levels.forEach(({ tops, walls }, idx) => {
-    const k = idx + 1, z0 = zOf(k - 1), z1 = zOf(k), col = L.colors[idx];
-    if (z1 - z0 > 1e-4) {
-      const ws = [];
-      for (const [A, B, m] of walls) {
-        const d = C.cam([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, z0])[2];
-        if (d >= 0.4) ws.push([A, B, m, d]);
-      }
-      ws.sort((a, b) => b[3] - a[3]);
-      o.lineWidth = 0.8;
-      for (const [A, B, m] of ws) {
-        const q = C.poly([[A[0], A[1], z0], [B[0], B[1], z0], [B[0], B[1], z1], [A[0], A[1], z1]]);
-        if (!q) continue;
-        o.beginPath(); q.forEach(([x, y], n) => (n ? o.lineTo(x, y) : o.moveTo(x, y))); o.closePath();
-        o.fillStyle = o.strokeStyle = shade(col, m); o.fill(); o.stroke();
-      }
-    }
-    const top = new Path2D();
-    for (const poly of tops) {
-      const q = C.poly(poly.map(([x, y]) => [x, y, z1]));
-      if (!q) continue;
-      top.moveTo(q[0][0], q[0][1]); for (let n = 1; n < q.length; n++) top.lineTo(q[n][0], q[n][1]); top.closePath();
-    }
-    o.fillStyle = o.strokeStyle = shade(col, 1); o.lineWidth = 0.5;
-    o.fill(top); o.stroke(top);
-  });
-}
-
-// Catmull-Rom up-sampling (C1, so shading has no seams every foot / board); each value is clamped to the
-// range of its four nearest samples so no overshoot appears at the pattern end or at load edges.
 function oilFieldSmooth(up) {
   const g = state.grid;
   const nx = NB + 2, ny = NF + 1;
@@ -1658,8 +395,6 @@ function oilFieldSmooth(up) {
   return { v, X, Y, wx, wy };
 }
 
-// continuous surface: height and colour follow the (bilinearly up-sampled) value itself, so a flat plateau
-// stays flat and nothing jumps where a plateau sits close to a band threshold (terraces do that).
 function surfaceGeometry(L) {
   const key = state.grid, thKey = L.th.join(",");
   const G = state.laneSurf;
@@ -1692,7 +427,9 @@ function surfaceGeometry(L) {
     const lit = 0.88 + 0.12 * Math.max(-1, Math.min(1, (-gx * 0.5 - gy * 1.2) * 2.5));   // lit from the bowler's front-left
     quads.push({ pts: c.map(([a, b]) => [wx(a), wy(b)]), h, t: frac(val.reduce((x, y) => x + y, 0) / 4), tn: frac((val[0] + val[1]) / 2), tf: frac((val[2] + val[3]) / 2), lit });
   }
-  state.laneSurf = { key, thKey, quads, colAt };
+  // front wall at the foul line: the surface starts at full height there (the brush arrives wet)
+  const front = []; for (let i = 0; i < X; i++) { const x = v[i * Y]; front.push([wx(i), Math.min(x, top) / top, frac(x)]); }
+  state.laneSurf = { key, thKey, quads, colAt, front };
   return quads;
 }
 
@@ -1723,11 +460,17 @@ function drawOilSurface(o, C, L, z0, zTop, shade) {
     } else o.fillStyle = shade(colAt(q.t), q.lit);
     o.strokeStyle = o.fillStyle; o.fill(); o.stroke();
   }
+  const fr = state.laneSurf.front;
+  for (let i = 0; i < fr.length - 1; i++) {
+    const [x0, h0, t0] = fr[i], [x1, h1, t1] = fr[i + 1];
+    if (h0 <= 0 && h1 <= 0) continue;
+    const pr = C.poly([[x0, 0, z0], [x1, 0, z0], [x1, 0, z0 + h1 * H], [x0, 0, z0 + h0 * H]]);
+    if (!pr) continue;
+    o.beginPath(); pr.forEach(([x, y], m) => (m ? o.lineTo(x, y) : o.moveTo(x, y))); o.closePath();
+    o.fillStyle = o.strokeStyle = shade(colAt((t0 + t1) / 2), 0.72); o.fill(); o.stroke();
+  }
 }
 
-// buffer zone: the whole brushed area (all boards, foul line → pattern distance)
-// is a thin base layer in the lowest colour of the same palette; oil terraces sit on it,
-// so what stays visible is exactly the part of the pattern where no oil is sprayed.
 function drawBufferSlab(o, C, col, z0, z1, dist, shade) {
   const h = LANE.half;
   const faces = [
@@ -1820,7 +563,7 @@ function drawLaneView() {
   }
 
   // distance marks and pattern length on cappings
-  if ($("lMarks").checked) {
+  {
     ctx.font = "11px system-ui"; ctx.fillStyle = "#e6ebf2";
     for (let ft = 10; ft <= 60; ft += 10) {
       const q = C.pt([xL - gutter - cap - 0.25, ft, 0.12]);
@@ -1837,222 +580,80 @@ function drawLaneView() {
   }
 
   // pins (behind the oil)
-  if ($("lPins").checked) {
+  {
     const spots = [[0, 0], [-0.5, 1], [0.5, 1], [-1, 2], [0, 2], [1, 2], [-1.5, 3], [-0.5, 3], [0.5, 3], [1.5, 3]];
     const list = spots.map(([x, row]) => [x, 60 + row * 0.866]);
     list.sort((a, b) => C.cam([b[0], b[1], 0])[2] - C.cam([a[0], a[1], 0])[2]);
     for (const [x, y] of list) drawPin(ctx, C, x, y);
   }
 
-  // oil terraces, rendered opaque off-screen and composited with transparency
-  const L = oilLevels();
-  const step = Number($("lStep").value);
-  const lowZ = 0.004;
-  const showBuf = $("lBuffer").checked;
-  const bufTop = showBuf ? lowZ + Math.max(step * 0.5, 0.004) : lowZ;
-  const zOf = (k) => (k <= 0 ? (showBuf ? bufTop : lowZ) : bufTop + k * step);
-  const off = laneOffscreen(c);
-  const o = off.getContext("2d");
-  const dpr = c.width / w;
+  // oil: one continuous surface (height and colour ∝ amount), drawn opaque off-screen, laid on the lane at 80 %
+  const L = LEVELS, lowZ = 0.004, bufTop = 0.054, zTop = bufTop + 5 * 0.1;
+  const off = laneOffscreen(c), o = off.getContext("2d"), dpr = c.width / w;
   o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, off.width, off.height);
   o.setTransform(dpr, 0, 0, dpr, 0, 0);
   const shade = (col, m) => `rgb(${col.map((v) => Math.min(255, Math.round(v * m))).join(",")})`;
-  const shape = document.querySelector("input[name=lShape]:checked").value;
-  if (showBuf) drawBufferSlab(o, C, L.bufferColor, lowZ, bufTop, Math.min(p.distance, NF), shade);
-  if (shape === "surface") drawOilSurface(o, C, L, bufTop, zOf(L.n), shade);
-  else if (shape === "smooth") drawOilSmooth(o, C, L, zOf, shade);
-  else drawOilBlocks(o, C, L, zOf, shade, step);
-  ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalAlpha = Number($("lAlpha").value);
-  ctx.drawImage(off, 0, 0);
-  ctx.restore();
-
-  // legend
-  const fmtTh = (v) => fmt(v / (unitLabel() === "units" ? 1 : 1), unitLabel() === "units" ? 1 : 0);
-  $("lLegend").innerHTML = ($("lBuffer").checked ? `<span><span class="sw" style="background:rgb(${L.bufferColor.join(",")})"></span>バッファーゾーン（${fmt(L.th[0])} ${unitLabel()} 未満・塗布なし、0–${p.distance} ft）</span>` : "") + L.colors.map((col, i) => {
-    const lo = L.th[i], hi = L.th[i + 1];
-    return `<span><span class="sw" style="background:rgb(${col.join(",")})"></span>${fmtTh(lo)}${hi !== undefined ? `–${fmtTh(hi)}` : " 以上"} ${unitLabel()}</span>`;
-  }).join("") + "" + `<span>（表示：${document.querySelector("input[name=comp]:checked").value === "F" ? "フォワード" : document.querySelector("input[name=comp]:checked").value === "R" ? "リバース" : "合計"}${modelName() === "hooper" ? "・ブラシ 2 段モデル" : modelName() === "zone" ? "・ゾーン準拠" : modelName() === "brush" ? "・旧ブラシ" : "・単純計算"}）</span>`;
+  drawBufferSlab(o, C, L.bufferColor, lowZ, bufTop, Math.min(p.distance, NF), shade);
+  drawOilSurface(o, C, L, bufTop, zTop, shade);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.8; ctx.drawImage(off, 0, 0); ctx.restore();
 }
 
-let laneRaf = 0;
-function laneRedraw() {
-  if (laneRaf) return;
-  laneRaf = requestAnimationFrame(() => { laneRaf = 0; drawLaneView(); });
-}
+let raf = 0;
+const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; drawLaneView(); }); };
 
-function renderLane() {
-  const p = state.pattern;
-  if (!p || $("laneTab").hidden) return;
-  $("lTitle").textContent = `${p.name}（${p.distance} ft）`;
-  $("lLevelsOut").textContent = $("lLevels").value;
-  $("lStepOut").textContent = `${Math.round(Number($("lStep").value) * 120) / 10} in`;
-  $("lAlphaOut").textContent = `${Math.round(Number($("lAlpha").value) * 100)}%`;
-  drawLaneView();
-}
-
-function updateOutputs() {
-  $("zscaleOut").textContent = `×${$("zscale").value}`;
-  $("xscaleOut").textContent = `×${$("xscale").value}`;
-  $("distOut").textContent = `${$("dist").value}–${Number($("dist").value) + 1} ft`;
-  $("boardOut").textContent = boardLabel(Number($("board").value));
-  $("brushOnOut").textContent = `${$("brushOn").value} in（${fmt(Number($("brushOn").value) / 12, 1)} ft）`;
-  $("k2mOut").textContent = `×${Number($("k2m").value).toFixed(2)}`;
-  $("sigmaOut").textContent = `${Number($("sigma").value).toFixed(1)} 枚`;
-  $("lanesOut").textContent = `${$("lanes").value} レーン目`;
-}
-
-function redrawAll() {
-  updateOutputs();
-  if (!state.pattern) return;
-  rebuild();
-  renderInfo();
-  renderLane();
-  renderZoneScreen();
-  drawDetail();
-}
-
-function drawDetail() {
-  if ($("detailTab").hidden) return;
-  drawView();
-  drawLengthChart();
-  drawCrossChart();
-  drawProfileChart();
-}
-
-function redrawViewOnly() { updateOutputs(); if (!$("detailTab").hidden) drawView(); }
-
+// ---------- page ----------
 function setPattern(p) {
-  state.pattern = p;
-  $("zones").value = programZoneEnds(p).join(",");
-  redrawAll();
+  state.pattern = p; state.grid = oilGrid(p); state.laneSurf = null;
+  $("title").textContent = `${p.name}（${p.distance} ft）`;
+  const L = LEVELS;
+  $("legend").innerHTML = `<span><span class="sw" style="background:rgb(${L.bufferColor})"></span>ブラシのみ（3 units 未満）</span>`
+    + L.colors.map((c, i) => `<span><span class="sw" style="background:rgb(${c})"></span>${L.th[i]}${L.th[i + 1] ? `–${L.th[i + 1]}` : " 以上"} units</span>`).join("");
+  drawLaneView(); renderZones(); renderLoads();
 }
-
-document.querySelectorAll("[data-tab]").forEach((btn) => btn.addEventListener("click", () => {
-  const tab = btn.dataset.tab;
-  document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b === btn));
-  $("laneTab").hidden = tab !== "lane";
-  $("zoneTab").hidden = tab !== "zone";
-  $("detailTab").hidden = tab !== "detail";
-  $("detailTab").style.display = tab === "detail" ? "grid" : "none";
-  if (state.pattern) { renderLane(); renderZoneScreen(); drawDetail(); }
-}));
-document.querySelectorAll("#lLevels, #lStep, #lAlpha, input[name=lThresh], input[name=lShape], #lBuffer, #lPins, #lMarks").forEach((el) => el.addEventListener("input", renderLane));
-document.querySelectorAll("[data-lview]").forEach((b) => b.addEventListener("click", () => { state.lane = { ...LANE_VIEWS[b.dataset.lview] }; renderLane(); }));
-{
-  const lv = $("laneView");
-  let ld = null;
-  lv.addEventListener("pointerdown", (e) => { ld = { x: e.clientX, y: e.clientY, yaw: state.lane.yaw, pitch: state.lane.pitch }; lv.setPointerCapture(e.pointerId); lv.classList.add("dragging"); });
-  lv.addEventListener("pointermove", (e) => {
-    if (!ld) return;
-    state.lane.yaw = Math.max(-1.3, Math.min(1.3, ld.yaw + (e.clientX - ld.x) * 0.005));
-    state.lane.pitch = Math.max(0.02, Math.min(1.54, ld.pitch + (e.clientY - ld.y) * 0.004));
-    laneRedraw();
-  });
-  const end = () => { ld = null; lv.classList.remove("dragging"); };
-  lv.addEventListener("pointerup", end); lv.addEventListener("pointercancel", end);
-  lv.addEventListener("wheel", (e) => { e.preventDefault(); state.lane.dist = Math.max(8, Math.min(120, state.lane.dist * Math.exp(e.deltaY * 0.0012))); laneRedraw(); }, { passive: false });
-}
-$("zones").addEventListener("change", () => renderZoneScreen());
-$("zonesAuto").addEventListener("click", () => { if (state.pattern) { $("zones").value = programZoneEnds(state.pattern).join(","); renderZoneScreen(); } });
-$("zoneAvg").addEventListener("input", () => renderZoneScreen());
-
-// pattern list
 const LIB = (window.KEGEL_PATTERNS || []).slice();
-const BRUNSWICK_BASE = LIB.length;
-for (const b of BRUNSWICK_SAMPLES) LIB.push({ name: b.name, distance: Math.max(...b.text.split("\n").map((l) => Number(l.split(",")[0]))), brunswick: b });
+LIB.push({ name: BRUNSWICK_SAMPLE.name, distance: BRUNSWICK_SAMPLE.distance, brunswick: BRUNSWICK_SAMPLE });
+const libPattern = (e) => { if (!e.brunswick) return fromLibrary(e); const q = parseBrunswick(e.brunswick.text, e.brunswick.name); q.source = e.brunswick.source; q.url = e.brunswick.url; return q; };
 function fillList() {
-  const q = $("search").value.trim().toLowerCase();
-  const sel = $("pattern");
-  const cur = sel.value;
+  const q = $("search").value.trim().toLowerCase(), sel = $("pattern"), cur = sel.value;
   sel.innerHTML = "";
-  const items = LIB.map((p, i) => [p, i]).filter(([p]) => !q || p.name.toLowerCase().includes(q));
-  for (const [p, i] of items) sel.add(new Option(`${p.name}（${p.distance} ft）`, String(i)));
-  $("count").textContent = `${items.length} / ${LIB.length} パターン（Kegel Pattern Library API・JPBA/PBA/USBC のシートから再構成、Brunswick 公式シートのゾーン定義）`;
+  const items = LIB.map((e, i) => [e, i]).filter(([e]) => !q || e.name.toLowerCase().includes(q));
+  for (const [e, i] of items) sel.add(new Option(`${e.name}（${e.distance} ft）`, String(i)));
+  $("count").textContent = `${items.length} / ${LIB.length} パターン`;
   if (items.some(([, i]) => String(i) === cur)) sel.value = cur;
 }
 $("search").addEventListener("input", fillList);
-const libPattern = (p) => { if (!p.brunswick) return fromLibrary(p); const q = parseBrunswick(p.brunswick.text, p.brunswick.name); q.source = p.brunswick.source; q.url = p.brunswick.url; return q; };
-$("pattern").addEventListener("change", () => { const p = LIB[Number($("pattern").value)]; if (p) setPattern(libPattern(p)); });
-
+$("pattern").addEventListener("change", () => { const e = LIB[Number($("pattern").value)]; if (e) setPattern(libPattern(e)); });
 $("loadPaste").addEventListener("click", () => {
   $("pasteErr").textContent = "";
   const text = $("paste").value.trim();
   if (!text) return;
   try {
-    const first = text.split(/\r?\n/).find((l) => l.trim() && !l.trim().startsWith("#")) || "";
-    const p = text.startsWith("{") ? parseKegelJson(JSON.parse(text)) : /^[0-9.]/.test(first.trim()) ? parseBrunswick(text) : parseCsv(text, $("pasteDistance").value);
+    const p = text.startsWith("{") ? parseKegelJson(JSON.parse(text)) : parseBrunswick(text);
     if (!p.loads.length) throw new Error("ロードがありません");
-    $("pattern").value = "";
-    setPattern(p);
-  } catch (e) {
-    $("pasteErr").textContent = `読み込めませんでした: ${e.message}`;
-  }
+    $("pattern").value = ""; setPattern(p);
+  } catch (err) { $("pasteErr").textContent = `読み込めませんでした: ${err.message}`; }
 });
-
-document.querySelectorAll("input[name=comp], input[name=unit], input[name=model], #brushOn, #k2m, #sigma, #lanes").forEach((el) => el.addEventListener("input", () => { updateOutputs(); redrawAll(); }));
-document.querySelectorAll("input[name=mode], #contours, #zscale, #xscale").forEach((el) => el.addEventListener("input", redrawViewOnly));
-document.querySelectorAll("#dist, #board, #normalize").forEach((el) => el.addEventListener("input", () => {
-  updateOutputs(); if (!state.pattern) return; drawDetail();
-}));
-
-const VIEWS = { oblique: [0.5, 0.75], top: [0, 1.55], foul: [0, 0.3], side: [-1.5708, 0.15] };
-document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => {
-  [state.yaw, state.pitch] = VIEWS[b.dataset.view]; state.zoom = 1; drawView();
-}));
-
-// interaction: drag rotate, wheel zoom, hover tooltip
-const view = $("view");
-let drag = null;
-view.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, yaw: state.yaw, pitch: state.pitch }; view.setPointerCapture(e.pointerId); view.classList.add("dragging"); $("tip").style.display = "none"; });
-view.addEventListener("pointermove", (e) => {
-  if (drag) {
-    state.yaw = drag.yaw + (e.clientX - drag.x) * 0.008;
-    state.pitch = Math.max(0.05, Math.min(1.55, drag.pitch + (e.clientY - drag.y) * 0.006));
-    drawView();
-    return;
-  }
-  hover(e);
-});
-const endDrag = () => { drag = null; view.classList.remove("dragging"); };
-view.addEventListener("pointerup", endDrag);
-view.addEventListener("pointercancel", endDrag);
-view.addEventListener("pointerleave", () => { $("tip").style.display = "none"; });
-view.addEventListener("wheel", (e) => { e.preventDefault(); state.zoom = Math.max(0.4, Math.min(6, state.zoom * Math.exp(-e.deltaY * 0.0012))); drawView(); }, { passive: false });
-
-function inPoly(x, y, pts) {
-  let inside = false;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const [xi, yi] = pts[i], [xj, yj] = pts[j];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
+document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => { state.lane = { ...VIEWS[b.dataset.view] }; drawLaneView(); }));
+{
+  const lv = $("laneView");
+  let d = null;
+  lv.addEventListener("pointerdown", (e) => { d = { x: e.clientX, y: e.clientY, yaw: state.lane.yaw, pitch: state.lane.pitch }; lv.setPointerCapture(e.pointerId); });
+  lv.addEventListener("pointermove", (e) => {
+    if (!d) return;
+    state.lane.yaw = Math.max(-1.3, Math.min(1.3, d.yaw + (e.clientX - d.x) * 0.005));
+    state.lane.pitch = Math.max(0.02, Math.min(1.54, d.pitch + (e.clientY - d.y) * 0.004));
+    redraw();
+  });
+  const end = () => { d = null; };
+  lv.addEventListener("pointerup", end); lv.addEventListener("pointercancel", end);
+  lv.addEventListener("wheel", (e) => { e.preventDefault(); state.lane.dist = Math.max(8, Math.min(120, state.lane.dist * Math.exp(e.deltaY * 0.0012))); redraw(); }, { passive: false });
 }
-
-function hover(e) {
-  const r = view.getBoundingClientRect();
-  const x = e.clientX - r.left, y = e.clientY - r.top;
-  let hit = null;
-  for (let i = state.faces.length - 1; i >= 0; i--) { if (inPoly(x, y, state.faces[i].pts)) { hit = state.faces[i]; break; } }
-  const tip = $("tip");
-  if (!hit) { tip.style.display = "none"; return; }
-  const f = hit.f, b = hit.b;
-  const uF = state.gridF[b - 1][f], uR = state.gridR[b - 1][f];
-  const div = unitLabel() === "units" ? UL_PER_UNIT : 1;
-  tip.innerHTML = `板 ${boardLabel(b)}（${b}）・${f}–${f + 1} ft<br>表示値 ${fmt(state.grid[b - 1][f], 2)} ${unitLabel()}<br>F ${fmt(uF / div, 2)} / R ${fmt(uR / div, 2)}`;
-  tip.style.display = "block";
-  tip.style.left = `${e.clientX + 14}px`;
-  tip.style.top = `${e.clientY + 10}px`;
-}
-
-window.addEventListener("resize", () => { if (state.pattern) { renderLane(); renderZoneScreen(); drawDetail(); } });
-
+window.addEventListener("resize", () => state.pattern && drawLaneView());
 fillList();
-const initial = LIB.findIndex((p) => /2024 PBA Shark/.test(p.name));
-const start = initial >= 0 ? initial : 0;
-if (LIB.length) { $("pattern").value = String(start); setPattern(fromLibrary(LIB[start])); }
-else { updateOutputs(); $("count").textContent = "kegel-patterns.js が読み込めませんでした。ロード表を貼り付けてください。"; }
+{
+  const i = Math.max(0, LIB.findIndex((e) => /2024 PBA Shark/.test(e.name)));
+  $("pattern").value = String(i); setPattern(libPattern(LIB[i]));
+}
 </script>
 </body>
 </html>
