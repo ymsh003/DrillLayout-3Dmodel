@@ -1056,7 +1056,7 @@ const store = {
       const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
       const id = db && user && (await user.id());
       if (!id) return;
-      this.db = db; this.base = `data/users/${id}/patterns`; this.kind = "db";
+      this.db = db; this.base = `data/users/${id}`;   // a person's private collection: one document per pattern this.kind = "db";
       await this.reload();
     } catch (e) { this.kind = "local"; this.items = this.readLocal(); this.render(); }
   },
@@ -1065,7 +1065,8 @@ const store = {
   docId: (name) => encodeURIComponent(name).replace(/[%.]/g, "_").slice(0, 120) || "pattern",
   async reload() {
     if (this.kind !== "db") return;
-    const snap = await this.db.collection(this.base).get();
+    const snap = await Promise.race([this.db.collection(this.base).get(),
+      new Promise((_, no) => setTimeout(() => no(new Error("保存したパターンの読み込みが時間切れです")), 10000))]);
     this.items = snap.docs.map((d) => d.data()).sort((a, b) => String(b.saved).localeCompare(String(a.saved)));
     this.render();
   },
