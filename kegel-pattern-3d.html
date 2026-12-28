@@ -8,14 +8,33 @@
     :root { color-scheme: dark; --bg: #0f1217; --panel: #171c23; --line: #303846; --text: #eef3f8; --muted: #9ca8b6; --accent: #58d7e6; }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-    .app { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+    .app { display: grid; grid-template-columns: 430px 1fr; min-height: 100vh; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 12px; }
+    .tabs button { padding: 7px 4px; }
+    .tabs button.on { background: #2b4a63; border-color: var(--accent); }
+    .pane[hidden] { display: none; }
+    .pane h3 { margin: 12px 0 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; font-size: 12px; color: var(--muted); }
+    .fields label { display: grid; gap: 2px; }
+    .fields .wide { grid-column: 1 / -1; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    #editor { font-size: 12px; }
+    #editor th { font-size: 11px; padding: 3px 2px; text-align: center; }
+    #editor td { padding: 2px 1px; border: 0; text-align: center; }
+    #editor input, #editor select { padding: 3px 2px; font-size: 12px; text-align: right; }
+    #editor select { margin: 0; text-align: left; width: 58px; }
+    #editor .del { padding: 2px 6px; }
+    .ok { color: #8fe3a0; font-size: 12px; }
+    .drop { border: 1px dashed var(--line); border-radius: 6px; padding: 10px; text-align: center; color: var(--muted); font-size: 12px; }
+    .drop.over { border-color: var(--accent); color: var(--text); }
+    pre.example { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px; font-size: 11px; overflow-x: auto; margin: 4px 0 0; }
     aside { padding: 16px; background: var(--panel); border-right: 1px solid var(--line); }
     main { padding: 16px; display: grid; gap: 14px; align-content: start; min-width: 0; }
     h1 { margin: 0 0 12px; font-size: 18px; }
     h2 { margin: 0 0 8px; font-size: 15px; }
     select, input, textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px; font: inherit; }
     select { margin-top: 6px; }
-    textarea { min-height: 80px; font: 12px/1.4 ui-monospace, monospace; margin-top: 12px; }
+    textarea { min-height: 110px; font: 12px/1.4 ui-monospace, monospace; margin-top: 8px; }
     button { background: #223040; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; font: inherit; cursor: pointer; }
     button:hover { border-color: var(--accent); }
     .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
@@ -38,12 +57,54 @@
 <div class="app">
   <aside>
     <h1>オイルパターン 3D</h1>
-    <input id="search" type="search" placeholder="名前で絞り込み（例: Shark, NCAA）">
-    <select id="pattern" size="12"></select>
-    <p class="note" id="count"></p>
-    <textarea id="paste" placeholder="貼り付けて読み込み&#10;・Kegel Pattern Library の JSON&#10;・Brunswick のゾーン：1 行 1 ゾーンで「終端 ft, units…」（L1〜C20 の 20 値、または L1〜R1 の 39 値）"></textarea>
-    <button id="loadPaste" style="margin-top:6px">読み込む</button>
-    <div class="err" id="pasteErr"></div>
+    <div class="tabs" role="tablist">
+      <button data-mode="template" class="on">テンプレート</button>
+      <button data-mode="manual">手入力</button>
+      <button data-mode="import">インポート</button>
+    </div>
+
+    <section class="pane" id="pane-template">
+      <input id="search" type="search" placeholder="名前で絞り込み（例: Shark, NCAA）">
+      <select id="pattern" size="16"></select>
+      <p class="note" id="count"></p>
+      <div class="row"><button id="tplEdit">このパターンを手入力で編集</button></div>
+    </section>
+
+    <section class="pane" id="pane-manual" hidden>
+      <div class="fields">
+        <label class="wide">名前<input id="mName" value="自作パターン"></label>
+        <label>パターン長 ft<input id="mDist" type="number" min="1" max="60" step="0.5" value="40"></label>
+        <label>リバースのブラシ下降 ft<input id="mRbd" type="number" min="0" max="60" step="0.5" placeholder="空欄＝パターン長"></label>
+        <label class="wide">機械<select id="mMachine"><option value="kegel">Kegel（トランスファーブラシに噴霧）</option><option value="brunswick">Brunswick（インジェクターで直接噴射）</option></select></label>
+      </div>
+      <h3>ロード表（入力すると即座に反映）</h3>
+      <div class="wrap"><table id="editor"></table></div>
+      <div class="row"><button id="mAdd">行を追加</button><button id="mClear">すべて消去</button></div>
+      <div class="err" id="mErr"></div>
+      <p class="note">板は 1〜39（左ガター側が 1）か、2L・10R・20 のような表記で入力できます。µL は 1 ロード・1 枚あたりの量です。</p>
+    </section>
+
+    <section class="pane" id="pane-import" hidden>
+      <div class="drop" id="drop">CSV / TSV / JSON ファイルをここにドロップ<br>または <input id="file" type="file" accept=".csv,.tsv,.txt,.json" style="width:auto;border:0;padding:4px 0"></div>
+      <textarea id="paste" placeholder="または表をここに貼り付け（Excel・pandas の出力をそのまま）"></textarea>
+      <div class="fields" style="margin-top:6px">
+        <label>パターン長 ft（列が無いとき）<input id="iDist" type="number" min="1" max="60" step="0.5" placeholder="空欄＝自動"></label>
+        <label>機械<select id="iMachine"><option value="auto">自動判定</option><option value="kegel">Kegel</option><option value="brunswick">Brunswick</option></select></label>
+      </div>
+      <div class="row"><button id="iLoad">読み込む</button><button id="iEdit" disabled>手入力で編集</button></div>
+      <div id="iMsg"></div>
+      <h3>読み込める形式</h3>
+      <p class="note">① ロード表（1 行 1 ロード）。列名は日本語・英語のどちらでも可です。開始／終了 ft の列が無い場合は、速度（ips）から距離を計算します。</p>
+      <pre class="example">direction,start,stop,loads,ul,start_ft,end_ft
+F,2L,2R,5,50,0,7.84
+F,10L,10R,1,50,7.84,9.8
+R,2L,2R,4,50,15.8,7.96</pre>
+      <p class="note">② ゾーン表（Brunswick 形式、1 行 1 ゾーン）。終端 ft と、L1〜C20 の 20 列または L1〜R1 の 39 列の units です。</p>
+      <pre class="example">zone_end,L1,L2,…,C20
+8,22,22,…,80
+21,17,17,…,76</pre>
+      <p class="note">③ Kegel Pattern Library の JSON、および pandas の to_json（records / split / columns）。</p>
+    </section>
   </aside>
   <main>
     <section class="card">
@@ -120,7 +181,11 @@ function brunswickZonesToLoads(zones) {
   let start = 0;
   for (const z of zones) {
     const len = z.end - start;
-    if (len > 0) z.units.forEach((u, i) => { if (u > 0) loads.push({ dir: "F", b0: i + 1, b1: i + 1, loads: 1, ul: u * UL_PER_UNIT * len, d0: start, d1: z.end, speed: null }); });
+    if (len > 0) for (let i = 0; i < z.units.length; ) {          // one load per run of boards with the same units
+      let j = i; while (j + 1 < z.units.length && z.units[j + 1] === z.units[i]) j++;
+      if (z.units[i] > 0) loads.push({ dir: "F", b0: i + 1, b1: j + 1, loads: 1, ul: z.units[i] * UL_PER_UNIT * len, d0: start, d1: z.end, speed: null });
+      i = j + 1;
+    }
     start = z.end;
   }
   return loads;
@@ -152,6 +217,143 @@ function parseBrunswick(text, name) {
   }
   return { name: name || "貼り付けたパターン（Brunswick ゾーン）", source: "貼り付け（Brunswick ゾーン形式）", url: "",
     distance, reverseBrushDrop, machine: "brunswick", sheet: { brunswick: zones }, loads: brunswickZonesToLoads(zones) };
+}
+
+// ---------- import (pattern table as a data frame: CSV / TSV / pandas JSON) ----------
+// board: 1–39 (1 = left gutter), or "2L", "L2", "10R", "R10", "20", "C20"
+function parseBoard(v) {
+  const t = String(v ?? "").normalize("NFKC").trim().toUpperCase();
+  let m;
+  if ((m = t.match(/^(\d{1,2})L$|^L(\d{1,2})$/))) { const n = +(m[1] || m[2]); return n >= 1 && n <= 20 ? n : null; }
+  if ((m = t.match(/^(\d{1,2})R$|^R(\d{1,2})$/))) { const n = +(m[1] || m[2]); return n >= 1 && n <= 20 ? 40 - n : null; }
+  if ((m = t.match(/^C?(\d{1,2})C?$/))) { const n = +m[1]; return n >= 1 && n <= 39 ? n : null; }
+  return null;
+}
+function parseDir(v) {
+  const t = String(v ?? "").normalize("NFKC").trim().toLowerCase();
+  if (/^(f|fw|fwd|forward|前|往|フォワード)/.test(t)) return "F";
+  if (/^(r|rev|reverse|後|復|リバース)/.test(t)) return "R";
+  return null;
+}
+const num = (v) => { const x = Number(String(v ?? "").normalize("NFKC").replace(/,/g, "").trim()); return String(v ?? "").trim() === "" ? NaN : x; };
+const normHead = (h) => String(h ?? "").normalize("NFKC").toLowerCase().replace(/μ/g, "µ").replace(/[\s_\-()\[\].・/:#]/g, "");
+
+function splitDelimited(text) {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim() && !l.trim().startsWith("#"));
+  const delim = lines.some((l) => l.includes("\t")) ? "\t" : lines.some((l) => l.includes(",")) ? "," : lines.some((l) => l.includes(";")) ? ";" : null;
+  return lines.map((l) => {
+    if (!delim) return l.trim().split(/\s+/);
+    const out = []; let cur = "", q = false;
+    for (let i = 0; i < l.length; i++) {
+      const ch = l[i];
+      if (q) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+      else if (ch === '"') q = true; else if (ch === delim) { out.push(cur); cur = ""; } else cur += ch;
+    }
+    out.push(cur);
+    return out.map((c) => c.trim());
+  });
+}
+// JSON → [header, rows]: list of records, pandas orient "split" / "columns" / "records", or a list of lists
+function jsonTable(obj) {
+  if (Array.isArray(obj)) {
+    if (obj.length && Array.isArray(obj[0])) return [obj[0].map(String), obj.slice(1)];
+    const head = [...new Set(obj.flatMap((r) => Object.keys(r)))];
+    return [head, obj.map((r) => head.map((h) => r[h]))];
+  }
+  if (Array.isArray(obj.columns) && Array.isArray(obj.data)) return [obj.columns.map(String), obj.data];
+  const head = Object.keys(obj);
+  if (head.length && head.every((h) => obj[h] && typeof obj[h] === "object")) {
+    const idx = [...new Set(head.flatMap((h) => Object.keys(obj[h])))];
+    return [head, idx.map((i) => head.map((h) => obj[h][i]))];
+  }
+  throw new Error("JSON の形式を判別できません");
+}
+
+function importPattern(text, opts) {
+  text = text.replace(/^\uFEFF/, "").trim();
+  let head, rows;
+  if (/^[\[{]/.test(text)) {
+    const obj = JSON.parse(text);
+    if (obj && (obj.Pattern || obj.LoadScreens)) { const p = parseKegelJson(obj); return { pattern: p, kind: "Kegel Pattern Library の JSON", note: "" }; }
+    [head, rows] = jsonTable(obj);
+  } else {
+    const t = splitDelimited(text);
+    if (!t.length) throw new Error("データがありません");
+    if (t[0].every((c) => Number.isFinite(num(c)))) {     // no header: zone lines "end ft, units…"
+      const p = parseBrunswick(t.map((r) => r.join(",")).join("\n"), opts.name || "インポートしたパターン（ゾーン）");
+      return { pattern: p, kind: "ゾーン表（見出しなし）", note: "" };
+    }
+    [head, rows] = [t[0], t.slice(1)];
+  }
+  const H = head.map(normHead);
+  const skip = (h) => h === "" || h.startsWith("unnamed") || h === "index" || h === "no" || h === "番号";
+  // a zone table has a column per board
+  const boardCols = H.map((h, i) => [i, skip(h) ? null : parseBoard(h.replace(/^board|^b(?=\d)|^板/, ""))]).filter(([, b]) => b);
+  const pick = (re, not) => H.findIndex((h, i) => !skip(h) && re.test(h) && !(not && not.test(h)) && !boardCols.some(([j]) => j === i));
+  const nameCol = pick(/^(name|pattern|patternname|名前|パターン名?)$/);
+  const name = (nameCol >= 0 && rows[0] && rows[0][nameCol]) || opts.name || "インポートしたパターン";
+  const distCol = pick(/(patternlength|patterndistance|パターン長|oilpatterndistance|^distance$|^length$)/);
+  const rbdCol = pick(/(reversebrushdrop|brushdrop|ブラシ下降)/);
+  const firstNum = (c) => { if (c < 0) return null; for (const r of rows) { const x = num(r[c]); if (Number.isFinite(x)) return x; } return null; };
+  const notes = [];
+
+  if (boardCols.length >= 20) {
+    const endCol = pick(/(zoneend|終端|end|ft|distance|距離)/) >= 0 ? pick(/(zoneend|終端|end|ft|distance|距離)/) : H.findIndex((h, i) => !boardCols.some(([j]) => j === i) && !skip(h) && i !== nameCol);
+    if (endCol < 0) throw new Error("ゾーン終端の列が見つかりません");
+    const mirror = boardCols.length < 39;
+    const lines = rows.filter((r) => Number.isFinite(num(r[endCol]))).map((r) => {
+      const u = new Array(39).fill(0);
+      for (const [i, b] of boardCols) { const v = num(r[i]) || 0; u[b - 1] = v; if (mirror) u[39 - b] = Math.max(u[39 - b], v); }
+      return [num(r[endCol]), ...u].join(",");
+    });
+    if (!lines.length) throw new Error("ゾーンの行がありません");
+    const p = parseBrunswick(lines.join("\n"), name);
+    if (opts.machine === "kegel") p.machine = "kegel";
+    return { pattern: p, kind: `ゾーン表（${lines.length} ゾーン × ${boardCols.length} 列${mirror ? "、左右対称として補完" : ""}）`, note: "" };
+  }
+
+  // load table
+  const col = {
+    dir: pick(/(direction|^dir|type|方向|種類|向き)/),
+    d0: pick(/(start|開始|from|begin).*(ft|feet|distance|距離)|(ft|feet|distance|距離).*(start|開始|from)/),
+    d1: pick(/(end|stop|終了|to).*(ft|feet|distance|距離)|(ft|feet|distance|距離).*(end|stop|終了|to)/),
+    speed: pick(/(speed|ips|速度)/),
+    loads: pick(/(^loads?$|^loadcount|ロード数?$|^count$|^passes$|回数)/),
+    ul: pick(/(µl|^ul|microliter|^mic|吐出|^volume$|^量$)/, /ml$/),
+    b0: pick(/^(start|開始|from|begin)(board|板|ボード)?$|^(startboard|開始板|開始ボード)$/),
+    b1: pick(/^(stop|end|終了|to)(board|板|ボード)?$|^(stopboard|endboard|終了板|終了ボード)$/)
+  };
+  if (col.b0 < 0 || col.b1 < 0) throw new Error("開始板・終了板の列が見つかりません（列名の例：start, stop / 開始板, 終了板）");
+  if (col.dir < 0) notes.push("方向の列が無いため、すべて前進としました。");
+  if (col.loads < 0) notes.push("ロード数の列が無いため 1 としました。");
+  if (col.ul < 0) notes.push("µL の列が無いため 50 µL としました。");
+  const loads = [];
+  let fpos = 0, firstF = true;
+  rows.forEach((r, i) => {
+    const b0 = parseBoard(r[col.b0]), b1 = parseBoard(r[col.b1]);
+    if (!b0 || !b1) { if (r.some((c) => String(c ?? "").trim())) notes.push(`${i + 2} 行目は板番号を読めないため無視しました。`); return; }
+    const dir = col.dir >= 0 ? parseDir(r[col.dir]) || "F" : "F";
+    const n = col.loads >= 0 ? num(r[col.loads]) : 1, ul = col.ul >= 0 ? num(r[col.ul]) : 50;
+    if (!(n >= 0) || !(ul >= 0)) throw new Error(`${i + 2} 行目のロード数または µL が数値ではありません`);
+    let d0 = col.d0 >= 0 ? num(r[col.d0]) : NaN, d1 = col.d1 >= 0 ? num(r[col.d1]) : NaN;
+    const sp = col.speed >= 0 ? num(r[col.speed]) : NaN;
+    if (!Number.isFinite(d0) || !Number.isFinite(d1)) {
+      if (!Number.isFinite(sp)) throw new Error(`${i + 2} 行目：開始／終了 ft も速度もありません`);
+      const span = (k) => (k * 1.68 * sp) / 12;                 // one pass ≈ 1.68 s (Kegel)
+      if (dir === "F") { d0 = fpos; d1 = fpos + span(firstF ? Math.max(0, n - 1) : n); fpos = d1; firstF = false; }
+      else if (Number.isFinite(d0)) d1 = Math.max(0, d0 - span(n));
+      else throw new Error(`${i + 2} 行目：後退のロードには開始 ft が必要です`);
+    } else if (dir === "F") firstF = false;
+    loads.push({ dir, b0: Math.min(b0, b1), b1: Math.max(b0, b1), loads: n, ul, d0: Math.min(d0, d1), d1: Math.max(d0, d1), speed: Number.isFinite(sp) ? sp : null });
+  });
+  if (!loads.length) throw new Error("ロードの行がありません");
+  if (col.d0 < 0 || col.d1 < 0) notes.push("開始／終了 ft の列が無いため、速度から距離を計算しました（1 往復 1.68 秒）。");
+  const distance = Math.min(NF, opts.distance || firstNum(distCol) || Math.ceil(Math.max(...loads.map((l) => l.d1))));
+  if (!opts.distance && distCol < 0) notes.push(`パターン長の列が無いため、最後の塗布終端（${distance} ft）としました。上の欄で指定できます。`);
+  const rbd = Math.min(distance, firstNum(rbdCol) || distance);
+  const used = Object.entries(col).filter(([, i]) => i >= 0).map(([k, i]) => `${{ dir: "方向", d0: "開始ft", d1: "終了ft", speed: "速度", loads: "ロード", ul: "µL", b0: "開始板", b1: "終了板" }[k]}←${head[i]}`);
+  return { pattern: { name, source: "インポート（表）", url: "", distance, reverseBrushDrop: rbd, machine: opts.machine === "brunswick" ? "brunswick" : "kegel", loads },
+    kind: "ロード表", note: ` 列の対応：${used.join("、")}。${notes.join("")}` };
 }
 
 const BRUNSWICK_SAMPLE = {
@@ -262,7 +464,7 @@ function renderZones() {
     const c = avg(CENTER), l = avg(OUT_L), r = avg(OUT_R), len = end - start;
     const ml = prof.reduce((a, v) => a + v, 0) * UL_PER_UNIT * len / 1000;
     sC += c * len; sL += l * len; sR += r * len;
-    const row = `<tr><td>${i + 1}</td><td>${fmt(start, 2)}–${fmt(end, 2)}</td><td>${fmt(l)}</td><td>${fmt(c)}</td><td>${fmt(r)}</td><td>${ratioText(l > 0 ? c / l : Infinity)} / ${ratioText(r > 0 ? c / r : Infinity)}</td><td>${ml > 0 ? fmt(ml, 2) : "0（バフのみ）"}</td></tr>`;
+    const row = `<tr><td>${i + 1}</td><td>${fmt(start, 2)}–${fmt(end, 2)}</td><td>${fmt(l)}</td><td>${fmt(c)}</td><td>${fmt(r)}</td><td>${ratioText(l > 0 ? c / l : Infinity)} / ${ratioText(r > 0 ? c / r : Infinity)}</td><td>${ml > 0 ? fmt(ml, 2) : "0（塗布なし）"}</td></tr>`;
     start = end;
     return row;
   });
@@ -623,16 +825,89 @@ function fillList() {
 }
 $("search").addEventListener("input", fillList);
 $("pattern").addEventListener("change", () => { const e = LIB[Number($("pattern").value)]; if (e) setPattern(libPattern(e)); });
-$("loadPaste").addEventListener("click", () => {
-  $("pasteErr").textContent = "";
-  const text = $("paste").value.trim();
-  if (!text) return;
-  try {
-    const p = text.startsWith("{") ? parseKegelJson(JSON.parse(text)) : parseBrunswick(text);
-    if (!p.loads.length) throw new Error("ロードがありません");
-    $("pattern").value = ""; setPattern(p);
-  } catch (err) { $("pasteErr").textContent = `読み込めませんでした: ${err.message}`; }
+
+// ---------- mode tabs ----------
+function setMode(m) {
+  document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === m));
+  for (const k of ["template", "manual", "import"]) $(`pane-${k}`).hidden = k !== m;
+  if (m === "manual") applyEditor();
+  if (m === "template") { const e = LIB[Number($("pattern").value)]; if (e) setPattern(libPattern(e)); }
+}
+document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+
+// ---------- manual input ----------
+const editor = { rows: [] };
+const DIR_OPTS = (d) => `<option value="F"${d === "F" ? " selected" : ""}>前進</option><option value="R"${d === "R" ? " selected" : ""}>後退</option>`;
+function renderEditor() {
+  const cols = [["b0", "開始板", 3], ["b1", "終了板", 3], ["loads", "ロード", 3], ["ul", "µL", 4], ["d0", "開始 ft", 5], ["d1", "終了 ft", 5]];
+  $("editor").innerHTML = `<tr><th>方向</th>${cols.map((c) => `<th>${c[1]}</th>`).join("")}<th></th></tr>`
+    + editor.rows.map((r, i) => `<tr data-i="${i}"><td><select data-k="dir">${DIR_OPTS(r.dir)}</select></td>`
+      + cols.map(([k, , w]) => `<td><input data-k="${k}" value="${r[k] ?? ""}" size="${w}"></td>`).join("")
+      + `<td><button class="del" data-del="${i}" title="削除">×</button></td></tr>`).join("");
+}
+function loadEditor(p) {
+  $("mName").value = p.name; $("mDist").value = p.distance;
+  $("mRbd").value = p.reverseBrushDrop && p.reverseBrushDrop !== p.distance ? p.reverseBrushDrop : "";
+  $("mMachine").value = p.machine === "brunswick" ? "brunswick" : "kegel";
+  editor.rows = p.loads.map((l) => ({ dir: l.dir, b0: boardLabel(l.b0), b1: boardLabel(l.b1), loads: l.loads, ul: +(+l.ul).toFixed(3), d0: +(+l.d0).toFixed(2), d1: +(+l.d1).toFixed(2) }));
+  renderEditor();
+}
+function applyEditor() {
+  $("mErr").textContent = "";
+  const errs = [], loads = [];
+  editor.rows.forEach((r, i) => {
+    const b0 = parseBoard(r.b0), b1 = parseBoard(r.b1), n = num(r.loads), ul = num(r.ul), d0 = num(r.d0), d1 = num(r.d1);
+    if ([r.b0, r.b1, r.loads, r.ul, r.d0, r.d1].every((v) => v === "" || v == null)) return;
+    if (!b0 || !b1 || !(n >= 0) || !(ul >= 0) || !Number.isFinite(d0) || !Number.isFinite(d1)) { errs.push(`${i + 1} 行目`); return; }
+    loads.push({ dir: r.dir, b0: Math.min(b0, b1), b1: Math.max(b0, b1), loads: n, ul, d0: Math.min(d0, d1), d1: Math.max(d0, d1), speed: null });
+  });
+  if (errs.length) $("mErr").textContent = `入力が不正なため無視した行: ${errs.join("、")}`;
+  const dist = Number($("mDist").value) || Math.ceil(Math.max(1, ...loads.map((l) => l.d1)));
+  const rbd = Number($("mRbd").value) || dist;
+  setPattern({ name: $("mName").value || "自作パターン", source: "手入力", url: "", distance: Math.min(dist, NF), reverseBrushDrop: Math.min(rbd, dist), machine: $("mMachine").value, loads });
+}
+let editTimer = 0;
+const applySoon = () => { clearTimeout(editTimer); editTimer = setTimeout(applyEditor, 250); };
+$("editor").addEventListener("input", (e) => {
+  const tr = e.target.closest("tr[data-i]"); if (!tr) return;
+  editor.rows[Number(tr.dataset.i)][e.target.dataset.k] = e.target.value; applySoon();
 });
+$("editor").addEventListener("click", (e) => {
+  const i = e.target.dataset.del; if (i === undefined) return;
+  editor.rows.splice(Number(i), 1); renderEditor(); applyEditor();
+});
+$("mAdd").addEventListener("click", () => {
+  const last = editor.rows[editor.rows.length - 1];
+  editor.rows.push(last ? { ...last, d0: last.d1, d1: "" } : { dir: "F", b0: "2L", b1: "2R", loads: 1, ul: 50, d0: 0, d1: "" });
+  renderEditor();
+});
+$("mClear").addEventListener("click", () => { editor.rows = []; renderEditor(); applyEditor(); });
+["mName", "mDist", "mRbd", "mMachine"].forEach((id) => $(id).addEventListener("input", applySoon));
+$("tplEdit").addEventListener("click", () => { if (state.pattern) { loadEditor(state.pattern); setMode("manual"); } });
+
+// ---------- import ----------
+let imported = null;
+function showImport(ok, text) { $("iMsg").className = ok ? "ok" : "err"; $("iMsg").textContent = text; }
+function doImport(text, fileName) {
+  imported = null; $("iEdit").disabled = true;
+  try {
+    const r = importPattern(text, { distance: Number($("iDist").value) || null, machine: $("iMachine").value, name: fileName });
+    imported = r.pattern;
+    setPattern(r.pattern);
+    $("iEdit").disabled = false;
+    showImport(true, `読み込みました：${r.kind}、${r.pattern.loads.length} ロード、パターン長 ${r.pattern.distance} ft。${r.note}`);
+  } catch (err) { showImport(false, `読み込めませんでした：${err.message}`); }
+}
+$("iLoad").addEventListener("click", () => { const t = $("paste").value.trim(); if (t) doImport(t, ""); });
+$("iEdit").addEventListener("click", () => { if (imported) { loadEditor(imported); setMode("manual"); } });
+const readFile = (f) => f && f.text().then((t) => { $("paste").value = t; doImport(t, f.name.replace(/\.[^.]+$/, "")); });
+$("file").addEventListener("change", (e) => readFile(e.target.files[0]));
+{
+  const d = $("drop");
+  d.addEventListener("dragover", (e) => { e.preventDefault(); d.classList.add("over"); });
+  d.addEventListener("dragleave", () => d.classList.remove("over"));
+  d.addEventListener("drop", (e) => { e.preventDefault(); d.classList.remove("over"); readFile(e.dataTransfer.files[0]); });
+}
 document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => { state.lane = { ...VIEWS[b.dataset.view] }; drawLaneView(); }));
 {
   const lv = $("laneView");
