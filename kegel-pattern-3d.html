@@ -45,6 +45,19 @@
     .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
     .note { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
     .err { color: #ff8a95; font-size: 12px; }
+    .warn { color: #ffd479; }
+    .figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .fig { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+    .fig b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+    .fig span { color: var(--muted); font-size: 12px; }
+    .chart { width: 100%; height: 220px; display: block; }
+    .chart text { fill: var(--muted); font-size: 11px; }
+    #pdfPrev { width: 100%; border-radius: 6px; background: #fff; }
+    #review td, #review th { font-size: 12px; padding: 3px 6px; white-space: nowrap; }
+    #review td:last-child { white-space: normal; min-width: 220px; }
+    .pdfgrid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+    @media (max-width: 1100px) { .pdfgrid { grid-template-columns: minmax(0, 1fr); } }
+    #saved { margin-top: 0; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
     th, td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: right; }
     th:first-child, td:first-child { text-align: left; }
@@ -64,6 +77,12 @@
     </div>
 
     <section class="pane" id="pane-template">
+      <div id="savedBox" hidden>
+        <h3>保存したパターン</h3>
+        <select id="saved" size="4"></select>
+        <div class="row"><button id="savedEdit">手入力で編集</button><button id="savedDel">削除</button><span class="note" id="savedMsg"></span></div>
+        <h3>ライブラリ</h3>
+      </div>
       <input id="search" type="search" placeholder="名前で絞り込み（例: Shark, NCAA）">
       <select id="pattern" size="16"></select>
       <p class="note" id="count"></p>
@@ -81,11 +100,15 @@
       <div class="wrap"><table id="editor"></table></div>
       <div class="row"><button id="mAdd">行を追加</button><button id="mClear">すべて消去</button></div>
       <div class="err" id="mErr"></div>
+      <h3>保存・書き出し</h3>
+      <div class="row"><button id="mSave">このパターンを保存</button><button id="mCsv">CSV を書き出す</button><button id="mCopy">CSV をコピー</button></div>
+      <div id="mMsg" class="note"></div>
+      <p class="note" id="saveWhere"></p>
       <p class="note">板は 1〜39（左ガター側が 1）か、2L・10R・20 のような表記で入力できます。µL は 1 ロード・1 枚あたりの量です。</p>
     </section>
 
     <section class="pane" id="pane-import" hidden>
-      <div class="drop" id="drop">CSV / TSV / JSON ファイルをここにドロップ<br>または <input id="file" type="file" accept=".csv,.tsv,.txt,.json" style="width:auto;border:0;padding:4px 0"></div>
+      <div class="drop" id="drop">PDF・CSV・TSV・JSON ファイルをここにドロップ<br>または <input id="file" type="file" accept=".pdf,.csv,.tsv,.txt,.json" style="width:auto;border:0;padding:4px 0"></div>
       <textarea id="paste" placeholder="または表をここに貼り付け（Excel・pandas の出力をそのまま）"></textarea>
       <div class="fields" style="margin-top:6px">
         <label>パターン長 ft（列が無いとき）<input id="iDist" type="number" min="1" max="60" step="0.5" placeholder="空欄＝自動"></label>
@@ -104,6 +127,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
 8,22,22,…,80
 21,17,17,…,76</pre>
       <p class="note">③ Kegel Pattern Library の JSON、および pandas の to_json（records / split / columns）。</p>
+      <p class="note">④ パターンシートの PDF（Kegel のロード表、Brunswick のゾーン表）。文字として読める PDF はそのまま、表が画像の PDF は文字認識で読み取ります。読み取った値はシート自身の検算（ボード数・量・距離のつながり）と合計量で確認し、合わない行は黄色で表示します。</p>
     </section>
   </aside>
   <main>
@@ -121,10 +145,26 @@ R,2L,2R,4,50,15.8,7.96</pre>
       <div class="legend" id="legend"></div>
       <p class="note">ドラッグで回転、ホイールで寄る／引く。高さと色はオイル量（厚みは誇張）。1 unit = 0.419 µL/板・ft。値はロード表から計算した塗布量で、実測テープではありません。</p>
     </section>
+    <section class="card" id="pdfReview" hidden>
+      <h2>PDF の読み取り結果</h2>
+      <p id="pdfSum" style="margin:0 0 8px"></p>
+      <div class="pdfgrid">
+        <div class="wrap"><table id="review"></table></div>
+        <img id="pdfPrev" alt="読み込んだ PDF のページ">
+      </div>
+      <p class="note">読み取った値は、シート自身の検算（crossed＝ロード×板数、T.OIL＝crossed×µL、各行の開始＝前の行の終わり）と、見出しの前進・後退の合計量で確かめています。黄色の行は値を補ったか、検算が合わなかった行です。画像と見比べ、違っていれば「手入力で編集」で直してください。</p>
+    </section>
     <section class="card">
       <h2>ゾーン</h2>
       <div class="wrap"><table id="zones"></table></div>
-      <p class="note">ゾーン＝プログラムが一つの横断形を塗る区間です。区間内では、各ボードの量が長さ方向に一定です。終端はロード表の切れ目です。Left＝3L–7L、Right＝3R–7R、センター＝18L–18R、Ratio＝センター ÷ 外側。</p>
+      <p class="note">ゾーン＝プログラムが一つの横断形を塗る区間です。区間内では、各ボードの量が長さ方向に一定です。終端はロード表の切れ目です。Left＝3L–7L、Right＝3R–7R、センター＝18L–18R、Ratio＝センター ÷ 外側。前ゾーン比＝一つ手前のゾーンからの増減（外側は左右の平均）。</p>
+    </section>
+    <section class="card">
+      <h2>長さ方向</h2>
+      <div class="figs" id="lenFigs"></div>
+      <svg class="chart" id="lenChart" role="img" aria-label="距離ごとのセンターと外側の量、幅方向レシオ"></svg>
+      <div class="wrap"><table id="thirds"></table></div>
+      <p class="note">プログラム上の塗布量（ロード表から 1 ft ごとに計算）です。前・中・後はパターン長を 3 等分した区間。前/後 レシオ＝前 1/3 の量 ÷ 後 1/3 の量。重心＝量で重み付けした平均距離。中盤レシオ＝0.3〜0.6×パターン長でのセンター ÷ 外側（これまでの分析で、得点と最も一貫して関係していた区間です。ただし確認済みの関係ではありません）。</p>
     </section>
     <section class="card">
       <h2>ロード表</h2>
@@ -135,6 +175,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
 </div>
 
 <script src="kegel-patterns.js"></script>
+<script src="pdf-import.js"></script>
 <script>
 "use strict";
 const NB = 39, NF = 60;
@@ -212,7 +253,8 @@ function parseBrunswick(text, name) {
     const last = zones[zones.length - 1], mx = Math.max(...last.units);
     if (mx <= 3) {
       if (mx === 0) reverseBrushDrop = zones[zones.length - 2].end;
-      last.buff = true; last.units = last.units.map(() => 0);
+      // a zone of ≤ 3 units just before an empty last zone is buffing too: Brunswick's sheets give it 0 mL
+      for (let i = zones.length - 1; i > 0 && Math.max(...zones[i].units) <= 3; i--) { zones[i].buff = true; zones[i].units = zones[i].units.map(() => 0); }
     }
   }
   return { name: name || "貼り付けたパターン（Brunswick ゾーン）", source: "貼り付け（Brunswick ゾーン形式）", url: "",
@@ -457,19 +499,72 @@ function programProfile(loads, a, b) {
 
 function renderZones() {
   const p = state.pattern, ends = programZoneEnds(p);
-  let start = 0, sC = 0, sL = 0, sR = 0;
+  let start = 0, sC = 0, sL = 0, sR = 0, prevC = null, prevO = null;
+  const pct = (a, b) => (b > 0 ? `${a >= b ? "+" : "−"}${Math.abs((a / b - 1) * 100).toFixed(0)}%` : "–");
   const rows = ends.map((end, i) => {
     const prof = Array.from(programProfile(p.loads, start, end), (v) => v / UL_PER_UNIT);
     const avg = (bs) => bs.reduce((a, b) => a + prof[b - 1], 0) / bs.length;
     const c = avg(CENTER), l = avg(OUT_L), r = avg(OUT_R), len = end - start;
     const ml = prof.reduce((a, v) => a + v, 0) * UL_PER_UNIT * len / 1000;
     sC += c * len; sL += l * len; sR += r * len;
-    const row = `<tr><td>${i + 1}</td><td>${fmt(start, 2)}–${fmt(end, 2)}</td><td>${fmt(l)}</td><td>${fmt(c)}</td><td>${fmt(r)}</td><td>${ratioText(l > 0 ? c / l : Infinity)} / ${ratioText(r > 0 ? c / r : Infinity)}</td><td>${ml > 0 ? fmt(ml, 2) : "0（塗布なし）"}</td></tr>`;
+    const o = (l + r) / 2;
+    const decay = prevC == null ? "–" : `${pct(c, prevC)} / ${pct(o, prevO)}`;
+    prevC = c; prevO = o;
+    const row = `<tr><td>${i + 1}</td><td>${fmt(start, 2)}–${fmt(end, 2)}</td><td>${fmt(l)}</td><td>${fmt(c)}</td><td>${fmt(r)}</td><td>${ratioText(l > 0 ? c / l : Infinity)} / ${ratioText(r > 0 ? c / r : Infinity)}</td><td>${decay}</td><td>${ml > 0 ? fmt(ml, 2) : "0（塗布なし）"}</td></tr>`;
     start = end;
     return row;
   });
-  $("zones").innerHTML = `<tr><th>ゾーン</th><th>区間 ft</th><th>Left</th><th>センター</th><th>Right</th><th>Ratio 左 / 右</th><th>量 mL</th></tr>` + rows.join("")
-    + `<tr><td colspan="5">全体（長さで重み付け）</td><td>${ratioText(sL > 0 ? sC / sL : Infinity)} / ${ratioText(sR > 0 ? sC / sR : Infinity)}</td><td>${fmt(p.loads.reduce((a, l) => a + l.loads * l.ul * (l.b1 - l.b0 + 1), 0) / 1000, 2)}</td></tr>`;
+  $("zones").innerHTML = `<tr><th>ゾーン</th><th>区間 ft</th><th>Left</th><th>センター</th><th>Right</th><th>Ratio 左 / 右</th><th>前ゾーン比 センター / 外側</th><th>量 mL</th></tr>` + rows.join("")
+    + `<tr><td colspan="5">全体（長さで重み付け）</td><td>${ratioText(sL > 0 ? sC / sL : Infinity)} / ${ratioText(sR > 0 ? sC / sR : Infinity)}</td><td></td><td>${fmt(p.loads.reduce((a, l) => a + l.loads * l.ul * (l.b1 - l.b0 + 1), 0) / 1000, 2)}</td></tr>`;
+}
+
+// ---------- lengthwise ----------
+function lengthProfile(p) {
+  const D = p.distance, out = [];
+  for (let f = 0; f < D; f++) {
+    const prof = programProfile(p.loads, f, Math.min(D, f + 1));
+    const u = (bs) => bs.reduce((a, b) => a + prof[b - 1], 0) / bs.length / UL_PER_UNIT;
+    out.push({ a: f, b: Math.min(D, f + 1), c: u(CENTER), o: (u(OUT_L) + u(OUT_R)) / 2, ml: prof.reduce((x, v) => x + v, 0) * (Math.min(D, f + 1) - f) / 1000 });
+  }
+  return out;
+}
+function lengthStats(p) {
+  const D = p.distance, prof = lengthProfile(p);
+  const vol = (a, b) => { let s = 0; for (const x of prof) { const ov = Math.min(b, x.b) - Math.max(a, x.a); if (ov > 0) s += x.ml * ov / (x.b - x.a); } return s; };
+  const thirds = [0, 1, 2].map((i) => ({ a: (D * i) / 3, b: (D * (i + 1)) / 3 })).map((t) => ({ ...t, ml: vol(t.a, t.b) }));
+  const total = thirds.reduce((s, t) => s + t.ml, 0);
+  const avg = (a, b, k) => { let s = 0, w = 0; for (const x of prof) { const ov = Math.min(b, x.b) - Math.max(a, x.a); if (ov > 0) { s += x[k] * ov; w += ov; } } return w ? s / w : 0; };
+  thirds.forEach((t) => { t.c = avg(t.a, t.b, "c"); t.o = avg(t.a, t.b, "o"); });
+  const centroid = total ? prof.reduce((s, x) => s + x.ml * (x.a + x.b) / 2, 0) / total : 0;
+  const midC = avg(0.3 * D, 0.6 * D, "c"), midO = avg(0.3 * D, 0.6 * D, "o");
+  return { prof, thirds, total, centroid, frontBack: thirds[2].ml > 0 ? thirds[0].ml / thirds[2].ml : Infinity, midRatio: midO > 0 ? midC / midO : Infinity, midC, midO };
+}
+function renderLength() {
+  const p = state.pattern, st = lengthStats(p), D = p.distance;
+  const fig = (v, l) => `<div class="fig"><b>${v}</b><span>${l}</span></div>`;
+  $("lenFigs").innerHTML = fig(ratioText(st.frontBack), "前/後 レシオ（量）") + fig(`${fmt(st.centroid, 1)} ft`, `重心（${fmt(st.centroid / D * 100, 0)}%）`)
+    + fig(ratioText(st.midRatio), `中盤レシオ（${fmt(0.3 * D, 1)}〜${fmt(0.6 * D, 1)} ft）`) + fig(`${fmt(st.midO, 1)} units`, "中盤の外側の量");
+  $("thirds").innerHTML = `<tr><th>区間</th><th>ft</th><th>量 mL</th><th>割合</th><th>センター units</th><th>外側 units</th><th>幅方向レシオ</th></tr>`
+    + st.thirds.map((t, i) => `<tr><td>${["前", "中", "後"][i]}</td><td>${fmt(t.a, 1)}–${fmt(t.b, 1)}</td><td>${fmt(t.ml, 2)}</td><td>${st.total ? fmt(t.ml / st.total * 100, 0) : "–"}%</td><td>${fmt(t.c)}</td><td>${fmt(t.o)}</td><td>${ratioText(t.o > 0 ? t.c / t.o : Infinity)}</td></tr>`).join("");
+  drawLengthChart(st, D);
+}
+function drawLengthChart(st, D) {
+  const svg = $("lenChart"), W = svg.clientWidth || 600, H = svg.clientHeight || 220, m = { l: 44, r: 50, t: 12, b: 26 };
+  const X = Math.max(D, 1), maxU = Math.max(10, ...st.prof.map((x) => x.c)) * 1.1;
+  const ratios = st.prof.map((x) => (x.o > 0.05 ? Math.min(x.c / x.o, 10) : null)), maxR = Math.max(2, ...ratios.filter((r) => r != null)) * 1.1;
+  const sx = (f) => m.l + (f / X) * (W - m.l - m.r), sy = (u) => H - m.b - (u / maxU) * (H - m.t - m.b), sr = (r) => H - m.b - (r / maxR) * (H - m.t - m.b);
+  const step = (k) => st.prof.map((x, i) => `${i ? "L" : "M"}${sx(x.a).toFixed(1)},${sy(x[k]).toFixed(1)}H${sx(x.b).toFixed(1)}`).join("");
+  let rPath = "", pen = false;
+  st.prof.forEach((x, i) => { const r = ratios[i]; if (r == null) { pen = false; return; } rPath += `${pen ? "L" : "M"}${sx(x.a).toFixed(1)},${sr(r).toFixed(1)}H${sx(x.b).toFixed(1)}`; pen = true; });
+  const tick = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i)).join("");
+  const xt = tick(Math.floor(X / 10), (i) => `<text x="${sx(i * 10)}" y="${H - 8}" text-anchor="middle">${i * 10}</text><line x1="${sx(i * 10)}" x2="${sx(i * 10)}" y1="${m.t}" y2="${H - m.b}" stroke="#303846"/>`);
+  const yt = tick(4, (i) => `<text x="${m.l - 6}" y="${sy((maxU * i) / 4) + 4}" text-anchor="end">${Math.round((maxU * i) / 4)}</text>`);
+  const rt = tick(4, (i) => `<text x="${W - m.r + 6}" y="${sr((maxR * i) / 4) + 4}">${((maxR * i) / 4).toFixed(1)}</text>`);
+  const mid = `<rect x="${sx(0.3 * D)}" y="${m.t}" width="${sx(0.6 * D) - sx(0.3 * D)}" height="${H - m.t - m.b}" fill="#58d7e6" opacity="0.07"/>`;
+  svg.innerHTML = mid + xt + yt + rt
+    + `<path d="${step("c")}" fill="none" stroke="#3d7bff" stroke-width="2"/><path d="${step("o")}" fill="none" stroke="#7fe0c4" stroke-width="2"/><path d="${rPath}" fill="none" stroke="#ffd479" stroke-width="1.5" stroke-dasharray="4 3"/>`
+    + `<text x="${m.l + 6}" y="${m.t + 12}" style="fill:#3d7bff">センター units</text><text x="${m.l + 110}" y="${m.t + 12}" style="fill:#7fe0c4">外側 units</text><text x="${m.l + 190}" y="${m.t + 12}" style="fill:#ffd479">幅方向レシオ（右軸、10 以上は 10）</text>`
+    + `<text x="${W - m.r}" y="${H - 8}" text-anchor="end">ft</text>`;
 }
 
 function renderLoads() {
@@ -805,12 +900,13 @@ const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; dr
 
 // ---------- page ----------
 function setPattern(p) {
+  if (!/^PDF/.test(p.source || "")) $("pdfReview").hidden = true;
   state.pattern = p; state.grid = oilGrid(p); state.laneSurf = null;
   $("title").textContent = `${p.name}（${p.distance} ft）`;
   const L = LEVELS;
   $("legend").innerHTML = `<span><span class="sw" style="background:rgb(${L.bufferColor})"></span>ブラシのみ（3 units 未満）</span>`
     + L.colors.map((c, i) => `<span><span class="sw" style="background:rgb(${c})"></span>${L.th[i]}${L.th[i + 1] ? `–${L.th[i + 1]}` : " 以上"} units</span>`).join("");
-  drawLaneView(); renderZones(); renderLoads();
+  drawLaneView(); renderZones(); renderLength(); renderLoads();
 }
 const LIB = (window.KEGEL_PATTERNS || []).slice();
 LIB.push({ name: BRUNSWICK_SAMPLE.name, distance: BRUNSWICK_SAMPLE.distance, brunswick: BRUNSWICK_SAMPLE });
@@ -824,14 +920,14 @@ function fillList() {
   if (items.some(([, i]) => String(i) === cur)) sel.value = cur;
 }
 $("search").addEventListener("input", fillList);
-$("pattern").addEventListener("change", () => { const e = LIB[Number($("pattern").value)]; if (e) setPattern(libPattern(e)); });
+$("pattern").addEventListener("change", () => { const e = LIB[Number($("pattern").value)]; if (e) { $("saved").value = ""; setPattern(libPattern(e)); } });
 
 // ---------- mode tabs ----------
 function setMode(m) {
   document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === m));
   for (const k of ["template", "manual", "import"]) $(`pane-${k}`).hidden = k !== m;
   if (m === "manual") applyEditor();
-  if (m === "template") { const e = LIB[Number($("pattern").value)]; if (e) setPattern(libPattern(e)); }
+  if (m === "template") { const e = LIB[Number($("pattern").value)], x = store.items[+$("saved").value]; if (e) setPattern(libPattern(e)); else if (x && $("saved").value !== "") setPattern(savedPattern(x)); }
 }
 document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
 
@@ -900,7 +996,129 @@ function doImport(text, fileName) {
 }
 $("iLoad").addEventListener("click", () => { const t = $("paste").value.trim(); if (t) doImport(t, ""); });
 $("iEdit").addEventListener("click", () => { if (imported) { loadEditor(imported); setMode("manual"); } });
-const readFile = (f) => f && f.text().then((t) => { $("paste").value = t; doImport(t, f.name.replace(/\.[^.]+$/, "")); });
+const readFile = (f) => {
+  if (!f) return;
+  const base = f.name.replace(/\.[^.]+$/, "");
+  if (/\.pdf$/i.test(f.name) || f.type === "application/pdf") return f.arrayBuffer().then((b) => importPdf(b, base));
+  return f.text().then((t) => { $("paste").value = t; doImport(t, base); });
+};
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let pdfBusy = false;
+async function importPdf(buf, name) {
+  if (pdfBusy) return;
+  pdfBusy = true; imported = null; $("iEdit").disabled = true; $("pdfReview").hidden = true;
+  showImport(true, "PDF を読み込んでいます…");
+  try {
+    const r = await PdfImport.readPdf(buf, name, (m) => showImport(true, m));
+    const sum = [];
+    let p;
+    if (r.kind === "brunswick") {
+      p = parseBrunswick(r.text, r.name);
+      p.source = `PDF（Brunswick のゾーン表、${r.method === "ocr" ? "文字認識" : "テキスト"}）`;
+      const calc = p.loads.reduce((a, l) => a + l.loads * l.ul * (l.b1 - l.b0 + 1), 0) / 1000;
+      sum.push(`ゾーン ${r.text.split("\n").length} 個、合計 ${calc.toFixed(2)} mL` + (r.totalMl != null ? `（シート ${r.totalMl} mL：${Math.abs(calc - r.totalMl) <= 0.02 + 0.002 * r.totalMl ? "一致" : "不一致"}）` : ""));
+      $("review").innerHTML = "";
+    } else {
+      const D = Math.min(NF, r.distance || 40);
+      p = { name: r.name, source: `PDF（Kegel のロード表、${r.method === "ocr" ? "文字認識" : "テキスト"}）`, url: "", distance: D, reverseBrushDrop: Math.min(D, r.drop || D), machine: "kegel", loads: r.loads };
+      const chk = (t, label) => t.sheet == null ? `${label} ${t.calc.toFixed(3)} mL（シートに記載なし）` : `${label} ${t.calc.toFixed(3)} mL／シート ${t.sheet} mL：${Math.abs(t.calc - t.sheet) < 0.006 ? "一致" : "不一致"}`;
+      sum.push(chk(r.totals.F, "前進"), chk(r.totals.R, "後退"));
+      const bad = r.rows.filter((x) => x.issues.length);
+      sum.push(bad.length ? `確認が必要な行：${bad.length} 行（黄色）` : "全行が検算と一致");
+      $("review").innerHTML = `<tr><th>方向</th><th>#</th><th>板</th><th>ロード</th><th>µL</th><th>速度</th><th>開始–終了 ft</th><th>確認</th></tr>`
+        + r.rows.map((x) => `<tr class="${x.issues.length ? "warn" : ""}"><td>${x.dir === "F" ? "前進" : "後退"}</td><td>${x.idx}</td><td>${x.b0 ? `${boardLabel(x.b0)}–${boardLabel(x.b1)}` : "?"}</td><td>${x.loads ?? "?"}</td><td>${x.ul ?? "?"}</td><td>${x.speed ?? "?"}</td><td>${x.d1 != null ? `${fmt(x.d0, 2)}–${fmt(x.d1, 2)}` : x.loads === 0 ? "（塗布なし）" : "?"}</td><td>${x.issues.map(esc).join("<br>") || "✓"}${x.note ? `<br>${esc(x.note)}` : ""}</td></tr>`).join("");
+    }
+    if (!p.loads.length) throw new Error("ロードを読み取れませんでした");
+    imported = p; setPattern(p); $("iEdit").disabled = false;
+    $("pdfSum").textContent = sum.join("　");
+    const c = await PdfImport.pagePreview(r.doc, r.page || 1, 900);
+    $("pdfPrev").src = c.toDataURL("image/png");
+    $("pdfReview").hidden = false;
+    showImport(true, `読み込みました：${p.name}（${p.loads.length} ロード、パターン長 ${p.distance} ft）。右の「PDF の読み取り結果」でシート画像と見比べられます。`);
+  } catch (err) { showImport(false, `PDF を読み込めませんでした：${err.message}`); }
+  pdfBusy = false;
+}
+
+// ---------- save / export ----------
+function editorPattern() { applyEditor(); return state.pattern; }
+function patternCsv(p) {
+  const q = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+  return ["name,pattern_length,reverse_brush_drop,direction,start,stop,loads,ul,start_ft,end_ft"].concat(
+    p.loads.map((l) => [q(p.name), p.distance, p.reverseBrushDrop ?? p.distance, l.dir, boardLabel(l.b0), boardLabel(l.b1), l.loads, +(+l.ul).toFixed(3), +(+l.d0).toFixed(3), +(+l.d1).toFixed(3)].join(","))).join("\n") + "\n";
+}
+const store = {
+  kind: "local", db: null, base: null, items: [],
+  key: "oilpattern3d.saved.v1",
+  async init() {
+    this.items = this.readLocal(); this.render();
+    if (!window.claude || !window.claude.use) return;
+    try {
+      const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+      const id = db && user && (await user.id());
+      if (!id) return;
+      this.db = db; this.base = `data/users/${id}/patterns`; this.kind = "db";
+      await this.reload();
+    } catch (e) { this.kind = "local"; this.items = this.readLocal(); this.render(); }
+  },
+  readLocal() { try { return JSON.parse(localStorage.getItem(this.key) || "[]"); } catch (e) { return []; } },
+  writeLocal() { try { localStorage.setItem(this.key, JSON.stringify(this.items)); return true; } catch (e) { return false; } },
+  docId: (name) => encodeURIComponent(name).replace(/[%.]/g, "_").slice(0, 120) || "pattern",
+  async reload() {
+    if (this.kind !== "db") return;
+    const snap = await this.db.collection(this.base).get();
+    this.items = snap.docs.map((d) => d.data()).sort((a, b) => String(b.saved).localeCompare(String(a.saved)));
+    this.render();
+  },
+  async save(p) {
+    const rec = { name: p.name, distance: p.distance, reverseBrushDrop: p.reverseBrushDrop ?? p.distance, machine: p.machine || "kegel",
+      loads: p.loads.map((l) => ({ dir: l.dir, b0: l.b0, b1: l.b1, loads: l.loads, ul: l.ul, d0: l.d0, d1: l.d1 })), saved: new Date().toISOString() };
+    if (this.kind === "db") { await this.db.doc(`${this.base}/${this.docId(p.name)}`).set(rec); await this.reload(); return; }
+    this.items = [rec, ...this.items.filter((x) => x.name !== p.name)];
+    if (!this.writeLocal()) throw new Error("このブラウザでは保存できません");
+    this.render();
+  },
+  async remove(name) {
+    if (this.kind === "db") { await this.db.doc(`${this.base}/${this.docId(name)}`).delete(); await this.reload(); return; }
+    this.items = this.items.filter((x) => x.name !== name); this.writeLocal(); this.render();
+  },
+  render() {
+    $("savedBox").hidden = !this.items.length;
+    const sel = $("saved"), cur = sel.value;
+    sel.innerHTML = "";
+    this.items.forEach((x, i) => sel.add(new Option(`${x.name}（${x.distance} ft・${String(x.saved || "").slice(0, 10)}）`, String(i))));
+    if (cur && this.items[+cur]) sel.value = cur;
+    $("saveWhere").textContent = this.kind === "db" ? "保存先：あなたのアカウント（本人だけが見られ、別の端末からも開けます）" : "保存先：このブラウザ（別の端末やブラウザには引き継がれません）";
+  }
+};
+const savedPattern = (x) => ({ ...x, source: "保存したパターン", url: "", loads: x.loads.map((l) => ({ ...l, speed: null })) });
+const flash = (id, t, ok = true) => { $(id).textContent = t; $(id).className = ok ? "ok" : "err"; };
+$("mSave").addEventListener("click", async () => {
+  const p = editorPattern();
+  if (!p.loads.length) return flash("mMsg", "ロードが 1 行もないため保存できません", false);
+  try { const had = store.items.some((x) => x.name === p.name); await store.save(p); flash("mMsg", had ? `「${p.name}」を上書き保存しました` : `「${p.name}」を保存しました（テンプレートタブに表示されます）`); }
+  catch (e) { flash("mMsg", `保存できませんでした：${e.message}`, false); }
+});
+$("mCopy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(patternCsv(editorPattern())); flash("mMsg", "CSV をコピーしました。インポートタブに貼り付けると読み戻せます"); }
+  catch (e) { flash("mMsg", "コピーできませんでした", false); }
+});
+$("mCsv").addEventListener("click", async () => {
+  const p = editorPattern(), csv = patternCsv(p), filename = `${p.name.replace(/[\\/:*?"<>|]/g, "_") || "pattern"}.csv`;
+  try {
+    const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
+    if (dl) { await dl.save({ filename, data: new Blob([csv], { type: "text/csv" }) }); flash("mMsg", `${filename} を書き出しました`); return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000); flash("mMsg", `${filename} を書き出しました`);
+  } catch (e) { flash("mMsg", "書き出せませんでした。「CSV をコピー」をお使いください", false); }
+});
+$("saved").addEventListener("change", () => { const x = store.items[+$("saved").value]; if (x) { $("pattern").value = ""; setPattern(savedPattern(x)); } });
+$("savedEdit").addEventListener("click", () => { const x = store.items[+$("saved").value]; if (x) { loadEditor(savedPattern(x)); setMode("manual"); } });
+$("savedDel").addEventListener("click", async () => {
+  const x = store.items[+$("saved").value]; if (!x) return;
+  if ($("savedDel").dataset.confirm !== x.name) { $("savedDel").dataset.confirm = x.name; $("savedDel").textContent = "本当に削除"; return; }
+  delete $("savedDel").dataset.confirm; $("savedDel").textContent = "削除";
+  try { await store.remove(x.name); flash("savedMsg", `「${x.name}」を削除しました`); } catch (e) { flash("savedMsg", "削除できませんでした", false); }
+});
 $("file").addEventListener("change", (e) => readFile(e.target.files[0]));
 {
   const d = $("drop");
@@ -923,8 +1141,9 @@ document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("clic
   lv.addEventListener("pointerup", end); lv.addEventListener("pointercancel", end);
   lv.addEventListener("wheel", (e) => { e.preventDefault(); state.lane.dist = Math.max(8, Math.min(120, state.lane.dist * Math.exp(e.deltaY * 0.0012))); redraw(); }, { passive: false });
 }
-window.addEventListener("resize", () => state.pattern && drawLaneView());
+window.addEventListener("resize", () => { if (state.pattern) { drawLaneView(); renderLength(); } });
 fillList();
+store.init();
 {
   const i = Math.max(0, LIB.findIndex((e) => /2024 PBA Shark/.test(e.name)));
   $("pattern").value = String(i); setPattern(libPattern(LIB[i]));
