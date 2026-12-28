@@ -58,6 +58,15 @@
     .pdfgrid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; align-items: start; }
     @media (max-width: 1100px) { .pdfgrid { grid-template-columns: minmax(0, 1fr); } }
     #saved { margin-top: 0; }
+    .ballgrid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; align-items: start; }
+    @media (max-width: 1100px) { .ballgrid { grid-template-columns: minmax(0, 1fr); } }
+    #ballTop { width: 100%; height: 250px; display: block; }
+    #ballLines { width: 100%; height: 165px; display: block; margin-top: 6px; }
+    #ballTop text, #ballLines text { fill: var(--muted); font-size: 11px; }
+    .busy { color: var(--accent); font-size: 12px; }
+    #throws td, #throws th { font-size: 12px; padding: 2px 3px; }
+    #throws input { padding: 3px 4px; font-size: 12px; text-align: right; }
+    details summary { cursor: pointer; color: var(--accent); margin-top: 10px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
     th, td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: right; }
     th:first-child, td:first-child { text-align: left; }
@@ -166,6 +175,40 @@ R,2L,2R,4,50,15.8,7.96</pre>
       <div class="wrap"><table id="thirds"></table></div>
       <p class="note">プログラム上の塗布量（ロード表から 1 ft ごとに計算）です。前・中・後はパターン長を 3 等分した区間。前/後 レシオ＝前 1/3 の量 ÷ 後 1/3 の量。重心＝量で重み付けした平均距離。中盤レシオ＝0.3〜0.6×パターン長でのセンター ÷ 外側（これまでの分析で、得点と最も一貫して関係していた区間です。ただし確認済みの関係ではありません）。</p>
     </section>
+    <section class="card" id="ballCard">
+      <h2>軌道予測</h2>
+      <div class="ballgrid">
+        <div>
+          <div class="fields">
+            <label>利き手<select id="bHand"><option value="right">右投げ</option><option value="left">左投げ</option></select></label>
+            <label>投球タイプ<select id="bType"><option value="stroker">ストローカー</option><option value="tweener" selected>トゥイナー</option><option value="cranker">クランカー</option><option value="custom">自分の値</option></select></label>
+            <label>球速（mph、リリース時）<input id="bSpeed" type="number" step="0.5" min="10" max="25"></label>
+            <label>回転数（rpm）<input id="bRpm" type="number" step="10" min="100" max="700"></label>
+            <label>アクシスローテーション（°）<input id="bRot" type="number" step="5" min="0" max="90"></label>
+            <label>アクシスティルト（°）<input id="bTilt" type="number" step="1" min="0" max="45"></label>
+            <label>ボール表面<select id="bSurf"><option value="0.24">強い（ダルのリアクティブ）</option><option value="0.2" selected>標準のリアクティブ</option><option value="0.16">弱い（ポリッシュ・ウレタン）</option><option value="0.1">プラスチック</option></select></label>
+            <label>投球の精度<select id="bSkill"><option value="0.2,0.2">プロ（角度 ±0.2°）</option><option value="0.3,0.3" selected>上級（±0.3°）</option><option value="0.6,0.5">中級（±0.6°）</option><option value="1,0.8">初級（±1.0°）</option></select></label>
+            <label>出し位置（ファウルラインの板）<input id="bLay" type="number" step="0.5" min="1" max="39"></label>
+            <label>スパット（15 ft で通る板）<input id="bTarget" type="number" step="0.5" min="1" max="39"></label>
+          </div>
+          <div class="row"><button id="bSearch">最適なラインを探す</button><span id="bBusy" class="busy"></span></div>
+          <p class="note">板は投球する側のガターから数えます（右投げなら右端が 1 枚目）。出し位置とスパットを変えると、その投球の軌道をすぐ計算し直します。</p>
+        </div>
+        <div>
+          <div class="figs" id="ballFigs"></div>
+          <svg id="ballTop" role="img" aria-label="真上から見た軌道とオイル"></svg>
+          <svg id="ballLines" role="img" aria-label="出し位置ごとの期待ストライク率"></svg>
+        </div>
+      </div>
+      <details id="calib">
+        <summary>実際の投球と照らし合わせる（摩擦の補正）</summary>
+        <p class="note">実際に投げた球の出し位置・スパットと、見えたブレイクポイント（いちばん外まで出た板と距離）、ピンに届いた板を入れてください。モデルの摩擦（ボール表面の強さと、オイルに対する敏感さ）を、その投球に合うように合わせます。数投入れるほど安定します。上の球速・回転などは、その投球のときの値にしてください。</p>
+        <div class="wrap"><table id="throws"></table></div>
+        <div class="row"><button id="tAdd">行を追加</button><button id="tFit">この投球に合わせる</button><button id="tReset">補正を外す</button></div>
+        <p id="tMsg" class="note"></p>
+      </details>
+      <p class="note" id="ballNote"></p>
+    </section>
     <section class="card">
       <h2>ロード表</h2>
       <div class="wrap"><table id="loads"></table></div>
@@ -176,6 +219,8 @@ R,2L,2R,4,50,15.8,7.96</pre>
 
 <script src="kegel-patterns.js"></script>
 <script src="pdf-import.js"></script>
+<script src="ball-motion.js"></script>
+<script src="oil-pattern-difficulty.js"></script>
 <script>
 "use strict";
 const NB = 39, NF = 60;
@@ -893,10 +938,190 @@ function drawLaneView() {
   drawBufferSlab(o, C, L.bufferColor, lowZ, bufTop, Math.min(p.distance, NF), shade);
   drawOilSurface(o, C, L, bufTop, zTop, shade);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.8; ctx.drawImage(off, 0, 0); ctx.restore();
+  drawBallOnLane(ctx, C);
 }
 
 let raf = 0;
 const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; drawLaneView(); }); };
+
+// ---------- trajectory ----------
+const BM = window.BallMotion;
+const ball = { lines: null, shot: null, fan: [], exp: null, token: 0, calib: { sd: 1, su: 1 }, throws: [] };
+const THROWS_KEY = "oilpattern3d.throws.v1", CALIB_KEY = "oilpattern3d.calib.v1";
+try { ball.throws = JSON.parse(localStorage.getItem(THROWS_KEY) || "[]"); ball.calib = JSON.parse(localStorage.getItem(CALIB_KEY) || "null") || ball.calib; } catch (e) { /* private mode */ }
+const numIn = (id) => Number($(id).value);
+function bowlerNow() {
+  return { speed: numIn("bSpeed"), rpm: numIn("bRpm"), rotation: numIn("bRot"), tilt: numIn("bTilt"), left: $("bHand").value === "left" };
+}
+function frictionNow() { return { muOil: BM.FRICTION.muOil, muDry: Number($("bSurf").value) * ball.calib.sd, u0: BM.FRICTION.u0 * ball.calib.su }; }
+function errNow() { const [a, v] = $("bSkill").value.split(",").map(Number); return { angle: a, speed: v }; }
+const BW_FT = BM.BW / BM.FT;
+const targetToAngle = (lay, tgt) => Math.atan(((tgt - lay) * BW_FT) / BM.ARROWS_FT) * 180 / Math.PI;
+const angleToTarget = (lay, a) => lay + Math.tan(a * Math.PI / 180) * BM.ARROWS_FT / BW_FT;
+function setType(t) {
+  const b = BM.BOWLERS[t]; if (!b) return;
+  $("bSpeed").value = b.speed; $("bRpm").value = b.rpm; $("bRot").value = b.rotation; $("bTilt").value = b.tilt;
+}
+const tick = () => new Promise((r) => setTimeout(r, 0));
+async function searchLines() {
+  if (!state.grid) return;
+  const my = ++ball.token, grid = state.grid, bowler = bowlerNow(), opt = { friction: frictionNow(), err: errNow(), angleMax: 6 };
+  const rows = [];
+  for (let L = 3; L <= 37; L++) {
+    $("bBusy").textContent = `ラインを計算しています（${L - 2} / 35）`;
+    rows.push(...BM.bestLines(grid, bowler, { ...opt, laydowns: [L] }).rows);
+    await tick();
+    if (my !== ball.token) return;
+  }
+  const best = rows.reduce((m, r) => (r.p > m.p ? r : m), { p: 0 });
+  ball.lines = { rows, best, width: rows.filter((r) => best.p > 0 && r.p >= 0.8 * best.p).length };
+  $("bBusy").textContent = "";
+  if (best.angle != null) { $("bLay").value = best.laydown; $("bTarget").value = angleToTarget(best.laydown, best.angle).toFixed(1); }
+  simulateShot();
+}
+function simulateShot() {
+  if (!state.grid) return;
+  const lay = numIn("bLay"), tgt = numIn("bTarget");
+  if (!(lay >= 1 && lay <= 39 && tgt >= 0 && tgt <= 40)) return;
+  const angle = targetToAngle(lay, tgt), opt = { friction: frictionNow(), path: true }, err = errNow(), shot = { ...bowlerNow(), laydown: lay, angle };
+  ball.shot = BM.simulate(state.grid, shot, opt);
+  ball.fan = [-2, -1, 1, 2].map((k) => BM.simulate(state.grid, { ...shot, angle: angle + k * err.angle }, opt));
+  ball.exp = BM.expectedStrike(state.grid, shot, err, { friction: frictionNow() });
+  renderBall(); redraw();
+}
+function evaluatorScore() {
+  const g = state.grid, left = $("bHand").value === "left";
+  const pat = { name: state.pattern.name, stepFt: 1, lengthFt: state.pattern.distance,
+    grid: Array.from({ length: NF }, (_, f) => Array.from({ length: NB }, (_, k) => g[NB - 1 - k][f] * UL_PER_UNIT / 1000)) };
+  return window.OilPatternDifficulty.evaluateDifficulty(pat, { handedness: left ? "left" : "right" });
+}
+function renderBall() {
+  const r = ball.shot; if (!r) return;
+  const fig = (v, l) => `<div class="fig"><b>${v}</b><span>${l}</span></div>`;
+  const side = (off) => (off >= 0 ? `ヘッドピンから ${fmt(off, 1)} in ポケット側` : `ヘッドピンを ${fmt(-off, 1)} in 越える（ブルックリン側）`);
+  const ev = evaluatorScore(), L = ball.lines;
+  $("ballFigs").innerHTML =
+    fig(r.gutter ? "ガター" : `${fmt(ball.exp * 100, 0)}%`, `期待ストライク率（精度の誤差込み）。誤差なしなら ${fmt(r.strike * 100, 0)}%`)
+    + fig(r.gutter ? "–" : `${fmt(r.entryBoard, 1)} 枚目`, r.gutter ? "ピンに届く前にガター" : side(r.offsetIn))
+    + fig(r.gutter ? "–" : `${fmt(r.entryAngle, 1)}°`, "入射角（6° 前後でキャリーが最大）")
+    + fig(`${fmt(r.breakpoint.board, 1)} 枚目`, `ブレイクポイント（${fmt(r.breakpoint.ft, 1)} ft）`)
+    + fig(r.rollFt != null ? `${fmt(r.rollFt, 1)} ft` : "ピンまで滑る", "ロールに入る距離")
+    + fig(L ? `${fmt(L.best.p * 100, 0)}% / ${L.width} 枚` : "計算中", "この投球者のベスト期待ストライク率 / 取れる出し位置の幅（ベストの 8 割以上）")
+    + fig(`${fmt(ev.score, 0)}`, `評価関数（オイル分布だけの難易度、0〜100）：${ev.category.label}`);
+  drawBallTop(); drawLineBars();
+}
+function drawBallTop() {
+  const svg = $("ballTop"), W = svg.clientWidth || 700, H = svg.clientHeight || 250, m = { l: 34, r: 10, t: 20, b: 22 };
+  const sx = (ft) => m.l + (ft / 60) * (W - m.l - m.r), sy = (bd) => m.t + ((bd - 0.5) / NB) * (H - m.t - m.b);   // board 1 (bowler's gutter side) on top
+  const left = $("bHand").value === "left", g = state.grid, cells = [];
+  const colorOf = (u) => { if (u < 3) return u > 0.2 ? `rgba(${LEVELS.bufferColor},.55)` : null; let i = 0; while (i < LEVELS.th.length - 1 && u >= LEVELS.th[i + 1]) i++; return `rgb(${LEVELS.colors[i]})`; };
+  for (let n = 1; n <= NB; n++) {
+    const b = left ? n : NB + 1 - n;
+    for (let f = 0; f < NF; f++) { const c = colorOf(g[b - 1][f]); if (c) cells.push(`<rect x="${sx(f).toFixed(1)}" y="${sy(n - 0.5).toFixed(1)}" width="${(sx(1) - sx(0) + 0.6).toFixed(1)}" height="${(sy(1.5) - sy(0.5) + 0.6).toFixed(1)}" fill="${c}"/>`); }
+  }
+  const path = (r, st, wdt, dash = "") => r && r.path ? `<polyline points="${r.path.map((q) => `${sx(q.ft).toFixed(1)},${sy(q.board).toFixed(1)}`).join(" ")}" fill="none" stroke="${st}" stroke-width="${wdt}" ${dash}/>` : "";
+  const r = ball.shot;
+  const rollPart = r && r.path ? r.path.filter((q) => q.slip === 0) : [];
+  const marks = [5, 10, 15, 20, 25, 30, 35].map((b) => `<path d="M${sx(15) - 4},${sy(b) - 3}L${sx(15) + 4},${sy(b)}L${sx(15) - 4},${sy(b) + 3}Z" fill="#6b5236"/>`).join("");
+  const xt = [0, 10, 20, 30, 40, 50, 60].map((f) => `<text x="${sx(f)}" y="${H - 6}" text-anchor="${f === 60 ? "end" : "middle"}">${f === 0 ? "0 ft" : f === 60 ? "60 ft" : f}</text>`).join("");
+  const yt = [1, 5, 10, 15, 20, 25, 30, 35, 39].map((b) => `<text x="${m.l - 5}" y="${sy(b) + 4}" text-anchor="end">${b}</text>`).join("");
+  svg.innerHTML = `<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="#d9c7a1" opacity=".22"/>` + cells.join("") + marks
+    + `<line x1="${sx(state.pattern.distance)}" x2="${sx(state.pattern.distance)}" y1="${m.t}" y2="${H - m.b}" stroke="#ff4d5e" stroke-dasharray="3 3"/>`
+    + `<rect x="${sx(59.6)}" y="${sy(17.2)}" width="${sx(60) - sx(59.6) + 2}" height="${sy(19.5) - sy(17.2)}" fill="#8fe3a0" opacity=".5"/><circle cx="${sx(60)}" cy="${sy(20)}" r="3" fill="#fff"/>`
+    + ball.fan.map((f) => path(f, "rgba(255,255,255,.45)", 1, 'stroke-dasharray="2 2"')).join("")
+    + path(r, "#ff7a3d", 2.5)
+    + (rollPart.length > 1 ? `<polyline points="${rollPart.map((q) => `${sx(q.ft).toFixed(1)},${sy(q.board).toFixed(1)}`).join(" ")}" fill="none" stroke="#ff3355" stroke-width="2.5"/>` : "")
+    + (r ? `<circle cx="${sx(r.breakpoint.ft)}" cy="${sy(r.breakpoint.board)}" r="4" fill="none" stroke="#fff" stroke-width="1.5"/>` : "")
+    + xt + yt + `<text x="${m.l}" y="${m.t - 6}">真上から（上が${left ? "左" : "右"}ガター側＝1 枚目）。橙＝すべり、赤＝ロール、白丸＝ブレイクポイント、点線＝精度の誤差</text>`;
+}
+function drawLineBars() {
+  const svg = $("ballLines"), W = svg.clientWidth || 700, H = svg.clientHeight || 150, m = { l: 34, r: 10, t: 30, b: 22 };
+  const L = ball.lines;
+  if (!L) { svg.innerHTML = `<text x="${m.l}" y="${m.t + 12}">出し位置ごとの期待ストライク率を計算しています…</text>`; return; }
+  const sx = (b) => m.l + ((b - 2.5) / 35) * (W - m.l - m.r), sy = (p) => H - m.b - p * (H - m.t - m.b), bw = (W - m.l - m.r) / 35 * 0.8;
+  const cur = Math.round(numIn("bLay"));
+  const bars = L.rows.map((r) => `<rect x="${(sx(r.laydown) - bw / 2).toFixed(1)}" y="${sy(r.p).toFixed(1)}" width="${bw.toFixed(1)}" height="${(sy(0) - sy(r.p)).toFixed(1)}" fill="${r.laydown === cur ? "#ff7a3d" : r.p >= 0.8 * L.best.p ? "#58d7e6" : "#3a5166"}"/>`).join("");
+  const yt = [0, 0.5, 1].map((p) => `<text x="${m.l - 5}" y="${sy(p) + 4}" text-anchor="end">${p * 100}%</text><line x1="${m.l}" x2="${W - m.r}" y1="${sy(p)}" y2="${sy(p)}" stroke="#303846"/>`).join("");
+  const xt = [5, 10, 15, 20, 25, 30, 35].map((b) => `<text x="${sx(b)}" y="${H - 6}" text-anchor="middle">${b}</text>`).join("");
+  const good = L.rows.filter((r) => L.best.p > 0 && r.p >= 0.8 * L.best.p).map((r) => r.laydown);
+  const span = good.length ? `（${Math.min(...good)}〜${Math.max(...good)} 枚目）` : "";
+  svg.innerHTML = yt + bars + xt + `<text x="${m.l}" y="12">出し位置（板）ごとの、いちばん良い角度での期待ストライク率</text><text x="${m.l}" y="25">水色＝ベストの 8 割以上${span}。棒をクリックでそのラインを表示</text>`;
+  svg.querySelectorAll("rect").forEach((el, i) => { const r = L.rows[i]; if (!r || r.angle == null) return; el.style.cursor = "pointer";
+    el.addEventListener("click", () => { $("bLay").value = r.laydown; $("bTarget").value = angleToTarget(r.laydown, r.angle).toFixed(1); simulateShot(); }); });
+}
+// overlay on the 3D lane: the shot (orange while sliding, red once rolling) and the ±1σ/±2σ shots
+function drawBallOnLane(ctx, C) {
+  const r = ball.shot; if (!r || !r.path) return;
+  const left = $("bHand").value === "left";
+  const P = (q) => C.pt([boardX(left ? q.board : NB + 1 - q.board), q.ft, 0.6]);
+  const line = (pts, col, wdt, dash) => {
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = wdt; ctx.setLineDash(dash || []); ctx.beginPath(); let pen = false;
+    for (const q of pts) { const s = P(q); if (!s) { pen = false; continue; } if (pen) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); pen = true; }
+    ctx.stroke(); ctx.restore();
+  };
+  for (const f of ball.fan) if (f.path) line(f.path, "rgba(255,255,255,.55)", 1, [3, 3]);
+  line(r.path.filter((q) => q.slip > 0), "#ff7a3d", 3);
+  const roll = r.path.filter((q, i) => q.slip === 0 || (r.path[i + 1] && r.path[i + 1].slip === 0));
+  if (roll.length > 1) line(roll, "#ff3355", 3);
+  const s = P({ board: r.breakpoint.board, ft: r.breakpoint.ft });
+  if (s) { ctx.beginPath(); ctx.arc(s[0], s[1], 5, 0, Math.PI * 2); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke(); }
+}
+// ---- calibration with real shots ----
+function renderThrows() {
+  const H = `<tr><th>出し位置</th><th>スパット</th><th>ブレイクポイント 板</th><th>同 ft</th><th>ピンでの板</th><th></th></tr>`;
+  const cell = (i, k, ph) => `<td><input data-i="${i}" data-k="${k}" type="number" step="0.5" value="${ball.throws[i][k] == null ? "" : +(+ball.throws[i][k]).toFixed(1)}" placeholder="${ph}"></td>`;
+  $("throws").innerHTML = H + ball.throws.map((t, i) => `<tr>${cell(i, "lay", "例 25")}${cell(i, "tgt", "例 12")}${cell(i, "bp", "例 8")}${cell(i, "bpft", "例 40")}${cell(i, "entry", "例 17.5")}<td><button data-del="${i}">×</button></td></tr>`).join("");
+  $("tMsg").textContent = ball.calib.sd !== 1 || ball.calib.su !== 1 ? `補正中：ボール表面の強さ ×${ball.calib.sd.toFixed(2)}、オイルへの敏感さ ×${(1 / ball.calib.su).toFixed(2)}（このブラウザに保存）` : "補正なし（文献値の摩擦）";
+}
+function saveThrows() { try { localStorage.setItem(THROWS_KEY, JSON.stringify(ball.throws)); localStorage.setItem(CALIB_KEY, JSON.stringify(ball.calib)); } catch (e) { /* ignore */ } }
+function throwError(t, fr) {
+  const r = BM.simulate(state.grid, { ...bowlerNow(), laydown: t.lay, angle: targetToAngle(t.lay, t.tgt) }, { friction: fr });
+  let e = 0, n = 0;
+  if (Number.isFinite(t.bp)) { e += (r.breakpoint.board - t.bp) ** 2; n++; }
+  if (Number.isFinite(t.bpft)) { e += ((r.breakpoint.ft - t.bpft) / 3) ** 2; n++; }    // 3 ft ≈ 1 board of weight
+  if (Number.isFinite(t.entry)) { e += ((r.gutter ? 40 : r.entryBoard) - t.entry) ** 2; n++; }
+  return { e, n, r };
+}
+function fitThrows() {
+  const ok = ball.throws.filter((t) => Number.isFinite(t.lay) && Number.isFinite(t.tgt) && (Number.isFinite(t.bp) || Number.isFinite(t.entry)));
+  if (!ok.length) { $("tMsg").textContent = "出し位置・スパットと、ブレイクポイントかピンでの板が入った行がありません"; return; }
+  const base = Number($("bSurf").value);
+  const tot = (sd, su) => ok.reduce((s, t) => s + throwError(t, { muOil: BM.FRICTION.muOil, muDry: base * sd, u0: BM.FRICTION.u0 * su }).e, 0);
+  const before = tot(1, 1);
+  let best = { e: Infinity, sd: 1, su: 1 };
+  for (let i = 0; i <= 22; i++) for (let j = 0; j <= 22; j++) {
+    const sd = 0.5 * Math.pow(3.2, i / 22), su = 0.25 * Math.pow(16, j / 22);    // ×0.5–1.6 and ×0.25–4
+    const e = tot(sd, su); if (e < best.e) best = { e, sd, su };
+  }
+  ball.calib = { sd: best.sd, su: best.su }; saveThrows(); renderThrows();
+  const nObs = ok.reduce((s, t) => s + throwError(t, frictionNow()).n, 0);
+  $("tMsg").textContent += `。誤差（板の二乗平均の平方根）：補正前 ${Math.sqrt(before / nObs).toFixed(1)} → 補正後 ${Math.sqrt(best.e / nObs).toFixed(1)}（${ok.length} 投）`;
+  ball.lines = null; searchLines();
+}
+$("throws").addEventListener("input", (e) => {
+  const t = e.target; if (!t.dataset.k) return;
+  const v = t.value === "" ? null : Number(t.value);
+  ball.throws[+t.dataset.i][t.dataset.k] = Number.isFinite(v) ? v : null; saveThrows();
+});
+$("throws").addEventListener("click", (e) => { const i = e.target.dataset.del; if (i == null) return; ball.throws.splice(+i, 1); saveThrows(); renderThrows(); });
+$("tAdd").addEventListener("click", () => { ball.throws.push({ lay: numIn("bLay"), tgt: numIn("bTarget"), bp: null, bpft: null, entry: null }); saveThrows(); renderThrows(); });
+$("tFit").addEventListener("click", fitThrows);
+$("tReset").addEventListener("click", () => { ball.calib = { sd: 1, su: 1 }; saveThrows(); renderThrows(); ball.lines = null; searchLines(); });
+// ---- controls ----
+let ballTimer = 0;
+const researchSoon = () => { clearTimeout(ballTimer); ballTimer = setTimeout(() => { ball.lines = null; drawLineBars(); searchLines(); }, 300); };
+$("bType").addEventListener("change", () => { setType($("bType").value); researchSoon(); });
+for (const id of ["bSpeed", "bRpm", "bRot", "bTilt"]) $(id).addEventListener("input", () => { $("bType").value = "custom"; researchSoon(); });
+for (const id of ["bHand", "bSurf", "bSkill"]) $(id).addEventListener("change", researchSoon);
+for (const id of ["bLay", "bTarget"]) $(id).addEventListener("input", simulateShot);
+$("bSearch").addEventListener("click", () => { ball.lines = null; drawLineBars(); searchLines(); });
+setType("tweener");
+renderThrows();
+$("ballNote").textContent = "モデル：ボールとレーンの接点のすべりにクーロン摩擦をかけて、軌道を 2 ms ごとに計算します（Ji ら 2022 と同じ式。ボールは均質な球とし、コアによる軸の移動は省きます）。"
+  + `摩擦係数は乾いた所 0.20、油の上 0.04（同論文の値）で、その間はオイル量 u に対して exp(−u/${BM.FRICTION.u0.toFixed(1)}) で変わるとしました（USBC Ball Motion Study の試験レーンが 0〜38 ft で油上の摩擦になるように決めた値）。`
+  + "オイル量は上の 3D と同じ計算（ブラシモデル込み、塗りたて）です。ストライク率は USBC Pin Carry Study（2009）の入射角・入射位置別のキャリー率から求めます。キャリーダウンやレーンの傾き、ボールのコアは入っていません。点線は精度の誤差（±1σ・±2σ の角度ずれ）の軌道です。"
+  + "【実際の得点との照合】3 タイプのベスト期待ストライク率の平均を、選手の技量で補正した大会成績と比べました（結果を見る前に手順を固定）。大会間では向きが合い（相関 +0.42。PWBA では +0.49 でレシオの +0.41 より強い）、レシオと組み合わせると予測誤差が下がりました。一方、同じ大会の中でのパターンの難しさの順序は当たりませんでした（正解率 48%）。期待ストライク率は、パターン間の大まかな比較の目安として見てください。";
+function ballOnPattern() { ball.lines = null; ball.shot = null; drawLineBars(); searchLines(); }
 
 // ---------- page ----------
 function setPattern(p) {
@@ -906,7 +1131,7 @@ function setPattern(p) {
   const L = LEVELS;
   $("legend").innerHTML = `<span><span class="sw" style="background:rgb(${L.bufferColor})"></span>ブラシのみ（3 units 未満）</span>`
     + L.colors.map((c, i) => `<span><span class="sw" style="background:rgb(${c})"></span>${L.th[i]}${L.th[i + 1] ? `–${L.th[i + 1]}` : " 以上"} units</span>`).join("");
-  drawLaneView(); renderZones(); renderLength(); renderLoads();
+  drawLaneView(); renderZones(); renderLength(); renderLoads(); ballOnPattern();
 }
 const LIB = (window.KEGEL_PATTERNS || []).slice();
 LIB.push({ name: BRUNSWICK_SAMPLE.name, distance: BRUNSWICK_SAMPLE.distance, brunswick: BRUNSWICK_SAMPLE });
@@ -1142,7 +1367,7 @@ document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("clic
   lv.addEventListener("pointerup", end); lv.addEventListener("pointercancel", end);
   lv.addEventListener("wheel", (e) => { e.preventDefault(); state.lane.dist = Math.max(8, Math.min(120, state.lane.dist * Math.exp(e.deltaY * 0.0012))); redraw(); }, { passive: false });
 }
-window.addEventListener("resize", () => { if (state.pattern) { drawLaneView(); renderLength(); } });
+window.addEventListener("resize", () => { if (state.pattern) { drawLaneView(); renderLength(); if (ball.shot) renderBall(); } });
 fillList();
 store.init();
 {
