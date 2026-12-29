@@ -166,7 +166,7 @@
         <h3>ロード表</h3>
         <div class="wrap"><table id="editor"></table></div>
         <div class="row"><button type="button" class="btn" id="mAdd">行を追加</button><button type="button" class="btn" id="mClear">すべて消去</button></div>
-        <div class="err" id="mErr"></div>
+        <div class="err" id="mErr" aria-live="polite"></div>
         <h3>保存・書き出し</h3>
         <div class="row"><button type="button" class="btn primary" id="mSave">保存</button><button type="button" class="btn" id="mCsv">CSV を書き出す</button><button type="button" class="btn" id="mCopy">CSV をコピー</button></div>
         <div id="mMsg" class="note"></div>
@@ -176,7 +176,7 @@
 
       <section class="pane" id="pane-import" hidden>
         <label class="drop" id="drop"><b>パターンシートの PDF・CSV・JSON</b><span>ここにドロップするか、押してファイルを選ぶ</span><input id="file" type="file" accept=".pdf,.csv,.tsv,.txt,.json"></label>
-        <textarea id="paste" placeholder="または表をここに貼り付け（Excel・pandas の出力をそのまま）" aria-label="表を貼り付け"></textarea>
+        <textarea id="paste" placeholder="または表をここに貼り付け（Excel などからコピーしたまま）" aria-label="表を貼り付け"></textarea>
         <div class="fields">
           <label>パターン長 ft（列が無いとき）<input id="iDist" type="number" inputmode="decimal" min="1" max="60" step="0.5" placeholder="空欄＝自動"></label>
           <label>マシン<select id="iMachine"><option value="auto">自動判定</option><option value="kegel">Kegel</option><option value="brunswick">Brunswick</option></select></label>
@@ -190,7 +190,7 @@ F,2L,2R,5,50,0,7.84
 F,10L,10R,1,50,7.84,9.8
 R,2L,2R,4,50,15.8,7.96</pre>
           <p class="note">② ゾーン表（Brunswick 形式）。終端 ft と、L1〜C20 の 20 列または L1〜R1 の 39 列の units。</p>
-          <p class="note">③ Kegel Pattern Library の JSON、pandas の to_json（records / split / columns）。</p>
+          <p class="note">③ Kegel Pattern Library の JSON、表を書き出した JSON（行ごと・列ごとのどちらでも）。</p>
           <p class="note">④ パターンシートの PDF（Kegel のロード表、Brunswick のゾーン表）。画像の PDF は文字認識で読み取り、シート自身の検算と合計量で確かめます。合わない行は黄色で示します。</p>
         </details>
       </section>
@@ -240,10 +240,10 @@ R,2L,2R,4,50,15.8,7.96</pre>
       <section class="card" id="secZones">
         <h2>ゾーンごとの横断面</h2>
         <p class="note lead help">同じ形に塗る区間（ゾーン）ごとの、幅方向のオイルの形。棒の高さと色が各板の量（左端＝1 枚目、点線＝20 枚目）、横幅が区間の長さです。</p>
-        <div class="zstrip" id="zoneStrip"></div>
+        <div class="zstrip" id="zoneStrip" tabindex="0" role="region" aria-label="ゾーンごとの横断面（横にスクロール）"></div>
         <details><summary>数値の表</summary>
           <div class="wrap"><table id="zones"></table></div>
-          <p class="note">Left＝3L–7L、Right＝3R–7R、センター＝18L–18R、Ratio＝センター ÷ 外側。前ゾーン比＝一つ手前のゾーンからの増減（外側は左右の平均）。</p>
+          <p class="note">左の外側＝3L–7L、右の外側＝3R–7R、センター＝18L–18R（単位は units）。レシオ＝センター ÷ 外側。前ゾーン比＝一つ手前のゾーンからの増減（外側は左右の平均）。</p>
         </details>
       </section>
 
@@ -276,7 +276,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
     <button type="button" data-subgo="ball"><span class="step">B</span>ボール</button>
     <button type="button" data-subgo="lane"><span class="step">C</span>レーン</button>
   </nav>
-  <button type="button" class="rstrip" id="bStrip" aria-label="結果を見る"></button>
+  <button type="button" class="rstrip" id="bStrip"></button>
   <div class="ball-grid">
     <div class="b-in">
       <nav class="injump" aria-label="入力の項目へ移動">
@@ -340,10 +340,11 @@ R,2L,2R,4,50,15.8,7.96</pre>
     </div>
 
     <div class="b-out" data-sub="result">
-      <section class="card kpis">
+      <section class="card kpis waiting" id="kpis">
+        <p class="kwait" aria-live="polite">最初の計算をしています。数秒で結果が出ます。</p>
         <div class="kpi ring" id="kStrike"></div>
         <figure class="kpi"><svg id="kPocket" viewBox="0 0 150 150" role="img" aria-label="ポケットへの入り方"></svg><figcaption id="kPocketT"></figcaption></figure>
-        <figure class="kpi"><svg id="kEntry" viewBox="0 0 150 110" role="img" aria-label="入射角"></svg><figcaption>入射角<br>理想 4〜6°</figcaption></figure>
+        <figure class="kpi"><svg id="kEntry" viewBox="0 0 150 110" role="img" aria-label="入射角"></svg><figcaption>入射角<br>目安 4〜6°</figcaption></figure>
         <div class="facts" id="kFacts"></div>
       </section>
 
@@ -362,7 +363,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
           <button type="button" data-topmode="oil" aria-pressed="true">オイル量</button>
           <button type="button" data-topmode="diff" aria-pressed="false">投球による増減</button>
         </div>
-        <svg id="ballTop" role="img" aria-label="真上から見た軌道とオイル"></svg>
+        <svg id="ballTop" role="group" aria-label="真上から見た軌道とオイル。リリースとスパットを動かせます"></svg>
         <p class="gtip draghint">○ リリースと ◇ スパットはドラッグで動かせます</p>
         <p class="note help">点線はばらつきの範囲。板は投げる側のガターから数えます。</p>
         <details id="bMuBox"><summary>ボールが感じる摩擦（距離ごと）</summary>
@@ -401,8 +402,8 @@ R,2L,2R,4,50,15.8,7.96</pre>
         </details>
         <details>
           <summary>計算のしくみと限界</summary>
-          <p class="note">ボールを剛体として、慣性（ドリル後の 3 軸）・重心のずれ・軸の移動（フレア）を 1 ミリ秒ごとに計算し、レーンとの摩擦はオイル量で変えています。オイルリングと空気抵抗も含みます。期待ストライク率は、ポケットへの入り方（板と角度）からの推定値を、ばらつきで平均したものです。</p>
-          <p class="note">検証：Harry（2010）の実測軌道との差は二乗平均 1.0 インチ。Rule of 31 などのライン選びの目安と比べると、ブレイクポイントが平均で約 5 枚内側に出ます。レーン表面の状態、ピンの状態、回転の個人差は含みません。数字は目安とし、実際の投球で補正してください。</p>
+          <p class="note">ボールを剛体として、慣性（ドリル後の 3 軸）・重心のずれ・軸の移動（フレア）を 1 ミリ秒ごとに計算し、レーンとの摩擦はオイル量で変えています。オイルリングと空気抵抗も含みます。期待ストライク率は、ポケットへの入り方（ヘッドピンからのずれと入射角）を USBC Pin Carry Study（2009）の実験値に当てはめ、ばらつきで平均したものです。入射角 4〜6°・ずれ 2〜3 in の目安も同じ実験値によります（4° と 6° でストライク率がおよそ 9 割以上になる範囲）。</p>
+          <p class="note">検証：Harry（2010）の実測軌道との差は二乗平均 1.0 インチ。Rule of 31 などのライン選びの目安と比べると、ブレイクポイントが平均で 5〜6 枚外側（ガター寄り）に出ます（169 パターンでの比較）。レーン表面の状態、ピンの状態、回転の個人差は含みません。数字は目安とし、実際の投球で補正してください。</p>
         </details>
       </section>
     </div>

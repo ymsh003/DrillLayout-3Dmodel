@@ -19,15 +19,15 @@
   const F = (o) => o;
   const FIELDS = {
     layout: [
-      F({ key: "drill", label: "ドリルアングル", kind: "deg", min: 0, max: 120, step: 1, band: [10, 90],
+      F({ key: "drill", label: "ドリルアングル", kind: "deg", min: 0, max: 120, step: 1, band: [10, 90], bandLabel: "Dual Angle 法の範囲",
           sub: () => state.coreType === "asymmetric" ? "PIN点で PIN→MB線 と PIN→PAP線 のなす角" : "PIN点で PIN→CG線 と PIN→PAP線 のなす角" }),
       F({ key: "pinPap", label: "PIN-PAP距離", kind: "in", min: 0, max: 6.75, step: 1 / 16,
           sub: () => "フレア量を決める。3 3/8″で慣性的な軸移動が最大" }),
-      F({ key: "val", label: "VAL角", kind: "deg", min: 0, max: 120, step: 1, band: [20, 70],
+      F({ key: "val", label: "VAL角", kind: "deg", min: 0, max: 120, step: 1, band: [20, 70], bandLabel: "Dual Angle 法の範囲",
           sub: () => "PAP点で PIN–PAP線 と VAL（上向き）のなす角" })
     ],
     bowler: [
-      F({ key: "papOver", label: "PAP左右", kind: "in", min: -7, max: 7, step: 1 / 16, band: [3.5, 6.5], dir: "hand" }),
+      F({ key: "papOver", label: "PAP左右", kind: "in", min: -7, max: 7, step: 1 / 16, dir: "hand" }),
       F({ key: "papUp", label: "PAP上下", kind: "in", min: -3, max: 3, step: 1 / 16, signed: true, dir: ["↑", "↓"] })
     ],
     weight: [
@@ -38,7 +38,7 @@
           sub: () => "箱表示の値（ドリル前）。CGマーク方向の静的重量" }),
       F({ key: "circumference", label: "円周", kind: "num", min: 26.70, max: 27.00, step: 0.01, digits: 2, unit: "in", band: [26.704, 27.002], bandLabel: "USBC",
           note: () => `直径 ${(state.circumference / Math.PI).toFixed(3)}″（USBC 8.500″–8.595″）` }),
-      F({ key: "pinToCg", label: "ピンアウト", kind: "in", min: 0, max: 6.75, step: 1 / 16, band: [1.5, 6.75],
+      F({ key: "pinToCg", label: "ピンアウト", kind: "in", min: 0, max: 6.75, step: 1 / 16, band: [1.5, 6.75], bandLabel: "Dual Angle 法の前提",
           note: () => state.coreType === "symmetric" && state.pinToCg < 1.5 ? `<span class="warn">MoRichは1½″以上を前提</span>` : "",
           sub: () => "PINからCGマークまでの球面距離" }),
       F({ key: "pinToMb", label: "PIN-MB距離", kind: "in", min: 1, max: 6.75, step: 1 / 16, asym: true,

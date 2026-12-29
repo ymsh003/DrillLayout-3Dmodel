@@ -51,6 +51,14 @@
     const t = $("#toast"); t.textContent = msg; t.classList.add("show");
     clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2200);
   }
+  // a save that fails (storage full, private browsing) is said at once, wherever the user is, and again when it recovers
+  let lastPersisted = store.persisted;
+  store.onChange(() => {
+    if (store.persisted === lastPersisted) return;
+    lastPersisted = store.persisted;
+    const t = $("#toast"); t.textContent = store.persisted ? "保存できるようになりました" : "この端末に保存できませんでした。お客様一覧の「データの保存・移動」→「書き出し」でファイルに残してください";
+    t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), store.persisted ? 2200 : 6000);
+  });
   /** Two-step confirmation inside the page (sandboxed viewers may block confirm()). */
   function armed(btn, key, label, action) {
     if (ui.armed === key) { ui.armed = null; action(); return; }

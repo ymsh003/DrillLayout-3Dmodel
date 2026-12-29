@@ -97,6 +97,16 @@ function parseBrunswick(text, name) {
 
 // ---------- import (pattern table as a data frame: CSV / TSV / pandas JSON) ----------
 // board: 1–39 (1 = left gutter), or "2L", "L2", "10R", "R10", "20", "C20"
+/** The library's source notes (English, from the build tools) in plain Japanese for the screen. */
+const SOURCE_JA = [
+  [/^Kegel Pattern Library API/, "Kegel 公式パターンライブラリ（距離は原本どおり）"],
+  [/^JPBA Kegel FLEX sheet PDF/, "JPBA 公開のパターンシート PDF（文字認識して、合計量と距離のつながりを照合済み）"],
+  [/^PBA official .*zip/, "PBA 公式のパターンファイル（Kegel 形式。PDF で照合）"],
+  [/^USBC-hosted Kegel sheet/, "USBC 掲載のパターンシート（画像の表を手で書き写し、合計量を照合済み）"],
+  [/^(scores\.)?bowl\.com Kegel sheet/, "USBC（bowl.com）掲載のパターンシート（画像の表を文字認識し、合計量を照合済み）"]
+];
+const sourceJa = (t) => { for (const [re, ja] of SOURCE_JA) if (re.test(t || "")) return ja; return t; };
+const clampTo = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 function parseBoard(v) {
   const t = String(v ?? "").normalize("NFKC").trim().toUpperCase();
   let m;
@@ -419,7 +429,7 @@ function renderZones() {
     start = end;
     return row;
   });
-  $("zones").innerHTML = `<tr><th>ゾーン</th><th>区間 ft</th><th>Left</th><th>センター</th><th>Right</th><th>Ratio 左 / 右</th><th>前ゾーン比 センター / 外側</th><th>量 mL</th></tr>` + rows.join("")
+  $("zones").innerHTML = `<tr><th>ゾーン</th><th>区間<br>ft</th><th>左の<br>外側</th><th>セン<br>ター</th><th>右の<br>外側</th><th>レシオ<br>左 / 右</th><th>前ゾーン比<br>センター / 外側</th><th>量<br>mL</th></tr>` + rows.join("")
     + `<tr><td colspan="5">全体（長さで重み付け）</td><td>${ratioText(sL > 0 ? sC / sL : Infinity)} / ${ratioText(sR > 0 ? sC / sR : Infinity)}</td><td></td><td>${fmt(p.loads.reduce((a, l) => a + l.loads * l.ul * (l.b1 - l.b0 + 1), 0) / 1000, 2)}</td></tr>`;
   // one small cross-section per zone (board 1 = left gutter on the left), all on one scale
   const max = Math.max(10, ...Z.flatMap((z) => z.prof)), W = 156, H = 70, bw = W / NB;
@@ -496,7 +506,7 @@ function renderLoads() {
   const p = state.pattern;
   $("loads").innerHTML = `<tr><th>#</th><th>方向</th><th>板</th><th>ロード</th><th>µL</th><th>開始 ft</th><th>終了 ft</th><th>量 mL</th></tr>`
     + p.loads.map((l, i) => `<tr><td>${i + 1}</td><td>${l.dir === "F" ? "フォワード" : "リバース"}</td><td>${boardLabel(l.b0)} – ${boardLabel(l.b1)}</td><td>${l.loads}</td><td>${fmt(l.ul, 1)}</td><td>${fmt(l.d0, 2)}</td><td>${fmt(l.d1, 2)}</td><td>${fmt(l.loads * l.ul * (l.b1 - l.b0 + 1) / 1000, 2)}</td></tr>`).join("");
-  $("source").innerHTML = `出典: ${p.source || "–"}${p.url ? ` — <a href="${p.url}" target="_blank" rel="noopener" style="color:var(--accent)">${p.url}</a>` : ""}`;
+  $("source").innerHTML = `出典：${esc(sourceJa(p.source) || "–")}${p.url ? ` — <a href="${p.url}" target="_blank" rel="noopener" style="color:var(--accent)">${p.url}</a>` : ""}`;
 }
 
 // ---------- lane view ----------
@@ -848,7 +858,10 @@ function setPattern(p, key = null) {
   const st = patternStats(p, state.grid), ev = evaluate(false);
   $("title").textContent = p.name;
   const chip = (v, l) => `<span class="stat"><b>${v}</b><small>${l}</small></span>`;
-  $("pStats").innerHTML = chip(`${p.distance} ft`, `長さ<br>${fmt(st.ml, 1)} mL`) + chip(ratioText(st.ratio), "レシオ<br>センター ÷ 外側")
+  // no oil (an empty load table): no length, ratio or difficulty to show — a dry lane has none of them
+  const dry = !(st.ml > 0);
+  $("pStats").innerHTML = dry ? chip("–", "長さ<br>オイルなし") + chip("–", "レシオ<br>センター ÷ 外側") + chip("–", "難しさ<br>ロード表を入れると出ます")
+    : chip(`${p.distance} ft`, `長さ<br>${fmt(st.ml, 1)} mL`) + chip(ratioText(st.ratio), "レシオ<br>センター ÷ 外側")
     + chip(`${fmt(ev.score, 0)}`, `難しさ<br>${esc(ev.category.label.replace(/（(.+)）$/, "・$1"))}`);
   $("pMeta").textContent = `${p.machine === "brunswick" ? "Brunswick" : "Kegel"} のマシン`;
   $("pDel").hidden = !(key && key.startsWith("sv:"));
@@ -975,7 +988,8 @@ function renderEditor() {
   $("editor").innerHTML = `<tr><th>方向</th>${cols.map((c) => `<th>${c[1]}</th>`).join("")}<th></th></tr>`
     + editor.rows.map((r, i) => `<tr data-i="${i}"><td><select data-k="dir">${DIR_OPTS(r.dir)}</select></td>`
       + cols.map(([k, , w]) => `<td><input data-k="${k}" value="${r[k] ?? ""}" size="${w}"></td>`).join("")
-      + `<td><button class="del" data-del="${i}" title="削除">×</button></td></tr>`).join("");
+      + `<td><button class="del" data-del="${i}" title="削除" aria-label="${i + 1} 行目を削除">×</button></td></tr>`).join("")
+    + (editor.rows.length ? "" : `<tr><td colspan="${cols.length + 2}" class="empty">まだ行がありません。「行を追加」で 1 行ずつ入れるか、ライブラリで近いパターンを開いて「手入力で編集」から直します。</td></tr>`);
 }
 function loadEditor(p) {
   $("mName").value = p.name; $("mDist").value = p.distance;
@@ -993,9 +1007,18 @@ function applyEditor() {
     if (!b0 || !b1 || !(n >= 0) || !(ul >= 0) || !Number.isFinite(d0) || !Number.isFinite(d1)) { errs.push(`${i + 1} 行目`); return; }
     loads.push({ dir: r.dir, b0: Math.min(b0, b1), b1: Math.max(b0, b1), loads: n, ul, d0: Math.min(d0, d1), d1: Math.max(d0, d1), speed: null });
   });
-  if (errs.length) $("mErr").textContent = `読み取れず無視した行：${errs.join("、")}`;
-  const dist = Number($("mDist").value) || Math.ceil(Math.max(1, ...loads.map((l) => l.d1)));
-  const rbd = Number($("mRbd").value) || dist;
+  // distances outside the lane are cut to it (0–60 ft) and said, so a typo never draws a pattern that cannot exist
+  let cut = false;
+  for (const l of loads) { const a = clampTo(l.d0, 0, NF), b = clampTo(l.d1, 0, NF); if (a !== l.d0 || b !== l.d1) cut = true; l.d0 = a; l.d1 = b; }
+  const msgs = [];
+  if (errs.length) msgs.push(`読み取れず無視した行：${errs.join("、")}`);
+  if (cut) msgs.push("0〜60 ft の外の距離はレーンの範囲に収めました");
+  const dIn = Number($("mDist").value), rIn = Number($("mRbd").value);
+  if ($("mDist").value !== "" && !(dIn >= 1 && dIn <= NF)) msgs.push("パターン長は 1〜60 ft で入れてください（ロード表から決めています）");
+  if ($("mRbd").value !== "" && !(rIn > 0 && rIn <= NF)) msgs.push("リバースブラシドロップは 1〜60 ft で入れてください（パターン長にしています）");
+  $("mErr").textContent = msgs.join("。");
+  const dist = dIn >= 1 && dIn <= NF ? dIn : Math.ceil(Math.max(1, ...loads.map((l) => l.d1)));
+  const rbd = rIn > 0 && rIn <= NF ? rIn : dist;
   setPattern({ name: $("mName").value || "自作パターン", source: "手入力", url: "", distance: Math.min(dist, NF), reverseBrushDrop: Math.min(rbd, dist), machine: $("mMachine").value, loads });
 }
 let editTimer = 0;

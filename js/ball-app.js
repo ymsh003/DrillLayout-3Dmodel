@@ -40,7 +40,7 @@
   // ---------- state ----------
   const DEF = { hand: "right", type: "tweener", speed: 17, rpm: 350, rot: 45, tilt: 15, skill: "0.3,0.3", ball: "std", rg: 2.5, diff: 0.04, pinPap: 4.5, surf: 0.2, wear: 0, others: [], topMode: "oil", lay: 19, tgt: 16.4 };
   const S = { ...DEF };
-  const run = { lines: null, shot: null, fan: [], exp: null, token: 0, grid: null, worn: 0, wornLine: null, calib: { sd: 1, su: 1 }, throws: [], cid: null, body: null, ballInfo: null, dirty: true, others: [], freshShot: null };
+  const run = { lines: null, shot: null, fan: [], exp: null, token: 0, simToken: 0, searching: false, grid: null, worn: 0, wornLine: null, calib: { sd: 1, su: 1 }, throws: [], cid: null, body: null, ballInfo: null, dirty: true, others: [], freshShot: null };
   const THROWS_KEY = "oilpattern3d.throws.v1", CALIB_KEY = "oilpattern3d.calib.v2";
   try { run.throws = JSON.parse(localStorage.getItem(THROWS_KEY) || "[]"); run.calib = JSON.parse(localStorage.getItem(CALIB_KEY) || "null") || run.calib; } catch (e) { /* private mode */ }
   const prefKey = () => `lab.bowler.${run.cid || "none"}`;
@@ -180,20 +180,80 @@
 
   // ---------- simulation ----------
   const tick = () => new Promise((r) => setTimeout(r, 0));
+  /**
+   * Heavy work runs in Web Workers (js/sim-worker.js, same physics files), up to 4 at once, so the page keeps
+   * answering taps. Where workers cannot start (file:// in some browsers, a strict sandbox) the same calls run here,
+   * one at a time between paints, as before.
+   */
+  const POOL = (() => {
+    const N = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+    let ws = null, broken = typeof Worker === "undefined", seq = 0;
+    const pend = new Map();
+    const fail = () => { broken = true; if (ws) ws.forEach((w) => w.terminate()); ws = null; for (const [, p] of pend) p.reject(new Error("worker")); pend.clear(); };
+    const make = () => {
+      const w = new Worker("js/sim-worker.js"); w.jobs = 0;
+      w.onmessage = (e) => {
+        const m = e.data, p = pend.get(m.id); if (!p) return;
+        if (m.progress) { if (p.onProgress) p.onProgress(m.progress); return; }
+        pend.delete(m.id); w.jobs--;
+        if (m.ok) p.resolve(m.value); else p.reject(new Error(m.error));
+      };
+      w.onerror = (e) => { e.preventDefault(); fail(); };
+      return w;
+    };
+    return {
+      get ok() { return !broken; },
+      call(fn, args, onProgress) {
+        if (broken) return Promise.reject(new Error("worker"));
+        try { if (!ws) ws = Array.from({ length: N }, make); } catch (e) { fail(); return Promise.reject(e); }
+        const w = ws.reduce((a, b) => (b.jobs < a.jobs ? b : a)), id = ++seq;
+        w.jobs++;
+        return new Promise((resolve, reject) => { pend.set(id, { resolve, reject, onProgress }); w.postMessage({ id, fn, args }); });
+      },
+      /** Drop queued work that nobody waits for any more (a new search started). */
+      reset() { if (!ws) return; ws.forEach((w) => w.terminate()); ws = null; for (const [, p] of pend) p.reject(new Error("cancelled")); pend.clear(); }
+    };
+  })();
+  const LOCAL = {
+    bestLines: (grid, b, opt) => BM.bestLines(grid, b, opt),
+    aimAt: (grid, shot, opt) => BM.aimAt(grid, shot, opt),
+    simulate: (grid, shot, opt) => BM.simulate(grid, shot, opt),
+    shotSet: (grid, shot, opt, e, fresh) => ({
+      fan: [-2, -1, 1, 2].map((k) => BM.simulate(grid, { ...shot, angle: shot.angle + k * e.angle }, opt)),
+      exp: BM.expectedStrike(grid, shot, e, { friction: opt.friction }),
+      freshShot: fresh ? BM.simulate(fresh, shot, opt) : null
+    })
+  };
+  /** One job: in a worker when possible, else here after a paint. Rejects with "cancelled" when a new search dropped it. */
+  async function calc(fn, args, onProgress) {
+    if (POOL.ok) {
+      try { return await POOL.call(fn, args, onProgress); } catch (e) { if (e.message === "cancelled") throw e; if (POOL.ok) throw e; }
+    }
+    if (fn === "wearAll") {
+      const [grid, list, order, opt, seed] = args, g = grid.map((r) => Float64Array.from(r)), rng = BM.makeRng(seed);
+      for (let n = 0; n < order.length; n++) { if (n % 3 === 0) { if (onProgress) onProgress([n, order.length]); await tick(); } BM.wearShot(g, list[order[n]].shot, opt, rng); }
+      return g;
+    }
+    await tick();
+    return LOCAL[fn](...args);
+  }
   const LAYDOWNS = Array.from({ length: 18 }, (_, i) => 3 + 2 * i);
   async function linesOn(grid, b, opt, my, label) {
-    const rows = [];
-    for (const [i, L] of LAYDOWNS.entries()) {
-      $("bBusy").textContent = `${label}（${i + 1} / ${LAYDOWNS.length}）`;
-      await tick();
-      if (my !== run.token) return null;
-      rows.push(...BM.bestLines(grid, b, { ...opt, laydowns: [L] }).rows);
-    }
+    let done = 0;
+    const show = () => { if (my === run.token) $("bBusy").textContent = `${label}（${done} / ${LAYDOWNS.length}）`; };
+    show();
+    let parts;
+    try { parts = await Promise.all(LAYDOWNS.map((L) => calc("bestLines", [grid, b, { ...opt, laydowns: [L] }]).then((r) => { done++; show(); return r; }))); }
+    catch (e) { if (my !== run.token || e.message === "cancelled") return null; throw e; }
+    if (my !== run.token) return null;
+    const rows = parts.flatMap((x) => x.rows);
     const best = rows.reduce((m, r) => (r.p > m.p ? r : m), { p: 0 });
     return { rows, best, width: rows.filter((r) => best.p > 0 && r.p >= 0.8 * best.p).length };
   }
   async function searchLines() {
     if (!LA.state.grid) return;
+    if (run.searching) POOL.reset();                                    // the previous search's queued work is no longer wanted
+    run.searching = true;
     const my = ++run.token, b = bowler(), opt = { friction: friction(), err: err(), angleMax: 6 };
     run.grid = null; run.worn = 0; run.lines = null; drawLineBars();
     $("bSearch").disabled = true;
@@ -208,7 +268,7 @@
       L = await linesOn(run.grid, b, opt, my, `${run.worn} 投後のレーンでラインを探しています`);
       if (!L) return;
     }
-    run.lines = L;
+    run.lines = L; run.searching = false;
     $("bBusy").textContent = ""; $("bSearch").disabled = false;
     if (L.best.angle != null) { S.lay = L.best.laydown; S.tgt = +angleToTarget(L.best.laydown, L.best.angle).toFixed(1); savePrefs(); }
     simulate(true);
@@ -229,31 +289,33 @@
       const t = TYPES[o.type] || TYPES.tweener, fr = frictionOf(run.calib.sd, run.calib.su);
       const ob = { speed: t.speed, rpm: t.rpm, rotation: t.rotation, tilt: t.tilt, left, ball: { rg: 2.5, diff: 0.04, pinPap: 4.5 } };
       let aim = null, lay = OTHER_LAY[o.type] || 18;
-      for (const d of [0, 4, -4, 8, -8]) { aim = BM.aimAt(fresh, { ...ob, laydown: lay + d }, { friction: fr, angleMax: 6 }); if (aim) { lay += d; break; } }
-      await tick(); if (my !== run.token) return null;
+      try { for (const d of [0, 4, -4, 8, -8]) { aim = await calc("aimAt", [fresh, { ...ob, laydown: lay + d }, { friction: fr, angleMax: 6 }]); if (my !== run.token) return null; if (aim) { lay += d; break; } } }
+      catch (e) { if (my !== run.token || e.message === "cancelled") return null; throw e; }
       if (!aim) continue;
       const shot = { ...ob, laydown: lay, angle: aim.a, friction: fr };
       list.push({ shot, shots: o.shots });
       drawn.push({ left, color, path: BM.simulate(fresh, shot, { path: true, friction: fr }).path, label: `${left ? "左" : "右"}・${(OTHER_TYPES.find((x) => x[0] === o.type) || [])[1] || ""}` });
     }
     run.others = drawn;
-    const order = BM.wearOrder(list), g = fresh.map((r) => Float64Array.from(r)), rng = BM.makeRng(20240611);
-    for (let n = 0; n < order.length; n++) {
-      if (n % 3 === 0) { $("bBusy").textContent = `キャリーダウンを計算しています（${n} / ${order.length} 投）`; await tick(); if (my !== run.token) return null; }
-      BM.wearShot(g, list[order[n]].shot, { err: opt.err }, rng);
-    }
-    return g;
+    const order = BM.wearOrder(list);
+    let g;
+    try { g = await calc("wearAll", [fresh, list, order, { err: opt.err }, 20240611], ([n, all]) => { if (my === run.token) $("bBusy").textContent = `キャリーダウンを計算しています（${n} / ${all} 投）`; }); }
+    catch (e) { if (my !== run.token || e.message === "cancelled") return null; throw e; }
+    return my === run.token ? g : null;
   }
   function simulate(full) {
     if (!LA.state.grid) return;
     const angle = targetToAngle(S.lay, S.tgt), opt = { friction: friction(), path: true }, e = err(), shot = { ...bowler(), laydown: S.lay, angle }, g = lane();
-    run.shot = BM.simulate(g, shot, opt);
-    if (full) {
-      run.fan = [-2, -1, 1, 2].map((k) => BM.simulate(g, { ...shot, angle: angle + k * e.angle }, opt));
-      run.exp = BM.expectedStrike(g, shot, e, { friction: friction() });
-      run.freshShot = run.grid ? BM.simulate(LA.state.grid, shot, opt) : null;
-    }
-    renderOutputs(full);
+    run.shot = BM.simulate(g, shot, opt);                                // one shot: quick enough to follow a drag
+    if (!full) { renderOutputs(false); return; }
+    // the spread and the expected strike rate take longer: shown as "updating" until they arrive
+    const my = ++run.simToken;
+    $("kStrike").classList.add("updating"); renderOutputs(false);
+    calc("shotSet", [g, shot, opt, e, run.grid ? LA.state.grid : null]).then((x) => {
+      if (my !== run.simToken) return;
+      run.fan = x.fan; run.exp = x.exp; run.freshShot = x.freshShot;
+      $("kStrike").classList.remove("updating"); renderOutputs(true);
+    }).catch(() => { if (my === run.simToken) $("kStrike").classList.remove("updating"); });
   }
   let simTimer = 0;
   const simulateSoon = () => { clearTimeout(simTimer); simTimer = setTimeout(() => simulate(true), 120); };
@@ -274,6 +336,7 @@
   }
   function renderOutputs(full) {
     const r = run.shot; if (!r) return;
+    $("kpis").classList.remove("waiting");
     const left = handNow() === "left";
     // strike ring
     const p = r.gutter ? 0 : (full || run.exp != null ? run.exp : r.strike), R = 40, C = 2 * Math.PI * R;
@@ -293,7 +356,7 @@
     $("phaseBar").innerHTML = phaseBar(ph);
     drawBallTop(ph); drawMu();
     drawLineBars();
-    drawLane3D();
+    drawLane3DLazy();
     $("bLay").value = S.lay; $("bTarget").value = S.tgt;
     renderStrip();
   }
@@ -318,7 +381,7 @@
     }
     svg.innerHTML = `<rect width="${W}" height="${H}" fill="#1d232c" rx="8"/>${pocket}` + pin(0, 0, 1) + pin(-6, 10.4, 2) + pin(6, 10.4, 3) + ball
       + `<text x="${cx + flip * 2.5 * s}" y="${H - 6}" text-anchor="middle" class="dim">ポケット</text>`;
-    $("kPocketT").innerHTML = r.gutter ? "ガター" : r.offsetIn >= 0 ? `ヘッドピンから <b>${fmt(r.offsetIn, 1)} in</b><br>理想 2〜3 in` : `ヘッドピンを <b>${fmt(-r.offsetIn, 1)} in</b> 越える<br>ブルックリン`;
+    $("kPocketT").innerHTML = r.gutter ? "ガター" : r.offsetIn >= 0 ? `ヘッドピンから <b>${fmt(r.offsetIn, 1)} in</b><br>目安 2〜3 in` : `ヘッドピンを <b>${fmt(-r.offsetIn, 1)} in</b> 越える<br>ブルックリン`;
   }
   function drawEntryGauge(r) {
     const svg = $("kEntry"), cx = 75, cy = 74, R = 50, v = r.gutter ? 0 : clamp(r.entryAngle || 0, 0, 8);
@@ -361,9 +424,11 @@
     const xt = [0, 10, 20, 30, 40, 50, 60].map((f) => `<text x="${sx(f)}" y="${H - 6}" text-anchor="${f === 60 ? "end" : f === 0 ? "start" : "middle"}">${f} ft</text>`).join("");
     const yt = [1, 5, 10, 15, 20, 25, 30, 35, 39].map((b) => `<text x="${m.l - 6}" y="${sy(b) + 4}" text-anchor="end">${b}</text>`).join("");
     const aimEnd = 22, aimB = S.lay + (S.tgt - S.lay) * aimEnd / 15;
-    const handle = (x, y, shape, label, id) => `<g class="handle" data-h="${id}" tabindex="0" role="slider" aria-label="${label}">`
+    const handle = (x, y, shape, label, id) => { const v = id === "lay" ? S.lay : S.tgt, name = id === "lay" ? "リリース" : "スパット";
+      return `<g class="handle" data-h="${id}" tabindex="0" role="slider" aria-orientation="vertical" aria-label="${name}（上下の矢印キーで 0.5 枚ずつ）" aria-valuemin="1" aria-valuemax="39" aria-valuenow="${fmt(v, 1)}" aria-valuetext="${fmt(v, 1)} 枚目">`
+      + `<circle class="hit" cx="${x}" cy="${y}" r="22" fill="transparent" stroke="none"/>`   // 44 px touch area around the 20 px mark
       + (shape === "c" ? `<circle cx="${x}" cy="${y}" r="10"/>` : `<path d="M${x},${y - 11}L${x + 11},${y}L${x},${y + 11}L${x - 11},${y}Z"/>`)
-      + `<text x="${x + (shape === "c" ? 14 : 15)}" y="${y - 12}">${label}</text></g>`;
+      + `<text x="${x + (shape === "c" ? 12 : 15)}" y="${shape === "c" && y + 26 < H - m.b - 4 ? y + 26 : y - 14}" aria-hidden="true">${label}</text></g>`; };   // release label below, spot label above: the two never collide
     svg.innerHTML = `<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="#b9a47c" opacity=".35"/>` + cells.join("") + arrows
       + (p ? `<line x1="${sx(p.distance)}" x2="${sx(p.distance)}" y1="${m.t}" y2="${H - m.b}" stroke="#ff4d5e" stroke-dasharray="4 3"/><text x="${sx(p.distance) - 4}" y="${H - m.b - 6}" text-anchor="end" class="warnT">パターン長 ${p.distance} ft</text>` : "")
       + `<circle cx="${sx(60)}" cy="${sy(20)}" r="4" fill="#fff"/>` + (narrow ? "" : `<text x="${sx(60) - 6}" y="${sy(20) + 18}" text-anchor="end">ヘッドピン</text>`)
@@ -470,7 +535,12 @@
     const s = P({ board: r.breakpoint.board, ft: r.breakpoint.ft });
     if (s) { ctx.beginPath(); ctx.arc(s[0], s[1], 6, 0, Math.PI * 2); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke(); }
   }
-  function drawLane3D() { LA.drawLane($("ballLane"), view3d, lane(), [overlay]); }
+  function drawLane3D() { lane3dDirty = false; LA.drawLane($("ballLane"), view3d, lane(), [overlay]); }
+  // the 3D lane is the slowest drawing (≈0.2 s on a phone): only when it is on screen, else once it scrolls into view
+  let lane3dDirty = true, lane3dSeen = false;
+  if ("IntersectionObserver" in window) new IntersectionObserver((es) => { lane3dSeen = es.some((x) => x.isIntersecting); if (lane3dSeen && lane3dDirty) drawLane3D(); }, { rootMargin: "200px" }).observe($("ballLane"));
+  else lane3dSeen = true;
+  const drawLane3DLazy = () => { if (lane3dSeen) drawLane3D(); else lane3dDirty = true; };
   $("bMuBox").addEventListener("toggle", drawMu);
   LA.laneControls($("ballLane"), () => view3d, () => requestAnimationFrame(drawLane3D), () => {
     const b = document.querySelector('#wsBall [data-bview][aria-pressed="true"]');

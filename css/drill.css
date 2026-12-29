@@ -36,7 +36,7 @@
       --c-pol: #9be15d;
       --c-hole: #05080c;
       --field: #202732;
-      --faint: #6b7889;
+      --faint: #909dae;
       --accent: #73b7ff;
       --ok: #66d184;
       --warn: #ffb347;
@@ -442,3 +442,15 @@
   #wsDrill .viewport .gtip { display: block; order: 9; max-width: 220px; text-align: right; padding: 3px 8px; border-radius: 8px; background: rgba(15, 18, 23, .7); }
 }
 #wsDrill .viewport .gbar .gbtn:nth-of-type(2) { order: -1; }   /* ＋ above − */
+/* checkboxes: 24 px at least everywhere (WCAG 2.2 SC 2.5.8), the whole label is the hit area */
+#wsDrill label.sw { min-height: 44px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+#wsDrill label.sw input[type="checkbox"] { width: 24px; height: 24px; min-height: 24px; flex: none; }
+/* pitch-cross arms: the drawn arrows stay where the sheet puts them; on touch screens the hit area grows outward to 44 px
+   (away from the centre, so neighbouring arms do not overlap) */
+@media (pointer: coarse) {
+  #wsDrill .pc-arm::before { content: ""; position: absolute; }
+  #wsDrill .pc-arm.up::before { inset: -6px 0 0 0; }
+  #wsDrill .pc-arm.down::before { inset: 0 0 -6px 0; }
+  #wsDrill .pc-arm.left::before { inset: -2px 0 -2px -2px; }
+  #wsDrill .pc-arm.right::before { inset: -2px -2px -2px 0; }
+}
