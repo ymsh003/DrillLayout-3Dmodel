@@ -12,9 +12,9 @@
   <div class="ab-row">
     <b class="brand">ボウリング ラボ</b>
     <nav class="wsnav" aria-label="画面">
-      <button type="button" data-ws="drill"><span class="n">1</span>お客様・ドリル</button>
-      <button type="button" data-ws="lane"><span class="n">2</span>オイルパターン</button>
-      <button type="button" data-ws="ball"><span class="n">3</span>軌道予測</button>
+      <button type="button" data-ws="drill" title="お客様・ドリル（Alt+1）"><span class="n">1</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1.6"/><circle cx="14" cy="8.5" r="1.6"/><circle cx="12.5" cy="14.5" r="2"/></svg><span class="l">お客様・ドリル</span><span class="ls">ドリル</span></button>
+      <button type="button" data-ws="lane" title="オイルパターン（Alt+2）"><span class="n">2</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="1.5"/><path class="fill" d="M9 19.5V11q3-4 6 0v8.5z"/></svg><span class="l">オイルパターン</span><span class="ls">パターン</span></button>
+      <button type="button" data-ws="ball" title="軌道予測（Alt+3）"><span class="n">3</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21.5C8 14 9 8 16 3"/><circle cx="16" cy="3.5" r="1.8" class="fill"/><path d="M5 21.5h14" class="thin"/></svg><span class="l">軌道予測</span><span class="ls">軌道</span></button>
     </nav>
     <div class="ctx" aria-label="いま選んでいるもの">
       <button type="button" class="ctxchip" data-ws="drill" id="ctxCustomer"></button>
@@ -134,8 +134,12 @@
 </section>
 
 <section id="wsLane" class="ws lx" aria-label="オイルパターン" hidden>
+  <nav class="subnav" aria-label="オイルパターンの画面">
+    <button type="button" data-subgo="pick">パターンを選ぶ</button>
+    <button type="button" data-subgo="view">油を見る</button>
+  </nav>
   <div class="lane-grid">
-    <aside class="card picker">
+    <aside class="card picker" data-sub="pick">
       <div class="seg" role="group" aria-label="パターンの選び方">
         <button type="button" data-mode="template" aria-pressed="true">ライブラリ</button>
         <button type="button" data-mode="manual" aria-pressed="false">手入力</button>
@@ -149,7 +153,7 @@
         <div class="gal-head"><span id="count" class="note"></span><label class="sort">並べ替え<select id="sortBy"></select></label></div>
         <div class="thumb-key" aria-hidden="true"><span>ファウルライン</span><i></i><span>ピン →</span></div>
         <div id="gallery" class="gallery"></div>
-        <p class="note">サムネイルは真上から見たレーン（左がファウルライン、右がピン側、上下がガター）。色が濃い青ほど油が多く、赤い線がパターンの終わりです。</p>
+        <p class="note help">サムネイルは真上から見たレーン（左がファウルライン、右がピン側、上下がガター）。色が濃い青ほど油が多く、赤い線がパターンの終わりです。</p>
       </section>
 
       <section class="pane" id="pane-manual" hidden>
@@ -159,7 +163,7 @@
           <label>リバースのブラシ下降 ft<input id="mRbd" type="number" inputmode="decimal" min="0" max="60" step="0.5" placeholder="空欄＝パターン長"></label>
           <label class="wide">機械<select id="mMachine"><option value="kegel">Kegel（ブラシに噴霧）</option><option value="brunswick">Brunswick（直接噴射）</option></select></label>
         </div>
-        <h3>ロード表（入力すると右側にすぐ反映）</h3>
+        <h3>ロード表（入力すると表示にすぐ反映）</h3>
         <div class="wrap"><table id="editor"></table></div>
         <div class="row"><button type="button" class="btn" id="mAdd">行を追加</button><button type="button" class="btn" id="mClear">すべて消去</button></div>
         <div class="err" id="mErr"></div>
@@ -192,7 +196,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
       </section>
     </aside>
 
-    <div class="lane-main">
+    <div class="lane-main" data-sub="view">
       <section class="card phead">
         <div class="ph-top">
           <h2 id="title">–</h2>
@@ -203,9 +207,12 @@ R,2L,2R,4,50,15.8,7.96</pre>
           </div>
         </div>
         <div class="stats" id="pStats"></div>
+        <nav class="jump" aria-label="このパターンの項目へ移動">
+          <a href="#secLane3d">3D</a><a href="#secZones">横断面</a><a href="#secLen">長さ方向</a><a href="#secLoads" data-open="secLoads">ロード表</a>
+        </nav>
       </section>
 
-      <section class="card">
+      <section class="card" id="secLane3d">
         <div class="head">
           <h2>レーンの上の油</h2>
           <div class="seg small" role="group" aria-label="視点">
@@ -217,7 +224,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
         </div>
         <canvas id="laneView" aria-label="レーンのオイルの 3D 表示"></canvas>
         <div class="legend" id="legend"></div>
-        <p class="note">ドラッグで回転、ホイールで寄る／引く。高さと色が油の量（厚みは誇張）。1 unit = 0.419 µL/板・ft。値はロード表からブラシの塗り広げ（Kegel は Hooper 2023 の 2 本ブラシのモデル）で計算した量で、実測テープではありません。</p>
+        <p class="note help">ドラッグで回転、ホイールで寄る／引く。高さと色が油の量（厚みは誇張）。1 unit = 0.419 µL/板・ft。値はロード表からブラシの塗り広げ（Kegel は Hooper 2023 の 2 本ブラシのモデル）で計算した量で、実測テープではありません。</p>
       </section>
 
       <section class="card" id="pdfReview" hidden>
@@ -227,12 +234,12 @@ R,2L,2R,4,50,15.8,7.96</pre>
           <div class="wrap"><table id="review"></table></div>
           <img id="pdfPrev" alt="読み込んだ PDF のページ">
         </div>
-        <p class="note">シート自身の検算（crossed＝ロード×板数、T.OIL＝crossed×µL、各行の開始＝前の行の終わり）と、前進・後退の合計量で確かめています。黄色の行は値を補ったか、検算が合わなかった行です。</p>
+        <p class="note help">シート自身の検算（crossed＝ロード×板数、T.OIL＝crossed×µL、各行の開始＝前の行の終わり）と、前進・後退の合計量で確かめています。黄色の行は値を補ったか、検算が合わなかった行です。</p>
       </section>
 
-      <section class="card">
+      <section class="card" id="secZones">
         <h2>ゾーンごとの横断面</h2>
-        <p class="note lead">ファウルラインから順に、プログラムが同じ形を塗る区間ごとの「幅方向の形」です（ブラシで塗り広げた後の油＝3D と同じ値）。棒の高さと色が各板の油の量（左端＝1 枚目、点線＝中央の 20 枚目）。横幅は区間の長さに比例します。</p>
+        <p class="note lead help">ファウルラインから順に、プログラムが同じ形を塗る区間ごとの「幅方向の形」です（ブラシで塗り広げた後の油＝3D と同じ値）。棒の高さと色が各板の油の量（左端＝1 枚目、点線＝中央の 20 枚目）。横幅は区間の長さに比例します。</p>
         <div class="zstrip" id="zoneStrip"></div>
         <details><summary>数値の表</summary>
           <div class="wrap"><table id="zones"></table></div>
@@ -240,7 +247,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
         </details>
       </section>
 
-      <section class="card">
+      <section class="card" id="secLen">
         <h2>長さ方向</h2>
         <div class="figs" id="lenFigs"></div>
         <svg class="chart" id="lenChart" role="img" aria-label="距離ごとのセンターと外側の量、幅方向レシオ"></svg>
@@ -250,7 +257,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
         </details>
       </section>
 
-      <section class="card">
+      <section class="card" id="secLoads">
         <details><summary>ロード表（元データ）</summary>
           <div class="wrap"><table id="loads"></table></div>
           <p class="note" id="source"></p>
@@ -261,9 +268,21 @@ R,2L,2R,4,50,15.8,7.96</pre>
 </section>
 
 <section id="wsBall" class="ws lx" aria-label="軌道予測" hidden>
+  <nav class="subnav" aria-label="軌道予測の画面">
+    <button type="button" data-subgo="result">結果</button>
+    <button type="button" data-subgo="bowler"><span class="step">A</span>投げる人</button>
+    <button type="button" data-subgo="ball"><span class="step">B</span>ボール</button>
+    <button type="button" data-subgo="lane"><span class="step">C</span>レーン</button>
+  </nav>
+  <button type="button" class="rstrip" id="bStrip" aria-label="結果を見る"></button>
   <div class="ball-grid">
     <div class="b-in">
-      <section class="card">
+      <nav class="injump" aria-label="入力の項目へ移動">
+        <button type="button" data-jump="cardBowler"><span class="step">A</span>投げる人</button>
+        <button type="button" data-jump="cardBall"><span class="step">B</span>ボール</button>
+        <button type="button" data-jump="cardLane"><span class="step">C</span>レーン</button>
+      </nav>
+      <section class="card" id="cardBowler" data-sub="bowler">
         <h2><span class="step">A</span>投げる人</h2>
         <div class="who" id="bWho"></div>
         <div class="seg" id="bHandSeg" role="group" aria-label="利き手">
@@ -292,7 +311,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
         <div class="chips" id="bSkills" role="group" aria-label="投球の精度"></div>
       </section>
 
-      <section class="card">
+      <section class="card" id="cardBall" data-sub="ball">
         <h2><span class="step">B</span>ボール</h2>
         <label class="field">使うボール<select id="bBall"></select></label>
         <div class="ballcard" id="bBallCard" hidden></div>
@@ -307,22 +326,22 @@ R,2L,2R,4,50,15.8,7.96</pre>
         <div class="chips" id="bSurfs" role="group" aria-label="ボール表面"></div>
       </section>
 
-      <section class="card">
+      <section class="card" id="cardLane" data-sub="lane">
         <h2><span class="step">C</span>レーン</h2>
         <button type="button" class="patpick" id="bPatChange"><canvas id="bPatThumb" aria-hidden="true"></canvas><span><b id="bPatName">–</b><small id="bPatMeta"></small></span><i>変更 ›</i></button>
         <h3>このレーンを投げた人（キャリーダウン）</h3>
         <div class="chips" id="bPresets" role="group" aria-label="よくある状況"></div>
         <div class="bowlers" id="bBowlers"></div>
         <div class="row"><button type="button" class="btn" id="bAddBowler">＋ 人を追加</button><span class="note" id="bShotsTotal"></span></div>
-        <p class="note">ボールは前のほうで油を拾い、先へ運んで置いていきます（キャリーダウン）。投げた人が交互に投げた順に計算し、その後のレーンでラインを探します。ほかの人は、タイプごとの標準的な出し位置からポケットに向けて投げます。スペアはプラスチックボールで 10 番・7 番ピンをまっすぐ狙います。</p>
+        <p class="note help">ボールは前のほうで油を拾い、先へ運んで置いていきます（キャリーダウン）。投げた人が交互に投げた順に計算し、その後のレーンでラインを探します。ほかの人は、タイプごとの標準的な出し位置からポケットに向けて投げます。スペアはプラスチックボールで 10 番・7 番ピンをまっすぐ狙います。</p>
       </section>
     </div>
 
-    <div class="b-out">
+    <div class="b-out" data-sub="result">
       <section class="card kpis">
         <div class="kpi ring" id="kStrike"></div>
         <figure class="kpi"><svg id="kPocket" viewBox="0 0 150 150" role="img" aria-label="ポケットへの入り方"></svg><figcaption id="kPocketT"></figcaption></figure>
-        <figure class="kpi"><svg id="kEntry" viewBox="0 0 150 110" role="img" aria-label="入射角"></svg><figcaption>入射角（ピンに入る角度）。緑の 4〜6° がストライクの出やすい範囲</figcaption></figure>
+        <figure class="kpi"><svg id="kEntry" viewBox="0 0 150 110" role="img" aria-label="入射角"></svg><figcaption>入射角<span class="cap-x">（ピンに入る角度）</span>。緑の 4〜6° が理想</figcaption></figure>
         <div class="facts" id="kFacts"></div>
       </section>
 
@@ -345,14 +364,14 @@ R,2L,2R,4,50,15.8,7.96</pre>
         <h3 class="muhead">この投球が感じる摩擦</h3>
         <svg id="bMu" role="img" aria-label="距離ごとの摩擦係数"></svg>
         <p class="note" id="bMuNote"></p>
-        <p class="note">白い丸（出し＝ファウルラインで立つ板）と菱形（スパット＝15 ft の矢印で通す板）をドラッグして投げ方を変えられます。点線はばらつきの幅（±1、2 標準偏差の角度）。板は投げる側のガターから数えます。</p>
+        <p class="note help">白い丸（出し＝ファウルラインで立つ板）と菱形（スパット＝15 ft の矢印で通す板）をドラッグして投げ方を変えられます。点線はばらつきの幅（±1、2 標準偏差の角度）。板は投げる側のガターから数えます。</p>
       </section>
 
       <div class="b-pair">
         <section class="card">
           <h2>出し位置ごとのストライク率</h2>
           <svg id="ballLines" role="img" aria-label="出し位置ごとの期待ストライク率"></svg>
-          <p class="note" id="bLinesNote"></p>
+          <p class="note help" id="bLinesNote"></p>
         </section>
         <section class="card">
           <div class="head">
@@ -364,7 +383,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
             </div>
           </div>
           <canvas id="ballLane" aria-label="投球者から見たレーンと軌道"></canvas>
-          <p class="note">投球者の目に近い見え方。遠近のため、曲がりは真上から見るより小さく見えます。</p>
+          <p class="note help">投球者の目に近い見え方。遠近のため、曲がりは真上から見るより小さく見えます。</p>
         </section>
       </div>
 

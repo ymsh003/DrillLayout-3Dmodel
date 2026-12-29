@@ -32,6 +32,7 @@
     const ps = window.ProShop, c = ps && ps.current().customer;
     const name = c ? (window.ProStore.displayName(c) || "新しいお客様") : "";
     $("ctxCustomer").innerHTML = c ? `<small>お客様</small><span>${name.replace(/[&<>"']/g, "")} 様</span>` : `<small>お客様</small><span>未選択</span>`;
+    $("ctxCustomer").classList.toggle("none", !c);
     const LA = window.LaneApp, p = LA && LA.current();
     if (p) {
       $("ctxPattern").querySelector("span").innerHTML = `<small>パターン</small>${p.name.replace(/[&<>"']/g, "")}`;
@@ -42,8 +43,76 @@
   if (window.LaneApp) window.LaneApp.onPattern(() => requestAnimationFrame(renderCtx));
   renderCtx();
 
+  // ---------- phone and tablet: one part of a workspace at a time (the sub-tabs under the app bar) ----------
+  const MQ = window.matchMedia("(max-width: 1100px)");
+  const SUBS = { lane: { el: "wsLane", def: "pick" }, ball: { el: "wsBall", def: "result" } };
+  function sub(ws, key, { scroll = true } = {}) {
+    const S = SUBS[ws]; if (!S) return;
+    const root = $(S.el);
+    root.dataset.sub = key;
+    root.querySelectorAll("[data-sub]").forEach((el) => el.classList.toggle("subhide", !el.dataset.sub.split(" ").includes(key)));
+    root.querySelectorAll(".subnav [data-subgo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.subgo === key)));
+    try { localStorage.setItem(`lab.sub.${ws}`, key); } catch (e) { /* ignore */ }
+    if (scroll && MQ.matches) window.scrollTo({ top: 0, behavior: "auto" });
+    // canvases and charts drawn while hidden have no size: redraw them now
+    requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+  }
+  for (const [ws, S] of Object.entries(SUBS)) {
+    let k = S.def; try { k = localStorage.getItem(`lab.sub.${ws}`) || S.def; } catch (e) { /* ignore */ }
+    sub(ws, k, { scroll: false });
+    $(S.el).querySelector(".subnav").addEventListener("click", (e) => { const b = e.target.closest("[data-subgo]"); if (b) sub(ws, b.dataset.subgo); });
+  }
+  // choosing a pattern on a phone shows it; editing it goes back to the editor
+  $("gallery").addEventListener("click", (e) => { if (MQ.matches && e.target.closest(".pcard")) sub("lane", "view"); });
+  $("pEdit").addEventListener("click", () => sub("lane", "pick"));
+  $("bStrip").addEventListener("click", () => sub("ball", "result"));
+  $("bPatChange").addEventListener("click", () => { if (MQ.matches) sub("lane", "pick", { scroll: false }); });
+
+  // ---------- explanations folded away on a phone: an ⓘ button on each card that has them ----------
+  document.querySelectorAll(".lx .card").forEach((card) => {
+    if (!card.querySelector(".help")) return;
+    const h = card.querySelector("h2"); if (!h) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "helpbtn"; b.textContent = "ⓘ 説明"; b.setAttribute("aria-expanded", "false");
+    b.addEventListener("click", () => { const on = card.classList.toggle("showhelp"); b.setAttribute("aria-expanded", String(on)); });
+    h.appendChild(b);
+  });
+
+  // ---------- in-page jumps (PC and phone) ----------
+  document.querySelectorAll(".jump a[href^='#']").forEach((a) => a.addEventListener("click", (e) => {
+    const t = $(a.getAttribute("href").slice(1)); if (!t) return;
+    e.preventDefault();
+    if (a.dataset.open) { const d = t.querySelector("details"); if (d) d.open = true; }
+    t.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+  // the input column of the trajectory scrolls on its own on a PC: jump inside it
+  document.querySelectorAll(".injump [data-jump]").forEach((b) => b.addEventListener("click", () => {
+    const col = b.closest(".b-in"), t = $(b.dataset.jump), nav = b.closest(".injump");
+    if (col.scrollHeight > col.clientHeight + 2) col.scrollTo({ top: t.offsetTop - nav.offsetHeight - 8, behavior: "smooth" });
+    else t.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+
+  // which input section is in view (PC): the jump tab is marked
+  {
+    const col = document.querySelector(".b-in"), btns = [...document.querySelectorAll(".injump [data-jump]")];
+    const spy = () => {
+      const top = col.getBoundingClientRect().top + 60;
+      let cur = btns[0];
+      for (const b of btns) if ($(b.dataset.jump).getBoundingClientRect().top <= top) cur = b;
+      btns.forEach((b) => b.setAttribute("aria-current", String(b === cur)));
+    };
+    col.addEventListener("scroll", spy, { passive: true }); window.addEventListener("scroll", spy, { passive: true }); spy();
+  }
+
+  // ---------- keyboard (PC): Alt+1/2/3 = workspaces, "/" = search the pattern library ----------
+  document.addEventListener("keydown", (e) => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
+    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[123]$/.test(e.code)) { e.preventDefault(); go(["drill", "lane", "ball"][+e.code.slice(5) - 1]); return; }
+    if (e.key === "/" && !typing && document.body.dataset.ws === "lane") { e.preventDefault(); sub("lane", "pick", { scroll: false }); $("search").focus(); }
+  });
+
   let first = location.hash.slice(1);
   if (!WS[first]) { try { first = localStorage.getItem("lab.ws") || "drill"; } catch (e) { first = "drill"; } }
   go(first);
-  window.LabShell = { go };
+  window.LabShell = { go, sub, isPhone: () => MQ.matches };
 })();

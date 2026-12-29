@@ -281,7 +281,7 @@
     $("kStrike").innerHTML = `<svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="${R}" fill="none" stroke="#2a323d" stroke-width="12"/>`
       + `<circle cx="55" cy="55" r="${R}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 55 55)"/>`
       + `<text x="55" y="62" text-anchor="middle" class="big">${r.gutter ? "–" : fmt(p * 100, 0) + "%"}</text></svg>`
-      + `<div><b>期待ストライク率</b><span>${r.gutter ? "ガターになります" : `投球のばらつき込み。ばらつきなしなら ${fmt(r.strike * 100, 0)}%`}</span></div>`;
+      + `<div><b>期待ストライク率</b><span>${r.gutter ? "ガターになります" : `ばらつき込み（なしなら ${fmt(r.strike * 100, 0)}%）`}</span></div>`;
     drawPocket(r, left);
     drawEntryGauge(r);
     const ph = phases(r);
@@ -295,6 +295,7 @@
     drawLineBars();
     drawLane3D();
     $("bLay").value = S.lay; $("bTarget").value = S.tgt;
+    renderStrip();
   }
   function phaseBar(ph) {
     const end = Math.max(1, ph.end), seg = (a, b, cls, label, mean) => (b > a ? `<div class="ph ${cls}" style="flex:${(b - a).toFixed(2)}" title="${label}（${mean}）${fmt(a, 0)}–${fmt(b, 0)} ft">${(b - a) / end < 0.12 ? "" : `<b>${label}</b><span>${mean} ${fmt(a, 0)}–${fmt(b, 0)} ft</span>`}</div>` : "");
@@ -597,6 +598,19 @@
   });
   $("bSearch").addEventListener("click", searchLines);
   $("bPatChange").addEventListener("click", () => window.LabShell && window.LabShell.go("lane"));
+
+  // ---------- result strip (phone: stays on top while the inputs are changed) ----------
+  function renderStrip() {
+    const r = run.shot, busy = $("bBusy").textContent;
+    if (!r) { $("bStrip").innerHTML = `<span class="rs-busy">${busy || "計算しています…"}</span>`; return; }
+    const p = r.gutter ? 0 : (run.exp != null ? run.exp : r.strike), col = p >= 0.6 ? "#5fd3ad" : p >= 0.4 ? "#ffd166" : "#ff7a6b";
+    const ok = r.entryAngle >= 4 && r.entryAngle <= 6;
+    $("bStrip").innerHTML = `<span class="rs-p" style="--c:${col}"><b>${r.gutter ? "–" : fmt(p * 100, 0) + "%"}</b><small>ストライク</small></span>`
+      + `<span><b class="${ok ? "good" : ""}">${r.gutter || r.entryAngle == null ? "–" : fmt(r.entryAngle, 1) + "°"}</b><small>入射角</small></span>`
+      + `<span><b>${fmt(r.breakpoint.board, 1)}</b><small>ブレイク板</small></span>`
+      + `<span class="rs-go">${busy ? `<i class="rs-busy">計算中…</i>` : "結果 ›"}</span>`;
+  }
+  new MutationObserver(renderStrip).observe($("bBusy"), { childList: true, characterData: true, subtree: true });
 
   // ---------- life cycle ----------
   LA.onPattern(() => { run.dirty = true; if (visible()) refresh(); });
