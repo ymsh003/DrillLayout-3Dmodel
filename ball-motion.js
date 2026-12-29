@@ -61,6 +61,7 @@
   }
   /** Body frame: PIN = +Z (low-RG axis); the PAP sits pinPap inches (surface arc) from the PIN. */
   function ballBody(b, left) {
+    if (b && b.body) return b.body;   // a drilled ball from the drill app: { radiusIn, massOz, inertia, cgOffsetIn, pap, gc } (already in its hand)
     const B = { ...DEFAULT_BALL, ...b };
     const M = B.weightLb * 16, lo = B.rg, hi = B.rg + B.diff, mid = hi - B.intDiff;
     const th = Math.min(Math.PI / 2, B.pinPap / RADIUS_IN);
@@ -89,7 +90,7 @@
       launchAngle: ang, entryBoard: s + 0.5, entryAngle, offsetIn: offIn, strike: reached ? strikeProb(offIn, entryAngle) : 0,
       gutter, reached, rollFt: ev.rollStart, breakpoint: { ft: ev.breakpoint.x, board: ev.breakpoint.board + 0.5 },
       speedAtPins: ev.atPins ? ev.atPins.speedMph : null, hookBoards: ev.totalHookBoards,
-      path: opt.path ? r.samples.map((q) => ({ ft: q.x, board: q.board + 0.5, slip: q.slipRatio < 0.03 ? 0 : q.slip })) : null
+      path: opt.path ? r.samples.map((q) => ({ ft: q.x, board: q.board + 0.5, slip: q.slipRatio < 0.03 ? 0 : q.slip, acc: q.latAcc })) : null
     };
   }
 

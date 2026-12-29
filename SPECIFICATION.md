@@ -7,7 +7,17 @@ A driller's tool for managing each customer's drill information and ball line-up
 1. **Customer records.** Personal information, measurement sheets (with history) and each customer's ball arsenal live in one app, alongside a ball catalog. Drill sheets print from the same data.
 2. **Layout on the ball.** The MoRich **DUAL ANGLE LAYOUT TECHNIQUE™** layout and the grip holes are drawn in 3D with the marking steps, and the USBC drilling rules are checked.
 
-The UI is built for users who are not used to apps: four tabs, large text (16 px base) and 48 px buttons. No ball-motion prediction is shown (the lane simulator was removed in December 2026 for lack of accuracy).
+The UI is built for users who are not used to apps: four tabs, large text (16 px base) and 48 px buttons.
+
+### Lab app (three workspaces)
+
+`index.html` is one app, **ボウリング ラボ**, with three workspaces under a sticky app bar (URL hash `#drill`, `#lane`, `#ball`, remembered in localStorage):
+
+1. **お客様・ドリル** (`#wsDrill`): the drill app described in the rest of this document, unchanged. Its styles are in `css/drill.css`, scoped to `#wsDrill`.
+2. **オイルパターン** (`#wsLane`, `js/lane-app.js`): choose a pattern from a visual library (a top-view heat thumbnail per pattern, group and length chips, search, sort by name / length / volume / ratio), type one in, or import CSV / JSON / PDF sheets; save your own. Shows stat chips (length, volume, ratio, difficulty score), the 3D lane, one cross-section per program zone, the lengthwise profile and the load table.
+3. **軌道予測** (`#wsBall`, `js/ball-app.js`): the bowler (hand, style cards, a speed × rev-rate map with a draggable dot, axis rotation and tilt drawn on a ball, accuracy), the ball (a standard ball from RG / differential / PIN–PAP, or one of the chosen customer's arsenal balls with its **drilled** inertia tensor, CG offset, PAP and grip centre from `Evaluate.core`), the pattern and the lane state (carry-down after 15 / 30 / 60 shots). Outputs: expected strike rate (ring), pocket diagram, entry angle against the 4–6° band, breakpoint, hook boards, skid / hook / roll bar, a top view with draggable laydown and target, the strike rate of every laydown, the 3D shot, and calibration against real shots.
+
+The physics is `ball-motion.js` on `lane-sim.js` (rigid ball, RK4, regularised Coulomb friction that falls with oil, flare, oil rings, carry-down); its validation is in `research_notes/軌道シミュレーションによる検証/` and `OIL_PATTERN_DIFFICULTY.md`. `window.ProShop.current()` / `onChange()` (manager.js) and `window.LaneApp` connect the workspaces.
 
 The app also computes the grip center (`GC`) for a downstream drilling-hole model.
 
@@ -23,7 +33,13 @@ Verification against primary sources (MoRich, USBC) and against rigid-body physi
 
 | File | Role |
 |---|---|
-| `index.html` | Standalone app (no build step; open the file directly) |
+| `index.html` | Lab app shell: drill, oil pattern and trajectory workspaces (no build step; open the file directly) |
+| `css/drill.css`, `css/lab.css` | Drill workspace styles (scoped to `#wsDrill`); shell, oil pattern and trajectory styles |
+| `js/shell.js` | Workspace switch, app-bar chips (customer, pattern) |
+| `js/lane-app.js` | Oil pattern workspace: library gallery, manual entry, import, saving, 3D lane, zones, lengthwise profile (`LaneApp`) |
+| `js/ball-app.js` | Trajectory workspace (`BallApp`) |
+| `ball-motion.js`, `lane-sim.js` | Ball motion on an oiled lane (rigid body, friction from oil, carry-down) |
+| `kegel-patterns.js`, `oil-pattern-difficulty.js`, `pdf-import.js`, `vendor/` | Pattern library, difficulty score, PDF sheet reader (pdf.js, Tesseract) |
 | `js/layout-core.js` | Pure geometry and physics (no DOM). Works as a browser global `DrillLayout` or as a CommonJS module |
 | `js/drill-physics.js` | Drilled mass properties: gripping holes → RG / differential / PIN′ / PSA′ / static weights, USBC hole and balance checks (`DrillPhysics`) |
 | `js/evaluate.js` | `core(state)`: layout → principal axes → drilled holes and mass properties; the shared designer defaults (`Evaluate`) |

@@ -617,7 +617,11 @@
   }
 
   // ===================================================================== wiring
-  function renderAll() { renderCustomer(); renderSheetBox(); renderCatalog(); renderArsenal(); renderModelBall(); }
+  const changeListeners = new Set();
+  function renderAll() {
+    renderCustomer(); renderSheetBox(); renderCatalog(); renderArsenal(); renderModelBall();
+    for (const f of changeListeners) { try { f(); } catch (e) { console.error(e); } }
+  }
   let syncTimer = 0;
   API.onUpdate(kind => {
     if (kind !== "model") return;
@@ -636,5 +640,11 @@
   });
   $("#btnList").addEventListener("click", () => { selectCustomer(null); window.UIShell.go("customer"); });
   renderAll();
-  window.ProShop = { store, ui, selectCustomer, loadItem };
+  window.ProShop = {
+    store, ui, selectCustomer, loadItem,
+    /** The customer and arsenal ball open now (for the other workspaces of the lab app). */
+    current: () => ({ customer: customer(), item: item() }),
+    /** Called after every re-render (customer, measure or ball changed). Returns an unsubscribe function. */
+    onChange(f) { changeListeners.add(f); return () => changeListeners.delete(f); }
+  };
 })();

@@ -965,6 +965,7 @@
   if (vg) vg.addEventListener("click", () => { const g = currentView !== "grip"; setView(g ? "grip" : "home"); vg.textContent = g ? "全体を見る" : "グリップ側から"; });
   window.addEventListener("keydown", e => {
     if (e.target.matches("input, textarea, select")) return;
+    const ws = document.getElementById("wsDrill"); if (ws && ws.hidden) return;   // another workspace of the lab app is open
     const map = { g: "grip", p: "pin", a: "pap", s: "side" };
     if (map[e.key]) setView(map[e.key]);
   });

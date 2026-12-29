@@ -1,0 +1,484 @@
+/*
+ * Trajectory workspace of the lab app.
+ * Inputs: the bowler (from the customer chosen in the drill workspace, or typed in), the ball (one of the customer's
+ * arsenal balls with its drilled inertia from js/evaluate.js, the ball open in the drill model, or a standard ball),
+ * the oil pattern (js/lane-app.js) and the lane state (carry-down). Physics: ball-motion.js on lane-sim.js.
+ * Outputs are drawn: the line on the lane (laydown and target can be dragged), skid / hook / roll, the pocket,
+ * the entry angle against the 4–6° band, the expected strike rate, and the strike rate of every laydown.
+ */
+(() => {
+  "use strict";
+  const BM = window.BallMotion, LA = window.LaneApp;
+  const $ = (id) => document.getElementById(id);
+  const fmt = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : "–");
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const NB = 39, NF = 60, BW_FT = BM.BW / BM.FT, BW_IN = BM.BW / BM.IN;
+  const targetToAngle = (lay, tgt) => Math.atan(((tgt - lay) * BW_FT) / BM.ARROWS_FT) * 180 / Math.PI;
+  const angleToTarget = (lay, a) => lay + Math.tan(a * Math.PI / 180) * BM.ARROWS_FT / BW_FT;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  const TYPES = {
+    stroker: { ...BM.BOWLERS.stroker, note: "回転が少なく、まっすぐ寄り" },
+    tweener: { ...BM.BOWLERS.tweener, note: "中くらいの回転" },
+    cranker: { ...BM.BOWLERS.cranker, note: "回転が多く、大きく曲げる" }
+  };
+  const SKILLS = [["0.2,0.2", "プロ", "±0.2°"], ["0.3,0.3", "上級", "±0.3°"], ["0.6,0.5", "中級", "±0.6°"], ["1,0.8", "初級", "±1.0°"]];
+  const SURFS = [[0.24, "強い", "ダルのソリッド"], [0.2, "標準", "リアクティブ"], [0.16, "弱い", "ポリッシュ・ウレタン"], [0.1, "とても弱い", "プラスチック"]];
+  const WEARS = [[0, "塗りたて"], [15, "15 投後"], [30, "30 投後"], [60, "60 投後"]];
+  const SURF_OF_COVER = { solid: 0.24, hybrid: 0.2, pearl: 0.2, urethane: 0.16, plastic: 0.1 };
+
+  // ---------- state ----------
+  const DEF = { hand: "right", type: "tweener", speed: 17, rpm: 350, rot: 45, tilt: 15, skill: "0.3,0.3", ball: "std", rg: 2.5, diff: 0.04, pinPap: 4.5, surf: 0.2, wear: 0, lay: 19, tgt: 16.4 };
+  const S = { ...DEF };
+  const run = { lines: null, shot: null, fan: [], exp: null, token: 0, grid: null, worn: 0, wornLine: null, calib: { sd: 1, su: 1 }, throws: [], cid: null, body: null, ballInfo: null, dirty: true };
+  const THROWS_KEY = "oilpattern3d.throws.v1", CALIB_KEY = "oilpattern3d.calib.v2";
+  try { run.throws = JSON.parse(localStorage.getItem(THROWS_KEY) || "[]"); run.calib = JSON.parse(localStorage.getItem(CALIB_KEY) || "null") || run.calib; } catch (e) { /* private mode */ }
+  const prefKey = () => `lab.bowler.${run.cid || "none"}`;
+  function savePrefs() { try { localStorage.setItem(prefKey(), JSON.stringify(S)); } catch (e) { /* ignore */ } }
+  function loadPrefs() {
+    let p = null; try { p = JSON.parse(localStorage.getItem(prefKey()) || "null"); } catch (e) { /* ignore */ }
+    Object.assign(S, DEF, p || {});
+    const c = customer(); if (c && !p) S.hand = c.handedness === "left" ? "left" : "right";
+  }
+
+  // ---------- drill-workspace link ----------
+  const PS = () => window.ProShop;
+  function customer() { const ps = PS(); return ps && ps.ui.customerId ? ps.store.customer(ps.ui.customerId) : null; }
+  function arsenal() {
+    const ps = PS(), c = customer(); if (!ps || !c) return [];
+    return ps.store.db.arsenal.filter((a) => a.customerId === c.id && a.status !== "retired");
+  }
+  const ballName = (b) => (b ? `${b.brand ? b.brand + " " : ""}${b.name || "（名称未設定）"}` : "（ボール未設定）");
+  function drilledFrom(model) {
+    const d = model.drill;
+    return { body: { radiusIn: model.R, massOz: d.massAfter, inertia: d.inertia, cgOffsetIn: d.cgOffset, pap: model.layout.pap, gc: model.layout.gripCenter },
+      rg: d.after.low, diff: d.after.diff, pinPap: model.st.pinPap, layout: `${Math.round(model.st.drill)}° × ${window.DrillLayout.formatInches(model.st.pinPap)} × ${Math.round(model.st.val)}°`,
+      hand: model.st.handedness, weight: model.st.weightLb, removed: d.removed };
+  }
+  /** The ball the shot uses: { body | rg/diff/pinPap, info } */
+  function resolveBall() {
+    run.body = null; run.ballInfo = null;
+    const ps = PS();
+    if (S.ball.startsWith("item:") && ps) {
+      const it = ps.store.item(S.ball.slice(5));
+      if (it) {
+        try {
+          const ctx = ps.store.itemContext(it), b = ctx.ball;
+          const st = { ...window.DesignerAPI.getState(), ...window.ProStore.toDesignerState(ctx) };
+          const dr = drilledFrom(window.Evaluate.core(st));
+          run.body = dr.body;
+          run.ballInfo = { name: ballName(b), status: window.ProStore.ITEM_STATUS[it.status] || "", cover: b && b.coverType, ...dr };
+        } catch (e) { console.error(e); }
+      }
+    } else if (S.ball === "model" && window.DesignerAPI && window.DesignerAPI.getModel()) {
+      try { const dr = drilledFrom(window.DesignerAPI.getModel()); run.body = dr.body; run.ballInfo = { name: "モデル画面で表示中のボール", status: "", ...dr }; } catch (e) { console.error(e); }
+    }
+    if (!run.body && S.ball !== "std") S.ball = "std";
+  }
+  function ballForShot() { return run.body ? { body: run.body } : { rg: S.rg, diff: S.diff, pinPap: S.pinPap }; }
+  function handNow() { return run.ballInfo && run.ballInfo.hand ? run.ballInfo.hand : S.hand; }
+
+  // ---------- model inputs ----------
+  const bowler = () => ({ speed: S.speed, rpm: S.rpm, rotation: S.rot, tilt: S.tilt, left: handNow() === "left", ball: ballForShot() });
+  const frictionOf = (sd, su) => ({ muDry: S.surf * sd, muLub: BM.FRICTION.muLub, u0: BM.FRICTION.u0 * su });
+  const friction = () => frictionOf(run.calib.sd, run.calib.su);
+  const err = () => { const [a, v] = S.skill.split(",").map(Number); return { angle: a, speed: v }; };
+  const lane = () => run.grid || LA.state.grid;
+
+  // ---------- rendering of the input panel ----------
+  const pressed = (el, on) => el.setAttribute("aria-pressed", String(!!on));
+  function renderWho() {
+    const c = customer(), ps = PS();
+    $("bWho").innerHTML = c
+      ? `<b>${esc(window.ProStore.displayName(c) || "（氏名未入力）")} 様</b><span>${c.handedness === "left" ? "左投げ" : "右投げ"}・お客様・ドリルで選んだ人</span>`
+      : `<b>お客様を選んでいません</b><span>値を入れて試せます。お客様・ドリルで人を選ぶと、その人のボールを使えます。</span>`;
+  }
+  function renderInputs() {
+    renderWho();
+    document.querySelectorAll("#bHandSeg [data-hand]").forEach((b) => { pressed(b, b.dataset.hand === handNow()); b.disabled = !!(run.ballInfo && run.ballInfo.hand); });
+    $("bHandNote").textContent = run.ballInfo && run.ballInfo.hand ? `このボールは${run.ballInfo.hand === "left" ? "左" : "右"}投げ用にドリルされています。` : "";
+    document.querySelectorAll("#bTypes [data-type]").forEach((b) => pressed(b, b.dataset.type === S.type));
+    for (const [id, k, d] of [["bSpeed", "speed", 1], ["bRpm", "rpm", 0], ["bRot", "rot", 0], ["bTilt", "tilt", 0], ["bRg", "rg", 3], ["bDiff", "diff", 3], ["bPinPap", "pinPap", 2]]) {
+      if (document.activeElement !== $(id)) $(id).value = S[k];
+      $(id + "O").textContent = fmt(S[k], d);
+    }
+    drawSrMap(); drawAxisFig();
+    $("bSkills").innerHTML = SKILLS.map(([v, l, s]) => `<button type="button" class="chip" data-skill="${v}" aria-pressed="${S.skill === v}">${l}<small>${s}</small></button>`).join("");
+    $("bSurfs").innerHTML = SURFS.map(([v, l, s]) => `<button type="button" class="chip" data-surf="${v}" aria-pressed="${Math.abs(S.surf - v) < 1e-9}">${l}<small>${s}</small></button>`).join("");
+    $("bWears").innerHTML = WEARS.map(([v, l]) => `<button type="button" class="chip" data-wear="${v}" aria-pressed="${S.wear === v}">${l}</button>`).join("");
+    // ball source
+    const items = arsenal(), ps = PS();
+    const opts = [["std", "標準のボール（RG・ディファレンシャルを入れる）"]];
+    if (window.DesignerAPI && window.DesignerAPI.getModel()) opts.push(["model", "モデル画面で表示中のボール（ドリル後）"]);
+    for (const it of items) { const b = ps.store.resolveBall(it); opts.push([`item:${it.id}`, `${ballName(b)}（${window.ProStore.ITEM_STATUS[it.status] || ""}・ドリル後）`]); }
+    $("bBall").innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+    $("bBall").value = S.ball;
+    const bi = run.ballInfo;
+    $("bManual").hidden = !!bi;
+    $("bBallCard").hidden = !bi;
+    if (bi) {
+      $("bBallCard").innerHTML = `<b>${esc(bi.name)}</b>${bi.status ? `<small>${esc(bi.status)}</small>` : ""}
+        <dl><dt>レイアウト</dt><dd>${esc(bi.layout)}</dd><dt>RG（ドリル後）</dt><dd>${fmt(bi.rg, 3)}</dd><dt>ディファレンシャル</dt><dd>${fmt(bi.diff, 3)}</dd><dt>穴で減った重さ</dt><dd>${fmt(bi.removed, 2)} oz</dd></dl>
+        <p class="note">穴をあけた後の慣性（3 軸すべて）と重心のずれをそのまま使って計算します。</p>`;
+    }
+    drawScale("bRgS", S.rg, 2.46, 2.70, "早く転がり出す", "長く滑る");
+    drawScale("bDiffS", S.diff, 0, 0.06, "フレア小・曲がり小", "フレア大・曲がり大");
+    drawScale("bPinPapS", S.pinPap, 1, 6.75, "PIN が PAP に近い", "遠い");
+    renderPatternMini();
+  }
+  function drawScale(id, v, lo, hi, l, r) {
+    const t = clamp((v - lo) / (hi - lo), 0, 1);
+    $(id).innerHTML = `<span>${l}</span><i style="--t:${(t * 100).toFixed(1)}%"></i><span>${r}</span>`;
+  }
+  function renderPatternMini() {
+    const p = LA.current(); if (!p) return;
+    $("bPatName").textContent = p.name;
+    $("bPatMeta").textContent = `${p.distance} ft`;
+    LA.drawThumb($("bPatThumb"), lane(), p.distance);
+  }
+  // speed × rev-rate map: the three styles as bands, the bowler as a dot you can drag
+  const SR = { r0: 150, r1: 600, s0: 13, s1: 22 };
+  function drawSrMap() {
+    const svg = $("srMap"), W = svg.clientWidth || 300, H = svg.clientHeight || 150, m = { l: 34, r: 8, t: 8, b: 24 };
+    const sx = (r) => m.l + (r - SR.r0) / (SR.r1 - SR.r0) * (W - m.l - m.r), sy = (s) => H - m.b - (s - SR.s0) / (SR.s1 - SR.s0) * (H - m.t - m.b);
+    const band = (a, b, col, label) => `<rect x="${sx(a)}" y="${m.t}" width="${sx(b) - sx(a)}" height="${H - m.t - m.b}" fill="${col}"/><text x="${(sx(a) + sx(b)) / 2}" y="${m.t + 14}" text-anchor="middle">${label}</text>`;
+    const pts = Object.entries(TYPES).map(([k, t]) => `<circle cx="${sx(t.rpm)}" cy="${sy(t.speed)}" r="4" fill="none" stroke="#9ca8b6"/>`).join("");
+    svg.innerHTML = band(150, 300, "rgba(115,183,255,.10)", "ストローカー") + band(300, 400, "rgba(95,211,173,.10)", "トゥイナー") + band(400, 600, "rgba(255,179,71,.10)", "クランカー")
+      + [200, 300, 400, 500].map((r) => `<text x="${sx(r)}" y="${H - 8}" text-anchor="middle">${r}</text>`).join("")
+      + [14, 17, 20].map((s) => `<text x="${m.l - 6}" y="${sy(s) + 4}" text-anchor="end">${s}</text><line x1="${m.l}" x2="${W - m.r}" y1="${sy(s)}" y2="${sy(s)}" stroke="#303846"/>`).join("")
+      + `<text x="${W - m.r}" y="${H - 8}" text-anchor="end">rpm</text><text x="4" y="${m.t + 4}" dominant-baseline="hanging">mph</text>` + pts
+      + `<circle cx="${sx(clamp(S.rpm, SR.r0, SR.r1))}" cy="${sy(clamp(S.speed, SR.s0, SR.s1))}" r="8" fill="#5fd3ad" stroke="#0f1217" stroke-width="2" style="cursor:grab"/>`;
+    svg.dataset.geom = JSON.stringify({ W, H, m });
+  }
+  // axis rotation (seen from above) and tilt (seen from behind): a ball with its axis drawn
+  function drawAxisFig() {
+    const svg = $("axisFig"), W = svg.clientWidth || 300, H = 120, r = 38, s = handNow() === "left" ? -1 : 1;
+    const ball = (cx, cy, ang, label, sub) => {
+      const dx = Math.cos(ang) * (r + 12), dy = Math.sin(ang) * (r + 12);
+      return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#22364a" stroke="#4d6f8f"/><line x1="${cx - dx}" y1="${cy - dy}" x2="${cx + dx}" y2="${cy + dy}" stroke="#ffd166" stroke-width="2.5"/>`
+        + `<text x="${cx}" y="${H - 4}" text-anchor="middle">${label}</text><text x="${cx}" y="12" text-anchor="middle" class="dim">${sub}</text>`;
+    };
+    // from above: 0° = axis across the lane (pure forward roll), 90° = axis along the lane (spinner)
+    const rot = S.rot * Math.PI / 180, tilt = S.tilt * Math.PI / 180;
+    const c1 = W * 0.27, c2 = W * 0.73;
+    svg.innerHTML = ball(c1, 62, s > 0 ? Math.PI - rot : rot, `ローテーション ${fmt(S.rot, 0)}°`, "上から（上がピン側）")
+      + ball(c2, 62, s > 0 ? Math.PI - tilt : tilt, `ティルト ${fmt(S.tilt, 0)}°`, "後ろから")
+      + `<line x1="${c2 - r - 14}" x2="${c2 + r + 14}" y1="${62 + r}" y2="${62 + r}" stroke="#6b7889"/>`;
+  }
+
+  // ---------- simulation ----------
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const LAYDOWNS = Array.from({ length: 18 }, (_, i) => 3 + 2 * i);
+  async function linesOn(grid, b, opt, my, label) {
+    const rows = [];
+    for (const [i, L] of LAYDOWNS.entries()) {
+      $("bBusy").textContent = `${label}（${i + 1} / ${LAYDOWNS.length}）`;
+      await tick();
+      if (my !== run.token) return null;
+      rows.push(...BM.bestLines(grid, b, { ...opt, laydowns: [L] }).rows);
+    }
+    const best = rows.reduce((m, r) => (r.p > m.p ? r : m), { p: 0 });
+    return { rows, best, width: rows.filter((r) => best.p > 0 && r.p >= 0.8 * best.p).length };
+  }
+  async function searchLines() {
+    if (!LA.state.grid) return;
+    const my = ++run.token, b = bowler(), opt = { friction: friction(), err: err(), angleMax: 6 };
+    run.grid = null; run.worn = 0; run.lines = null; drawLineBars();
+    $("bSearch").disabled = true;
+    let L = await linesOn(LA.state.grid, b, opt, my, "塗りたてのレーンでラインを探しています");
+    if (!L) return;
+    if (S.wear > 0 && L.best.angle != null) {
+      $("bBusy").textContent = `${S.wear} 投した後のレーンを計算しています`;
+      await tick(); if (my !== run.token) return;
+      run.grid = BM.wear(LA.state.grid, { ...b, laydown: L.best.laydown, angle: L.best.angle }, S.wear, { err: opt.err, friction: opt.friction });
+      run.worn = S.wear; run.wornLine = { laydown: L.best.laydown, target: angleToTarget(L.best.laydown, L.best.angle) };
+      renderPatternMini();
+      L = await linesOn(run.grid, b, opt, my, `${S.wear} 投した後のレーンでラインを探しています`);
+      if (!L) return;
+    }
+    run.lines = L;
+    $("bBusy").textContent = ""; $("bSearch").disabled = false;
+    if (L.best.angle != null) { S.lay = L.best.laydown; S.tgt = +angleToTarget(L.best.laydown, L.best.angle).toFixed(1); savePrefs(); }
+    simulate(true);
+  }
+  function simulate(full) {
+    if (!LA.state.grid) return;
+    const angle = targetToAngle(S.lay, S.tgt), opt = { friction: friction(), path: true }, e = err(), shot = { ...bowler(), laydown: S.lay, angle }, g = lane();
+    run.shot = BM.simulate(g, shot, opt);
+    if (full) {
+      run.fan = [-2, -1, 1, 2].map((k) => BM.simulate(g, { ...shot, angle: angle + k * e.angle }, opt));
+      run.exp = BM.expectedStrike(g, shot, e, { friction: friction() });
+    }
+    renderOutputs(full);
+  }
+  let simTimer = 0;
+  const simulateSoon = () => { clearTimeout(simTimer); simTimer = setTimeout(() => simulate(true), 120); };
+  let searchTimer = 0;
+  const researchSoon = () => { savePrefs(); clearTimeout(searchTimer); searchTimer = setTimeout(searchLines, 350); };
+
+  // ---------- outputs ----------
+  function phases(r) {
+    const P = r.path || [];
+    const maxA = Math.max(1e-6, ...P.map((q) => q.acc || 0));
+    const hi = P.findIndex((q) => (q.acc || 0) > 0.25 * maxA);
+    const hookFt = hi >= 0 ? P[hi].ft : null, rollFt = r.rollFt != null ? r.rollFt : null;
+    const end = P.length ? P[P.length - 1].ft : 60;
+    return { hookFt, rollFt, end };
+  }
+  function renderOutputs(full) {
+    const r = run.shot; if (!r) return;
+    const left = handNow() === "left";
+    // strike ring
+    const p = r.gutter ? 0 : (full || run.exp != null ? run.exp : r.strike), R = 40, C = 2 * Math.PI * R;
+    const col = p >= 0.6 ? "#5fd3ad" : p >= 0.4 ? "#ffd166" : "#ff7a6b";
+    $("kStrike").innerHTML = `<svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="${R}" fill="none" stroke="#2a323d" stroke-width="12"/>`
+      + `<circle cx="55" cy="55" r="${R}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 55 55)"/>`
+      + `<text x="55" y="62" text-anchor="middle" class="big">${r.gutter ? "–" : fmt(p * 100, 0) + "%"}</text></svg>`
+      + `<div><b>期待ストライク率</b><span>${r.gutter ? "ガターになります" : `投球のばらつき込み。ばらつきなしなら ${fmt(r.strike * 100, 0)}%`}</span></div>`;
+    drawPocket(r, left);
+    drawEntryGauge(r);
+    const ph = phases(r);
+    const fact = (v, l) => `<div class="fact"><b>${v}</b><span>${l}</span></div>`;
+    $("kFacts").innerHTML = fact(`${fmt(r.breakpoint.board, 1)} 枚目`, `ブレイクポイント（${fmt(r.breakpoint.ft, 0)} ft で一番外）`)
+      + fact(r.gutter || r.hookBoards == null ? "–" : `${fmt(r.hookBoards, 1)} 枚`, "フック量（ブレイクポイントからピンまで戻る板数）")
+      + fact(r.speedAtPins ? `${fmt(r.speedAtPins, 1)} mph` : "–", "ピンでの球速")
+      + fact(run.lines ? `${fmt(run.lines.best.p * 100, 0)}%` : "…", `この条件でのベスト（出し ${run.lines ? run.lines.best.laydown : "–"} 枚目）`);
+    $("phaseBar").innerHTML = phaseBar(ph);
+    drawBallTop(ph);
+    drawLineBars();
+    drawLane3D();
+    $("bLay").value = S.lay; $("bTarget").value = S.tgt;
+  }
+  function phaseBar(ph) {
+    const end = Math.max(1, ph.end), seg = (a, b, cls, label, mean) => (b > a ? `<div class="ph ${cls}" style="flex:${(b - a).toFixed(2)}" title="${label}（${mean}）${fmt(a, 0)}–${fmt(b, 0)} ft"><b>${label}</b><span>${mean} ${fmt(a, 0)}–${fmt(b, 0)} ft</span></div>` : "");
+    const h = ph.hookFt != null ? Math.min(ph.hookFt, end) : end, ro = ph.rollFt != null ? Math.min(ph.rollFt, end) : end;
+    return seg(0, h, "skid", "スキッド", "滑る") + seg(h, ro, "hook", "フック", "曲がる") + seg(ro, end, "roll", "ロール", "転がる");
+  }
+  function drawPocket(r, left) {
+    const svg = $("kPocket"), W = 150, H = 150, s = 3.6;                   // px per inch
+    const cx = W / 2, cy = 64, flip = left ? -1 : 1;
+    const pin = (x, y, lab) => `<circle cx="${cx + x * s}" cy="${cy - y * s}" r="${2.4 * s}" fill="#f4f6f8" stroke="#ff4d5e" stroke-width="1.5"/><text x="${cx + x * s}" y="${cy - y * s + 4}" text-anchor="middle" class="pin">${lab}</text>`;
+    const pocket = `<rect x="${Math.min(cx + flip * 1.5 * s, cx + flip * 3.5 * s)}" y="${cy - 3}" width="${2 * s}" height="${H - cy}" fill="rgba(95,211,173,.16)"/>`;
+    let ball = "";
+    if (!r.gutter && r.reached) {
+      const off = clamp(r.offsetIn, -12, 14), a = (r.entryAngle || 0) * Math.PI / 180;
+      // the ball just as it touches the pins: centre one ball radius + one pin radius back along its path
+      const back = (4.3 + 2.4) * s, bx = cx + flip * (off * s + Math.sin(a) * back), by = cy + Math.cos(a) * back;
+      const tx = bx + flip * Math.sin(a) * 60, ty = by + Math.cos(a) * 60;
+      const ok = r.strike >= 0.6 ? "#5fd3ad" : r.strike >= 0.3 ? "#ffd166" : "#ff7a6b";
+      ball = `<line x1="${tx}" y1="${ty}" x2="${bx}" y2="${by}" stroke="${ok}" stroke-width="2" stroke-dasharray="4 3"/><circle cx="${bx}" cy="${by}" r="${4.3 * s}" fill="${ok}" fill-opacity=".35" stroke="${ok}" stroke-width="2"/>`;
+    }
+    svg.innerHTML = `<rect width="${W}" height="${H}" fill="#1d232c" rx="8"/>${pocket}` + pin(0, 0, 1) + pin(-6, 10.4, 2) + pin(6, 10.4, 3) + ball
+      + `<text x="${cx + flip * 2.5 * s}" y="${H - 6}" text-anchor="middle" class="dim">ポケット</text>`;
+    $("kPocketT").innerHTML = r.gutter ? "ガター" : r.offsetIn >= 0 ? `ヘッドピンの中心から <b>${fmt(r.offsetIn, 1)} in</b> ポケット側（理想 2〜3 in）` : `ヘッドピンを <b>${fmt(-r.offsetIn, 1)} in</b> 越える（ブルックリン側）`;
+  }
+  function drawEntryGauge(r) {
+    const svg = $("kEntry"), cx = 75, cy = 74, R = 50, v = r.gutter ? 0 : clamp(r.entryAngle || 0, 0, 8);
+    const pt = (deg, rr) => { const t = Math.PI - deg / 8 * Math.PI; return [cx + Math.cos(t) * rr, cy - Math.sin(t) * rr]; };
+    const arc = (a, b, col, w) => { const [x0, y0] = pt(a, R), [x1, y1] = pt(b, R); return `<path d="M${x0},${y0} A${R},${R} 0 0 1 ${x1},${y1}" fill="none" stroke="${col}" stroke-width="${w}"/>`; };
+    const [nx, ny] = pt(v, R - 8);
+    svg.innerHTML = arc(0, 8, "#2a323d", 12) + arc(4, 6, "#5fd3ad", 12)
+      + [0, 2, 4, 6, 8].map((d) => { const [x, y] = pt(d, R + 14); return `<text x="${x}" y="${y + 4}" text-anchor="${d === 0 ? "start" : d === 8 ? "end" : "middle"}" class="dim">${d}°</text>`; }).join("")
+      + `<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="5" fill="#fff"/>`
+      + `<text x="${cx}" y="${cy + 22}" text-anchor="middle" class="big">${r.gutter ? "–" : fmt(r.entryAngle, 1) + "°"}</text>`;
+  }
+  // top view: foul line on the left, pins on the right; the laydown and the target are handles you can drag
+  function geomTop() {
+    const svg = $("ballTop"), W = svg.clientWidth || 700, H = svg.clientHeight || 280, m = { l: 40, r: 14, t: 30, b: 24 };
+    const sx = (ft) => m.l + (ft / 60) * (W - m.l - m.r), sy = (bd) => m.t + ((bd - 0.5) / NB) * (H - m.t - m.b);
+    const inv = (y) => (y - m.t) / (H - m.t - m.b) * NB + 0.5;
+    return { svg, W, H, m, sx, sy, inv };
+  }
+  function drawBallTop(ph) {
+    const { svg, W, H, m, sx, sy } = geomTop(), narrow = W < 560;
+    const left = handNow() === "left", g = lane(), p = LA.current(), cells = [];
+    for (let n = 1; n <= NB; n++) {
+      const b = left ? n : NB + 1 - n;
+      for (let f = 0; f < NF; f++) { const u = g[b - 1][f]; if (u < 0.2) continue; cells.push(`<rect x="${sx(f).toFixed(1)}" y="${sy(n - 0.5).toFixed(1)}" width="${(sx(1) - sx(0) + 0.6).toFixed(1)}" height="${(sy(1.5) - sy(0.5) + 0.6).toFixed(1)}" fill="${LA.unitColor(u)}"/>`); }
+    }
+    const r = run.shot, P = r && r.path ? r.path : [];
+    const seg = (a, b, col) => { const q = P.filter((x) => x.ft >= a - 0.3 && x.ft <= b + 0.3); return q.length > 1 ? `<polyline points="${q.map((x) => `${sx(x.ft).toFixed(1)},${sy(x.board).toFixed(1)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"/>` : ""; };
+    const fan = run.fan.map((f) => (f.path ? `<polyline points="${f.path.map((x) => `${sx(x.ft).toFixed(1)},${sy(x.board).toFixed(1)}`).join(" ")}" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1" stroke-dasharray="2 3"/>` : "")).join("");
+    const h = ph.hookFt ?? 60, ro = ph.rollFt ?? 60;
+    const arrows = [5, 10, 15, 20, 25, 30, 35].map((b) => `<path d="M${sx(15) - 5},${sy(b) - 3.5}L${sx(15) + 5},${sy(b)}L${sx(15) - 5},${sy(b) + 3.5}Z" fill="#6b5236"/>`).join("");
+    const xt = [0, 10, 20, 30, 40, 50, 60].map((f) => `<text x="${sx(f)}" y="${H - 6}" text-anchor="${f === 60 ? "end" : f === 0 ? "start" : "middle"}">${f} ft</text>`).join("");
+    const yt = [1, 5, 10, 15, 20, 25, 30, 35, 39].map((b) => `<text x="${m.l - 6}" y="${sy(b) + 4}" text-anchor="end">${b}</text>`).join("");
+    const aimEnd = 22, aimB = S.lay + (S.tgt - S.lay) * aimEnd / 15;
+    const handle = (x, y, shape, label, id) => `<g class="handle" data-h="${id}" tabindex="0" role="slider" aria-label="${label}">`
+      + (shape === "c" ? `<circle cx="${x}" cy="${y}" r="10"/>` : `<path d="M${x},${y - 11}L${x + 11},${y}L${x},${y + 11}L${x - 11},${y}Z"/>`)
+      + `<text x="${x + (shape === "c" ? 14 : 15)}" y="${y - 12}">${label}</text></g>`;
+    svg.innerHTML = `<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="#b9a47c" opacity=".35"/>` + cells.join("") + arrows
+      + (p ? `<line x1="${sx(p.distance)}" x2="${sx(p.distance)}" y1="${m.t}" y2="${H - m.b}" stroke="#ff4d5e" stroke-dasharray="4 3"/><text x="${sx(p.distance) - 4}" y="${H - m.b - 6}" text-anchor="end" class="warnT">油の終わり ${p.distance} ft</text>` : "")
+      + `<circle cx="${sx(60)}" cy="${sy(20)}" r="4" fill="#fff"/>` + (narrow ? "" : `<text x="${sx(60) - 6}" y="${sy(20) + 18}" text-anchor="end">ヘッドピン</text>`)
+      + `<line x1="${sx(0)}" y1="${sy(S.lay)}" x2="${sx(aimEnd)}" y2="${sy(aimB)}" stroke="#fff" stroke-opacity=".55" stroke-dasharray="6 4"/>`
+      + fan + seg(0, h, "#ffb347") + seg(h, ro, "#ff7a3d") + seg(ro, 60, "#ff3355")
+      + (r ? `<circle cx="${sx(r.breakpoint.ft)}" cy="${sy(r.breakpoint.board)}" r="6" fill="none" stroke="#fff" stroke-width="2"/>` + (narrow ? "" : `<text x="${sx(r.breakpoint.ft)}" y="${sy(r.breakpoint.board) - 10}" text-anchor="middle">ブレイクポイント</text>`) : "")
+      + handle(sx(15), sy(S.tgt), "d", narrow ? `${fmt(S.tgt, 1)}` : `スパット ${fmt(S.tgt, 1)}`, "tgt") + handle(sx(0) + 2, sy(S.lay), "c", narrow ? `出し ${fmt(S.lay, 1)}` : `出し ${fmt(S.lay, 1)} 枚目`, "lay")
+      + xt + yt + `<text x="${m.l}" y="14">${narrow ? `真上から（上＝${left ? "左" : "右"}ガター）・${run.worn ? `${run.worn} 投後` : "塗りたて"}` : `真上から見たレーン（上が${left ? "左" : "右"}ガター＝1 枚目）。${run.worn ? `油は ${run.worn} 投した後` : "油は塗りたて"}`}</text>`;
+  }
+  {
+    // dragging the laydown / target handles (only the main shot while dragging; the rest on release)
+    const svg = $("ballTop");
+    let drag = null, raf = 0;
+    const toBoard = (e) => { const { inv } = geomTop(), rc = svg.getBoundingClientRect(); return Math.round(clamp(inv(e.clientY - rc.top), 1, 39) * 2) / 2; };
+    svg.addEventListener("pointerdown", (e) => { const h = e.target.closest(".handle"); if (!h) return; drag = h.dataset.h; svg.setPointerCapture(e.pointerId); e.preventDefault(); });
+    svg.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const b = toBoard(e);
+      if (drag === "lay") { const d = b - S.lay; S.lay = b; S.tgt = clamp(S.tgt + d, 1, 39); } else S.tgt = b;
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; simulate(false); });
+    });
+    const end = () => { if (!drag) return; drag = null; savePrefs(); simulate(true); };
+    svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+    svg.addEventListener("keydown", (e) => {
+      const h = e.target.closest(".handle"); if (!h) return;
+      const d = e.key === "ArrowUp" ? -0.5 : e.key === "ArrowDown" ? 0.5 : 0; if (!d) return;
+      e.preventDefault();
+      if (h.dataset.h === "lay") { S.lay = clamp(S.lay + d, 1, 39); S.tgt = clamp(S.tgt + d, 1, 39); } else S.tgt = clamp(S.tgt + d, 1, 39);
+      savePrefs(); simulate(true);
+      const again = $("ballTop").querySelector(`[data-h="${h.dataset.h}"]`); if (again) again.focus();
+    });
+  }
+  function drawLineBars() {
+    const svg = $("ballLines"), W = svg.clientWidth || 700, H = svg.clientHeight || 170, m = { l: 40, r: 10, t: 12, b: 24 };
+    const L = run.lines;
+    if (!L) { svg.innerHTML = `<text x="${m.l}" y="${m.t + 16}">出し位置ごとに計算しています…</text>`; return; }
+    const sx = (b) => m.l + ((b - 2) / 37) * (W - m.l - m.r), sy = (p) => H - m.b - p * (H - m.t - m.b), bw = (W - m.l - m.r) / 37 * 1.6;
+    const cur = LAYDOWNS.reduce((a, b) => (Math.abs(b - S.lay) < Math.abs(a - S.lay) ? b : a), LAYDOWNS[0]);
+    const bars = L.rows.map((r) => `<g class="bar" data-lay="${r.laydown}"><rect x="${(sx(r.laydown) - bw / 2).toFixed(1)}" y="${sy(r.p).toFixed(1)}" width="${bw.toFixed(1)}" height="${(sy(0) - sy(r.p)).toFixed(1)}" fill="${r.laydown === cur ? "#ff7a3d" : r.p >= 0.8 * L.best.p ? "#5fd3ad" : "#3a5166"}"/>`
+      + (r.angle == null ? `<text x="${sx(r.laydown)}" y="${sy(0) - 4}" text-anchor="middle" class="dim">×</text>` : "") + `</g>`).join("");
+    const yt = [0, 0.5, 1].map((p) => `<text x="${m.l - 6}" y="${sy(p) + 4}" text-anchor="end">${p * 100}%</text><line x1="${m.l}" x2="${W - m.r}" y1="${sy(p)}" y2="${sy(p)}" stroke="#303846"/>`).join("");
+    const xt = [5, 10, 15, 20, 25, 30, 35].map((b) => `<text x="${sx(b)}" y="${H - 6}" text-anchor="middle">${b}</text>`).join("");
+    svg.innerHTML = yt + bars + xt + `<text x="${W - m.r}" y="${m.t + 2}" text-anchor="end">横軸＝出し位置（枚目）</text>`;
+    svg.querySelectorAll(".bar").forEach((el) => { const r = L.rows.find((x) => x.laydown === +el.dataset.lay); if (!r || r.angle == null) return; el.style.cursor = "pointer";
+      el.addEventListener("click", () => { S.lay = r.laydown; S.tgt = +angleToTarget(r.laydown, r.angle).toFixed(1); savePrefs(); simulate(true); }); });
+    const good = L.rows.filter((r) => L.best.p > 0 && r.p >= 0.8 * L.best.p).map((r) => r.laydown);
+    $("bLinesNote").textContent = good.length ? `緑＝ベストの 8 割以上（${Math.min(...good)}〜${Math.max(...good)} 枚目）。橙＝いまの出し位置。棒を押すとそのラインにします。×＝ポケットに届く角度がない。` : "";
+  }
+  // 3D lane from the bowler's view, with the shot on it
+  const BALL_VIEWS = { behind: { yaw: 0, pitch: 0.3, dist: 44, ty: 30 }, low: LA.VIEWS.low, over: LA.VIEWS.over };
+  const view3d = { ...BALL_VIEWS.behind };
+  function overlay(ctx, C) {
+    const r = run.shot; if (!r || !r.path) return;
+    const left = handNow() === "left";
+    const P = (q) => C.pt([LA.boardX(left ? q.board : NB + 1 - q.board), q.ft, 0.6]);
+    const line = (pts, col, w, dash) => {
+      ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); let pen = false;
+      for (const q of pts) { const s = P(q); if (!s) { pen = false; continue; } if (pen) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); pen = true; }
+      ctx.stroke(); ctx.restore();
+    };
+    for (const f of run.fan) if (f.path) line(f.path, "rgba(255,255,255,.55)", 1, [3, 3]);
+    const ph = phases(r), h = ph.hookFt ?? 60, ro = ph.rollFt ?? 60;
+    line(r.path.filter((q) => q.ft <= h + 0.3), "#ffb347", 3.5);
+    line(r.path.filter((q) => q.ft >= h - 0.3 && q.ft <= ro + 0.3), "#ff7a3d", 3.5);
+    line(r.path.filter((q) => q.ft >= ro - 0.3), "#ff3355", 3.5);
+    const s = P({ board: r.breakpoint.board, ft: r.breakpoint.ft });
+    if (s) { ctx.beginPath(); ctx.arc(s[0], s[1], 6, 0, Math.PI * 2); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke(); }
+  }
+  function drawLane3D() { LA.drawLane($("ballLane"), view3d, lane(), [overlay]); }
+  LA.laneControls($("ballLane"), () => view3d, () => requestAnimationFrame(drawLane3D));
+  document.querySelectorAll("#wsBall [data-bview]").forEach((b) => b.addEventListener("click", () => { Object.assign(view3d, BALL_VIEWS[b.dataset.bview]); drawLane3D(); }));
+
+  // ---------- calibration with real shots ----------
+  function renderThrows() {
+    const H = `<tr><th>出し位置</th><th>スパット</th><th>ブレイクポイント 板</th><th>同 ft</th><th>ピンでの板</th><th></th></tr>`;
+    const cell = (i, k, ph) => `<td><input data-i="${i}" data-k="${k}" type="number" step="0.5" inputmode="decimal" value="${run.throws[i][k] == null ? "" : +(+run.throws[i][k]).toFixed(1)}" placeholder="${ph}" aria-label="${k}"></td>`;
+    $("throws").innerHTML = H + run.throws.map((t, i) => `<tr>${cell(i, "lay", "例 25")}${cell(i, "tgt", "例 12")}${cell(i, "bp", "例 8")}${cell(i, "bpft", "例 40")}${cell(i, "entry", "例 17.5")}<td><button type="button" class="btn small" data-del="${i}" aria-label="この行を削除">×</button></td></tr>`).join("");
+    $("tMsg").textContent = run.calib.sd !== 1 || run.calib.su !== 1 ? `補正中：ボール表面の強さ ×${run.calib.sd.toFixed(2)}、油への敏感さ ×${(1 / run.calib.su).toFixed(2)}（この端末に保存）` : "補正なし（文献の摩擦の値）";
+  }
+  function saveThrows() { try { localStorage.setItem(THROWS_KEY, JSON.stringify(run.throws)); localStorage.setItem(CALIB_KEY, JSON.stringify(run.calib)); } catch (e) { /* ignore */ } }
+  function throwError(t, fr) {
+    const r = BM.simulate(lane(), { ...bowler(), laydown: t.lay, angle: targetToAngle(t.lay, t.tgt) }, { friction: fr });
+    let e = 0, n = 0;
+    if (Number.isFinite(t.bp)) { e += (r.breakpoint.board - t.bp) ** 2; n++; }
+    if (Number.isFinite(t.bpft)) { e += ((r.breakpoint.ft - t.bpft) / 3) ** 2; n++; }
+    if (Number.isFinite(t.entry)) { e += ((r.gutter ? 40 : r.entryBoard) - t.entry) ** 2; n++; }
+    return { e, n };
+  }
+  function fitThrows() {
+    const ok = run.throws.filter((t) => Number.isFinite(t.lay) && Number.isFinite(t.tgt) && (Number.isFinite(t.bp) || Number.isFinite(t.entry)));
+    if (!ok.length) { $("tMsg").textContent = "出し位置・スパットと、ブレイクポイントかピンでの板が入った行がありません"; return; }
+    const tot = (sd, su) => ok.reduce((s, t) => s + throwError(t, frictionOf(sd, su)).e, 0);
+    const before = tot(1, 1);
+    let best = { e: Infinity, sd: 1, su: 1 };
+    for (let i = 0; i <= 11; i++) for (let j = 0; j <= 11; j++) {
+      const sd = 0.5 * Math.pow(3.2, i / 11), su = 0.25 * Math.pow(16, j / 11);
+      const e = tot(sd, su); if (e < best.e) best = { e, sd, su };
+    }
+    run.calib = { sd: best.sd, su: best.su }; saveThrows(); renderThrows();
+    const nObs = ok.reduce((s, t) => s + throwError(t, friction()).n, 0);
+    $("tMsg").textContent += `。ずれ（板の二乗平均の平方根）：補正前 ${Math.sqrt(before / nObs).toFixed(1)} → 補正後 ${Math.sqrt(best.e / nObs).toFixed(1)}（${ok.length} 投）`;
+    searchLines();
+  }
+  $("throws").addEventListener("input", (e) => {
+    const t = e.target; if (!t.dataset.k) return;
+    const v = t.value === "" ? null : Number(t.value);
+    run.throws[+t.dataset.i][t.dataset.k] = Number.isFinite(v) ? v : null; saveThrows();
+  });
+  $("throws").addEventListener("click", (e) => { const b = e.target.closest("[data-del]"); if (!b) return; run.throws.splice(+b.dataset.del, 1); saveThrows(); renderThrows(); });
+  $("tAdd").addEventListener("click", () => { run.throws.push({ lay: S.lay, tgt: S.tgt, bp: null, bpft: null, entry: null }); saveThrows(); renderThrows(); });
+  $("tFit").addEventListener("click", fitThrows);
+  $("tReset").addEventListener("click", () => { run.calib = { sd: 1, su: 1 }; saveThrows(); renderThrows(); searchLines(); });
+
+  // ---------- controls ----------
+  $("bHandSeg").addEventListener("click", (e) => { const b = e.target.closest("[data-hand]"); if (!b || b.disabled) return; S.hand = b.dataset.hand; renderInputs(); researchSoon(); });
+  $("bTypes").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-type]"); if (!b) return;
+    S.type = b.dataset.type; const t = TYPES[S.type];
+    if (t) Object.assign(S, { speed: t.speed, rpm: t.rpm, rot: t.rotation, tilt: t.tilt });
+    renderInputs(); researchSoon();
+  });
+  const sliders = [["bSpeed", "speed", true], ["bRpm", "rpm", true], ["bRot", "rot", true], ["bTilt", "tilt", true], ["bRg", "rg", false], ["bDiff", "diff", false], ["bPinPap", "pinPap", false]];
+  for (const [id, k, bowlerKey] of sliders) $(id).addEventListener("input", () => {
+    const v = Number($(id).value); if (!Number.isFinite(v)) return;
+    S[k] = v; if (bowlerKey) S.type = "custom";
+    renderInputs(); researchSoon();
+  });
+  {
+    const svg = $("srMap"); let drag = false;
+    const set = (e) => {
+      const { W, H, m } = JSON.parse(svg.dataset.geom || "{}"); if (!W) return;
+      const rc = svg.getBoundingClientRect(), x = (e.clientX - rc.left) * W / rc.width, y = (e.clientY - rc.top) * H / rc.height;
+      S.rpm = Math.round(clamp(SR.r0 + (x - m.l) / (W - m.l - m.r) * (SR.r1 - SR.r0), SR.r0, SR.r1) / 10) * 10;
+      S.speed = Math.round(clamp(SR.s0 + (H - m.b - y) / (H - m.t - m.b) * (SR.s1 - SR.s0), SR.s0, SR.s1) * 2) / 2;
+      S.type = "custom"; renderInputs();
+    };
+    svg.addEventListener("pointerdown", (e) => { drag = true; svg.setPointerCapture(e.pointerId); set(e); });
+    svg.addEventListener("pointermove", (e) => { if (drag) set(e); });
+    const end = () => { if (drag) { drag = false; researchSoon(); } };
+    svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+  }
+  $("bSkills").addEventListener("click", (e) => { const b = e.target.closest("[data-skill]"); if (!b) return; S.skill = b.dataset.skill; renderInputs(); researchSoon(); });
+  $("bSurfs").addEventListener("click", (e) => { const b = e.target.closest("[data-surf]"); if (!b) return; S.surf = Number(b.dataset.surf); renderInputs(); researchSoon(); });
+  $("bWears").addEventListener("click", (e) => { const b = e.target.closest("[data-wear]"); if (!b) return; S.wear = Number(b.dataset.wear); renderInputs(); researchSoon(); });
+  $("bBall").addEventListener("change", () => {
+    S.ball = $("bBall").value; resolveBall();
+    if (run.ballInfo && run.ballInfo.cover && SURF_OF_COVER[run.ballInfo.cover]) S.surf = SURF_OF_COVER[run.ballInfo.cover];
+    renderInputs(); researchSoon();
+  });
+  for (const id of ["bLay", "bTarget"]) $(id).addEventListener("input", () => {
+    const v = Number($(id).value); if (!(v >= 1 && v <= 39)) return;
+    if (id === "bLay") S.lay = v; else S.tgt = v;
+    savePrefs(); simulateSoon();
+  });
+  $("bSearch").addEventListener("click", searchLines);
+  $("bPatChange").addEventListener("click", () => window.LabShell && window.LabShell.go("lane"));
+
+  // ---------- life cycle ----------
+  LA.onPattern(() => { run.dirty = true; if (visible()) refresh(); });
+  const visible = () => !$("wsBall").hidden;
+  /** Called when the workspace is shown: picks up the customer / ball chosen in the drill workspace. */
+  function refresh() {
+    const c = customer(), cid = c ? c.id : null;
+    if (cid !== run.cid) { run.cid = cid; loadPrefs(); run.dirty = true; }
+    const prevBody = run.body;
+    resolveBall();
+    if (run.body !== prevBody && (run.body || prevBody)) run.dirty = true;
+    renderInputs(); renderThrows();
+    if (run.dirty) { run.dirty = false; searchLines(); } else if (run.shot) renderOutputs(true);
+  }
+  let rs = 0;
+  window.addEventListener("resize", () => { clearTimeout(rs); rs = setTimeout(() => { if (visible() && run.shot) { drawSrMap(); drawAxisFig(); renderOutputs(true); } }, 150); });
+  loadPrefs();
+  window.BallApp = { refresh, state: S };
+})();

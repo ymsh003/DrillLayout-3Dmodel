@@ -1,452 +1,29 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>DrillLayout 3D — Dual Angle レイアウト</title>
-  <style>
-    /* ---- first version (534f65e): kept as is ---- */
-    :root {
-      color-scheme: dark;
-      --bg: #0f1217;
-      --panel: #171c23;
-      --c-fmid: #6fb6ff; --c-fring: #c79bff; --c-fthumb: #ffb86b; --c-fpinky: #ff86c8; --c-dist: #5fd3ad;
-      --line: #303846;
-      --text: #eef3f8;
-      --muted: #9ca8b6;
-      --cover: rgba(92, 151, 190, .28);
-      --core-round: #ffd166;
-      --core-cylinder: #d6a552;
-      --pin: #f8f9fb;
-      --pin-ring: #ff4d5e;
-      --cg: #66d184;
-      --mb: #b986ff;
-      --layout: #f6f7fb;
-      --drill: #58d7e6;
-      --pap: #73b7ff;
-      --val: #ff7eb6;
-      --gc: #ffe66d;
-      --angle: #ffb347;
-      --rod: #f8e71c;
-
-      /* names used by the drawing code (same colors as above) */
-      --c-pin: #ff4d5e;
-      --c-cg: #66d184;
-      --c-psa: #b986ff;
-      --c-pap: #73b7ff;
-      --c-gc: #ffe66d;
-      --c-base: #f6f7fb;
-      --c-drill: #58d7e6;
-      --c-val: #ff7eb6;
-      --c-arc: #ffb347;
-      --c-pol: #9be15d;
-      --c-hole: #05080c;
-      --field: #202732;
-      --faint: #6b7889;
-      --accent: #73b7ff;
-      --ok: #66d184;
-      --warn: #ffb347;
-      --bad: #ff6b6b;
-      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: var(--bg);
-      color: var(--text);
-      font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-    /* mobile first: one column, step tabs, vertical scrolling only */
-    .app { max-width: 760px; margin: 0 auto; min-height: 100vh; }
-    header.top { padding: 12px 14px 8px; background: #11161d; }
-    .kicker { color: #67d8b4; font-size: 11px; font-weight: 700; letter-spacing: .14em; }
-    .tabs {
-      position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-      padding: 8px 10px; background: rgba(15,18,23,.96); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px);
-    }
-    .tab-btn {
-      display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px;
-      border: 1px solid var(--line); background: #171c23; color: var(--muted); font: inherit; font-size: 11px; line-height: 1.2; cursor: pointer;
-    }
-    .tab-btn[aria-selected="true"] { color: var(--text); border-color: #3a8f75; background: #12241f; }
-    .tab-btn[aria-selected="true"] b { background: #5fd3ad; border-color: #5fd3ad; color: #0d1513; }
-    section.tab { display: none; padding: 12px 12px 40px; }
-    section.tab.active { display: block; }
-    section.tab > fieldset { background: var(--panel); }
-    .next { width: 100%; justify-content: center; padding: 14px; font-size: 15px; border-color: #3a8f75; background: #1d5c4a; margin-top: 6px; }
-    h1 {
-      margin: 0;
-      font-size: 18px;
-      letter-spacing: 0;
-    }
-    .sub {
-      margin-top: 3px;
-      color: var(--muted);
-      font-size: 12px;
-    }
-    fieldset {
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 12px;
-      margin: 0 0 14px;
-      min-width: 0;
-    }
-    legend {
-      padding: 0 6px;
-      font-weight: 700;
-    }
-    label {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 8px;
-      align-items: center;
-      color: var(--muted);
-      margin: 12px 0 4px;
-    }
-    input[type="range"], select {
-      width: 100%;
-    }
-    select {
-      border: 1px solid var(--line);
-      border-radius: 7px;
-      padding: 8px;
-      background: #202732;
-      color: var(--text);
-      font: inherit;
-    }
-    .note {
-      color: var(--muted);
-      font-size: 12px;
-    }
-    .viewport {
-      position: sticky; top: 64px; z-index: 5;
-      height: min(54vh, 100vw); margin: 0 -12px 12px;
-      overflow: hidden; border-bottom: 1px solid var(--line);
-    }
-    body.view-small .viewport { height: min(30vh, 60vw); }
-    .viewport .vbtn { position: absolute; right: 8px; bottom: 8px; z-index: 2; opacity: .85; }
-    .viewport .vbtn.vgrip { right: auto; left: 8px; }
-    canvas#view3d {
-      position: absolute;
-      inset: 0;
-      display: block;
-      width: 100%;
-      height: 100%;
-      cursor: grab;
-      touch-action: none;
-      background:
-        radial-gradient(circle at 52% 44%, #1d2630 0, #10141a 58%, #0b0d11 100%);
-    }
-    canvas#view3d.dragging { cursor: grabbing; }
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 14px;
-      padding: 8px 0 0;
-      color: var(--muted);
-      font-size: 12px;
-    }
-    .key {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-    }
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-
-    /* ---- additions, written in the same style ---- */
-    /* the value on the right of a label can be typed into; it looks like the text of the first version */
-    label .v {
-      width: 88px;
-      padding: 0 2px;
-      border: 1px solid transparent;
-      border-radius: 5px;
-      background: transparent;
-      color: var(--muted);
-      font: inherit;
-      text-align: right;
-    }
-    label .v:hover { border-color: var(--line); }
-    label .v:focus { outline: none; border-color: var(--accent); color: var(--text); background: #202732; }
-    label .v.invalid { border-color: var(--bad); }
-    label .v.out { color: var(--warn); }
-    label > span.r { text-align: right; }
-    .fnote { margin: 2px 0 0; color: var(--muted); font-size: 11px; }
-    .fnote:empty { display: none; }
-    .warn { color: var(--warn); } .ok { color: var(--ok); }
-    label.chk { display: flex; gap: 8px; justify-content: flex-start; margin: 8px 0 0; cursor: pointer; }
-    label.chk input { margin: 0; }
-    details.more { margin-top: 12px; }
-    details.more > summary { cursor: pointer; color: var(--muted); font-size: 12px; }
-    .sw { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; cursor: pointer; margin-top: 10px; }
-    .sw input { width: 15px; height: 15px; margin: 0; }
-
-    /* management parts (お客様・アーセナル): same colors as the selects */
-    .field { display: grid; gap: 2px; margin-top: 10px; }
-    .field label, .field .row label { display: block; margin: 0; }
-    .field .row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; color: var(--muted); }
-    .field .val { width: 84px; padding: 2px 6px; text-align: right; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--text); font: inherit; }
-    .field .val:hover { border-color: var(--line); }
-    .field .val:focus { border-color: var(--accent); background: #202732; outline: none; }
-    .field .val.wide { width: 150px; text-align: left; }
-    .field .unit { color: var(--muted); font-size: 12px; white-space: nowrap; }
-    .field.txt select, .field.txt input, .field.txt textarea {
-      width: 100%; border: 1px solid var(--line); border-radius: 7px; padding: 8px;
-      background: #202732; color: var(--text); font: inherit; font-size: 13px;
-    }
-    .field.txt textarea { resize: vertical; }
-    .field.txt .row { grid-template-columns: 1fr auto; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 10px; border-radius: 7px;
-      border: 1px solid var(--line); background: #202732; color: var(--text);
-      cursor: pointer; white-space: nowrap; font: inherit; font-size: 12px;
-    }
-    .btn:hover { border-color: var(--accent); }
-    .btn.primary { border-color: #3d6f99; }
-    .btn.bad { border-color: #6a2a2a; color: #ffb4b4; }
-    .btn[disabled] { opacity: .45; cursor: not-allowed; }
-    .btnrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
-    .msg { font-size: 11px; color: var(--warn); }
-
-    /* touch-sized controls */
-    .rrow { display: grid; grid-template-columns: 34px 1fr 34px; gap: 8px; align-items: center; }
-    .sb { height: 32px; border-radius: 8px; border: 1px solid var(--line); background: #202732; color: var(--text); font: inherit; font-size: 16px; cursor: pointer; }
-    .btn { padding: 9px 12px; font-size: 13px; }
-    .field.txt select, .field.txt input, .field.txt textarea { font-size: 16px; }
-
-    /* measure sheet: the paper form, each value picked in place (a transparent <select> over its pill) */
-    .ms-top { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-    .ms-top .ctl { margin: 0; } .ms-top .ms-span { grid-column: 1 / -1; } #measureSheet { margin-top: 10px; }
-    .ms-top label.frow { grid-template-columns: 1fr; gap: 2px; font-size: 12px; }
-    .ms-top select.fsel { text-align: left; font-size: 15px; padding: 8px; }
-    .ms-key { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
-    .ms-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
-    .paper { position: relative; height: 640px; border: 1px solid #2c4a45; border-radius: 12px; overflow: hidden;
-      background: linear-gradient(rgba(95,211,173,.04) 1px, transparent 1px) 0 0 / 20px 20px, linear-gradient(90deg, rgba(95,211,173,.04) 1px, transparent 1px) 0 0 / 20px 20px, #0c1416; }
-    .paper svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-    .paper svg line { stroke-width: 2; }
-    .paper svg .l-bridge { stroke: var(--c-dist); }
-    .paper svg .l-lead { stroke: var(--c-dist); stroke-dasharray: 2 3; opacity: .7; }
-    .paper svg .l-span { stroke: var(--c-dist); opacity: .7; }
-    .paper svg .l-span.sheet { stroke-dasharray: 5 4; opacity: .45; }
-    .paper svg .l-span.thin { stroke-width: 1.2; opacity: .5; }
-    .paper svg .l-grip { stroke: var(--gc, #f5d76e); stroke-width: 1.3; stroke-dasharray: 2 4; }
-    .paper svg .l-grip.sheet { opacity: .35; }
-    .paper svg .gc circle { fill: var(--gc, #f5d76e); stroke: #0c1416; stroke-width: 1.5; }
-    .paper svg .gc text { fill: var(--gc, #f5d76e); font-size: 11px; font-weight: 700; }
-    .sbadge { position: absolute; background: #0c1416; border-radius: 4px; font-size: 11px; line-height: 14px; padding-top: 1px; text-align: center; color: var(--muted); white-space: nowrap; overflow: hidden; }
-    .sbadge.diff { color: var(--c-dist); font-weight: 700; }
-    .fitbox { border: 1px solid var(--line, #2b3542); border-radius: 10px; padding: 8px 10px; margin: 8px 0 10px; }
-    .fit-est .note { margin: 6px 0; line-height: 1.6; } .fit-est b { color: var(--text); }
-    .ms-angle { margin: 10px 2px 4px; font-size: 15px; line-height: 1.6; color: var(--muted); } .ms-angle b { color: var(--text); }
-    .paper svg .l-off { stroke: var(--c-dist); stroke-dasharray: 3 3; }
-    .paper svg .l-base { stroke: var(--c-dist); stroke-dasharray: 6 5; opacity: .6; }
-    .paper svg .h-in { fill: #071012; stroke-width: 3; }
-    .paper svg .h-in.ghost { fill: none; stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .6; }
-    .paper svg .h-dd { fill: none; stroke-width: 1.5; stroke-dasharray: 3 3; opacity: .85; }
-    .paper svg .h-oax { stroke: var(--c); stroke-width: 1; stroke-dasharray: 2 3; opacity: .7; }
-    .sx { margin-top: 6px; }
-    svg.sxs .sx-open { fill: rgba(255,255,255,.06); stroke: var(--c); stroke-width: 1.6; }
-    svg.sxs .sx-deep { fill: none; stroke: var(--c); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
-    svg.sxs .sx-ins { fill: rgba(255,179,71,.18); stroke: rgba(255,179,71,.7); stroke-width: 1; }
-    svg.sxs .sx-hole { fill: #071012; stroke: var(--c); stroke-width: 1.2; }
-    svg.sxs .sx-surf { stroke: var(--muted); stroke-width: 1.2; }
-    svg.sxs .sx-t { fill: var(--muted); font-size: 10px; }
-    [hidden] { display: none !important; }
-    h2.group { font-size: 13px; letter-spacing: .06em; color: var(--muted); margin: 18px 2px 6px; font-weight: 700; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
-    ol.steps { margin: 0 0 8px; padding-left: 1.3em; font-size: 13px; line-height: 1.55; }
-    ol.steps li { margin-bottom: 3px; }
-    table.mark th, table.mark td { font-size: 12.5px; vertical-align: top; line-height: 1.55; }
-    table.mark th { white-space: nowrap; padding-right: 8px; text-align: left; width: 1%; }
-    table.data.mark td, table.data.mark td:last-child { text-align: left; color: var(--fg, inherit); }
-    table.data.mark th { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-    table.mark .nw { white-space: nowrap; }
-    table.mark small { opacity: .75; }
-    .paper svg .h-out { fill: #3a4652; stroke: var(--c); stroke-width: 2; }
-    .pill { position: absolute; padding: 2px 6px; border-radius: 9px; border: 1px solid var(--c); border-left-width: 4px; box-sizing: border-box;
-      background: rgba(10,18,20,.96); display: grid; align-content: center; text-align: center; line-height: 1.2; }
-    .pill .pl { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pill .pv { font-size: 15px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pill .pv::after { content: " ▾"; font-size: 10px; color: var(--c); }
-    .pill select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
-    .pill.in-hole { border: 0; background: transparent; padding: 0; border-radius: 50%; }
-    .pill.in-hole .pl { font-size: 10px; font-weight: 700; color: var(--c); }
-    .pill.in-hole .pv { font-size: 16px; }
-    .pill.in-hole.c-pinky .pv { font-size: 13px; }
-    .pill.in-hole .pv::after { content: ""; }
-    .pill:focus-within { outline: 2px solid var(--c); outline-offset: 2px; }
-    .pill.zero .pv { color: var(--muted); font-weight: 500; }
-    .pcross { position: absolute; }
-    .pcross .pc-name { position: absolute; top: -16px; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 700; color: var(--c); white-space: nowrap; }
-    .pcross svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .pcross svg line { stroke: var(--muted); stroke-width: 1.5; }
-    .pcross .pc-0 { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 11px; color: var(--muted); background: #0c1416; padding: 0 3px; }
-    .pc-arm { position: absolute; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--faint); padding: 0; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; gap: 1px; font: inherit; }
-    .pc-arm i { font-style: normal; font-size: 18px; line-height: 1; }
-    .pc-arm .pc-v { font-size: 12px; font-weight: 700; color: var(--text); white-space: nowrap; }
-    .pc-arm.on { color: var(--c); border-color: color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 12%, transparent); }
-    .pc-arm:active { background: color-mix(in srgb, var(--c) 25%, transparent); }
-    .pc-arm.up { left: 38px; top: 0; width: 48px; height: 38px; flex-direction: column-reverse; }
-    .pc-arm.down { left: 38px; bottom: 0; width: 48px; height: 38px; flex-direction: column; }
-    .pc-arm.left { left: 0; top: 36px; width: 42px; height: 40px; flex-direction: column; }
-    .pc-arm.right { right: 0; top: 36px; width: 42px; height: 40px; flex-direction: column; }
-    .ms-how { margin: 6px 0 8px; }
-    .ms-cards { display: grid; gap: 6px; }
-    .ms-cards details.acc.hcard { margin: 0; border-left: 4px solid var(--c); }
-    .hcard summary b { color: var(--c); margin-right: 8px; white-space: nowrap; flex: none; }
-    .hcard .hc-sum { font-size: 12px; color: var(--muted); }
-    .c-mid { --c: var(--c-fmid); } .c-ring { --c: var(--c-fring); } .c-thumb { --c: var(--c-fthumb); } .c-pinky { --c: var(--c-fpinky); } .c-dist { --c: var(--c-dist); }
-    .ms-sum { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
-    .ms-sum th { text-align: left; font-weight: 700; padding: 5px 6px 5px 0; white-space: nowrap; vertical-align: top; }
-    .ms-sum td { padding: 5px 0; border-bottom: 1px solid var(--line); color: var(--text); }
-    .ms-sum tr > * { border-bottom: 1px solid var(--line); }
-    .ms-def { margin-top: 10px; }
-    .ms-warn { margin-top: 6px; font-size: 12px; }
-    .status { color: var(--muted); font-size: 11px; font-weight: 400; margin-left: 6px; }
-    .status { color: var(--muted); font-size: 11px; font-weight: 400; margin-left: 6px; }
-    table.data { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
-    table.data td { padding: 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-    table.data td:first-child { color: var(--muted); }
-    table.data td:last-child { text-align: right; }
-    table.data tr:last-child td { border-bottom: 0; }
-    table.data.cmp td:not(:first-child) { text-align: right; padding-left: 8px; white-space: nowrap; }
-    table.data.cmp th { font-weight: 500; color: var(--muted); font-size: 11px; text-align: right; padding: 0 0 4px 8px; white-space: nowrap; }
-    table.data.cmp th:first-child { text-align: left; padding-left: 0; }
-    table.data td.up { color: #ffb38a; } table.data td.down { color: #8fd1ff; }
-    table.data.tight { font-size: 11px; }
-    table.data.pick tr[data-iid] { cursor: pointer; }
-    table.data.pick tr[data-iid]:hover td { background: rgba(115,183,255,.06); }
-    table.data.pick tr.cur td { background: #1b2a3a; }
-    table.data.cmp tr.best td { background: #15281c; }
-    table.data .lnk { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font: inherit; }
-    #map2d { width: 100%; aspect-ratio: 1 / 1; display: block; border-radius: 8px; background: #0d1218; border: 1px solid var(--line); margin-top: 4px; }
-    .warnings { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
-    .warnings li { padding: 7px 10px; border-radius: 8px; font-size: 12px; border: 1px solid; }
-    .warnings li.warn { color: #ffd59a; border-color: #5a4220; background: #241b0e; }
-    .warnings li.info { color: #a9d8ff; border-color: #1f4060; background: #0f1d2b; }
-    .warnings li.ok { color: #b6f3c9; border-color: #1f5032; background: #0e2116; }
-    details.explain { margin-top: 8px; }
-    details.explain summary { cursor: pointer; color: var(--muted); font-size: 12px; }
-    details.explain p { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
-    .toast {
-      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
-      background: #1b2a3a; border: 1px solid #3d6f99; color: var(--text);
-      padding: 8px 14px; border-radius: 8px; opacity: 0; transition: .2s; pointer-events: none; z-index: 10;
-    }
-    #arsenalBody table.data { display: block; overflow-x: auto; }
-    #arsenalBody table.data td:first-child { min-width: 9.5em; }
-    .sub-h { margin: 12px 0 2px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; font-weight: 600; color: var(--muted); }
-    .toast.show { opacity: 1; transform: translateX(-50%); }
-    .print-sheet { display: none; }
-    @media print {
-      body.printing .app, body.printing .toast { display: none !important; }
-      body.printing { background: #fff; color: #000; }
-      body.printing .print-sheet { display: block; color: #000; font: 11pt/1.45 var(--font); }
-      .print-sheet h1 { font-size: 16pt; margin: 0 0 4pt; } .print-sheet h2 { font-size: 12pt; margin: 10pt 0 4pt; border-bottom: 1px solid #000; }
-      .print-sheet table { border-collapse: collapse; width: 100%; } .print-sheet th, .print-sheet td { border: 1px solid #999; padding: 2pt 5pt; text-align: left; font-size: 10pt; }
-      .print-sheet th { width: 42%; font-weight: 500; background: #f2f2f2; }
-      .print-sheet .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; } .print-sheet .sign { margin-top: 24pt; }
-    }
-    /* one-line "label … dropdown" rows */
-    .ctl { margin-top: 8px; }
-    label.frow { display: grid; grid-template-columns: 1fr minmax(0, 52%); gap: 10px; align-items: center; margin: 0; color: var(--text); font-size: 14px; }
-    label.frow .n { color: var(--muted); }
-    select.fsel { width: 100%; padding: 9px 8px; border: 1px solid var(--line); border-radius: 8px; background: #202732; color: var(--text); font: inherit; font-size: 16px; text-align: right; }
-    select.fsel.out { border-color: var(--warn); color: var(--warn); }
-    .fsub { margin: 3px 0 0; color: var(--faint); font-size: 11px; line-height: 1.5; }
-    h3.sub { margin: 16px 0 2px; font-size: 13px; color: var(--accent); font-weight: 700; }
-    .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-top: 12px; font-size: 13px; }
-    .kv span { color: var(--muted); } .kv b { text-align: right; font-weight: 600; }
-    details.acc { margin: 12px 0 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel, #151a21); }
-    details.acc > summary { list-style: none; cursor: pointer; padding: 14px 14px; font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
-    details.acc > summary::-webkit-details-marker { display: none; }
-    details.acc > summary::after { content: "＋"; margin-left: auto; color: var(--muted); }
-    details.acc[open] > summary::after { content: "−"; }
-    .acc-b { padding: 0 14px 14px; }
-    .ballcard { margin-top: 12px; padding: 12px; border: 1px solid #2f6d64; border-radius: 10px; background: #0f1d1d; }
-    .bc-name { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
-    .bc-grid { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; }
-    .bc-grid > span { color: var(--muted); } .bc-grid > b { font-weight: 500; }
-    ul.warnings:empty { display: none; }
-    .arcards { display: grid; gap: 8px; margin-top: 6px; }
-    .arcard { display: grid; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1a2029; color: var(--text); font: inherit; cursor: pointer; }
-    .arcard.cur { border-color: var(--accent); background: #1b2a3a; }
-    .ac-name { font-weight: 700; font-size: 14px; } .ac-name i { font-style: normal; color: var(--faint); font-weight: 400; font-size: 12px; }
-    .ac-row { font-size: 12px; color: var(--text); line-height: 1.5; } .ac-row em { font-style: normal; color: var(--muted); display: inline-block; min-width: 5.5em; }
-    .ac-row small { color: var(--faint); }
-
-    /* ---- product skin: one accent (green) for actions and the current step, red only for deleting ---- */
-    :root { --brand: #5fd3ad; --brand-d: #1d5c4a; --brand-b: #3a8f75; }
-    header.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    header.top h1 { font-size: 17px; }
-    .tab-btn { min-height: 54px; align-content: center; white-space: nowrap; font-size: clamp(10px, 3.2vw, 12px); letter-spacing: -.02em; }
-    .ac-row { display: grid; grid-template-columns: 5.5em 1fr; gap: 0 6px; } .ac-row em { min-width: 0; white-space: nowrap; } .ac-row small { grid-column: 2; }
-    .btn.primary { background: var(--brand-d); border-color: var(--brand-b); color: #fff; }
-    .btn.primary:hover { border-color: var(--brand); }
-    .btn.bad { background: transparent; border-color: #7a3030; color: #ff9c9c; }
-    .btn { min-height: 40px; }
-    .next { min-height: 50px; font-weight: 600; }
-    p.lead { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
-    details.more > summary { padding: 8px 0; }
-    .print-sheet table.big td { font-size: 13pt; font-weight: 700; }
-    /* grip picker: pictures of the inner shapes */
-    .gt-head { font-size: 13px; color: var(--muted); margin: 4px 0 6px; }
-    .gtiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-    .gtile { display: grid; justify-items: center; gap: 2px; padding: 6px 2px 5px; border-radius: 10px; border: 1px solid var(--line); background: #1a2029; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
-    .gtile svg { width: 100%; max-width: 54px; height: auto; }
-    .gtile span { white-space: nowrap; font-size: clamp(10px, 3.1vw, 12px); letter-spacing: -.03em; }
-    .gtile.on { border-color: var(--brand); background: #12241f; color: var(--text); box-shadow: 0 0 0 1px var(--brand) inset; }
-    .gt-ins { fill: #d08a3c; stroke: #ffb347; stroke-width: 1.5; } .gt-ball { fill: #2b4d63; } .gt-hole { fill: #05080c; stroke: #ffd59a; stroke-width: 1.2; } .gt-thumb { fill: var(--muted); }
-    .gtile.on .gt-thumb { fill: var(--brand); }
-    p.gt-desc { margin: 6px 0 8px; font-size: 12px; color: var(--muted); }
-
-    /* ---- readability for every user (large text, large targets, clear contrast) ---- */
-    :root { --muted: #b7c2cf; }
-    body { font-size: 16px; line-height: 1.55; }
-    h1 { font-size: clamp(16px, 5vw, 20px); white-space: nowrap; }
-    .toast { bottom: 16px !important; top: auto !important; max-width: calc(100vw - 32px); width: max-content; font-size: 16px; }
-    legend { font-size: 18px; }
-    .tab-btn { font-size: 14px; font-weight: 600; padding: 8px 2px; gap: 4px; }
-    .btn { min-height: 48px; padding: 10px 16px; font-size: 16px; border-radius: 10px; }
-    .next { min-height: 56px; font-size: 17px; }
-    .note, p.lead, .gt-head, p.gt-desc, .ms-key, .ms-warn, .warnings li { font-size: 15px; }
-    select, input, textarea, .fsel { font-size: 16px !important; min-height: 46px; }
-    label, .frow .n, .ctl .n { font-size: 15px; }
-    details.more > summary, details.acc > summary { font-size: 16px; padding: 12px 0; }
-    table.data, table.data.tight, .kv, .bc-grid, ol.steps { font-size: 15px; }
-    table.data td, table.data th { padding-top: 8px; padding-bottom: 8px; }
-    .ac-name { font-size: 17px; } .ac-row { font-size: 15px; }
-    .status { font-size: 14px; }
-    h2.group { font-size: 15px; }
-    h3.sub { font-size: 16px; }
-    header.top { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
-    header.top h1 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .hdr-back, .hdr-cust { min-height: 44px !important; padding: 8px 12px !important; font-size: 15px !important; white-space: nowrap; flex: none; }
-    body[data-tab="customer"] .hdr-back, body[data-tab="customer"] .hdr-cust, body[data-tab="customer"] .tabs { display: none; }
-    .tab-btn { font-size: 17px; min-height: 52px; align-content: center; }
-    .clist { display: grid; gap: 8px; margin: 10px 0; }
-    .crow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; text-align: left; width: 100%; padding: 12px 14px; border-radius: 12px;
-      border: 1px solid var(--line); background: #1a2029; color: var(--text); font: inherit; cursor: pointer; }
-    .crow b { font-size: 18px; } .crow small { color: var(--muted); font-size: 14px; } .crow > span { color: var(--muted); font-size: 14px; grid-row: 1 / 3; grid-column: 2; }
-    .home-h { font-size: 20px; margin: 6px 2px 10px; }
-    #custSearch { width: 100%; min-height: 52px; font-size: 17px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line, #3a4656); background: #1a222c; color: var(--text); margin-bottom: 10px; }
-    .gtile span { font-size: clamp(12px, 3.4vw, 14px); }
-    #resultTable tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
-    #resultTable td { display: block; text-align: left !important; padding: 0 !important; border: 0 !important; }
-    #resultTable td:first-child { color: var(--muted); font-size: 14px; }
-    #resultTable td:last-child { font-size: 17px; font-weight: 600; }
-  </style>
+  <title>ボウリング ラボ</title>
+  <link rel="stylesheet" href="css/drill.css">
+  <link rel="stylesheet" href="css/lab.css">
 </head>
-<body data-tab="customer">
+<body data-tab="customer" data-ws="drill">
+<header id="appbar">
+  <div class="ab-row">
+    <b class="brand">ボウリング ラボ</b>
+    <nav class="wsnav" aria-label="画面">
+      <button type="button" data-ws="drill"><span class="n">1</span>お客様・ドリル</button>
+      <button type="button" data-ws="lane"><span class="n">2</span>オイルパターン</button>
+      <button type="button" data-ws="ball"><span class="n">3</span>軌道予測</button>
+    </nav>
+    <div class="ctx" aria-label="いま選んでいるもの">
+      <button type="button" class="ctxchip" data-ws="drill" id="ctxCustomer"></button>
+      <button type="button" class="ctxchip" data-ws="lane" id="ctxPattern"><canvas id="ctxThumb" aria-hidden="true"></canvas><span></span></button>
+    </div>
+  </div>
+</header>
+
+<section id="wsDrill" class="ws" aria-label="お客様・ドリル">
   <div class="app">
     <header class="top">
       <button class="btn hdr-back" id="btnList" type="button">‹ 一覧</button>
@@ -554,19 +131,272 @@
   </div>
   <div class="toast" id="toast" role="status"></div>
   <div id="printSheet" class="print-sheet"></div>
+</section>
 
-  <script src="js/data/ball-spec-catalog.js"></script>
-  <script src="js/data/usbc-approved-ball-catalog.js"></script>
-  <script src="js/data/core-shapes.js"></script>
-  <script src="js/measure.js"></script>
-  <script src="js/catalog.js"></script>
-  <script src="js/layout-core.js"></script>
-  <script src="js/drill-physics.js"></script>
-  <script src="js/evaluate.js"></script>
-  <script src="js/fit-stats.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/sheet-ui.js"></script>
-  <script src="js/manager.js"></script>
+<section id="wsLane" class="ws lx" aria-label="オイルパターン" hidden>
+  <div class="lane-grid">
+    <aside class="card picker">
+      <div class="seg" role="group" aria-label="パターンの選び方">
+        <button type="button" data-mode="template" aria-pressed="true">ライブラリ</button>
+        <button type="button" data-mode="manual" aria-pressed="false">手入力</button>
+        <button type="button" data-mode="import" aria-pressed="false">読み込み</button>
+      </div>
+
+      <section class="pane" id="pane-template">
+        <input id="search" type="search" placeholder="名前で探す（例: Shark, NCAA, JPBA）" aria-label="名前で探す">
+        <div class="chips" id="grpChips" role="group" aria-label="大会・団体"></div>
+        <div class="chips" id="lenChips" role="group" aria-label="パターン長"></div>
+        <div class="gal-head"><span id="count" class="note"></span><label class="sort">並べ替え<select id="sortBy"></select></label></div>
+        <div class="thumb-key" aria-hidden="true"><span>ファウルライン</span><i></i><span>ピン →</span></div>
+        <div id="gallery" class="gallery"></div>
+        <p class="note">サムネイルは真上から見たレーン（左がファウルライン、右がピン側、上下がガター）。色が濃い青ほど油が多く、赤い線がパターンの終わりです。</p>
+      </section>
+
+      <section class="pane" id="pane-manual" hidden>
+        <div class="fields">
+          <label class="wide">名前<input id="mName" value="自作パターン"></label>
+          <label>パターン長 ft<input id="mDist" type="number" inputmode="decimal" min="1" max="60" step="0.5" value="40"></label>
+          <label>リバースのブラシ下降 ft<input id="mRbd" type="number" inputmode="decimal" min="0" max="60" step="0.5" placeholder="空欄＝パターン長"></label>
+          <label class="wide">機械<select id="mMachine"><option value="kegel">Kegel（ブラシに噴霧）</option><option value="brunswick">Brunswick（直接噴射）</option></select></label>
+        </div>
+        <h3>ロード表（入力すると右側にすぐ反映）</h3>
+        <div class="wrap"><table id="editor"></table></div>
+        <div class="row"><button type="button" class="btn" id="mAdd">行を追加</button><button type="button" class="btn" id="mClear">すべて消去</button></div>
+        <div class="err" id="mErr"></div>
+        <h3>保存・書き出し</h3>
+        <div class="row"><button type="button" class="btn primary" id="mSave">保存</button><button type="button" class="btn" id="mCsv">CSV を書き出す</button><button type="button" class="btn" id="mCopy">CSV をコピー</button></div>
+        <div id="mMsg" class="note"></div>
+        <p class="note" id="saveWhere"></p>
+        <p class="note">板は 1〜39（左ガター側が 1）か、2L・10R・20 のような表記。µL は 1 ロード・1 枚あたりの量です。</p>
+      </section>
+
+      <section class="pane" id="pane-import" hidden>
+        <label class="drop" id="drop"><b>パターンシートの PDF・CSV・JSON</b><span>ここにドロップするか、押してファイルを選ぶ</span><input id="file" type="file" accept=".pdf,.csv,.tsv,.txt,.json"></label>
+        <textarea id="paste" placeholder="または表をここに貼り付け（Excel・pandas の出力をそのまま）" aria-label="表を貼り付け"></textarea>
+        <div class="fields">
+          <label>パターン長 ft（列が無いとき）<input id="iDist" type="number" inputmode="decimal" min="1" max="60" step="0.5" placeholder="空欄＝自動"></label>
+          <label>機械<select id="iMachine"><option value="auto">自動判定</option><option value="kegel">Kegel</option><option value="brunswick">Brunswick</option></select></label>
+        </div>
+        <div class="row"><button type="button" class="btn primary" id="iLoad">貼り付けた表を読み込む</button><button type="button" class="btn" id="iEdit" disabled>手入力で直す</button></div>
+        <div id="iMsg"></div>
+        <details><summary>読み込める形式</summary>
+          <p class="note">① ロード表（1 行 1 ロード）。列名は日本語・英語のどちらでも可。開始／終了 ft の列が無い場合は速度（ips）から計算します。</p>
+          <pre class="example">direction,start,stop,loads,ul,start_ft,end_ft
+F,2L,2R,5,50,0,7.84
+F,10L,10R,1,50,7.84,9.8
+R,2L,2R,4,50,15.8,7.96</pre>
+          <p class="note">② ゾーン表（Brunswick 形式）。終端 ft と、L1〜C20 の 20 列または L1〜R1 の 39 列の units。</p>
+          <p class="note">③ Kegel Pattern Library の JSON、pandas の to_json（records / split / columns）。</p>
+          <p class="note">④ パターンシートの PDF（Kegel のロード表、Brunswick のゾーン表）。画像の PDF は文字認識で読み取り、シート自身の検算と合計量で確かめます。合わない行は黄色で示します。</p>
+        </details>
+      </section>
+    </aside>
+
+    <div class="lane-main">
+      <section class="card phead">
+        <div class="ph-top">
+          <h2 id="title">–</h2>
+          <div class="row">
+            <button type="button" class="btn" id="pEdit">手入力で編集</button>
+            <button type="button" class="btn danger" id="pDel" hidden>削除</button>
+            <button type="button" class="btn primary" id="pToBall">このパターンで軌道を見る →</button>
+          </div>
+        </div>
+        <div class="stats" id="pStats"></div>
+      </section>
+
+      <section class="card">
+        <div class="head">
+          <h2>レーンの上の油</h2>
+          <div class="seg small" role="group" aria-label="視点">
+            <button type="button" data-lview="bowler">投球者</button>
+            <button type="button" data-lview="low">低い位置</button>
+            <button type="button" data-lview="over">俯瞰</button>
+            <button type="button" data-lview="top">真上</button>
+          </div>
+        </div>
+        <canvas id="laneView" aria-label="レーンのオイルの 3D 表示"></canvas>
+        <div class="legend" id="legend"></div>
+        <p class="note">ドラッグで回転、ホイールで寄る／引く。高さと色が油の量（厚みは誇張）。1 unit = 0.419 µL/板・ft。値はロード表から計算した塗布量で、実測テープではありません。</p>
+      </section>
+
+      <section class="card" id="pdfReview" hidden>
+        <h2>PDF の読み取り結果</h2>
+        <p id="pdfSum"></p>
+        <div class="pdfgrid">
+          <div class="wrap"><table id="review"></table></div>
+          <img id="pdfPrev" alt="読み込んだ PDF のページ">
+        </div>
+        <p class="note">シート自身の検算（crossed＝ロード×板数、T.OIL＝crossed×µL、各行の開始＝前の行の終わり）と、前進・後退の合計量で確かめています。黄色の行は値を補ったか、検算が合わなかった行です。</p>
+      </section>
+
+      <section class="card">
+        <h2>ゾーンごとの横断面</h2>
+        <p class="note lead">ファウルラインから順に、プログラムが同じ形を塗る区間ごとの「幅方向の形」です。棒の高さと色が各板の油の量（左端＝1 枚目、点線＝中央の 20 枚目）。横幅は区間の長さに比例します。</p>
+        <div class="zstrip" id="zoneStrip"></div>
+        <details><summary>数値の表</summary>
+          <div class="wrap"><table id="zones"></table></div>
+          <p class="note">Left＝3L–7L、Right＝3R–7R、センター＝18L–18R、Ratio＝センター ÷ 外側。前ゾーン比＝一つ手前のゾーンからの増減（外側は左右の平均）。</p>
+        </details>
+      </section>
+
+      <section class="card">
+        <h2>長さ方向</h2>
+        <div class="figs" id="lenFigs"></div>
+        <svg class="chart" id="lenChart" role="img" aria-label="距離ごとのセンターと外側の量、幅方向レシオ"></svg>
+        <details><summary>前・中・後の表と用語</summary>
+          <div class="wrap"><table id="thirds"></table></div>
+          <p class="note">前・中・後はパターン長を 3 等分した区間。前/後 レシオ＝前 1/3 の量 ÷ 後 1/3 の量。重心＝量で重み付けした平均距離。中盤レシオ＝0.3〜0.6×パターン長でのセンター ÷ 外側（これまでの分析で得点と最も一貫して関係していた区間。確認済みの関係ではありません）。</p>
+        </details>
+      </section>
+
+      <section class="card">
+        <details><summary>ロード表（元データ）</summary>
+          <div class="wrap"><table id="loads"></table></div>
+          <p class="note" id="source"></p>
+        </details>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section id="wsBall" class="ws lx" aria-label="軌道予測" hidden>
+  <div class="ball-grid">
+    <div class="b-in">
+      <section class="card">
+        <h2><span class="step">A</span>投げる人</h2>
+        <div class="who" id="bWho"></div>
+        <div class="seg" id="bHandSeg" role="group" aria-label="利き手">
+          <button type="button" data-hand="right">右投げ</button><button type="button" data-hand="left">左投げ</button>
+        </div>
+        <p class="note" id="bHandNote"></p>
+        <h3>投球タイプ（押すと下の値が目安に変わります）</h3>
+        <div class="tcards" id="bTypes">
+<button type="button" class="tcard" data-type="stroker"><svg viewBox="0 0 40 64" aria-hidden="true"><rect x="4" y="2" width="32" height="60" rx="3" fill="#2a3340"/><path d="M27 58 C27 40 26 22 21 8" fill="none" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="6" r="2.5" fill="#fff"/></svg><b>ストローカー</b><small>回転少なめ・まっすぐ寄り</small></button>
+<button type="button" class="tcard" data-type="tweener"><svg viewBox="0 0 40 64" aria-hidden="true"><rect x="4" y="2" width="32" height="60" rx="3" fill="#2a3340"/><path d="M28 58 C30 40 31 24 21 8" fill="none" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="6" r="2.5" fill="#fff"/></svg><b>トゥイナー</b><small>中くらいの回転</small></button>
+<button type="button" class="tcard" data-type="cranker"><svg viewBox="0 0 40 64" aria-hidden="true"><rect x="4" y="2" width="32" height="60" rx="3" fill="#2a3340"/><path d="M29 58 C34 42 35 26 21 8" fill="none" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="6" r="2.5" fill="#fff"/></svg><b>クランカー</b><small>回転が多く大きく曲げる</small></button>
+        </div>
+        <h3>球速と回転数 <small>点をドラッグ</small></h3>
+        <svg id="srMap" class="srmap" role="img" aria-label="球速と回転数の地図"></svg>
+        <div class="sliders">
+          <label><span>球速 <output id="bSpeedO"></output> mph</span><input id="bSpeed" type="range" min="12" max="23" step="0.5"></label>
+          <label><span>回転数 <output id="bRpmO"></output> rpm</span><input id="bRpm" type="range" min="150" max="600" step="10"></label>
+        </div>
+        <h3>回転軸の向き</h3>
+        <svg id="axisFig" class="axisfig" role="img" aria-label="アクシスローテーションとティルト"></svg>
+        <div class="sliders">
+          <label><span>ローテーション <output id="bRotO"></output>°<small>0°＝縦回転、大きいほど横回転</small></span><input id="bRot" type="range" min="0" max="90" step="5"></label>
+          <label><span>ティルト <output id="bTiltO"></output>°<small>大きいほど軸が傾き、長く滑る</small></span><input id="bTilt" type="range" min="0" max="40" step="1"></label>
+        </div>
+        <h3>投球のばらつき</h3>
+        <div class="chips" id="bSkills" role="group" aria-label="投球の精度"></div>
+      </section>
+
+      <section class="card">
+        <h2><span class="step">B</span>ボール</h2>
+        <label class="field">使うボール<select id="bBall"></select></label>
+        <div class="ballcard" id="bBallCard" hidden></div>
+        <div id="bManual">
+          <div class="sliders">
+            <label><span>RG <output id="bRgO"></output> in</span><input id="bRg" type="range" min="2.46" max="2.70" step="0.005"><span class="scale" id="bRgS"></span></label>
+            <label><span>ディファレンシャル <output id="bDiffO"></output></span><input id="bDiff" type="range" min="0" max="0.06" step="0.001"><span class="scale" id="bDiffS"></span></label>
+            <label><span>PIN–PAP 距離 <output id="bPinPapO"></output> in</span><input id="bPinPap" type="range" min="1" max="6.75" step="0.25"><span class="scale" id="bPinPapS"></span></label>
+          </div>
+        </div>
+        <h3>ボール表面（油のない所で効く強さ）</h3>
+        <div class="chips" id="bSurfs" role="group" aria-label="ボール表面"></div>
+      </section>
+
+      <section class="card">
+        <h2><span class="step">C</span>レーン</h2>
+        <button type="button" class="patpick" id="bPatChange"><canvas id="bPatThumb" aria-hidden="true"></canvas><span><b id="bPatName">–</b><small id="bPatMeta"></small></span><i>変更 ›</i></button>
+        <h3>レーンの状態</h3>
+        <div class="chips" id="bWears" role="group" aria-label="レーンの状態"></div>
+        <p class="note">「◯投後」は、この人がいちばん良いラインを投げ続けた後のレーン。ボールが前の油を拾い、パターンの先へ運びます（キャリーダウン）。</p>
+      </section>
+    </div>
+
+    <div class="b-out">
+      <section class="card kpis">
+        <div class="kpi ring" id="kStrike"></div>
+        <figure class="kpi"><svg id="kPocket" viewBox="0 0 150 150" role="img" aria-label="ポケットへの入り方"></svg><figcaption id="kPocketT"></figcaption></figure>
+        <figure class="kpi"><svg id="kEntry" viewBox="0 0 150 110" role="img" aria-label="入射角"></svg><figcaption>入射角（ピンに入る角度）。緑の 4〜6° がストライクの出やすい範囲</figcaption></figure>
+        <div class="facts" id="kFacts"></div>
+      </section>
+
+      <section class="card">
+        <div class="head">
+          <h2>ライン</h2>
+          <div class="row tight">
+            <label class="mini">出し<input id="bLay" type="number" inputmode="decimal" step="0.5" min="1" max="39"></label>
+            <label class="mini">スパット<input id="bTarget" type="number" inputmode="decimal" step="0.5" min="1" max="39"></label>
+            <button type="button" class="btn primary" id="bSearch">ベストのラインを探す</button>
+          </div>
+        </div>
+        <p class="busy" id="bBusy" aria-live="polite"></p>
+        <div class="phasebar" id="phaseBar"></div>
+        <svg id="ballTop" role="img" aria-label="真上から見た軌道とオイル"></svg>
+        <p class="note">白い丸（出し＝ファウルラインで立つ板）と菱形（スパット＝15 ft の矢印で通す板）をドラッグして投げ方を変えられます。点線はばらつきの幅（±1、2 標準偏差の角度）。板は投げる側のガターから数えます。</p>
+      </section>
+
+      <div class="b-pair">
+        <section class="card">
+          <h2>出し位置ごとのストライク率</h2>
+          <svg id="ballLines" role="img" aria-label="出し位置ごとの期待ストライク率"></svg>
+          <p class="note" id="bLinesNote"></p>
+        </section>
+        <section class="card">
+          <div class="head">
+            <h2>立って見た軌道</h2>
+            <div class="seg small" role="group" aria-label="視点">
+              <button type="button" data-bview="behind">後ろ</button>
+              <button type="button" data-bview="low">低く</button>
+              <button type="button" data-bview="over">斜め</button>
+            </div>
+          </div>
+          <canvas id="ballLane" aria-label="投球者から見たレーンと軌道"></canvas>
+          <p class="note">投球者の目に近い見え方。遠近のため、曲がりは真上から見るより小さく見えます。</p>
+        </section>
+      </div>
+
+      <section class="card">
+        <details id="calib">
+          <summary>実際の投球と照らし合わせる（摩擦の補正）</summary>
+          <p class="note">実際に投げた球の出し位置・スパットと、見えたブレイクポイント（いちばん外まで出た板と距離）、ピンに届いた板を入れてください。モデルの摩擦を、その投球に合うように合わせます。</p>
+          <div class="wrap"><table id="throws"></table></div>
+          <div class="row"><button type="button" class="btn" id="tAdd">行を追加</button><button type="button" class="btn primary" id="tFit">この投球に合わせる</button><button type="button" class="btn" id="tReset">補正を外す</button></div>
+          <p id="tMsg" class="note"></p>
+        </details>
+        <details>
+          <summary>計算のしくみと限界</summary>
+          <p class="note">ボールを剛体として、慣性（ドリル後の 3 軸）・重心のずれ・回転軸の動き（フレア）を毎ミリ秒計算し、レーンとの摩擦は油の量で変えています。ボールが拾った油の輪（オイルリング）と空気抵抗も入れています。期待ストライク率は、ポケットへの入り方（板と角度）から推定した値を、投球のばらつきで平均したものです。</p>
+          <p class="note">検証：Harry（2010）の実測軌道との差は二乗平均 1.0 インチ。一般に言われるライン選びの目安（Rule of 31 など）とは、ブレイクポイントの位置がまだ平均で約 5 枚内側にずれます。レーンの表面（板の材質・凹凸）、ピンの状態、投げる人の回転の個人差は入っていません。数字は目安として、実際の投球で補正してお使いください。</p>
+        </details>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script src="js/data/ball-spec-catalog.js"></script>
+<script src="js/data/usbc-approved-ball-catalog.js"></script>
+<script src="js/data/core-shapes.js"></script>
+<script src="js/measure.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/layout-core.js"></script>
+<script src="js/drill-physics.js"></script>
+<script src="js/evaluate.js"></script>
+<script src="js/fit-stats.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script src="js/sheet-ui.js"></script>
+<script src="js/manager.js"></script>
+<script src="kegel-patterns.js"></script>
+<script src="oil-pattern-difficulty.js"></script>
+<script src="pdf-import.js"></script>
+<script src="lane-sim.js"></script>
+<script src="ball-motion.js"></script>
+<script src="js/lane-app.js"></script>
+<script src="js/ball-app.js"></script>
+<script src="js/shell.js"></script>
 </body>
 </html>
