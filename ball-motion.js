@@ -90,41 +90,65 @@
       launchAngle: ang, entryBoard: s + 0.5, entryAngle, offsetIn: offIn, strike: reached ? strikeProb(offIn, entryAngle) : 0,
       gutter, reached, rollFt: ev.rollStart, breakpoint: { ft: ev.breakpoint.x, board: ev.breakpoint.board + 0.5 },
       speedAtPins: ev.atPins ? ev.atPins.speedMph : null, hookBoards: ev.totalHookBoards,
-      path: opt.path ? r.samples.map((q) => ({ ft: q.x, board: q.board + 0.5, slip: q.slipRatio < 0.03 ? 0 : q.slip, acc: q.latAcc })) : null
+      path: opt.path ? r.samples.map((q) => ({ ft: q.x, board: q.board + 0.5, slip: q.slipRatio < 0.03 ? 0 : q.slip, acc: q.latAcc, mu: q.mu, oil: q.laneOil, ballOil: q.ballOil })) : null
     };
   }
 
   /**
-   * Carry-down: the lane after `shots` balls thrown down one line (laydown, angle) with the bowler's scatter.
-   * Each ball exchanges oil with the lane under its track by lane-sim's oil-ring rule (the same fraction per pass
-   * on both sides, so oil is conserved): it lifts oil off the track in the front and lays it down past the pattern.
-   * The track is taken as one board wide (the oil ring is about 1 in). Returns a new grid; the input is not changed.
-   * opt: { err: { angle, speed }, laySd (boards, default 1), friction, seed }
+   * Carry-down. Each ball exchanges oil with the lane under its track (lane-sim's oil-ring film, booked by mass:
+   * what the ball surface gains is taken off the lane cell it rolls over, what it loses is laid down there), so it
+   * lifts oil in the front and lays it down further on, also past the pattern end, where the next ball then finds
+   * less friction (μ falls with the oil, lane-sim muOfOil). The lane cell is one board × 1 ft.
+   * shot: a bowler with a line ({ ...bowler, laydown, angle }); opt: { err: { angle, speed }, laySd, friction, seed }
    */
-  function wear(grid, shot, shots, opt = {}) {
-    const g = grid.map((r) => Float64Array.from(r));
-    if (!(shots > 0)) return g;
-    const err = opt.err || { angle: 0.3, speed: 0.3 }, laySd = opt.laySd == null ? 1 : opt.laySd;
-    const F = { ...FRICTION, ...(opt.friction || {}) }, nx = g[0].length;
-    let seed = opt.seed || 20240611;
-    const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return (seed + 0.5) / 2147483648; };
-    const gauss = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
-    const acc = new Float64Array(nx * NB), cnt = new Uint16Array(nx * NB);
-    for (let n = 0; n < shots; n++) {
-      acc.fill(0); cnt.fill(0);
-      const lay = Math.min(38.5, Math.max(1.5, shot.laydown + laySd * gauss()));
-      S.simulateShot({
-        ball: ballBody(shot.ball, shot.left), handedness: shot.left ? "left" : "right",
-        shot: { speedMph: shot.speed + err.speed * gauss(), rpm: shot.rpm, axisRotation: shot.rotation, axisTilt: shot.tilt, launchAngle: -(shot.angle + err.angle * gauss()), releaseBoard: lay - 0.5 },
-        pattern: { grid: laneGridOf(g), volume: 1, muDry: F.muDry, muLub: F.muLub, u0: F.u0 }, ...FAST, sampleEvery: 1000,
-        onContact: (x, y, d) => {
-          const i = Math.floor(x), k = Math.floor((S.LANE.width - y) / BW_IN);
-          if (i >= 0 && i < nx && k >= 0 && k < NB) { acc[i * NB + k] += d; cnt[i * NB + k]++; }
-        }
-      });
-      for (let j = 0; j < acc.length; j++) if (cnt[j]) { const i = Math.floor(j / NB), k = j % NB; g[k][i] = Math.max(0, g[k][i] + acc[j] / cnt[j]); }
+  function makeRng(seed) {
+    let s = seed || 20240611;
+    const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return (s + 0.5) / 2147483648; };
+    return { rnd, gauss: () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd()) };
+  }
+  /** One ball down the lane: changes g (array of Float64Array per board) in place. */
+  function wearShot(g, shot, opt, rng) {
+    const err = shot.err || opt.err || { angle: 0.3, speed: 0.3 }, laySd = shot.laySd ?? (opt.laySd == null ? 1.5 : opt.laySd);
+    const F = { ...FRICTION, ...(opt.friction || {}), ...(shot.friction || {}) }, nx = g[0].length, cellIn2 = BW_IN * 12;
+    const acc = new Float64Array(nx * NB);
+    const lay = Math.min(38.5, Math.max(1.5, shot.laydown + laySd * rng.gauss()));
+    S.simulateShot({
+      ball: ballBody(shot.ball, shot.left), handedness: shot.left ? "left" : "right",
+      shot: { speedMph: shot.speed + err.speed * rng.gauss(), rpm: shot.rpm, axisRotation: shot.rotation, axisTilt: shot.tilt, launchAngle: -(shot.angle + err.angle * rng.gauss()), releaseBoard: lay - 0.5 },
+      pattern: { grid: laneGridOf(g), volume: 1, muDry: F.muDry, muLub: F.muLub, u0: F.u0 }, ...FAST, sampleEvery: 1000,
+      onContact: (x, y, d) => {
+        const i = Math.floor(x), k = Math.floor((S.LANE.width - y) / BW_IN);
+        if (i >= 0 && i < nx && k >= 0 && k < NB) acc[i * NB + k] += d;          // lane units × in²
+      }
+    });
+    for (let j = 0; j < acc.length; j++) if (acc[j]) { const i = Math.floor(j / NB), k = j % NB; g[k][i] = Math.max(0, g[k][i] + acc[j] / cellIn2); }
+  }
+  /** Order of the shots of several bowlers taking turns: each one's shots spread evenly over the session. */
+  function wearOrder(list) {
+    const n = list.map((b) => Math.max(0, Math.round(b.shots || 0))), done = n.map(() => 0), order = [];
+    const total = n.reduce((a, c) => a + c, 0);
+    for (let t = 0; t < total; t++) {
+      let best = -1, key = Infinity;
+      n.forEach((m, i) => { if (done[i] < m) { const k = (done[i] + 0.5) / m; if (k < key - 1e-12) { key = k; best = i; } } });
+      order.push(best); done[best]++;
     }
+    return order;
+  }
+  /** The lane after several bowlers: list = [{ shot, shots }], taking turns. Returns a new grid. */
+  function wearMulti(grid, list, opt = {}) {
+    const g = grid.map((r) => Float64Array.from(r)), rng = makeRng(opt.seed);
+    for (const i of wearOrder(list)) wearShot(g, list[i].shot, opt, rng);
     return g;
+  }
+  /** One bowler down one line (`shots` balls). */
+  function wear(grid, shot, shots, opt = {}) { return wearMulti(grid, [{ shot, shots }], opt); }
+  /** A spare shooter with a plastic ball: alternately the 10 pin and the 7 pin, straight across the lane. */
+  const PLASTIC = { ball: { weightLb: 15, rg: 2.6, diff: 0.005, intDiff: 0, pinPap: 4.5 }, friction: { muDry: 0.10 }, speed: 17, rpm: 150, rotation: 10, tilt: 10 };
+  function spareShots(left, shots) {
+    // boards from the bowler's gutter: 10 pin ≈ board 3 at 63 ft (stand on 30); 7 pin ≈ board 37 (stand on 9)
+    const line = (lay, pin) => ({ ...PLASTIC, left, laydown: lay, angle: Math.atan(((pin - lay) * BW) / (63 * FT)) * 180 / Math.PI, laySd: 1, err: { angle: 0.3, speed: 0.3 } });
+    const h = Math.ceil(shots / 2);
+    return [{ shot: line(30, 3), shots: h }, { shot: line(9, 37), shots: shots - h }];
   }
 
   // ---------- with the bowler's error (3 × 3 Gauss–Hermite: release angle and speed) ----------
@@ -180,5 +204,5 @@
   }
 
   return { simulate, expectedStrike, aimAt, bestLines, patternPlayability, strikeProb, ballBody, laneGrid, wear,
-    FRICTION, DEFAULT_BALL, BOWLERS, BW, FT, IN, MPH, HEADPIN_FT, ARROWS_FT, RADIUS_IN, harryCheck: S.harryCheck };
+    wearMulti, wearShot, wearOrder, makeRng, spareShots, PLASTIC, FRICTION, DEFAULT_BALL, BOWLERS, BW, FT, IN, MPH, HEADPIN_FT, ARROWS_FT, RADIUS_IN, harryCheck: S.harryCheck };
 });

@@ -1,0 +1,219 @@
+{
+ "Id": "8e16f8ea-ce52-ec11-8c62-000d3a5afff3",
+ "Name": "Boardwalk (50 uL)",
+ "Distance": 35,
+ "ReverseDropBrushDistance": 35,
+ "ForwardVolume": 10.55,
+ "ReverseVolume": 13.35,
+ "Ratio": "2.11",
+ "Ratios": [
+  {
+   "Zone": "TrackZone",
+   "Header": "3L-7L : 18L-18R",
+   "Description": "Outside Track : Middle",
+   "Microliters": 0.0,
+   "Ratio": 2.1052631578947367
+  },
+  {
+   "Zone": "TrackZone",
+   "Header": "8L-12L : 18L-18R",
+   "Description": "Middle Track : Middle",
+   "Microliters": 0.0,
+   "Ratio": 1.0
+  },
+  {
+   "Zone": "TrackZone",
+   "Header": "13L-17L : 18L-18R",
+   "Description": "Inside Track : Middle",
+   "Microliters": 0.0,
+   "Ratio": 1.0
+  },
+  {
+   "Zone": "TrackZone",
+   "Header": "18L-18R",
+   "Description": "Middle",
+   "Microliters": 0.0,
+   "Ratio": 1.0
+  },
+  {
+   "Zone": "TrackZone",
+   "Header": "18L-18R : 17R-13R",
+   "Description": "Middle Inside : Track",
+   "Microliters": 0.0,
+   "Ratio": 1.0
+  },
+  {
+   "Zone": "TrackZone",
+   "Header": "18L-18R : 12R-8R",
+   "Description": "Middle Middle : Track",
+   "Microliters": 0.0,
+   "Ratio": 1.0
+  },
+  {
+   "Zone": "TrackZone",
+   "Header": "18L-18R : 7R-3R",
+   "Description": "Middle Outside : Track",
+   "Microliters": 0.0,
+   "Ratio": 2.1052631578947367
+  },
+  {
+   "Zone": "ArrowZone",
+   "Header": "2-5L : 16L-20",
+   "Description": "Zone2To5",
+   "Microliters": 162.5,
+   "Ratio": 4.923076923076923
+  },
+  {
+   "Zone": "ArrowZone",
+   "Header": "6-10L : 16-20",
+   "Description": "Zone6To10",
+   "Microliters": 740.0,
+   "Ratio": 1.0810810810810811
+  },
+  {
+   "Zone": "ArrowZone",
+   "Header": "11-15L : 16L-20",
+   "Description": "Zone11To15",
+   "Microliters": 800.0,
+   "Ratio": 1.0
+  },
+  {
+   "Zone": "ArrowZone",
+   "Header": "16L-20 : 20-16R",
+   "Description": "Zone16To20",
+   "Microliters": 800.0,
+   "Ratio": 1.0
+  },
+  {
+   "Zone": "ArrowZone",
+   "Header": "20-16R : 16L-20",
+   "Description": "Zone20To16R",
+   "Microliters": 800.0,
+   "Ratio": 1.0
+  },
+  {
+   "Zone": "ArrowZone",
+   "Header": "20-16R : 15-11R",
+   "Description": "Zone15to11R",
+   "Microliters": 800.0,
+   "Ratio": 1.0
+  },
+  {
+   "Zone": "ArrowZone",
+   "Header": "20-16R : 10-6R",
+   "Description": "Zone10To6R",
+   "Microliters": 740.0,
+   "Ratio": 1.0810810810810811
+  },
+  {
+   "Zone": "ArrowZone",
+   "Header": "20-16R : 5-2R",
+   "Description": "Zone5To2R",
+   "Microliters": 162.5,
+   "Ratio": 4.923076923076923
+  }
+ ],
+ "LoadScreens": [
+  {
+   "Type": "Forward",
+   "Start": 2,
+   "Stop": 38,
+   "Loads": 1,
+   "Microliter": 50,
+   "SpeedIps": 14,
+   "StartDistance": 0.0,
+   "EndDistance": 0.0
+  },
+  {
+   "Type": "Forward",
+   "Start": 5,
+   "Stop": 35,
+   "Loads": 2,
+   "Microliter": 50,
+   "SpeedIps": 14,
+   "StartDistance": 0.0,
+   "EndDistance": 3.92
+  },
+  {
+   "Type": "Forward",
+   "Start": 6,
+   "Stop": 34,
+   "Loads": 2,
+   "Microliter": 50,
+   "SpeedIps": 18,
+   "StartDistance": 3.92,
+   "EndDistance": 8.96
+  },
+  {
+   "Type": "Forward",
+   "Start": 7,
+   "Stop": 33,
+   "Loads": 2,
+   "Microliter": 50,
+   "SpeedIps": 18,
+   "StartDistance": 8.96,
+   "EndDistance": 14.0
+  },
+  {
+   "Type": "Reverse",
+   "Start": 8,
+   "Stop": 32,
+   "Loads": 1,
+   "Microliter": 50,
+   "SpeedIps": 18,
+   "StartDistance": 28.0,
+   "EndDistance": 25.48
+  },
+  {
+   "Type": "Reverse",
+   "Start": 7,
+   "Stop": 33,
+   "Loads": 2,
+   "Microliter": 50,
+   "SpeedIps": 18,
+   "StartDistance": 25.48,
+   "EndDistance": 20.44
+  },
+  {
+   "Type": "Reverse",
+   "Start": 6,
+   "Stop": 34,
+   "Loads": 2,
+   "Microliter": 50,
+   "SpeedIps": 14,
+   "StartDistance": 20.44,
+   "EndDistance": 16.52
+  },
+  {
+   "Type": "Reverse",
+   "Start": 5,
+   "Stop": 35,
+   "Loads": 2,
+   "Microliter": 50,
+   "SpeedIps": 14,
+   "StartDistance": 16.52,
+   "EndDistance": 12.6
+  },
+  {
+   "Type": "Reverse",
+   "Start": 4,
+   "Stop": 36,
+   "Loads": 1,
+   "Microliter": 50,
+   "SpeedIps": 14,
+   "StartDistance": 12.6,
+   "EndDistance": 10.64
+  },
+  {
+   "Type": "Reverse",
+   "Start": 3,
+   "Stop": 37,
+   "Loads": 1,
+   "Microliter": 50,
+   "SpeedIps": 14,
+   "StartDistance": 10.64,
+   "EndDistance": 8.68
+  }
+ ],
+ "source": "https://patternlibrary.kegel.net/api/v1/patterns/8e16f8ea-ce52-ec11-8c62-000d3a5afff3"
+}

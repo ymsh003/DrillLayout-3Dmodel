@@ -249,13 +249,21 @@ function uniformDeposit(loads) {
   return g;
 }
 
-// Buffer brush: a share c of the oil passes through the brush, which lays down k (forward) / kr (reverse) of what it
-// holds per ft. It arrives wet from the previous lane, so each zone gets its programmed amount from its start; the
-// brush only rounds the zone edges and carries oil on to the pattern end. Per board the total equals the load table.
-//  Kegel (oil sprayed onto the transfer brush): fitted to Kegel's Turnpike tapes and the USBC Ball Motion Study.
-//  Brunswick (39 injectors straight onto the lane): its manual's check is that a tape 1 ft before a zone's end reads
-//  the programmed units, so the brush blends much less.
-const BRUSH = { kegel: { c: 0.8, k: 0.05, kr: 0.02, sigma: 1.5 }, brunswick: { c: 0.3, k: 0.2, kr: 0.08, sigma: 0.5 } };
+// Kegel (Sanction Technology: oil sprayed onto the transfer brush, laid down by the buffer brush):
+//  C. G. Hooper, "Mathematical modelling of the application of lane conditioner to a Tenpin bowling lane",
+//  Proc IMechE Part P (2023), doi:10.1177/17543371231217021, eqs (1)-(12), per board:
+//    forward  dV1/dx = P(x) − k1 (V1 − V2),  dV2/dx = k1 (V1 − V2) − k2 V2,          lane += k3 V2
+//    reverse  dV1/dx = P(x) − k1 (V1 − V2),  dV2/dx = k1 (V1 − V2) − k2 (V2 − V_F),  lane += k3 V2
+//  V1 / V2 = oil on the transfer / buffer brush, P = the oil head's spray, x in m; k0 = 0.060, k1 = 12.796 /m,
+//  k2 = 0.312 /m, k3 = 0.091 (fitted by Hooper to Highway to Hell, checked on Boardwalk against Kegel's tapes).
+//  The brushes start each lane with what was left on them by the lane before; three lanes are run (the burn pair
+//  of Kegel's manual, after which the paper finds the output steady). On the reverse pass the buffer brush is on the
+//  lane only below the reverse brush drop. Per board the total is scaled to the load table (unscaled, lane 3 is
+//  within 2 % of it: Highway to Hell 407 / 400 µL on board 2, 906 / 900 on board 20).
+// Brunswick (39 injectors straight onto the lane): its manual's check is that a tape 1 ft before a zone's end reads
+//  the programmed units, so only a light buffer-brush blend is applied.
+const HOOPER = { k0: 0.060, k1: 12.796, k2: 0.312, k3: 0.091, lanes: 3, dxFt: 0.02 };
+const BRUSH = { kegel: { sigma: 1.5 }, brunswick: { c: 0.3, k: 0.2, kr: 0.08, sigma: 0.5 } };
 function blendBoards(g, sigma) {
   if (!(sigma > 0)) return g;
   const R = Math.ceil(3 * sigma), w = [];
@@ -271,11 +279,61 @@ function blendBoards(g, sigma) {
   }
   return out;
 }
-
-
+/** Spray density (µL per ft) of one pass on one board, sampled every dxFt. */
+function sprayLine(loads, b, n, dxFt) {
+  const s = new Float64Array(n);
+  for (const l of loads) {
+    if (!l.loads || b < l.b0 || b > l.b1) continue;
+    const amt = l.loads * l.ul;
+    if (l.d1 - l.d0 < 1e-6) { const j = Math.min(n - 1, Math.max(0, Math.round(Math.max(l.d0, OIL_START) / dxFt))); s[j] += amt / dxFt; continue; }
+    const a = Math.max(l.d0, OIL_START), e = Math.max(l.d1, a + 0.01), dens = amt / (e - a);
+    for (let j = Math.floor(a / dxFt); j < Math.min(n, Math.ceil(e / dxFt)); j++) {
+      const ov = Math.min(e, (j + 1) * dxFt) - Math.max(a, j * dxFt);
+      if (ov > 0) s[j] += dens * ov / dxFt;
+    }
+  }
+  return s;
+}
+function hooperBoard(sF, sR, D, rbd) {
+  const P = HOOPER, dxFt = P.dxFt, dx = dxFt * 0.3048, nD = Math.round(D / dxFt), M = 1 / 0.3048;
+  let v1 = 0, v2 = 0, F = new Float64Array(nD), R = new Float64Array(nD);
+  for (let lane = 0; lane < P.lanes; lane++) {
+    F = new Float64Array(nD); R = new Float64Array(nD);
+    let V1 = v1, V2 = v2;
+    let first = true;
+    for (let j = 0; j < nD; j++) {
+      const p = sF[j] * M;                                              // µL per m
+      if (first && p > 0) { V2 += P.k0 * p * dx; first = false; }       // eq (7): part of the first load reaches the buffer brush at once
+      const q = P.k1 * (V1 - V2);
+      V1 += (p - q) * dx; V2 += (q - P.k2 * V2) * dx;
+      F[j] = P.k3 * V2;
+    }
+    for (let j = nD - 1; j >= 0; j--) {
+      const p = sR[j] * M, down = j * dxFt < rbd, q = P.k1 * (V1 - V2);
+      V1 += (p - q) * dx; V2 += (q - (down ? P.k2 * (V2 - F[j]) : 0)) * dx;
+      R[j] = down ? P.k3 * V2 : 0;
+    }
+    v1 = V1; v2 = V2;
+  }
+  const out = new Float64Array(NF), per = Math.round(1 / dxFt);
+  for (let j = 0; j < nD; j++) out[Math.min(NF - 1, Math.floor(j / per))] += (F[j] + R[j]) / per;
+  return out;
+}
 function oilGrid(p) {
-  const Z = BRUSH[p.machine === "brunswick" ? "brunswick" : "kegel"];
   const D = Math.min(p.distance, NF), rbd = Math.min(p.reverseBrushDrop || D, D);
+  if (p.machine !== "brunswick") {
+    const n = Math.round(NF / HOOPER.dxFt), LF = p.loads.filter((l) => l.dir === "F"), LR = p.loads.filter((l) => l.dir === "R");
+    const out = zeros();
+    for (let b = 1; b <= NB; b++) {
+      const want = p.loads.reduce((a, l) => a + (l.loads && b >= l.b0 && b <= l.b1 ? l.loads * l.ul : 0), 0);
+      if (!(want > 0)) continue;
+      const o = hooperBoard(sprayLine(LF, b, n, HOOPER.dxFt), sprayLine(LR, b, n, HOOPER.dxFt), D, rbd);
+      const got = o.reduce((a, x) => a + x, 0);
+      if (got > 0) for (let f = 0; f < NF; f++) out[b - 1][f] = o[f] * want / got / UL_PER_UNIT;   // µL per board-ft → units
+    }
+    return blendBoards(out, BRUSH.kegel.sigma);
+  }
+  const Z = BRUSH.brunswick;
   const sF = uniformDeposit(p.loads.filter((l) => l.dir === "F")), sR = uniformDeposit(p.loads.filter((l) => l.dir === "R"));
   const out = zeros();
   for (let b = 0; b < NB; b++) {
@@ -286,11 +344,11 @@ function oilGrid(p) {
     for (let f = 0; f < D; f++) { const s = sF[b][f]; V += Z.c * s; const d = Z.k * V; V -= d; o[f] += (1 - Z.c) * s + d; }
     for (let f = D - 1; f >= 0; f--) {
       const s = sR[b][f];
-      if (f >= rbd) { V += s; continue; }                    // brush up: the spray goes onto the brush
+      if (f >= rbd) { V += s; continue; }
       V += Z.c * s; const d = Z.kr * V; V -= d; o[f] += (1 - Z.c) * s + d;
     }
     const got = o.reduce((a, x) => a + x, 0);
-    if (got > 0) for (let f = 0; f < NF; f++) o[f] *= want / got / UL_PER_UNIT;   // → units
+    if (got > 0) for (let f = 0; f < NF; f++) o[f] *= want / got / UL_PER_UNIT;
   }
   return blendBoards(out, Z.sigma);
 }
@@ -310,18 +368,6 @@ function programZoneEnds(p) {
   return ends;
 }
 
-function programProfile(loads, a, b) {
-  const prof = new Float64Array(NB), len = b - a;
-  if (len <= 0) return prof;
-  for (const l of loads) {
-    if (!l.loads) continue;
-    const ov = Math.min(b, l.d1) - Math.max(a, l.d0);
-    if (ov <= 0 && !(l.d1 - l.d0 < 1e-6 && l.d0 >= a && l.d0 < b)) continue;
-    const amt = l.loads * l.ul, part = l.d1 - l.d0 < 1e-6 ? amt : amt * ov / (l.d1 - l.d0);
-    for (let k = Math.max(1, l.b0); k <= Math.min(NB, l.b1); k++) prof[k - 1] += part / len;
-  }
-  return prof;
-}
 
 
 function unitColor(u) {
@@ -335,7 +381,7 @@ function renderZones() {
   const pct = (a, b) => (b > 0 ? `${a >= b ? "+" : "−"}${Math.abs((a / b - 1) * 100).toFixed(0)}%` : "–");
   const Z = [];
   const rows = ends.map((end, i) => {
-    const prof = Array.from(programProfile(p.loads, start, end), (v) => v / UL_PER_UNIT);
+    const prof = gridProfile(state.grid, start, end);   // the oil as laid down (same as the 3D lane), units
     const avg = (bs) => bs.reduce((a, b) => a + prof[b - 1], 0) / bs.length;
     const c = avg(CENTER), l = avg(OUT_L), r = avg(OUT_R), len = end - start;
     const ml = prof.reduce((a, v) => a + v, 0) * UL_PER_UNIT * len / 1000;
@@ -362,12 +408,24 @@ function renderZones() {
 }
 
 // ---------- lengthwise ----------
-function lengthProfile(p) {
+/** Mean units per board over [a, b) ft of the laid-down oil grid (cells weighted by overlap). */
+function gridProfile(g, a, b) {
+  const prof = new Float64Array(NB); let w = 0;
+  for (let f = Math.floor(a); f < Math.min(NF, Math.ceil(b)); f++) {
+    const ov = Math.min(b, f + 1) - Math.max(a, f); if (ov <= 0) continue;
+    for (let k = 0; k < NB; k++) prof[k] += g[k][f] * ov;
+    w += ov;
+  }
+  if (w > 0) for (let k = 0; k < NB; k++) prof[k] /= w;
+  return Array.from(prof);
+}
+/** Lengthwise profile of the laid-down oil (what the 3D lane shows), 1 ft steps up to the pattern end. */
+function lengthProfile(p, g = state.grid) {
   const D = p.distance, out = [];
   for (let f = 0; f < D; f++) {
-    const prof = programProfile(p.loads, f, Math.min(D, f + 1));
-    const u = (bs) => bs.reduce((a, b) => a + prof[b - 1], 0) / bs.length / UL_PER_UNIT;
-    out.push({ a: f, b: Math.min(D, f + 1), c: u(CENTER), o: (u(OUT_L) + u(OUT_R)) / 2, ml: prof.reduce((x, v) => x + v, 0) * (Math.min(D, f + 1) - f) / 1000 });
+    const b = Math.min(D, f + 1), prof = gridProfile(g, f, b);
+    const u = (bs) => bs.reduce((a, k) => a + prof[k - 1], 0) / bs.length;
+    out.push({ a: f, b, c: u(CENTER), o: (u(OUT_L) + u(OUT_R)) / 2, ml: prof.reduce((x, v) => x + v, 0) * UL_PER_UNIT * (b - f) / 1000 });
   }
   return out;
 }

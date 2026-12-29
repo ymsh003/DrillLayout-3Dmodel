@@ -1,0 +1,229 @@
+{
+ "Id": "e7c1f2f0-ce52-ec11-8c62-000d3a5afff3",
+ "Name": "Highway To Hell (50 uL)",
+ "Distance": 40,
+ "ReverseDropBrushDistance": 40,
+ "ForwardVolume": 10.75,
+ "ReverseVolume": 14.55,
+ "Ratio": "2.09",
+ "Ratios": [
+  {
+   "Zone": "TrackZone",
+   "Header": "3L-7L : 18L-18R",
+   "Description": "Outside Track : Middle",
+   "Microliters": 0.0,
+   "Ratio": 2.0930232558139537
+  },
+  {
+   "Zone": "TrackZone",
+   "Header": "8L-12L : 18L-18R",
+   "Description": "Middle Track : Middle",
+   "Microliters": 0.0,
+   "Ratio": 1.3235294117647058
+  },
+  {
+   "Zone": "TrackZone",
+   "Header": "13L-17L : 18L-18R",
+   "Description": "Inside Track : Middle",
+   "Microliters": 0.0,
+   "Ratio": 1.0112359550561798
+  },
+  {
+   "Zone": "TrackZone",
+   "Header": "18L-18R",
+   "Description": "Middle",
+   "Microliters": 0.0,
+   "Ratio": 1.0
+  },
+  {
+   "Zone": "TrackZone",
+   "Header": "18L-18R : 17R-13R",
+   "Description": "Middle Inside : Track",
+   "Microliters": 0.0,
+   "Ratio": 1.0112359550561798
+  },
+  {
+   "Zone": "TrackZone",
+   "Header": "18L-18R : 12R-8R",
+   "Description": "Middle Middle : Track",
+   "Microliters": 0.0,
+   "Ratio": 1.3235294117647058
+  },
+  {
+   "Zone": "TrackZone",
+   "Header": "18L-18R : 7R-3R",
+   "Description": "Middle Outside : Track",
+   "Microliters": 0.0,
+   "Ratio": 2.0930232558139537
+  },
+  {
+   "Zone": "ArrowZone",
+   "Header": "2-5L : 16L-20",
+   "Description": "Zone2To5",
+   "Microliters": 400.0,
+   "Ratio": 2.25
+  },
+  {
+   "Zone": "ArrowZone",
+   "Header": "6-10L : 16-20",
+   "Description": "Zone6To10",
+   "Microliters": 560.0,
+   "Ratio": 1.6071428571428572
+  },
+  {
+   "Zone": "ArrowZone",
+   "Header": "11-15L : 16L-20",
+   "Description": "Zone11To15",
+   "Microliters": 840.0,
+   "Ratio": 1.0714285714285714
+  },
+  {
+   "Zone": "ArrowZone",
+   "Header": "16L-20 : 20-16R",
+   "Description": "Zone16To20",
+   "Microliters": 900.0,
+   "Ratio": 1.0
+  },
+  {
+   "Zone": "ArrowZone",
+   "Header": "20-16R : 16L-20",
+   "Description": "Zone20To16R",
+   "Microliters": 900.0,
+   "Ratio": 1.0
+  },
+  {
+   "Zone": "ArrowZone",
+   "Header": "20-16R : 15-11R",
+   "Description": "Zone15to11R",
+   "Microliters": 840.0,
+   "Ratio": 1.0714285714285714
+  },
+  {
+   "Zone": "ArrowZone",
+   "Header": "20-16R : 10-6R",
+   "Description": "Zone10To6R",
+   "Microliters": 560.0,
+   "Ratio": 1.6071428571428572
+  },
+  {
+   "Zone": "ArrowZone",
+   "Header": "20-16R : 5-2R",
+   "Description": "Zone5To2R",
+   "Microliters": 400.0,
+   "Ratio": 2.25
+  }
+ ],
+ "LoadScreens": [
+  {
+   "Type": "Forward",
+   "Start": 2,
+   "Stop": 38,
+   "Loads": 4,
+   "Microliter": 50,
+   "SpeedIps": 14,
+   "StartDistance": 0.0,
+   "EndDistance": 5.88
+  },
+  {
+   "Type": "Forward",
+   "Start": 7,
+   "Stop": 33,
+   "Loads": 1,
+   "Microliter": 50,
+   "SpeedIps": 14,
+   "StartDistance": 5.88,
+   "EndDistance": 7.84
+  },
+  {
+   "Type": "Forward",
+   "Start": 9,
+   "Stop": 31,
+   "Loads": 1,
+   "Microliter": 50,
+   "SpeedIps": 14,
+   "StartDistance": 7.84,
+   "EndDistance": 9.8
+  },
+  {
+   "Type": "Forward",
+   "Start": 12,
+   "Stop": 28,
+   "Loads": 1,
+   "Microliter": 50,
+   "SpeedIps": 18,
+   "StartDistance": 9.8,
+   "EndDistance": 12.32
+  },
+  {
+   "Type": "Reverse",
+   "Start": 14,
+   "Stop": 26,
+   "Loads": 1,
+   "Microliter": 50,
+   "SpeedIps": 18,
+   "StartDistance": 30.0,
+   "EndDistance": 27.48
+  },
+  {
+   "Type": "Reverse",
+   "Start": 12,
+   "Stop": 28,
+   "Loads": 2,
+   "Microliter": 50,
+   "SpeedIps": 18,
+   "StartDistance": 27.48,
+   "EndDistance": 22.44
+  },
+  {
+   "Type": "Reverse",
+   "Start": 10,
+   "Stop": 30,
+   "Loads": 2,
+   "Microliter": 50,
+   "SpeedIps": 14,
+   "StartDistance": 22.44,
+   "EndDistance": 18.52
+  },
+  {
+   "Type": "Reverse",
+   "Start": 8,
+   "Stop": 32,
+   "Loads": 1,
+   "Microliter": 50,
+   "SpeedIps": 14,
+   "StartDistance": 18.52,
+   "EndDistance": 16.56
+  },
+  {
+   "Type": "Reverse",
+   "Start": 6,
+   "Stop": 34,
+   "Loads": 1,
+   "Microliter": 50,
+   "SpeedIps": 14,
+   "StartDistance": 16.56,
+   "EndDistance": 14.6
+  },
+  {
+   "Type": "Reverse",
+   "Start": 2,
+   "Stop": 38,
+   "Loads": 2,
+   "Microliter": 50,
+   "SpeedIps": 14,
+   "StartDistance": 14.6,
+   "EndDistance": 10.68
+  },
+  {
+   "Type": "Reverse",
+   "Start": 2,
+   "Stop": 38,
+   "Loads": 2,
+   "Microliter": 50,
+   "SpeedIps": 10,
+   "StartDistance": 10.68,
+   "EndDistance": 7.88
+  }
+ ],
+ "source": "https://patternlibrary.kegel.net/api/v1/patterns/e7c1f2f0-ce52-ec11-8c62-000d3a5afff3"
+}

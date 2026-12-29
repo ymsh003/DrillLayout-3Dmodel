@@ -247,3 +247,17 @@ pre.example { background: var(--bg); border: 1px solid var(--line); border-radiu
   .phead .row { width: 100%; }
   .phead .row .btn { flex: 1 1 auto; }
 }
+
+/* bowlers on the lane (carry-down) */
+.bowlers { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.brow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 8px; background: #1a2029; border: 1px solid #2c3542; border-radius: 8px; }
+.brow .bdot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.brow .bmeta { color: #9aa5b4; font-size: 12px; flex: 1; min-width: 8em; }
+.brow select { flex: 1; min-width: 9em; }
+.brow .shots { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #9aa5b4; margin-left: auto; }
+.brow .shots input { width: 4.2em; }
+.lx .seg.mini button { min-height: 30px; padding: 3px 10px; font-size: 13px; flex: none; }
+.topmode { margin: 0 0 6px; }
+#bMu { width: 100%; height: 150px; display: block; }
+#bMu text { fill: #c9d2dd; font-size: 11px; }
+.muhead { margin-top: 10px; }

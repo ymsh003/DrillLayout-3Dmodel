@@ -114,11 +114,24 @@
    * area of the coverstock that has picked up lane oil repeatedly contacts the
    * oiled lane." Model: the ball surface carries an oil film b (lane units).
    * Every pass through the contact patch moves b a fraction `transfer` toward
-   * the lane's oil u (pick-up on oil, deposit/carry-down on dry boards), and the
-   * interface sees u + κ·b. Track width = oil-ring width. The ball starts clean
-   * (wiped). Calibration: docs/FIELD-IMPROVEMENTS.md §4.
+   * the lane's oil u, and the same amount of oil leaves / joins the lane under
+   * the patch (mass is kept: what the ball picks up in the front is laid down
+   * where the lane is drier, also past the pattern end = carry-down). The
+   * interface sees u + κ·b, so a lane that carries oil laid down by earlier
+   * balls has a lower μ there (the ball skids further and hooks later).
+   * The ball starts clean (wiped).
+   * Calibration (transfer 0.2, κ 0.1):
+   *  - Kegel, "Breakdown and Carrydown – Then and Now": balls picked up "all the
+   *    oil they could within the first couple revolutions – the first 8' to 16'"
+   *    → b reaches ~80 % of u in ~7 revolutions (16 ft): transfer ≈ 0.2;
+   *  - same article: from 80 units in the front about half is gone after a
+   *    league session (15 games per lane); carry-down streaks of a few units.
+   *    With 0.2: one line × 30 shots leaves 44 % at the track (2–10 ft), carry-
+   *    down up to 5–6 units; a 4-bowler league session of 204 shots takes the
+   *    front 0–15 ft to 54 %;
+   *  - Harry's measured path (harryCheck) RMS 1.03 in.
    */
-  const DEFAULT_COVER = { enabled: true, transfer: 0.05, kappa: 0.5, trackWidth: 1.0, points: 2400 };
+  const DEFAULT_COVER = { enabled: true, transfer: 0.2, kappa: 0.1, trackWidth: 1.0, points: 2400 };
   function fibonacciSphere(n) {
     const pts = new Array(n), ga = Math.PI * (3 - Math.sqrt(5));
     for (let i = 0; i < n; i++) {
@@ -211,6 +224,7 @@
     const cpts = cov.enabled ? (fibCache[cov.points] || (fibCache[cov.points] = fibonacciSphere(cov.points))) : null;
     const film = cov.enabled ? new Float64Array(cov.points) : null;
     const cosPatch = Math.cos(cov.trackWidth / 2 / b.radiusIn);
+    const ptArea = 4 * Math.PI * b.radiusIn * b.radiusIn / cov.points;   // ball surface (in²) per film point
     const ell = cov.trackWidth * IN / -Math.log(Math.max(1e-6, 1 - cov.transfer));
     let ballOil = 0; // film seen at the contact patch (lane units)
 
@@ -319,16 +333,18 @@
         const om = d.omega;
         const lam = 1 - Math.exp(-dt * Math.hypot(om[0], om[1]) * R / ell);
         const uL = oilAt(st.p[0] / FT, st.p[1] / IN, pat);
-        let sum = 0, cnt = 0;
+        let sum = 0, cnt = 0, dm = 0;
         for (let i = 0; i < cpts.length; i++) {
           const pt = cpts[i];
           if (pt[0] * cbd[0] + pt[1] * cbd[1] + pt[2] * cbd[2] < cosPatch) continue;
           sum += film[i]; cnt++;
-          film[i] += (uL - film[i]) * lam;
+          const dfi = (uL - film[i]) * lam;
+          film[i] += dfi; dm += dfi;
         }
-        // Lane side of the same exchange (carry-down): the lane spot under the track moves toward the film the
-        // ball brought to it by the same fraction per pass, so the oil the ball picks up or lays down is conserved.
-        if (o.onContact) o.onContact(st.p[0] / FT, st.p[1] / IN, cov.transfer * (ballOil - uL));
+        // Lane side of the same exchange (carry-down), by mass: the oil the ball surface gained in this step
+        // (film change × the area each surface point stands for, in lane units × in²) is taken off the lane under
+        // the track, and the oil it lost is laid down there. So the oil is conserved shot by shot.
+        if (o.onContact) o.onContact(st.p[0] / FT, st.p[1] / IN, -dm * ptArea);
         ballOil = cnt ? sum / cnt : 0;
       }
       d = deriv(st);
@@ -428,11 +444,11 @@
    * Returns the measured and modelled points and the error.
    */
   const HARRY = { path: x => x <= 23 ? -0.3071 * x + 14.993 : x <= 41 ? 0.0165 * x * x - 0.988 * x + 22.095 : 0.7819 * x - 23.702, loss49: 1.90, loss60: 2.69 };
-  function harryCheck(radiusIn = 27 / (2 * Math.PI)) {
+  function harryCheck(radiusIn = 27 / (2 * Math.PI), cover) {
     const lo = 2.518, hi = 2.565, mid = hi - 0.009, Mh = 237.5;
     const th = Math.acos(Math.sqrt((hi * hi - 2.554 ** 2) / (hi * hi - lo * lo)));
     const r = simulateShot({ ball: { radiusIn, massOz: Mh, inertia: [[Mh * mid * mid, 0, 0], [0, Mh * hi * hi, 0], [0, 0, Mh * lo * lo]], pap: [0, Math.sin(th), Math.cos(th)], gc: [1, 0, 0] },
-      shot: { speedMph: 17, rpm: 375, axisRotation: 45, axisTilt: 5, launchAngle: 1.465, releaseBoard: 14.993 / BOARD } });
+      shot: { speedMph: 17, rpm: 375, axisRotation: 45, axisTilt: 5, launchAngle: 1.465, releaseBoard: 14.993 / BOARD }, ...(cover ? { cover } : {}) });
     const pts = [];
     let e = 0;
     for (let x = 11; x <= 59; x += 2) {

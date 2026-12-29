@@ -217,7 +217,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
         </div>
         <canvas id="laneView" aria-label="レーンのオイルの 3D 表示"></canvas>
         <div class="legend" id="legend"></div>
-        <p class="note">ドラッグで回転、ホイールで寄る／引く。高さと色が油の量（厚みは誇張）。1 unit = 0.419 µL/板・ft。値はロード表から計算した塗布量で、実測テープではありません。</p>
+        <p class="note">ドラッグで回転、ホイールで寄る／引く。高さと色が油の量（厚みは誇張）。1 unit = 0.419 µL/板・ft。値はロード表からブラシの塗り広げ（Kegel は Hooper 2023 の 2 本ブラシのモデル）で計算した量で、実測テープではありません。</p>
       </section>
 
       <section class="card" id="pdfReview" hidden>
@@ -232,7 +232,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
 
       <section class="card">
         <h2>ゾーンごとの横断面</h2>
-        <p class="note lead">ファウルラインから順に、プログラムが同じ形を塗る区間ごとの「幅方向の形」です。棒の高さと色が各板の油の量（左端＝1 枚目、点線＝中央の 20 枚目）。横幅は区間の長さに比例します。</p>
+        <p class="note lead">ファウルラインから順に、プログラムが同じ形を塗る区間ごとの「幅方向の形」です（ブラシで塗り広げた後の油＝3D と同じ値）。棒の高さと色が各板の油の量（左端＝1 枚目、点線＝中央の 20 枚目）。横幅は区間の長さに比例します。</p>
         <div class="zstrip" id="zoneStrip"></div>
         <details><summary>数値の表</summary>
           <div class="wrap"><table id="zones"></table></div>
@@ -246,7 +246,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
         <svg class="chart" id="lenChart" role="img" aria-label="距離ごとのセンターと外側の量、幅方向レシオ"></svg>
         <details><summary>前・中・後の表と用語</summary>
           <div class="wrap"><table id="thirds"></table></div>
-          <p class="note">前・中・後はパターン長を 3 等分した区間。前/後 レシオ＝前 1/3 の量 ÷ 後 1/3 の量。重心＝量で重み付けした平均距離。中盤レシオ＝0.3〜0.6×パターン長でのセンター ÷ 外側（これまでの分析で得点と最も一貫して関係していた区間。確認済みの関係ではありません）。</p>
+          <p class="note">値はブラシで塗り広げた後の油（3D と同じ）。ロード表の数字をそのまま足すと、ロードの切れ目に実際にはない段差やピークが出るためです。前・中・後はパターン長を 3 等分した区間。前/後 レシオ＝前 1/3 の量 ÷ 後 1/3 の量。重心＝量で重み付けした平均距離。中盤レシオ＝0.3〜0.6×パターン長でのセンター ÷ 外側（これまでの分析で得点と最も一貫して関係していた区間。確認済みの関係ではありません）。</p>
         </details>
       </section>
 
@@ -310,9 +310,11 @@ R,2L,2R,4,50,15.8,7.96</pre>
       <section class="card">
         <h2><span class="step">C</span>レーン</h2>
         <button type="button" class="patpick" id="bPatChange"><canvas id="bPatThumb" aria-hidden="true"></canvas><span><b id="bPatName">–</b><small id="bPatMeta"></small></span><i>変更 ›</i></button>
-        <h3>レーンの状態</h3>
-        <div class="chips" id="bWears" role="group" aria-label="レーンの状態"></div>
-        <p class="note">「◯投後」は、この人がいちばん良いラインを投げ続けた後のレーン。ボールが前の油を拾い、パターンの先へ運びます（キャリーダウン）。</p>
+        <h3>このレーンを投げた人（キャリーダウン）</h3>
+        <div class="chips" id="bPresets" role="group" aria-label="よくある状況"></div>
+        <div class="bowlers" id="bBowlers"></div>
+        <div class="row"><button type="button" class="btn" id="bAddBowler">＋ 人を追加</button><span class="note" id="bShotsTotal"></span></div>
+        <p class="note">ボールは前のほうで油を拾い、先へ運んで置いていきます（キャリーダウン）。投げた人が交互に投げた順に計算し、その後のレーンでラインを探します。ほかの人は、タイプごとの標準的な出し位置からポケットに向けて投げます。スペアはプラスチックボールで 10 番・7 番ピンをまっすぐ狙います。</p>
       </section>
     </div>
 
@@ -335,7 +337,14 @@ R,2L,2R,4,50,15.8,7.96</pre>
         </div>
         <p class="busy" id="bBusy" aria-live="polite"></p>
         <div class="phasebar" id="phaseBar"></div>
+        <div class="seg small topmode" id="bTopMode" role="group" aria-label="真上の図の表示">
+          <button type="button" data-topmode="oil" aria-pressed="true">油の量</button>
+          <button type="button" data-topmode="diff" aria-pressed="false">投球で増えた・減った油</button>
+        </div>
         <svg id="ballTop" role="img" aria-label="真上から見た軌道とオイル"></svg>
+        <h3 class="muhead">この投球が感じる摩擦</h3>
+        <svg id="bMu" role="img" aria-label="距離ごとの摩擦係数"></svg>
+        <p class="note" id="bMuNote"></p>
         <p class="note">白い丸（出し＝ファウルラインで立つ板）と菱形（スパット＝15 ft の矢印で通す板）をドラッグして投げ方を変えられます。点線はばらつきの幅（±1、2 標準偏差の角度）。板は投げる側のガターから数えます。</p>
       </section>
 

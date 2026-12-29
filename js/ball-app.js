@@ -24,13 +24,23 @@
   };
   const SKILLS = [["0.2,0.2", "プロ", "±0.2°"], ["0.3,0.3", "上級", "±0.3°"], ["0.6,0.5", "中級", "±0.6°"], ["1,0.8", "初級", "±1.0°"]];
   const SURFS = [[0.24, "強い", "ダルのソリッド"], [0.2, "標準", "リアクティブ"], [0.16, "弱い", "ポリッシュ・ウレタン"], [0.1, "とても弱い", "プラスチック"]];
-  const WEARS = [[0, "塗りたて"], [15, "15 投後"], [30, "30 投後"], [60, "60 投後"]];
+  // who bowled on this lane before (carry-down); "spare" = plastic ball at the 10 and 7 pins
+  const OTHER_TYPES = [["stroker", "ストローカー"], ["tweener", "トゥイナー"], ["cranker", "クランカー"], ["spare", "スペア（プラスチック）"]];
+  const OTHER_LAY = { stroker: 12, tweener: 18, cranker: 25 };       // usual laydown (boards from the bowler's gutter) to start the aim from
+  const PRESETS = [
+    ["fresh", "塗りたて", { wear: 0, others: [] }],
+    ["me", "自分だけ 30 投", { wear: 30, others: [] }],
+    ["r3", "右投げ 3 人", { wear: 30, others: [{ hand: "right", type: "stroker", shots: 30 }, { hand: "right", type: "cranker", shots: 30 }] }],
+    ["mix", "右 2 人＋左 1 人", { wear: 30, others: [{ hand: "right", type: "tweener", shots: 30 }, { hand: "left", type: "tweener", shots: 30 }] }],
+    ["league", "4 人 × 3 ゲーム（スペア込み）", { wear: 30, others: [{ hand: "right", type: "stroker", shots: 30 }, { hand: "right", type: "cranker", shots: 30 }, { hand: "left", type: "tweener", shots: 30 }, { hand: "right", type: "spare", shots: 48 }] }]
+  ];
+  const OTHER_COLORS = ["#c79bff", "#73b7ff", "#ff86c8", "#ffe66d", "#9be15d", "#ffb86b"];
   const SURF_OF_COVER = { solid: 0.24, hybrid: 0.2, pearl: 0.2, urethane: 0.16, plastic: 0.1 };
 
   // ---------- state ----------
-  const DEF = { hand: "right", type: "tweener", speed: 17, rpm: 350, rot: 45, tilt: 15, skill: "0.3,0.3", ball: "std", rg: 2.5, diff: 0.04, pinPap: 4.5, surf: 0.2, wear: 0, lay: 19, tgt: 16.4 };
+  const DEF = { hand: "right", type: "tweener", speed: 17, rpm: 350, rot: 45, tilt: 15, skill: "0.3,0.3", ball: "std", rg: 2.5, diff: 0.04, pinPap: 4.5, surf: 0.2, wear: 0, others: [], topMode: "oil", lay: 19, tgt: 16.4 };
   const S = { ...DEF };
-  const run = { lines: null, shot: null, fan: [], exp: null, token: 0, grid: null, worn: 0, wornLine: null, calib: { sd: 1, su: 1 }, throws: [], cid: null, body: null, ballInfo: null, dirty: true };
+  const run = { lines: null, shot: null, fan: [], exp: null, token: 0, grid: null, worn: 0, wornLine: null, calib: { sd: 1, su: 1 }, throws: [], cid: null, body: null, ballInfo: null, dirty: true, others: [], freshShot: null };
   const THROWS_KEY = "oilpattern3d.throws.v1", CALIB_KEY = "oilpattern3d.calib.v2";
   try { run.throws = JSON.parse(localStorage.getItem(THROWS_KEY) || "[]"); run.calib = JSON.parse(localStorage.getItem(CALIB_KEY) || "null") || run.calib; } catch (e) { /* private mode */ }
   const prefKey = () => `lab.bowler.${run.cid || "none"}`;
@@ -38,6 +48,8 @@
   function loadPrefs() {
     let p = null; try { p = JSON.parse(localStorage.getItem(prefKey()) || "null"); } catch (e) { /* ignore */ }
     Object.assign(S, DEF, p || {});
+    S.others = (Array.isArray(S.others) ? S.others : []).map((o) => ({ ...o }));
+    if (p && p.wear == null) S.wear = 0;
     const c = customer(); if (c && !p) S.hand = c.handedness === "left" ? "left" : "right";
   }
 
@@ -105,7 +117,7 @@
     drawSrMap(); drawAxisFig();
     $("bSkills").innerHTML = SKILLS.map(([v, l, s]) => `<button type="button" class="chip" data-skill="${v}" aria-pressed="${S.skill === v}">${l}<small>${s}</small></button>`).join("");
     $("bSurfs").innerHTML = SURFS.map(([v, l, s]) => `<button type="button" class="chip" data-surf="${v}" aria-pressed="${Math.abs(S.surf - v) < 1e-9}">${l}<small>${s}</small></button>`).join("");
-    $("bWears").innerHTML = WEARS.map(([v, l]) => `<button type="button" class="chip" data-wear="${v}" aria-pressed="${S.wear === v}">${l}</button>`).join("");
+    renderBowlers();
     // ball source
     const items = arsenal(), ps = PS();
     const opts = [["std", "標準のボール（RG・ディファレンシャルを入れる）"]];
@@ -187,19 +199,50 @@
     $("bSearch").disabled = true;
     let L = await linesOn(LA.state.grid, b, opt, my, "塗りたてのレーンでラインを探しています");
     if (!L) return;
-    if (S.wear > 0 && L.best.angle != null) {
-      $("bBusy").textContent = `${S.wear} 投した後のレーンを計算しています`;
-      await tick(); if (my !== run.token) return;
-      run.grid = BM.wear(LA.state.grid, { ...b, laydown: L.best.laydown, angle: L.best.angle }, S.wear, { err: opt.err, friction: opt.friction });
-      run.worn = S.wear; run.wornLine = { laydown: L.best.laydown, target: angleToTarget(L.best.laydown, L.best.angle) };
+    run.others = [];
+    if (shotsTotal() > 0) {
+      const g = await wearSession(L, b, opt, my);
+      if (!g) return;
+      run.grid = g; run.worn = shotsTotal();
       renderPatternMini();
-      L = await linesOn(run.grid, b, opt, my, `${S.wear} 投した後のレーンでラインを探しています`);
+      L = await linesOn(run.grid, b, opt, my, `${run.worn} 投した後のレーンでラインを探しています`);
       if (!L) return;
     }
     run.lines = L;
     $("bBusy").textContent = ""; $("bSearch").disabled = false;
     if (L.best.angle != null) { S.lay = L.best.laydown; S.tgt = +angleToTarget(L.best.laydown, L.best.angle).toFixed(1); savePrefs(); }
     simulate(true);
+  }
+  const shotsTotal = () => (S.wear || 0) + (S.others || []).reduce((a, o) => a + (o.shots || 0), 0);
+  /** Everyone's line on the fresh lane, then the shots in turn; returns the worn grid (null if cancelled). */
+  async function wearSession(L, b, opt, my) {
+    const fresh = LA.state.grid, list = [], drawn = [];
+    $("bBusy").textContent = "ほかの人のラインを決めています"; await tick();
+    if (S.wear > 0 && L.best.angle != null) list.push({ shot: { ...b, laydown: L.best.laydown, angle: L.best.angle, friction: opt.friction, err: opt.err }, shots: S.wear });
+    for (const [i, o] of (S.others || []).entries()) {
+      if (!(o.shots > 0)) continue;
+      const left = o.hand === "left", color = OTHER_COLORS[i % OTHER_COLORS.length];
+      if (o.type === "spare") {
+        for (const x of BM.spareShots(left, o.shots)) { list.push(x); drawn.push({ left, color, path: BM.simulate(fresh, x.shot, { path: true, friction: { ...x.shot.friction } }).path, label: "スペア" }); }
+        continue;
+      }
+      const t = TYPES[o.type] || TYPES.tweener, fr = frictionOf(run.calib.sd, run.calib.su);
+      const ob = { speed: t.speed, rpm: t.rpm, rotation: t.rotation, tilt: t.tilt, left, ball: { rg: 2.5, diff: 0.04, pinPap: 4.5 } };
+      let aim = null, lay = OTHER_LAY[o.type] || 18;
+      for (const d of [0, 4, -4, 8, -8]) { aim = BM.aimAt(fresh, { ...ob, laydown: lay + d }, { friction: fr, angleMax: 6 }); if (aim) { lay += d; break; } }
+      await tick(); if (my !== run.token) return null;
+      if (!aim) continue;
+      const shot = { ...ob, laydown: lay, angle: aim.a, friction: fr };
+      list.push({ shot, shots: o.shots });
+      drawn.push({ left, color, path: BM.simulate(fresh, shot, { path: true, friction: fr }).path, label: `${left ? "左" : "右"}・${(OTHER_TYPES.find((x) => x[0] === o.type) || [])[1] || ""}` });
+    }
+    run.others = drawn;
+    const order = BM.wearOrder(list), g = fresh.map((r) => Float64Array.from(r)), rng = BM.makeRng(20240611);
+    for (let n = 0; n < order.length; n++) {
+      if (n % 3 === 0) { $("bBusy").textContent = `キャリーダウンを計算しています（${n} / ${order.length} 投）`; await tick(); if (my !== run.token) return null; }
+      BM.wearShot(g, list[order[n]].shot, { err: opt.err }, rng);
+    }
+    return g;
   }
   function simulate(full) {
     if (!LA.state.grid) return;
@@ -208,6 +251,7 @@
     if (full) {
       run.fan = [-2, -1, 1, 2].map((k) => BM.simulate(g, { ...shot, angle: angle + k * e.angle }, opt));
       run.exp = BM.expectedStrike(g, shot, e, { friction: friction() });
+      run.freshShot = run.grid ? BM.simulate(LA.state.grid, shot, opt) : null;
     }
     renderOutputs(full);
   }
@@ -220,7 +264,10 @@
   function phases(r) {
     const P = r.path || [];
     const maxA = Math.max(1e-6, ...P.map((q) => q.acc || 0));
-    const hi = P.findIndex((q) => (q.acc || 0) > 0.25 * maxA);
+    // the hook starts where the side force stays above a quarter of its peak for the next 3 ft
+    // (a short grip on a dry spot in the heads is not the hook)
+    const thr = 0.25 * maxA, ok = P.map((q) => (q.acc || 0) > thr);
+    const hi = P.findIndex((q, i) => { if (!ok[i]) return false; for (let j = i; j < P.length && P[j].ft < q.ft + 3; j++) if (!ok[j]) return false; return true; });
     const hookFt = hi >= 0 ? P[hi].ft : null, rollFt = r.rollFt != null ? r.rollFt : null;
     const end = P.length ? P[P.length - 1].ft : 60;
     return { hookFt, rollFt, end };
@@ -244,13 +291,13 @@
       + fact(r.speedAtPins ? `${fmt(r.speedAtPins, 1)} mph` : "–", "ピンでの球速")
       + fact(run.lines ? `${fmt(run.lines.best.p * 100, 0)}%` : "…", `この条件でのベスト（出し ${run.lines ? run.lines.best.laydown : "–"} 枚目）`);
     $("phaseBar").innerHTML = phaseBar(ph);
-    drawBallTop(ph);
+    drawBallTop(ph); drawMu();
     drawLineBars();
     drawLane3D();
     $("bLay").value = S.lay; $("bTarget").value = S.tgt;
   }
   function phaseBar(ph) {
-    const end = Math.max(1, ph.end), seg = (a, b, cls, label, mean) => (b > a ? `<div class="ph ${cls}" style="flex:${(b - a).toFixed(2)}" title="${label}（${mean}）${fmt(a, 0)}–${fmt(b, 0)} ft"><b>${label}</b><span>${mean} ${fmt(a, 0)}–${fmt(b, 0)} ft</span></div>` : "");
+    const end = Math.max(1, ph.end), seg = (a, b, cls, label, mean) => (b > a ? `<div class="ph ${cls}" style="flex:${(b - a).toFixed(2)}" title="${label}（${mean}）${fmt(a, 0)}–${fmt(b, 0)} ft">${(b - a) / end < 0.12 ? "" : `<b>${label}</b><span>${mean} ${fmt(a, 0)}–${fmt(b, 0)} ft</span>`}</div>` : "");
     const h = ph.hookFt != null ? Math.min(ph.hookFt, end) : end, ro = ph.rollFt != null ? Math.min(ph.rollFt, end) : end;
     return seg(0, h, "skid", "スキッド", "滑る") + seg(h, ro, "hook", "フック", "曲がる") + seg(ro, end, "roll", "ロール", "転がる");
   }
@@ -291,11 +338,20 @@
   }
   function drawBallTop(ph) {
     const { svg, W, H, m, sx, sy } = geomTop(), narrow = W < 560;
-    const left = handNow() === "left", g = lane(), p = LA.current(), cells = [];
+    const left = handNow() === "left", g = lane(), g0 = LA.state.grid, p = LA.current(), cells = [];
+    const diff = S.topMode === "diff" && run.grid;
     for (let n = 1; n <= NB; n++) {
       const b = left ? n : NB + 1 - n;
-      for (let f = 0; f < NF; f++) { const u = g[b - 1][f]; if (u < 0.2) continue; cells.push(`<rect x="${sx(f).toFixed(1)}" y="${sy(n - 0.5).toFixed(1)}" width="${(sx(1) - sx(0) + 0.6).toFixed(1)}" height="${(sy(1.5) - sy(0.5) + 0.6).toFixed(1)}" fill="${LA.unitColor(u)}"/>`); }
+      for (let f = 0; f < NF; f++) {
+        let col;
+        if (diff) { const d = g[b - 1][f] - g0[b - 1][f]; if (Math.abs(d) < 0.3) continue; col = diffColor(d); }
+        else { const u = g[b - 1][f]; if (u < 0.2) continue; col = LA.unitColor(u); }
+        cells.push(`<rect x="${sx(f).toFixed(1)}" y="${sy(n - 0.5).toFixed(1)}" width="${(sx(1) - sx(0) + 0.6).toFixed(1)}" height="${(sy(1.5) - sy(0.5) + 0.6).toFixed(1)}" fill="${col}"/>`);
+      }
     }
+    // the others' lines (as drawn on the fresh lane), in the bowler's own board numbering of this view
+    const others = (run.grid ? run.others : []).map((o) => o.path ? `<polyline points="${o.path.map((x) => `${sx(x.ft).toFixed(1)},${sy(o.left === left ? x.board : NB + 1 - x.board).toFixed(1)}`).join(" ")}" fill="none" stroke="${o.color}" stroke-opacity=".8" stroke-width="1.6"/>` : "").join("");
+    const legend = diff ? `<g class="dlegend">${[-40, -20, -5, 5, 20].map((d, i) => `<rect x="${W - m.r - 250 + i * 36}" y="4" width="34" height="10" fill="${diffColor(d)}"/><text x="${W - m.r - 250 + i * 36 + 17}" y="26" text-anchor="middle">${d > 0 ? "+" : ""}${d}</text>`).join("")}<text x="${W - m.r - 256}" y="13" text-anchor="end">units</text></g>` : "";
     const r = run.shot, P = r && r.path ? r.path : [];
     const seg = (a, b, col) => { const q = P.filter((x) => x.ft >= a - 0.3 && x.ft <= b + 0.3); return q.length > 1 ? `<polyline points="${q.map((x) => `${sx(x.ft).toFixed(1)},${sy(x.board).toFixed(1)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"/>` : ""; };
     const fan = run.fan.map((f) => (f.path ? `<polyline points="${f.path.map((x) => `${sx(x.ft).toFixed(1)},${sy(x.board).toFixed(1)}`).join(" ")}" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1" stroke-dasharray="2 3"/>` : "")).join("");
@@ -311,10 +367,47 @@
       + (p ? `<line x1="${sx(p.distance)}" x2="${sx(p.distance)}" y1="${m.t}" y2="${H - m.b}" stroke="#ff4d5e" stroke-dasharray="4 3"/><text x="${sx(p.distance) - 4}" y="${H - m.b - 6}" text-anchor="end" class="warnT">油の終わり ${p.distance} ft</text>` : "")
       + `<circle cx="${sx(60)}" cy="${sy(20)}" r="4" fill="#fff"/>` + (narrow ? "" : `<text x="${sx(60) - 6}" y="${sy(20) + 18}" text-anchor="end">ヘッドピン</text>`)
       + `<line x1="${sx(0)}" y1="${sy(S.lay)}" x2="${sx(aimEnd)}" y2="${sy(aimB)}" stroke="#fff" stroke-opacity=".55" stroke-dasharray="6 4"/>`
-      + fan + seg(0, h, "#ffb347") + seg(h, ro, "#ff7a3d") + seg(ro, 60, "#ff3355")
+      + others + fan + seg(0, h, "#ffb347") + seg(h, ro, "#ff7a3d") + seg(ro, 60, "#ff3355")
       + (r ? `<circle cx="${sx(r.breakpoint.ft)}" cy="${sy(r.breakpoint.board)}" r="6" fill="none" stroke="#fff" stroke-width="2"/>` + (narrow ? "" : `<text x="${sx(r.breakpoint.ft)}" y="${sy(r.breakpoint.board) - 10}" text-anchor="middle">ブレイクポイント</text>`) : "")
       + handle(sx(15), sy(S.tgt), "d", narrow ? `${fmt(S.tgt, 1)}` : `スパット ${fmt(S.tgt, 1)}`, "tgt") + handle(sx(0) + 2, sy(S.lay), "c", narrow ? `出し ${fmt(S.lay, 1)}` : `出し ${fmt(S.lay, 1)} 枚目`, "lay")
-      + xt + yt + `<text x="${m.l}" y="14">${narrow ? `真上から（上＝${left ? "左" : "右"}ガター）・${run.worn ? `${run.worn} 投後` : "塗りたて"}` : `真上から見たレーン（上が${left ? "左" : "右"}ガター＝1 枚目）。${run.worn ? `油は ${run.worn} 投した後` : "油は塗りたて"}`}</text>`;
+      + xt + yt + legend + `<text x="${m.l}" y="14">${diff ? (narrow ? `${run.worn} 投で増えた（青）・減った（赤）油` : `${run.worn} 投で増えた油（青）と減った油（赤）。細い線＝ほかの人のライン`) : narrow ? `真上から（上＝${left ? "左" : "右"}ガター）・${run.worn ? `${run.worn} 投後` : "塗りたて"}` : `真上から見たレーン（上が${left ? "左" : "右"}ガター＝1 枚目）。${run.worn ? `油は ${run.worn} 投した後` : "油は塗りたて"}`}</text>`;
+    $("bTopMode").hidden = !run.grid;
+  }
+  /** Blue = oil laid down by the balls, red = oil taken away (units). */
+  function diffColor(d) {
+    const t = Math.min(1, Math.abs(d) / 40), a = (0.35 + 0.65 * t).toFixed(2);
+    return d > 0 ? `rgba(70,160,255,${a})` : `rgba(255,80,90,${a})`;
+  }
+  /** Friction coefficient along the shot (lane-sim μ at the contact), fresh lane vs worn lane. */
+  function drawMu() {
+    const svg = $("bMu"), W = svg.clientWidth || 700, H = svg.clientHeight || 150, m = { l: 40, r: 10, t: 22, b: 22 };
+    const r = run.shot, P = r && r.path ? r.path.filter((q) => q.ft <= 60 && q.mu != null) : [];
+    if (!P.length) { svg.innerHTML = ""; $("bMuNote").textContent = ""; return; }
+    const F = run.freshShot && run.freshShot.path ? run.freshShot.path.filter((q) => q.ft <= 60 && q.mu != null) : [];
+    const top = 0.22, sx = (f) => m.l + f / 60 * (W - m.l - m.r), sy = (u) => H - m.b - Math.min(u, top) / top * (H - m.t - m.b);
+    const poly = (Q, col, w, dash) => `<polyline points="${Q.map((q) => `${sx(q.ft).toFixed(1)},${sy(q.mu).toFixed(1)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
+    const p = LA.current();
+    const yt = [0, 0.05, 0.1, 0.15, 0.2].map((u) => `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(u)}" y2="${sy(u)}" stroke="#303846"/><text x="${m.l - 6}" y="${sy(u) + 4}" text-anchor="end">${u.toFixed(2)}</text>`).join("");
+    const xt = [0, 10, 20, 30, 40, 50, 60].map((f) => `<text x="${sx(f)}" y="${H - 6}" text-anchor="${f === 60 ? "end" : f === 0 ? "start" : "middle"}">${f} ft</text>`).join("");
+    const end = p ? `<line x1="${sx(p.distance)}" x2="${sx(p.distance)}" y1="${m.t}" y2="${H - m.b}" stroke="#ff4d5e" stroke-dasharray="4 3"/>` : "";
+    const ph = phases(r), hk = ph.hookFt != null ? `<line x1="${sx(ph.hookFt)}" x2="${sx(ph.hookFt)}" y1="${m.t}" y2="${H - m.b}" stroke="#ff7a3d" stroke-opacity=".7"/>` : "";
+    const lg = F.length ? `<line x1="${W - m.r - 230}" x2="${W - m.r - 210}" y1="10" y2="10" stroke="#9aa5b4" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${W - m.r - 206}" y="14">塗りたて</text><line x1="${W - m.r - 140}" x2="${W - m.r - 120}" y1="10" y2="10" stroke="#ffb347" stroke-width="2.5"/><text x="${W - m.r - 116}" y="14">${run.worn} 投後</text>` : "";
+    const narrow = W < 560;
+    svg.innerHTML = yt + xt + end + hk + (F.length ? poly(F, "#9aa5b4", 1.5, "4 3") : "") + poly(P, "#ffb347", 2.5) + lg + (narrow && F.length ? "" : `<text x="${m.l}" y="14">μ（0.20＝乾いた板、0.04 前後＝油の上）</text>`);
+    // skid length: where the ball starts to hook, fresh vs worn
+    let note = "縦の橙線＝曲がり始め。油の終わりの赤線より先で μ が下がっていれば、運ばれた油の上を滑っています。";
+    if (F.length) {
+      const back = (Q) => { const q = Q.filter((x) => p && x.ft > p.distance && x.ft < 58); return q.length ? q.reduce((a, x) => a + x.mu, 0) / q.length : null; };
+      const a = back(F), b = back(P), ph0 = phases(run.freshShot);
+      const peak = (Q) => Math.max(0, ...Q.filter((x) => x.ft < 25).map((x) => x.mu));
+      const fa = peak(F), fb = peak(P);
+      if (a != null && b != null) note = `実線＝${run.worn} 投後、点線＝同じラインを塗りたてで投げた場合。`
+        + `油の終わりより先の平均 μ ${a.toFixed(3)} → ${b.toFixed(3)}：運ばれた油（キャリーダウン）の上で滑り、奥での曲がりが弱まります。`
+        + (fb > fa + 0.02 ? `手前 25 ft までの最大 μ ${fa.toFixed(3)} → ${fb.toFixed(3)}：前の油が削れた所で早めに転がり始めます。` : "")
+        + (ph0.hookFt != null && ph.hookFt != null ? `曲がり始め ${ph0.hookFt.toFixed(1)} ft → ${ph.hookFt.toFixed(1)} ft。` : "")
+        + " 縦の橙線＝曲がり始め、赤の点線＝油の終わり。";
+    }
+    $("bMuNote").textContent = note;
   }
   {
     // dragging the laydown / target handles (only the main shot while dragging; the rest on release)
@@ -450,7 +543,48 @@
   }
   $("bSkills").addEventListener("click", (e) => { const b = e.target.closest("[data-skill]"); if (!b) return; S.skill = b.dataset.skill; renderInputs(); researchSoon(); });
   $("bSurfs").addEventListener("click", (e) => { const b = e.target.closest("[data-surf]"); if (!b) return; S.surf = Number(b.dataset.surf); renderInputs(); researchSoon(); });
-  $("bWears").addEventListener("click", (e) => { const b = e.target.closest("[data-wear]"); if (!b) return; S.wear = Number(b.dataset.wear); renderInputs(); researchSoon(); });
+  // ---------- bowlers on this lane ----------
+  function renderBowlers() {
+    const sameAs = (p) => p.wear === S.wear && JSON.stringify(p.others) === JSON.stringify((S.others || []).map(({ hand, type, shots }) => ({ hand, type, shots })));
+    $("bPresets").innerHTML = PRESETS.map(([k, l, p]) => `<button type="button" class="chip" data-preset="${k}" aria-pressed="${sameAs(p)}">${l}</button>`).join("");
+    const me = `<div class="brow me"><span class="bdot" style="background:#ff7a3d"></span><b>自分</b><span class="bmeta">${handNow() === "left" ? "左" : "右"}・A と B の設定</span>`
+      + `<label class="shots">投数<input type="number" inputmode="numeric" min="0" max="200" step="5" data-k="wear" value="${S.wear || 0}"></label></div>`;
+    const rows = (S.others || []).map((o, i) => `<div class="brow" data-i="${i}"><span class="bdot" style="background:${OTHER_COLORS[i % OTHER_COLORS.length]}"></span>`
+      + `<div class="seg mini" role="group" aria-label="利き手"><button type="button" data-oh="right" aria-pressed="${o.hand !== "left"}">右</button><button type="button" data-oh="left" aria-pressed="${o.hand === "left"}">左</button></div>`
+      + `<select data-ot aria-label="タイプ">${OTHER_TYPES.map(([k, l]) => `<option value="${k}"${o.type === k ? " selected" : ""}>${l}</option>`).join("")}</select>`
+      + `<label class="shots">投数<input type="number" inputmode="numeric" min="0" max="200" step="5" data-os value="${o.shots || 0}"></label>`
+      + `<button type="button" class="btn small" data-odel aria-label="この人を外す">×</button></div>`).join("");
+    $("bBowlers").innerHTML = me + rows;
+    const n = shotsTotal();
+    $("bShotsTotal").textContent = n ? `合計 ${n} 投` : "塗りたてのレーン";
+  }
+  $("bPresets").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-preset]"); if (!b) return;
+    const p = PRESETS.find((x) => x[0] === b.dataset.preset)[2];
+    S.wear = p.wear; S.others = p.others.map((o) => ({ ...o }));
+    renderBowlers(); researchSoon();
+  });
+  $("bAddBowler").addEventListener("click", () => { S.others = [...(S.others || []), { hand: "right", type: "tweener", shots: 30 }]; renderBowlers(); researchSoon(); });
+  $("bBowlers").addEventListener("click", (e) => {
+    const row = e.target.closest(".brow[data-i]"); if (!row) return;
+    const o = S.others[+row.dataset.i];
+    const h = e.target.closest("[data-oh]");
+    if (h) { o.hand = h.dataset.oh; renderBowlers(); researchSoon(); }
+    if (e.target.closest("[data-odel]")) { S.others.splice(+row.dataset.i, 1); renderBowlers(); researchSoon(); }
+  });
+  $("bBowlers").addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.dataset.k === "wear") S.wear = Math.max(0, Math.min(200, Math.round(+t.value || 0)));
+    const row = t.closest(".brow[data-i]");
+    if (row) { const o = S.others[+row.dataset.i]; if (t.matches("[data-ot]")) o.type = t.value; if (t.matches("[data-os]")) o.shots = Math.max(0, Math.min(200, Math.round(+t.value || 0))); }
+    renderBowlers(); researchSoon();
+  });
+  $("bTopMode").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-topmode]"); if (!b) return;
+    S.topMode = b.dataset.topmode; savePrefs();
+    document.querySelectorAll("#bTopMode [data-topmode]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.topmode === S.topMode)));
+    if (run.shot) drawBallTop(phases(run.shot));
+  });
   $("bBall").addEventListener("change", () => {
     S.ball = $("bBall").value; resolveBall();
     if (run.ballInfo && run.ballInfo.cover && SURF_OF_COVER[run.ballInfo.cover]) S.surf = SURF_OF_COVER[run.ballInfo.cover];
