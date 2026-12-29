@@ -1,0 +1,8 @@
+{
+  "name": "drilllayout-3dmodel",
+  "private": true,
+  "description": "Dual Angle bowling-ball layout geometry and 3D visualization",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
