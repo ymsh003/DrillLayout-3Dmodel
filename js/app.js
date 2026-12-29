@@ -935,32 +935,24 @@
   buildFields($("#physicsFields"), FIELDS.physics);
   document.querySelectorAll("select[data-bind]").forEach(sel => sel.addEventListener("change", () => set(sel.dataset.bind, sel.dataset.num ? +sel.value : sel.value)));
 
-  // pointer: trackball
-  let drag = null;
-  canvas.addEventListener("pointerdown", e => {
-    drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); canvas.classList.add("dragging");
-    anim = null;
+  // touch and mouse (js/gestures.js): one finger turns the ball like a trackball, the surface under the finger
+  // following it; two fingers pinch to zoom; a double tap goes back to the whole ball
+  window.Gestures.attach(canvas, {
+    onStart: () => { anim = null; canvas.classList.add("dragging"); },
+    onEnd: () => canvas.classList.remove("dragging"),
+    onDrag: (dx, dy) => {
+      const rPx = Math.min(canvas.clientWidth, canvas.clientHeight) / 10.2 * 4.25 * zoom;   // the ball's radius on screen
+      const a = Math.hypot(dx, dy) / Math.max(40, rPx);
+      if (a < 1e-6) return;
+      currentView = "free";
+      document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", "false"));
+      cam = mat.ortho(mat.mul(mat.axisAngle(normalize([dy, dx, 0]), a), cam));
+      requestDraw();
+    },
+    onPinch: (k) => { zoom = Math.min(2.6, Math.max(.6, zoom * k)); requestDraw(); },
+    onDoubleTap: () => { zoom = 1; setView("home"); const g = $("#btnViewGrip"); if (g) g.textContent = "グリップ側から"; }
   });
-  canvas.addEventListener("pointermove", e => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    drag = { x: e.clientX, y: e.clientY };
-    const a = Math.hypot(dx, dy) * 0.008;
-    if (a < 1e-6) return;
-    currentView = "free";
-    document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", "false"));
-    cam = mat.ortho(mat.mul(mat.axisAngle(normalize([dy, dx, 0]), a), cam));
-    requestDraw();
-  });
-  const endDrag = () => { drag = null; canvas.classList.remove("dragging"); };
-  canvas.addEventListener("pointerup", endDrag);
-  canvas.addEventListener("pointercancel", endDrag);
-  canvas.addEventListener("wheel", e => {
-    e.preventDefault();
-    zoom = Math.min(2.6, Math.max(.6, zoom * Math.exp(-e.deltaY * 0.0015)));
-    requestDraw();
-  }, { passive: false });
-  canvas.addEventListener("dblclick", () => { zoom = 1; setView("home"); });
+  window.Gestures.hint(canvas, "ball3d", "なぞって回転・2 本指で拡大・ダブルタップで元に戻す", "ドラッグで回転・ホイールで拡大・ダブルクリックで元に戻す");
   const vg = $("#btnViewGrip");
   if (vg) vg.addEventListener("click", () => { const g = currentView !== "grip"; setView(g ? "grip" : "home"); vg.textContent = g ? "全体を見る" : "グリップ側から"; });
   window.addEventListener("keydown", e => {

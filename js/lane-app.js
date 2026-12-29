@@ -193,7 +193,7 @@ function importPattern(text, opts) {
     b1: pick(/^(stop|end|終了|to)(board|板|ボード)?$|^(stopboard|endboard|終了板|終了ボード)$/)
   };
   if (col.b0 < 0 || col.b1 < 0) throw new Error("開始板・終了板の列が見つかりません（列名の例：start, stop / 開始板, 終了板）");
-  if (col.dir < 0) notes.push("方向の列が無いため、すべて前進としました。");
+  if (col.dir < 0) notes.push("方向の列が無いため、すべてフォワードとしました。");
   if (col.loads < 0) notes.push("ロード数の列が無いため 1 としました。");
   if (col.ul < 0) notes.push("µL の列が無いため 50 µL としました。");
   const loads = [];
@@ -211,12 +211,12 @@ function importPattern(text, opts) {
       const span = (k) => (k * 1.68 * sp) / 12;                 // one pass ≈ 1.68 s (Kegel)
       if (dir === "F") { d0 = fpos; d1 = fpos + span(firstF ? Math.max(0, n - 1) : n); fpos = d1; firstF = false; }
       else if (Number.isFinite(d0)) d1 = Math.max(0, d0 - span(n));
-      else throw new Error(`${i + 2} 行目：後退のロードには開始 ft が必要です`);
+      else throw new Error(`${i + 2} 行目：リバースのロードには開始 ft が必要です`);
     } else if (dir === "F") firstF = false;
     loads.push({ dir, b0: Math.min(b0, b1), b1: Math.max(b0, b1), loads: n, ul, d0: Math.min(d0, d1), d1: Math.max(d0, d1), speed: Number.isFinite(sp) ? sp : null });
   });
   if (!loads.length) throw new Error("ロードの行がありません");
-  if (col.d0 < 0 || col.d1 < 0) notes.push("開始／終了 ft の列が無いため、速度から距離を計算しました（1 往復 1.68 秒）。");
+  if (col.d0 < 0 || col.d1 < 0) notes.push("開始／終了 ft の列が無いため、速度から距離を計算しました（1 パス 1.68 秒）。");
   const distance = Math.min(NF, opts.distance || firstNum(distCol) || Math.ceil(Math.max(...loads.map((l) => l.d1))));
   if (!opts.distance && distCol < 0) notes.push(`パターン長の列が無いため、最後の塗布終端（${distance} ft）としました。上の欄で指定できます。`);
   const rbd = Math.min(distance, firstNum(rbdCol) || distance);
@@ -471,7 +471,7 @@ function drawLengthChart(st, D) {
 function renderLoads() {
   const p = state.pattern;
   $("loads").innerHTML = `<tr><th>#</th><th>方向</th><th>板</th><th>ロード</th><th>µL</th><th>開始 ft</th><th>終了 ft</th><th>量 mL</th></tr>`
-    + p.loads.map((l, i) => `<tr><td>${i + 1}</td><td>${l.dir === "F" ? "前進" : "後退"}</td><td>${boardLabel(l.b0)} – ${boardLabel(l.b1)}</td><td>${l.loads}</td><td>${fmt(l.ul, 1)}</td><td>${fmt(l.d0, 2)}</td><td>${fmt(l.d1, 2)}</td><td>${fmt(l.loads * l.ul * (l.b1 - l.b0 + 1) / 1000, 2)}</td></tr>`).join("");
+    + p.loads.map((l, i) => `<tr><td>${i + 1}</td><td>${l.dir === "F" ? "フォワード" : "リバース"}</td><td>${boardLabel(l.b0)} – ${boardLabel(l.b1)}</td><td>${l.loads}</td><td>${fmt(l.ul, 1)}</td><td>${fmt(l.d0, 2)}</td><td>${fmt(l.d1, 2)}</td><td>${fmt(l.loads * l.ul * (l.b1 - l.b0 + 1) / 1000, 2)}</td></tr>`).join("");
   $("source").innerHTML = `出典: ${p.source || "–"}${p.url ? ` — <a href="${p.url}" target="_blank" rel="noopener" style="color:var(--accent)">${p.url}</a>` : ""}`;
 }
 
@@ -825,10 +825,10 @@ function setPattern(p, key = null) {
   const chip = (v, l) => `<span class="stat"><b>${v}</b><small>${l}</small></span>`;
   $("pStats").innerHTML = chip(`${p.distance} ft`, "パターン長") + chip(`${fmt(st.ml, 1)} mL`, "総量")
     + chip(ratioText(st.ratio), "レシオ（センター÷外側）") + chip(`${fmt(ev.score, 0)}`, `難易度スコア：${esc(ev.category.label)}`)
-    + chip(p.machine === "brunswick" ? "Brunswick" : "Kegel", "機械");
+    + chip(p.machine === "brunswick" ? "Brunswick" : "Kegel", "マシン");
   $("pDel").hidden = !(key && key.startsWith("sv:"));
   const L = LEVELS;
-  $("legend").innerHTML = `<span><span class="sw" style="background:rgb(${L.bufferColor})"></span>ブラシで薄く伸びた油（3 units 未満）</span>`
+  $("legend").innerHTML = `<span><span class="sw" style="background:rgb(${L.bufferColor})"></span>ブラシで薄く伸びたオイル（3 units 未満）</span>`
     + L.colors.map((c, i) => `<span><span class="sw" style="background:rgb(${c})"></span>${L.th[i]}${L.th[i + 1] ? `–${L.th[i + 1]}` : " 以上"} units</span>`).join("");
   drawLaneView(); renderZones(); renderLength(); renderLoads();
   markGallery();
@@ -842,7 +842,7 @@ const libPattern = (e) => { if (!e.brunswick) return fromLibrary(e); const q = p
 // ---------- pattern gallery ----------
 const GROUPS = [["all", "すべて"], ["saved", "保存した"], ["PBA", "PBA"], ["PWBA", "PWBA"], ["USBC", "USBC"], ["USOPEN", "U.S. Open"], ["JG", "Junior Gold"], ["JPBA", "JPBA"], ["other", "その他"]];
 const LENS = [["all", "すべての長さ", 0, 99], ["short", "短い（〜37 ft）", 0, 37.99], ["mid", "中間（38〜42 ft）", 38, 42.99], ["long", "長い（43 ft〜）", 43, 99]];
-const SORTS = [["name", "名前順"], ["len", "短い順"], ["lenD", "長い順"], ["ml", "油の多い順"], ["ratio", "レシオの高い順"]];
+const SORTS = [["name", "名前順"], ["len", "短い順"], ["lenD", "長い順"], ["ml", "オイルの多い順"], ["ratio", "レシオの高い順"]];
 function groupOf(e) {
   const n = e.name, id = e.id || "";
   if (id.startsWith("jpba:") || /JPBA/.test(n)) return "JPBA";
@@ -944,7 +944,7 @@ function setMode(m) {
 document.querySelectorAll("#wsLane [data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
 // ---------- manual input ----------
 const editor = { rows: [] };
-const DIR_OPTS = (d) => `<option value="F"${d === "F" ? " selected" : ""}>前進</option><option value="R"${d === "R" ? " selected" : ""}>後退</option>`;
+const DIR_OPTS = (d) => `<option value="F"${d === "F" ? " selected" : ""}>フォワード</option><option value="R"${d === "R" ? " selected" : ""}>リバース</option>`;
 function renderEditor() {
   const cols = [["b0", "開始板", 3], ["b1", "終了板", 3], ["loads", "ロード", 3], ["ul", "µL", 4], ["d0", "開始 ft", 5], ["d1", "終了 ft", 5]];
   $("editor").innerHTML = `<tr><th>方向</th>${cols.map((c) => `<th>${c[1]}</th>`).join("")}<th></th></tr>`
@@ -968,7 +968,7 @@ function applyEditor() {
     if (!b0 || !b1 || !(n >= 0) || !(ul >= 0) || !Number.isFinite(d0) || !Number.isFinite(d1)) { errs.push(`${i + 1} 行目`); return; }
     loads.push({ dir: r.dir, b0: Math.min(b0, b1), b1: Math.max(b0, b1), loads: n, ul, d0: Math.min(d0, d1), d1: Math.max(d0, d1), speed: null });
   });
-  if (errs.length) $("mErr").textContent = `入力が不正なため無視した行: ${errs.join("、")}`;
+  if (errs.length) $("mErr").textContent = `読み取れず無視した行：${errs.join("、")}`;
   const dist = Number($("mDist").value) || Math.ceil(Math.max(1, ...loads.map((l) => l.d1)));
   const rbd = Number($("mRbd").value) || dist;
   setPattern({ name: $("mName").value || "自作パターン", source: "手入力", url: "", distance: Math.min(dist, NF), reverseBrushDrop: Math.min(rbd, dist), machine: $("mMachine").value, loads });
@@ -1134,22 +1134,28 @@ $("file").addEventListener("change", (e) => readFile(e.target.files[0]));
   d.addEventListener("dragleave", () => d.classList.remove("over"));
   d.addEventListener("drop", (e) => { e.preventDefault(); d.classList.remove("over"); readFile(e.dataTransfer.files[0]); });
 }
-function laneControls(cv, getView, draw) {
-  let d = null;
-  cv.addEventListener("pointerdown", (e) => { const v = getView(); d = { x: e.clientX, y: e.clientY, yaw: v.yaw, pitch: v.pitch }; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener("pointermove", (e) => {
-    if (!d) return;
-    const v = getView();
-    v.yaw = Math.max(-1.3, Math.min(1.3, d.yaw + (e.clientX - d.x) * 0.005));
-    v.pitch = Math.max(0.02, Math.min(1.54, d.pitch + (e.clientY - d.y) * 0.004));
-    draw();
+// touch: a sideways swipe turns the lane and an up-down swipe still scrolls the page (touch-action: pan-y);
+// two fingers tilt (move together) and zoom (pinch). Mouse: drag turns and tilts, the wheel zooms. Double tap: back to the start view.
+function laneControls(cv, getView, draw, reset) {
+  const clampV = (v) => { v.yaw = Math.max(-1.3, Math.min(1.3, v.yaw)); v.pitch = Math.max(0.04, Math.min(1.54, v.pitch)); v.dist = Math.max(8, Math.min(120, v.dist)); };
+  window.Gestures.attach(cv, {
+    onStart: () => cv.classList.add("dragging"),
+    onEnd: () => cv.classList.remove("dragging"),
+    onDrag: (dx, dy, e) => { const v = getView(); v.yaw += dx * 0.005; if (e.pointerType !== "touch") v.pitch += dy * 0.004; clampV(v); draw(); },
+    onTwoDrag: (dx, dy) => { const v = getView(); v.pitch += dy * 0.006; clampV(v); draw(); },
+    onPinch: (k) => { const v = getView(); v.dist /= k; clampV(v); draw(); },
+    onDoubleTap: () => { if (reset) { reset(); draw(); } }
   });
-  const end = () => { d = null; };
-  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
-  cv.addEventListener("wheel", (e) => { e.preventDefault(); const v = getView(); v.dist = Math.max(8, Math.min(120, v.dist * Math.exp(e.deltaY * 0.0012))); draw(); }, { passive: false });
+  window.Gestures.hint(cv, "lane3d", "左右になぞって回転・2 本指で傾き／拡大・ダブルタップで元に戻す", "ドラッグで回転・ホイールで拡大・ダブルクリックで元に戻す");
 }
-document.querySelectorAll("#wsLane [data-lview]").forEach((b) => b.addEventListener("click", () => { state.lane = { ...VIEWS[b.dataset.lview] }; drawLaneView(); }));
-laneControls($("laneView"), () => state.lane, redraw);
+document.querySelectorAll("#wsLane [data-lview]").forEach((b, i, all) => {
+  if (!i) b.setAttribute("aria-pressed", "true");
+  b.addEventListener("click", () => { all.forEach((x) => x.setAttribute("aria-pressed", String(x === b))); state.lane = { ...VIEWS[b.dataset.lview] }; drawLaneView(); });
+});
+laneControls($("laneView"), () => state.lane, redraw, () => {
+  const b = document.querySelector('#wsLane [data-lview][aria-pressed="true"]');
+  state.lane = { ...VIEWS[b ? b.dataset.lview : "bowler"] };
+});
 let resizeTimer = 0;
 window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (state.pattern) { drawLaneView(); renderLength(); } }, 120); });
 store.init();

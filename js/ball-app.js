@@ -18,9 +18,9 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   const TYPES = {
-    stroker: { ...BM.BOWLERS.stroker, note: "回転が少なく、まっすぐ寄り" },
-    tweener: { ...BM.BOWLERS.tweener, note: "中くらいの回転" },
-    cranker: { ...BM.BOWLERS.cranker, note: "回転が多く、大きく曲げる" }
+    stroker: { ...BM.BOWLERS.stroker, note: "回転少なめ・直線的" },
+    tweener: { ...BM.BOWLERS.tweener, note: "回転と球速のバランス型" },
+    cranker: { ...BM.BOWLERS.cranker, note: "高回転で大きく曲げる" }
   };
   const SKILLS = [["0.2,0.2", "プロ", "±0.2°"], ["0.3,0.3", "上級", "±0.3°"], ["0.6,0.5", "中級", "±0.6°"], ["1,0.8", "初級", "±1.0°"]];
   const SURFS = [[0.24, "強い", "ダルのソリッド"], [0.2, "標準", "リアクティブ"], [0.16, "弱い", "ポリッシュ・ウレタン"], [0.1, "とても弱い", "プラスチック"]];
@@ -28,7 +28,7 @@
   const OTHER_TYPES = [["stroker", "ストローカー"], ["tweener", "トゥイナー"], ["cranker", "クランカー"], ["spare", "スペア（プラスチック）"]];
   const OTHER_LAY = { stroker: 12, tweener: 18, cranker: 25 };       // usual laydown (boards from the bowler's gutter) to start the aim from
   const PRESETS = [
-    ["fresh", "塗りたて", { wear: 0, others: [] }],
+    ["fresh", "メンテ直後", { wear: 0, others: [] }],
     ["me", "自分だけ 30 投", { wear: 30, others: [] }],
     ["r3", "右投げ 3 人", { wear: 30, others: [{ hand: "right", type: "stroker", shots: 30 }, { hand: "right", type: "cranker", shots: 30 }] }],
     ["mix", "右 2 人＋左 1 人", { wear: 30, others: [{ hand: "right", type: "tweener", shots: 30 }, { hand: "left", type: "tweener", shots: 30 }] }],
@@ -102,8 +102,8 @@
   function renderWho() {
     const c = customer(), ps = PS();
     $("bWho").innerHTML = c
-      ? `<b>${esc(window.ProStore.displayName(c) || "（氏名未入力）")} 様</b><span>${c.handedness === "left" ? "左投げ" : "右投げ"}・お客様・ドリルで選んだ人</span>`
-      : `<b>お客様を選んでいません</b><span>値を入れて試せます。お客様・ドリルで人を選ぶと、その人のボールを使えます。</span>`;
+      ? `<b>${esc(window.ProStore.displayName(c) || "（氏名未入力）")} 様</b><span>${c.handedness === "left" ? "左投げ" : "右投げ"}</span>`
+      : `<b>お客様を選んでいません</b><span>このまま値を入れて試せます。お客様を選ぶと、そのお客様のボールで計算します。</span>`;
   }
   function renderInputs() {
     renderWho();
@@ -120,7 +120,7 @@
     renderBowlers();
     // ball source
     const items = arsenal(), ps = PS();
-    const opts = [["std", "標準のボール（RG・ディファレンシャルを入れる）"]];
+    const opts = [["std", "RG・ディファレンシャルを入力"]];
     if (window.DesignerAPI && window.DesignerAPI.getModel()) opts.push(["model", "モデル画面で表示中のボール（ドリル後）"]);
     for (const it of items) { const b = ps.store.resolveBall(it); opts.push([`item:${it.id}`, `${ballName(b)}（${window.ProStore.ITEM_STATUS[it.status] || ""}・ドリル後）`]); }
     $("bBall").innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
@@ -131,7 +131,7 @@
     if (bi) {
       $("bBallCard").innerHTML = `<b>${esc(bi.name)}</b>${bi.status ? `<small>${esc(bi.status)}</small>` : ""}
         <dl><dt>レイアウト</dt><dd>${esc(bi.layout)}</dd><dt>RG（ドリル後）</dt><dd>${fmt(bi.rg, 3)}</dd><dt>ディファレンシャル</dt><dd>${fmt(bi.diff, 3)}</dd><dt>穴で減った重さ</dt><dd>${fmt(bi.removed, 2)} oz</dd></dl>
-        <p class="note">穴をあけた後の慣性（3 軸すべて）と重心のずれをそのまま使って計算します。</p>`;
+        <p class="note">ドリル後の慣性（3 軸）と重心のずれで計算します。</p>`;
     }
     drawScale("bRgS", S.rg, 2.46, 2.70, "早く転がり出す", "長く滑る");
     drawScale("bDiffS", S.diff, 0, 0.06, "フレア小・曲がり小", "フレア大・曲がり大");
@@ -197,7 +197,7 @@
     const my = ++run.token, b = bowler(), opt = { friction: friction(), err: err(), angleMax: 6 };
     run.grid = null; run.worn = 0; run.lines = null; drawLineBars();
     $("bSearch").disabled = true;
-    let L = await linesOn(LA.state.grid, b, opt, my, "塗りたてのレーンでラインを探しています");
+    let L = await linesOn(LA.state.grid, b, opt, my, "メンテ直後のレーンでラインを探しています");
     if (!L) return;
     run.others = [];
     if (shotsTotal() > 0) {
@@ -205,7 +205,7 @@
       if (!g) return;
       run.grid = g; run.worn = shotsTotal();
       renderPatternMini();
-      L = await linesOn(run.grid, b, opt, my, `${run.worn} 投した後のレーンでラインを探しています`);
+      L = await linesOn(run.grid, b, opt, my, `${run.worn} 投後のレーンでラインを探しています`);
       if (!L) return;
     }
     run.lines = L;
@@ -217,7 +217,7 @@
   /** Everyone's line on the fresh lane, then the shots in turn; returns the worn grid (null if cancelled). */
   async function wearSession(L, b, opt, my) {
     const fresh = LA.state.grid, list = [], drawn = [];
-    $("bBusy").textContent = "ほかの人のラインを決めています"; await tick();
+    $("bBusy").textContent = "ほかのボウラーのラインを計算しています"; await tick();
     if (S.wear > 0 && L.best.angle != null) list.push({ shot: { ...b, laydown: L.best.laydown, angle: L.best.angle, friction: opt.friction, err: opt.err }, shots: S.wear });
     for (const [i, o] of (S.others || []).entries()) {
       if (!(o.shots > 0)) continue;
@@ -281,15 +281,15 @@
     $("kStrike").innerHTML = `<svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="${R}" fill="none" stroke="#2a323d" stroke-width="12"/>`
       + `<circle cx="55" cy="55" r="${R}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 55 55)"/>`
       + `<text x="55" y="62" text-anchor="middle" class="big">${r.gutter ? "–" : fmt(p * 100, 0) + "%"}</text></svg>`
-      + `<div><b>期待ストライク率</b><span>${r.gutter ? "ガターになります" : `ばらつき込み（なしなら ${fmt(r.strike * 100, 0)}%）`}</span></div>`;
+      + `<div><b>期待ストライク率</b><span>${r.gutter ? "ガター" : `ばらつき込み<br>なしなら ${fmt(r.strike * 100, 0)}%`}</span></div>`;
     drawPocket(r, left);
     drawEntryGauge(r);
     const ph = phases(r);
     const fact = (v, l) => `<div class="fact"><b>${v}</b><span>${l}</span></div>`;
-    $("kFacts").innerHTML = fact(`${fmt(r.breakpoint.board, 1)} 枚目`, `ブレイクポイント（${fmt(r.breakpoint.ft, 0)} ft で一番外）`)
-      + fact(r.gutter || r.hookBoards == null ? "–" : `${fmt(r.hookBoards, 1)} 枚`, "フック量（ブレイクポイントからピンまで戻る板数）")
-      + fact(r.speedAtPins ? `${fmt(r.speedAtPins, 1)} mph` : "–", "ピンでの球速")
-      + fact(run.lines ? `${fmt(run.lines.best.p * 100, 0)}%` : "…", `この条件でのベスト（出し ${run.lines ? run.lines.best.laydown : "–"} 枚目）`);
+    $("kFacts").innerHTML = fact(`${fmt(r.breakpoint.board, 1)} 枚目`, `ブレイクポイント（${fmt(r.breakpoint.ft, 0)} ft）`)
+      + fact(r.gutter || r.hookBoards == null ? "–" : `${fmt(r.hookBoards, 1)} 枚`, "フック量（ブレイクから戻る枚数）")
+      + fact(r.speedAtPins ? `${fmt(r.speedAtPins, 1)} mph` : "–", "ピン到達時の球速")
+      + fact(run.lines ? `${fmt(run.lines.best.p * 100, 0)}%` : "…", `最適ライン（リリース ${run.lines ? run.lines.best.laydown : "–"}）`);
     $("phaseBar").innerHTML = phaseBar(ph);
     drawBallTop(ph); drawMu();
     drawLineBars();
@@ -318,7 +318,7 @@
     }
     svg.innerHTML = `<rect width="${W}" height="${H}" fill="#1d232c" rx="8"/>${pocket}` + pin(0, 0, 1) + pin(-6, 10.4, 2) + pin(6, 10.4, 3) + ball
       + `<text x="${cx + flip * 2.5 * s}" y="${H - 6}" text-anchor="middle" class="dim">ポケット</text>`;
-    $("kPocketT").innerHTML = r.gutter ? "ガター" : r.offsetIn >= 0 ? `ヘッドピンの中心から <b>${fmt(r.offsetIn, 1)} in</b> ポケット側（理想 2〜3 in）` : `ヘッドピンを <b>${fmt(-r.offsetIn, 1)} in</b> 越える（ブルックリン側）`;
+    $("kPocketT").innerHTML = r.gutter ? "ガター" : r.offsetIn >= 0 ? `ヘッドピンから <b>${fmt(r.offsetIn, 1)} in</b><br>理想 2〜3 in` : `ヘッドピンを <b>${fmt(-r.offsetIn, 1)} in</b> 越える<br>ブルックリン`;
   }
   function drawEntryGauge(r) {
     const svg = $("kEntry"), cx = 75, cy = 74, R = 50, v = r.gutter ? 0 : clamp(r.entryAngle || 0, 0, 8);
@@ -365,13 +365,13 @@
       + (shape === "c" ? `<circle cx="${x}" cy="${y}" r="10"/>` : `<path d="M${x},${y - 11}L${x + 11},${y}L${x},${y + 11}L${x - 11},${y}Z"/>`)
       + `<text x="${x + (shape === "c" ? 14 : 15)}" y="${y - 12}">${label}</text></g>`;
     svg.innerHTML = `<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="#b9a47c" opacity=".35"/>` + cells.join("") + arrows
-      + (p ? `<line x1="${sx(p.distance)}" x2="${sx(p.distance)}" y1="${m.t}" y2="${H - m.b}" stroke="#ff4d5e" stroke-dasharray="4 3"/><text x="${sx(p.distance) - 4}" y="${H - m.b - 6}" text-anchor="end" class="warnT">油の終わり ${p.distance} ft</text>` : "")
+      + (p ? `<line x1="${sx(p.distance)}" x2="${sx(p.distance)}" y1="${m.t}" y2="${H - m.b}" stroke="#ff4d5e" stroke-dasharray="4 3"/><text x="${sx(p.distance) - 4}" y="${H - m.b - 6}" text-anchor="end" class="warnT">パターン長 ${p.distance} ft</text>` : "")
       + `<circle cx="${sx(60)}" cy="${sy(20)}" r="4" fill="#fff"/>` + (narrow ? "" : `<text x="${sx(60) - 6}" y="${sy(20) + 18}" text-anchor="end">ヘッドピン</text>`)
       + `<line x1="${sx(0)}" y1="${sy(S.lay)}" x2="${sx(aimEnd)}" y2="${sy(aimB)}" stroke="#fff" stroke-opacity=".55" stroke-dasharray="6 4"/>`
       + others + fan + seg(0, h, "#ffb347") + seg(h, ro, "#ff7a3d") + seg(ro, 60, "#ff3355")
       + (r ? `<circle cx="${sx(r.breakpoint.ft)}" cy="${sy(r.breakpoint.board)}" r="6" fill="none" stroke="#fff" stroke-width="2"/>` + (narrow ? "" : `<text x="${sx(r.breakpoint.ft)}" y="${sy(r.breakpoint.board) - 10}" text-anchor="middle">ブレイクポイント</text>`) : "")
-      + handle(sx(15), sy(S.tgt), "d", narrow ? `${fmt(S.tgt, 1)}` : `スパット ${fmt(S.tgt, 1)}`, "tgt") + handle(sx(0) + 2, sy(S.lay), "c", narrow ? `出し ${fmt(S.lay, 1)}` : `出し ${fmt(S.lay, 1)} 枚目`, "lay")
-      + xt + yt + legend + `<text x="${m.l}" y="14">${diff ? (narrow ? `${run.worn} 投で増えた（青）・減った（赤）油` : `${run.worn} 投で増えた油（青）と減った油（赤）。細い線＝ほかの人のライン`) : narrow ? `真上から（上＝${left ? "左" : "右"}ガター）・${run.worn ? `${run.worn} 投後` : "塗りたて"}` : `真上から見たレーン（上が${left ? "左" : "右"}ガター＝1 枚目）。${run.worn ? `油は ${run.worn} 投した後` : "油は塗りたて"}`}</text>`;
+      + handle(sx(15), sy(S.tgt), "d", narrow ? `${fmt(S.tgt, 1)}` : `スパット ${fmt(S.tgt, 1)}`, "tgt") + handle(sx(0) + 2, sy(S.lay), "c", narrow ? `リリース ${fmt(S.lay, 1)}` : `リリース ${fmt(S.lay, 1)} 枚目`, "lay")
+      + xt + yt + legend + `<text x="${m.l}" y="14">${diff ? (narrow ? `${run.worn} 投で増えた（青）・減った（赤）オイル` : `${run.worn} 投で増えたオイル（青）・減ったオイル（赤）。細線＝ほかのボウラーのライン`) : narrow ? `真上から（上＝${left ? "左" : "右"}ガター）・${run.worn ? `${run.worn} 投後` : "メンテ直後"}` : `真上から見たレーン（上が${left ? "左" : "右"}ガター＝1 枚目）。${run.worn ? `${run.worn} 投後のオイル` : "メンテ直後のオイル"}`}</text>`;
     $("bTopMode").hidden = !run.grid;
   }
   /** Blue = oil laid down by the balls, red = oil taken away (units). */
@@ -392,21 +392,21 @@
     const xt = [0, 10, 20, 30, 40, 50, 60].map((f) => `<text x="${sx(f)}" y="${H - 6}" text-anchor="${f === 60 ? "end" : f === 0 ? "start" : "middle"}">${f} ft</text>`).join("");
     const end = p ? `<line x1="${sx(p.distance)}" x2="${sx(p.distance)}" y1="${m.t}" y2="${H - m.b}" stroke="#ff4d5e" stroke-dasharray="4 3"/>` : "";
     const ph = phases(r), hk = ph.hookFt != null ? `<line x1="${sx(ph.hookFt)}" x2="${sx(ph.hookFt)}" y1="${m.t}" y2="${H - m.b}" stroke="#ff7a3d" stroke-opacity=".7"/>` : "";
-    const lg = F.length ? `<line x1="${W - m.r - 230}" x2="${W - m.r - 210}" y1="10" y2="10" stroke="#9aa5b4" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${W - m.r - 206}" y="14">塗りたて</text><line x1="${W - m.r - 140}" x2="${W - m.r - 120}" y1="10" y2="10" stroke="#ffb347" stroke-width="2.5"/><text x="${W - m.r - 116}" y="14">${run.worn} 投後</text>` : "";
+    const lg = F.length ? `<line x1="${W - m.r - 230}" x2="${W - m.r - 210}" y1="10" y2="10" stroke="#9aa5b4" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${W - m.r - 206}" y="14">メンテ直後</text><line x1="${W - m.r - 140}" x2="${W - m.r - 120}" y1="10" y2="10" stroke="#ffb347" stroke-width="2.5"/><text x="${W - m.r - 116}" y="14">${run.worn} 投後</text>` : "";
     const narrow = W < 560;
-    svg.innerHTML = yt + xt + end + hk + (F.length ? poly(F, "#9aa5b4", 1.5, "4 3") : "") + poly(P, "#ffb347", 2.5) + lg + (narrow && F.length ? "" : `<text x="${m.l}" y="14">μ（0.20＝乾いた板、0.04 前後＝油の上）</text>`);
+    svg.innerHTML = yt + xt + end + hk + (F.length ? poly(F, "#9aa5b4", 1.5, "4 3") : "") + poly(P, "#ffb347", 2.5) + lg + (narrow && F.length ? "" : `<text x="${m.l}" y="14">μ（0.20＝乾いた所、0.04 前後＝オイルの上）</text>`);
     // skid length: where the ball starts to hook, fresh vs worn
-    let note = "縦の橙線＝曲がり始め。油の終わりの赤線より先で μ が下がっていれば、運ばれた油の上を滑っています。";
+    let note = "縦の橙線＝曲がり始め。パターンの終わり（赤線）より先で μ が下がっていれば、運ばれたオイルの上で滑っています。";
     if (F.length) {
       const back = (Q) => { const q = Q.filter((x) => p && x.ft > p.distance && x.ft < 58); return q.length ? q.reduce((a, x) => a + x.mu, 0) / q.length : null; };
       const a = back(F), b = back(P), ph0 = phases(run.freshShot);
       const peak = (Q) => Math.max(0, ...Q.filter((x) => x.ft < 25).map((x) => x.mu));
       const fa = peak(F), fb = peak(P);
-      if (a != null && b != null) note = `実線＝${run.worn} 投後、点線＝同じラインを塗りたてで投げた場合。`
-        + `油の終わりより先の平均 μ ${a.toFixed(3)} → ${b.toFixed(3)}：運ばれた油（キャリーダウン）の上で滑り、奥での曲がりが弱まります。`
-        + (fb > fa + 0.02 ? `手前 25 ft までの最大 μ ${fa.toFixed(3)} → ${fb.toFixed(3)}：前の油が削れた所で早めに転がり始めます。` : "")
+      if (a != null && b != null) note = `実線＝${run.worn} 投後、点線＝同じラインをメンテ直後に投げた場合。`
+        + `パターンより先の平均 μ ${a.toFixed(3)} → ${b.toFixed(3)}：キャリーダウンしたオイルで滑り、奥での曲がりが弱まります。`
+        + (fb > fa + 0.02 ? `手前 25 ft までの最大 μ ${fa.toFixed(3)} → ${fb.toFixed(3)}：オイルが削れた所で早めに転がり始めます。` : "")
         + (ph0.hookFt != null && ph.hookFt != null ? `曲がり始め ${ph0.hookFt.toFixed(1)} ft → ${ph.hookFt.toFixed(1)} ft。` : "")
-        + " 縦の橙線＝曲がり始め、赤の点線＝油の終わり。";
+        + " 縦の橙線＝曲がり始め、赤の点線＝パターンの終わり。";
     }
     $("bMuNote").textContent = note;
   }
@@ -436,18 +436,18 @@
   function drawLineBars() {
     const svg = $("ballLines"), W = svg.clientWidth || 700, H = svg.clientHeight || 170, m = { l: 40, r: 10, t: 12, b: 24 };
     const L = run.lines;
-    if (!L) { svg.innerHTML = `<text x="${m.l}" y="${m.t + 16}">出し位置ごとに計算しています…</text>`; return; }
+    if (!L) { svg.innerHTML = `<text x="${m.l}" y="${m.t + 16}">リリース位置ごとに計算しています…</text>`; return; }
     const sx = (b) => m.l + ((b - 2) / 37) * (W - m.l - m.r), sy = (p) => H - m.b - p * (H - m.t - m.b), bw = (W - m.l - m.r) / 37 * 1.6;
     const cur = LAYDOWNS.reduce((a, b) => (Math.abs(b - S.lay) < Math.abs(a - S.lay) ? b : a), LAYDOWNS[0]);
     const bars = L.rows.map((r) => `<g class="bar" data-lay="${r.laydown}"><rect x="${(sx(r.laydown) - bw / 2).toFixed(1)}" y="${sy(r.p).toFixed(1)}" width="${bw.toFixed(1)}" height="${(sy(0) - sy(r.p)).toFixed(1)}" fill="${r.laydown === cur ? "#ff7a3d" : r.p >= 0.8 * L.best.p ? "#5fd3ad" : "#3a5166"}"/>`
       + (r.angle == null ? `<text x="${sx(r.laydown)}" y="${sy(0) - 4}" text-anchor="middle" class="dim">×</text>` : "") + `</g>`).join("");
     const yt = [0, 0.5, 1].map((p) => `<text x="${m.l - 6}" y="${sy(p) + 4}" text-anchor="end">${p * 100}%</text><line x1="${m.l}" x2="${W - m.r}" y1="${sy(p)}" y2="${sy(p)}" stroke="#303846"/>`).join("");
     const xt = [5, 10, 15, 20, 25, 30, 35].map((b) => `<text x="${sx(b)}" y="${H - 6}" text-anchor="middle">${b}</text>`).join("");
-    svg.innerHTML = yt + bars + xt + `<text x="${W - m.r}" y="${m.t + 2}" text-anchor="end">横軸＝出し位置（枚目）</text>`;
+    svg.innerHTML = yt + bars + xt + `<text x="${W - m.r}" y="${m.t + 2}" text-anchor="end">横軸＝リリース位置（枚目）</text>`;
     svg.querySelectorAll(".bar").forEach((el) => { const r = L.rows.find((x) => x.laydown === +el.dataset.lay); if (!r || r.angle == null) return; el.style.cursor = "pointer";
       el.addEventListener("click", () => { S.lay = r.laydown; S.tgt = +angleToTarget(r.laydown, r.angle).toFixed(1); savePrefs(); simulate(true); }); });
     const good = L.rows.filter((r) => L.best.p > 0 && r.p >= 0.8 * L.best.p).map((r) => r.laydown);
-    $("bLinesNote").textContent = good.length ? `緑＝ベストの 8 割以上（${Math.min(...good)}〜${Math.max(...good)} 枚目）。橙＝いまの出し位置。棒を押すとそのラインにします。×＝ポケットに届く角度がない。` : "";
+    $("bLinesNote").textContent = good.length ? `緑＝最高値の 8 割以上（${Math.min(...good)}〜${Math.max(...good)} 枚目）。橙＝現在のリリース位置。棒をタップするとそのラインに切り替えます。×＝ポケットに届かない。` : "";
   }
   // 3D lane from the bowler's view, with the shot on it
   const BALL_VIEWS = { behind: { yaw: 0, pitch: 0.3, dist: 44, ty: 30 }, low: LA.VIEWS.low, over: LA.VIEWS.over };
@@ -470,15 +470,21 @@
     if (s) { ctx.beginPath(); ctx.arc(s[0], s[1], 6, 0, Math.PI * 2); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke(); }
   }
   function drawLane3D() { LA.drawLane($("ballLane"), view3d, lane(), [overlay]); }
-  LA.laneControls($("ballLane"), () => view3d, () => requestAnimationFrame(drawLane3D));
-  document.querySelectorAll("#wsBall [data-bview]").forEach((b) => b.addEventListener("click", () => { Object.assign(view3d, BALL_VIEWS[b.dataset.bview]); drawLane3D(); }));
+  LA.laneControls($("ballLane"), () => view3d, () => requestAnimationFrame(drawLane3D), () => {
+    const b = document.querySelector('#wsBall [data-bview][aria-pressed="true"]');
+    Object.assign(view3d, BALL_VIEWS[b ? b.dataset.bview : Object.keys(BALL_VIEWS)[0]]);
+  });
+  document.querySelectorAll("#wsBall [data-bview]").forEach((b, i, all) => {
+  if (!i) b.setAttribute("aria-pressed", "true");
+  b.addEventListener("click", () => { all.forEach((x) => x.setAttribute("aria-pressed", String(x === b))); Object.assign(view3d, BALL_VIEWS[b.dataset.bview]); drawLane3D(); });
+});
 
   // ---------- calibration with real shots ----------
   function renderThrows() {
-    const H = `<tr><th>出し位置</th><th>スパット</th><th>ブレイクポイント 板</th><th>同 ft</th><th>ピンでの板</th><th></th></tr>`;
+    const H = `<tr><th>リリース</th><th>スパット</th><th>ブレイク 板</th><th>ブレイク ft</th><th>ピン到達 板</th><th></th></tr>`;
     const cell = (i, k, ph) => `<td><input data-i="${i}" data-k="${k}" type="number" step="0.5" inputmode="decimal" value="${run.throws[i][k] == null ? "" : +(+run.throws[i][k]).toFixed(1)}" placeholder="${ph}" aria-label="${k}"></td>`;
     $("throws").innerHTML = H + run.throws.map((t, i) => `<tr>${cell(i, "lay", "例 25")}${cell(i, "tgt", "例 12")}${cell(i, "bp", "例 8")}${cell(i, "bpft", "例 40")}${cell(i, "entry", "例 17.5")}<td><button type="button" class="btn small" data-del="${i}" aria-label="この行を削除">×</button></td></tr>`).join("");
-    $("tMsg").textContent = run.calib.sd !== 1 || run.calib.su !== 1 ? `補正中：ボール表面の強さ ×${run.calib.sd.toFixed(2)}、油への敏感さ ×${(1 / run.calib.su).toFixed(2)}（この端末に保存）` : "補正なし（文献の摩擦の値）";
+    $("tMsg").textContent = run.calib.sd !== 1 || run.calib.su !== 1 ? `補正中：表面の食いつき ×${run.calib.sd.toFixed(2)}、オイルへの敏感さ ×${(1 / run.calib.su).toFixed(2)}（この端末に保存）` : "補正なし（文献の摩擦の値）";
   }
   function saveThrows() { try { localStorage.setItem(THROWS_KEY, JSON.stringify(run.throws)); localStorage.setItem(CALIB_KEY, JSON.stringify(run.calib)); } catch (e) { /* ignore */ } }
   function throwError(t, fr) {
@@ -491,7 +497,7 @@
   }
   function fitThrows() {
     const ok = run.throws.filter((t) => Number.isFinite(t.lay) && Number.isFinite(t.tgt) && (Number.isFinite(t.bp) || Number.isFinite(t.entry)));
-    if (!ok.length) { $("tMsg").textContent = "出し位置・スパットと、ブレイクポイントかピンでの板が入った行がありません"; return; }
+    if (!ok.length) { $("tMsg").textContent = "リリース・スパットと、ブレイクポイントかピンでの板が入った行がありません"; return; }
     const tot = (sd, su) => ok.reduce((s, t) => s + throwError(t, frictionOf(sd, su)).e, 0);
     const before = tot(1, 1);
     let best = { e: Infinity, sd: 1, su: 1 };
@@ -501,7 +507,7 @@
     }
     run.calib = { sd: best.sd, su: best.su }; saveThrows(); renderThrows();
     const nObs = ok.reduce((s, t) => s + throwError(t, friction()).n, 0);
-    $("tMsg").textContent += `。ずれ（板の二乗平均の平方根）：補正前 ${Math.sqrt(before / nObs).toFixed(1)} → 補正後 ${Math.sqrt(best.e / nObs).toFixed(1)}（${ok.length} 投）`;
+    $("tMsg").textContent += `。ずれ（RMS、枚）：補正前 ${Math.sqrt(before / nObs).toFixed(1)} → 補正後 ${Math.sqrt(best.e / nObs).toFixed(1)}（${ok.length} 投）`;
     searchLines();
   }
   $("throws").addEventListener("input", (e) => {
@@ -554,10 +560,10 @@
       + `<div class="seg mini" role="group" aria-label="利き手"><button type="button" data-oh="right" aria-pressed="${o.hand !== "left"}">右</button><button type="button" data-oh="left" aria-pressed="${o.hand === "left"}">左</button></div>`
       + `<select data-ot aria-label="タイプ">${OTHER_TYPES.map(([k, l]) => `<option value="${k}"${o.type === k ? " selected" : ""}>${l}</option>`).join("")}</select>`
       + `<label class="shots">投数<input type="number" inputmode="numeric" min="0" max="200" step="5" data-os value="${o.shots || 0}"></label>`
-      + `<button type="button" class="btn small" data-odel aria-label="この人を外す">×</button></div>`).join("");
+      + `<button type="button" class="btn small" data-odel aria-label="削除">×</button></div>`).join("");
     $("bBowlers").innerHTML = me + rows;
     const n = shotsTotal();
-    $("bShotsTotal").textContent = n ? `合計 ${n} 投` : "塗りたてのレーン";
+    $("bShotsTotal").textContent = `合計 ${n} 投`;
   }
   $("bPresets").addEventListener("click", (e) => {
     const b = e.target.closest("[data-preset]"); if (!b) return;
@@ -607,7 +613,7 @@
     const ok = r.entryAngle >= 4 && r.entryAngle <= 6;
     $("bStrip").innerHTML = `<span class="rs-p" style="--c:${col}"><b>${r.gutter ? "–" : fmt(p * 100, 0) + "%"}</b><small>ストライク</small></span>`
       + `<span><b class="${ok ? "good" : ""}">${r.gutter || r.entryAngle == null ? "–" : fmt(r.entryAngle, 1) + "°"}</b><small>入射角</small></span>`
-      + `<span><b>${fmt(r.breakpoint.board, 1)}</b><small>ブレイク板</small></span>`
+      + `<span><b>${fmt(r.breakpoint.board, 1)}</b><small>ブレイク</small></span>`
       + `<span class="rs-go">${busy ? `<i class="rs-busy">計算中…</i>` : "結果 ›"}</span>`;
   }
   new MutationObserver(renderStrip).observe($("bBusy"), { childList: true, characterData: true, subtree: true });

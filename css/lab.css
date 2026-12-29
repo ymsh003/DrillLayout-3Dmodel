@@ -128,7 +128,7 @@ pre.example { background: var(--bg); border: 1px solid var(--line); border-radiu
 .stat { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: grid; }
 .stat b { font-size: 20px; font-variant-numeric: tabular-nums; }
 .stat small { color: var(--muted); font-size: 13px; }
-#laneView { display: block; width: 100%; height: 560px; border-radius: 8px; cursor: grab; touch-action: none; }
+#laneView { display: block; width: 100%; height: 560px; border-radius: 8px; cursor: grab; touch-action: pan-y; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; margin-top: 10px; color: var(--muted); }
 .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
 .zstrip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
@@ -208,7 +208,7 @@ pre.example { background: var(--bg); border: 1px solid var(--line); border-radiu
 #ballLines .bar:hover rect { filter: brightness(1.25); }
 .b-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 14px; align-items: start; }
 @media (max-width: 900px) { .b-pair { grid-template-columns: minmax(0, 1fr); } }
-#ballLane { display: block; width: 100%; height: 420px; border-radius: 8px; cursor: grab; touch-action: none; }
+#ballLane { display: block; width: 100%; height: 420px; border-radius: 8px; cursor: grab; touch-action: pan-y; }
 #throws td, #throws th { font-size: 13px; padding: 2px 3px; }
 #throws input { padding: 4px 6px; text-align: right; min-height: 40px; }
 
@@ -369,3 +369,9 @@ pre.example { background: var(--bg); border: 1px solid var(--line); border-radiu
   .fact b { font-size: 16px; }
   .fact span { font-size: 11px; }
 }
+
+/* gesture hint over a 3D view, until first used */
+.gwrap { position: relative; }
+.ghint { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 3; width: max-content; max-width: calc(100% - 24px); padding: 5px 12px; border-radius: 14px; background: rgba(10,13,17,.84); color: #dfe6ee; font-size: 12.5px; line-height: 1.45; text-align: center; pointer-events: none; transition: opacity .35s; }
+.ghint.gone { opacity: 0; }
+#laneView.dragging, #ballLane.dragging { cursor: grabbing; }
