@@ -314,6 +314,7 @@
     calc("shotSet", [g, shot, opt, e, run.grid ? LA.state.grid : null]).then((x) => {
       if (my !== run.simToken) return;
       run.fan = x.fan; run.exp = x.exp; run.freshShot = x.freshShot;
+      saveLast();
       $("kStrike").classList.remove("updating"); renderOutputs(true);
     }).catch(() => { if (my === run.simToken) $("kStrike").classList.remove("updating"); });
   }
@@ -706,5 +707,14 @@
   let rs = 0;
   window.addEventListener("resize", () => { clearTimeout(rs); rs = setTimeout(() => { if (visible() && run.shot) { drawSrMap(); drawAxisFig(); renderOutputs(true); } }, 150); });
   loadPrefs();
-  window.BallApp = { refresh, state: S };
+  /** The latest expected strike rate, for the home page; kept with the pattern and customer it was computed for. */
+  const LAST_KEY = "lab.ball.last";
+  function saveLast() {
+    const p = LA.current(), c = customer();
+    if (!p || !run.shot || run.exp == null) return;
+    const v = { p: run.shot.gutter ? 0 : run.exp, lay: +S.lay.toFixed(1), tgt: +S.tgt.toFixed(1), pattern: p.name, cid: c ? c.id : null };
+    try { localStorage.setItem(LAST_KEY, JSON.stringify(v)); } catch (e) { /* private mode */ }
+  }
+  function last() { try { return JSON.parse(localStorage.getItem(LAST_KEY) || "null"); } catch (e) { return null; } }
+  window.BallApp = { refresh, state: S, last };
 })();

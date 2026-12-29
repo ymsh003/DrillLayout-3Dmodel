@@ -1,0 +1,67 @@
+/*
+ * Colour themes. The default (no data-theme) is the dark green of lab.css / drill.css.
+ * Each theme sets the same structural variables for the app (:root) and for the drill workspace (#wsDrill, which
+ * defines its own copies). Data colours (oil, trajectory phases, pins) are not themed: they carry meaning.
+ * Every text/background pair below keeps at least 4.5:1 (WCAG 2.2 SC 1.4.3); the high-contrast theme aims at 7:1 (SC 1.4.6).
+ */
+
+/* navy: the same calm dark, blue instead of green */
+[data-theme="navy"], [data-theme="navy"] #wsDrill {
+  --bg: #0b1220; --panel: #121b2c; --panel2: #172238; --field: #1a2539; --line: #2c3b56; --head: #0f1828; --bar: #080e19;
+  --text: #eef3fb; --muted: #b6c2d6; --faint: #93a1ba;
+  --brand: #7cc4ff; --brand-d: #1e4d7d; --brand-b: #3f82c4; --sel: #13263f; --sel2: #18304d; --paper: #0a1322; --on-brand: #06101d;
+  --accent: #7cc4ff;
+}
+
+/* light: for a brightly lit shop and for reading at arm's length (positive polarity reads better in normal light) */
+[data-theme="light"], [data-theme="light"] #wsDrill {
+  color-scheme: light;
+  --bg: #f3f5f7; --panel: #ffffff; --panel2: #f2f5f8; --field: #ffffff; --line: #c9d1da; --head: #ffffff; --bar: #ffffff;
+  --text: #13202c; --muted: #46525f; --faint: #5b6774;
+  --brand: #0a6e52; --brand-d: #0b6b50; --brand-b: #2c8f70; --sel: #e2f3ec; --sel2: #e5eef9; --paper: #f7faf9; --on-brand: #ffffff;
+  --accent: #1d5fa8; --ok: #1f7a3a; --warn: #8a5a00; --bad: #b3261e;
+  /* finger and marker colours used as text on the sheet: darker so they read on white */
+  --c-fmid: #1d5fa8; --c-fring: #6b3fb5; --c-fthumb: #a3540a; --c-fpinky: #b0306f; --c-dist: #0a6e52;
+}
+/* high contrast: black and white, brighter accent, firmer borders (for low vision or glare) */
+[data-theme="contrast"], [data-theme="contrast"] #wsDrill {
+  --bg: #000000; --panel: #0a0a0a; --panel2: #111111; --field: #121212; --line: #8a8a8a; --head: #000000; --bar: #000000;
+  --text: #ffffff; --muted: #e8e8e8; --faint: #d0d0d0;
+  --brand: #5cf2c2; --brand-d: #005c43; --brand-b: #5cf2c2; --sel: #00301f; --sel2: #0d2a45; --paper: #000000; --on-brand: #000000;
+  --accent: #8fd0ff;
+}
+[data-theme="contrast"] .btn, [data-theme="contrast"] .chip, [data-theme="contrast"] .ctxchip, [data-theme="contrast"] .card,
+[data-theme="contrast"] .h-step, [data-theme="contrast"] select, [data-theme="contrast"] input { border-width: 2px !important; }
+
+/* light theme: the few places drawn with fixed dark colours */
+[data-theme="light"] #appbar { box-shadow: 0 1px 0 var(--line); }
+[data-theme="light"] .wsnav button[aria-current="page"] { color: #fff; }
+[data-theme="light"] .lx .chip[aria-pressed="true"] small { color: #e6f5ef; }
+@media (max-width: 1100px) {
+  [data-theme="light"] .wsnav { background: rgba(255, 255, 255, .97); }
+  [data-theme="light"] .wsnav button[aria-current="page"] { color: var(--brand); }
+}
+[data-theme="light"], [data-theme="light"] #wsDrill { --bar-a: rgba(255, 255, 255, .97); --pill: #ffffff; --glass: rgba(255, 255, 255, .88); }
+[data-theme="navy"] { --bar-a: rgba(8, 14, 25, .97); --pill: rgba(10, 19, 34, .96); }
+[data-theme="contrast"] { --bar-a: rgba(0, 0, 0, .98); --pill: #000000; --glass: rgba(0, 0, 0, .85); }
+/* light: what the scripts draw with fixed dark colours (CSS outranks SVG presentation attributes) */
+[data-theme="light"] svg [fill="#1d232c"] { fill: var(--panel2); }
+[data-theme="light"] svg [stroke="#2a323d"] { stroke: #d5dce4; }
+[data-theme="light"] svg [stroke="#303846"] { stroke: var(--line); }
+[data-theme="light"] #wsDrill .pill.in-hole .pv { color: #fff; }   /* the finger holes stay dark: they are holes */
+[data-theme="light"] #wsDrill .pill.in-hole.zero .pv { color: #c9d1da; }
+[data-theme="light"] .lx svg text.warnT { fill: #b3261e; }
+[data-theme="light"] #bMu text { fill: var(--muted); }
+[data-theme="light"] .h-resume, [data-theme="light"] .h-first { background: var(--sel); }
+/* labels drawn over the oil: dark text with a white halo on the light theme */
+[data-theme="light"] #ballTop text, [data-theme="light"] #ballTop .handle text { fill: var(--text); stroke: #ffffff; }
+[data-theme="light"] #wsDrill .warnings li.warn { color: #6b4400; border-color: #e0c48a; background: #fff6e3; }
+[data-theme="light"] #wsDrill .warnings li.info { color: #164a80; border-color: #a9c8ea; background: #eef5fd; }
+[data-theme="light"] #wsDrill .warnings li.ok { color: #145c2c; border-color: #9fd3b0; background: #eaf7ee; }
+[data-theme="light"] .wsnav button[aria-current="page"] .n { background: #ffffff; border-color: #ffffff; color: var(--brand-d); }
+[data-theme="light"] .lx .warn { color: #8a5a00; }
+[data-theme="light"] .lx .btn.danger, [data-theme="light"] #wsDrill .btn.bad { border-color: #e3a5a1; color: #b3261e; }
+/* light: the 3D viewport stays dark (a viewer, like a photo backdrop), so labels inside it keep the dark-theme colours */
+[data-theme="light"] #wsDrill .viewport { --c-fmid: #6fb6ff; --c-fring: #c79bff; --c-fthumb: #ffb86b; --c-fpinky: #ff86c8; --c-dist: #5fd3ad;
+  --text: #eef3f8; --muted: #b7c2cf; --line: #303846; --panel: #171c23; --field: #202732; --glass: rgba(20,25,32,.8); }
+[data-theme="light"] .rstrip .rs-p b { color: var(--text); }   /* the rate colour is for a dark backdrop */

@@ -53,18 +53,18 @@
       font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
     /* mobile first: one column, step tabs, vertical scrolling only */ #wsDrill .app { max-width: 760px; margin: 0 auto; min-height: 100vh; }
-    #wsDrill header.top { padding: 12px 14px 8px; background: #11161d; }
+    #wsDrill header.top { padding: 12px 14px 8px; background: var(--head); }
     #wsDrill .kicker { color: #67d8b4; font-size: 11px; font-weight: 700; letter-spacing: .14em; }
     #wsDrill .tabs {
       position: sticky; top: var(--abh, 0px); z-index: 20; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-      padding: 8px 10px; background: rgba(15,18,23,.96); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px);
+      padding: 8px 10px; background: var(--bar-a); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px);
     }
     #wsDrill .tab-btn {
       display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px;
-      border: 1px solid var(--line); background: #171c23; color: var(--muted); font: inherit; font-size: 11px; line-height: 1.2; cursor: pointer;
+      border: 1px solid var(--line); background: var(--panel); color: var(--muted); font: inherit; font-size: 11px; line-height: 1.2; cursor: pointer;
     }
-    #wsDrill .tab-btn[aria-selected="true"] { color: var(--text); border-color: #3a8f75; background: #12241f; }
-    #wsDrill .tab-btn[aria-selected="true"] b { background: #5fd3ad; border-color: #5fd3ad; color: #0d1513; }
+    #wsDrill .tab-btn[aria-selected="true"] { color: var(--text); border-color: #3a8f75; background: var(--sel); }
+    #wsDrill .tab-btn[aria-selected="true"] b { background: #5fd3ad; border-color: #5fd3ad; color: var(--on-brand); }
     #wsDrill section.tab { display: none; padding: 12px 12px 40px; }
     #wsDrill section.tab.active { display: block; }
     #wsDrill section.tab > fieldset { background: var(--panel); }
@@ -105,7 +105,7 @@
       border: 1px solid var(--line);
       border-radius: 7px;
       padding: 8px;
-      background: #202732;
+      background: var(--field);
       color: var(--text);
       font: inherit;
     }
@@ -165,7 +165,7 @@
       text-align: right;
     }
     #wsDrill label .v:hover { border-color: var(--line); }
-    #wsDrill label .v:focus { outline: none; border-color: var(--accent); color: var(--text); background: #202732; }
+    #wsDrill label .v:focus { outline: none; border-color: var(--accent); color: var(--text); background: var(--field); }
     #wsDrill label .v.invalid { border-color: var(--bad); }
     #wsDrill label .v.out { color: var(--warn); }
     #wsDrill label > span.r { text-align: right; }
@@ -184,19 +184,19 @@
     #wsDrill .field .row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; color: var(--muted); }
     #wsDrill .field .val { width: 84px; padding: 2px 6px; text-align: right; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--text); font: inherit; }
     #wsDrill .field .val:hover { border-color: var(--line); }
-    #wsDrill .field .val:focus { border-color: var(--accent); background: #202732; outline: none; }
+    #wsDrill .field .val:focus { border-color: var(--accent); background: var(--field); outline: none; }
     #wsDrill .field .val.wide { width: 150px; text-align: left; }
     #wsDrill .field .unit { color: var(--muted); font-size: 12px; white-space: nowrap; }
     #wsDrill .field.txt select, #wsDrill .field.txt input, #wsDrill .field.txt textarea {
       width: 100%; border: 1px solid var(--line); border-radius: 7px; padding: 8px;
-      background: #202732; color: var(--text); font: inherit; font-size: 13px;
+      background: var(--field); color: var(--text); font: inherit; font-size: 13px;
     }
     #wsDrill .field.txt textarea { resize: vertical; }
     #wsDrill .field.txt .row { grid-template-columns: 1fr auto; }
     #wsDrill .btn {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 6px 10px; border-radius: 7px;
-      border: 1px solid var(--line); background: #202732; color: var(--text);
+      border: 1px solid var(--line); background: var(--field); color: var(--text);
       cursor: pointer; white-space: nowrap; font: inherit; font-size: 12px;
     }
     #wsDrill .btn:hover { border-color: var(--accent); }
@@ -207,7 +207,7 @@
     #wsDrill .msg { font-size: 11px; color: var(--warn); }
 
     /* touch-sized controls */ #wsDrill .rrow { display: grid; grid-template-columns: 34px 1fr 34px; gap: 8px; align-items: center; }
-    #wsDrill .sb { height: 32px; border-radius: 8px; border: 1px solid var(--line); background: #202732; color: var(--text); font: inherit; font-size: 16px; cursor: pointer; }
+    #wsDrill .sb { height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); color: var(--text); font: inherit; font-size: 16px; cursor: pointer; }
     #wsDrill .btn { padding: 9px 12px; font-size: 13px; }
     #wsDrill .field.txt select, #wsDrill .field.txt input, #wsDrill .field.txt textarea { font-size: 16px; }
 
@@ -218,7 +218,7 @@
     #wsDrill .ms-key { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
     #wsDrill .ms-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
     #wsDrill .paper { position: relative; height: 640px; border: 1px solid #2c4a45; border-radius: 12px; overflow: hidden;
-      background: linear-gradient(rgba(95,211,173,.04) 1px, transparent 1px) 0 0 / 20px 20px, linear-gradient(90deg, rgba(95,211,173,.04) 1px, transparent 1px) 0 0 / 20px 20px, #0c1416; }
+      background: linear-gradient(rgba(95,211,173,.04) 1px, transparent 1px) 0 0 / 20px 20px, linear-gradient(90deg, rgba(95,211,173,.04) 1px, transparent 1px) 0 0 / 20px 20px, var(--paper); }
     #wsDrill .paper svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
     #wsDrill .paper svg line { stroke-width: 2; }
     #wsDrill .paper svg .l-bridge { stroke: var(--c-dist); }
@@ -228,9 +228,9 @@
     #wsDrill .paper svg .l-span.thin { stroke-width: 1.2; opacity: .5; }
     #wsDrill .paper svg .l-grip { stroke: var(--gc, #f5d76e); stroke-width: 1.3; stroke-dasharray: 2 4; }
     #wsDrill .paper svg .l-grip.sheet { opacity: .35; }
-    #wsDrill .paper svg .gc circle { fill: var(--gc, #f5d76e); stroke: #0c1416; stroke-width: 1.5; }
+    #wsDrill .paper svg .gc circle { fill: var(--gc, #f5d76e); stroke: var(--paper); stroke-width: 1.5; }
     #wsDrill .paper svg .gc text { fill: var(--gc, #f5d76e); font-size: 11px; font-weight: 700; }
-    #wsDrill .sbadge { position: absolute; background: #0c1416; border-radius: 4px; font-size: 11px; line-height: 14px; padding-top: 1px; text-align: center; color: var(--muted); white-space: nowrap; overflow: hidden; }
+    #wsDrill .sbadge { position: absolute; background: var(--paper); border-radius: 4px; font-size: 11px; line-height: 14px; padding-top: 1px; text-align: center; color: var(--muted); white-space: nowrap; overflow: hidden; }
     #wsDrill .sbadge.diff { color: var(--c-dist); font-weight: 700; }
     #wsDrill .fitbox { border: 1px solid var(--line, #2b3542); border-radius: 10px; padding: 8px 10px; margin: 8px 0 10px; }
     #wsDrill .fit-est .note { margin: 6px 0; line-height: 1.6; } #wsDrill .fit-est b { color: var(--text); }
@@ -260,7 +260,7 @@
     #wsDrill table.mark small { opacity: .75; }
     #wsDrill .paper svg .h-out { fill: #3a4652; stroke: var(--c); stroke-width: 2; }
     #wsDrill .pill { position: absolute; padding: 2px 6px; border-radius: 9px; border: 1px solid var(--c); border-left-width: 4px; box-sizing: border-box;
-      background: rgba(10,18,20,.96); display: grid; align-content: center; text-align: center; line-height: 1.2; }
+      background: var(--pill); display: grid; align-content: center; text-align: center; line-height: 1.2; }
     #wsDrill .pill .pl { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #wsDrill .pill .pv { font-size: 15px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #wsDrill .pill .pv::after { content: " ▾"; font-size: 10px; color: var(--c); }
@@ -276,7 +276,7 @@
     #wsDrill .pcross .pc-name { position: absolute; top: -16px; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 700; color: var(--c); white-space: nowrap; }
     #wsDrill .pcross svg { position: absolute; inset: 0; width: 100%; height: 100%; }
     #wsDrill .pcross svg line { stroke: var(--muted); stroke-width: 1.5; }
-    #wsDrill .pcross .pc-0 { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 11px; color: var(--muted); background: #0c1416; padding: 0 3px; }
+    #wsDrill .pcross .pc-0 { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 11px; color: var(--muted); background: var(--paper); padding: 0 3px; }
     #wsDrill .pc-arm { position: absolute; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--faint); padding: 0; cursor: pointer;
       display: flex; align-items: center; justify-content: center; gap: 1px; font: inherit; }
     #wsDrill .pc-arm i { font-style: normal; font-size: 18px; line-height: 1; }
@@ -313,7 +313,7 @@
     #wsDrill table.data.tight { font-size: 11px; }
     #wsDrill table.data.pick tr[data-iid] { cursor: pointer; }
     #wsDrill table.data.pick tr[data-iid]:hover td { background: rgba(115,183,255,.06); }
-    #wsDrill table.data.pick tr.cur td { background: #1b2a3a; }
+    #wsDrill table.data.pick tr.cur td { background: var(--sel2); }
     #wsDrill table.data.cmp tr.best td { background: #15281c; }
     #wsDrill table.data .lnk { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font: inherit; }
     #wsDrill #map2d { width: 100%; aspect-ratio: 1 / 1; display: block; border-radius: 8px; background: #0d1218; border: 1px solid var(--line); margin-top: 4px; }
@@ -327,7 +327,7 @@
     #wsDrill details.explain p { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
     #wsDrill .toast {
       position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
-      background: #1b2a3a; border: 1px solid #3d6f99; color: var(--text);
+      background: var(--sel2); border: 1px solid #3d6f99; color: var(--text);
       padding: 8px 14px; border-radius: 8px; opacity: 0; transition: .2s; pointer-events: none; z-index: 10;
     }
     #wsDrill #arsenalBody table.data { display: block; overflow-x: auto; }
@@ -347,7 +347,7 @@
     /* one-line "label … dropdown" rows */ #wsDrill .ctl { margin-top: 8px; }
     #wsDrill label.frow { display: grid; grid-template-columns: 1fr minmax(0, 52%); gap: 10px; align-items: center; margin: 0; color: var(--text); font-size: 14px; }
     #wsDrill label.frow .n { color: var(--muted); }
-    #wsDrill select.fsel { width: 100%; padding: 9px 8px; border: 1px solid var(--line); border-radius: 8px; background: #202732; color: var(--text); font: inherit; font-size: 16px; text-align: right; }
+    #wsDrill select.fsel { width: 100%; padding: 9px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--text); font: inherit; font-size: 16px; text-align: right; }
     #wsDrill select.fsel.out { border-color: var(--warn); color: var(--warn); }
     #wsDrill .fsub { margin: 3px 0 0; color: var(--faint); font-size: 11px; line-height: 1.5; }
     #wsDrill h3.sub { margin: 16px 0 2px; font-size: 13px; color: var(--accent); font-weight: 700; }
@@ -365,8 +365,8 @@
     #wsDrill .bc-grid > span { color: var(--muted); } #wsDrill .bc-grid > b { font-weight: 500; }
     #wsDrill ul.warnings:empty { display: none; }
     #wsDrill .arcards { display: grid; gap: 8px; margin-top: 6px; }
-    #wsDrill .arcard { display: grid; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1a2029; color: var(--text); font: inherit; cursor: pointer; }
-    #wsDrill .arcard.cur { border-color: var(--accent); background: #1b2a3a; }
+    #wsDrill .arcard { display: grid; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; cursor: pointer; }
+    #wsDrill .arcard.cur { border-color: var(--accent); background: var(--sel2); }
     #wsDrill .ac-name { font-weight: 700; font-size: 14px; } #wsDrill .ac-name i { font-style: normal; color: var(--faint); font-weight: 400; font-size: 12px; }
     #wsDrill .ac-row { font-size: 12px; color: var(--text); line-height: 1.5; } #wsDrill .ac-row em { font-style: normal; color: var(--muted); display: inline-block; min-width: 5.5em; }
     #wsDrill .ac-row small { color: var(--faint); }
@@ -386,10 +386,10 @@
     #wsDrill .print-sheet table.big td { font-size: 13pt; font-weight: 700; }
     /* grip picker: pictures of the inner shapes */ #wsDrill .gt-head { font-size: 13px; color: var(--muted); margin: 4px 0 6px; }
     #wsDrill .gtiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-    #wsDrill .gtile { display: grid; justify-items: center; gap: 2px; padding: 6px 2px 5px; border-radius: 10px; border: 1px solid var(--line); background: #1a2029; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+    #wsDrill .gtile { display: grid; justify-items: center; gap: 2px; padding: 6px 2px 5px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
     #wsDrill .gtile svg { width: 100%; max-width: 54px; height: auto; }
     #wsDrill .gtile span { white-space: nowrap; font-size: clamp(10px, 3.1vw, 12px); letter-spacing: -.03em; }
-    #wsDrill .gtile.on { border-color: var(--brand); background: #12241f; color: var(--text); box-shadow: 0 0 0 1px var(--brand) inset; }
+    #wsDrill .gtile.on { border-color: var(--brand); background: var(--sel); color: var(--text); box-shadow: 0 0 0 1px var(--brand) inset; }
     #wsDrill .gt-ins { fill: #d08a3c; stroke: #ffb347; stroke-width: 1.5; } #wsDrill .gt-ball { fill: #2b4d63; } #wsDrill .gt-hole { fill: #05080c; stroke: #ffd59a; stroke-width: 1.2; } #wsDrill .gt-thumb { fill: var(--muted); }
     #wsDrill .gtile.on .gt-thumb { fill: var(--brand); }
     #wsDrill p.gt-desc { margin: 6px 0 8px; font-size: 12px; color: var(--muted); }
@@ -405,7 +405,8 @@
     #wsDrill .note, #wsDrill p.lead, #wsDrill .gt-head, #wsDrill p.gt-desc, #wsDrill .ms-key, #wsDrill .ms-warn, #wsDrill .warnings li { font-size: 15px; }
     #wsDrill select, #wsDrill input, #wsDrill textarea, #wsDrill .fsel { font-size: 16px !important; min-height: 46px; }
     #wsDrill label, #wsDrill .frow .n, #wsDrill .ctl .n { font-size: 15px; }
-    #wsDrill details.more > summary, #wsDrill details.acc > summary { font-size: 16px; padding: 12px 0; }
+    #wsDrill details.more > summary { font-size: 16px; padding: 12px 0; }
+    #wsDrill details.acc > summary { font-size: 16px; padding: 12px 14px; }   /* inside its border: never flush against it */
     #wsDrill table.data, #wsDrill table.data.tight, #wsDrill .kv, #wsDrill .bc-grid, #wsDrill ol.steps { font-size: 15px; }
     #wsDrill table.data td, #wsDrill table.data th { padding-top: 8px; padding-bottom: 8px; }
     #wsDrill .ac-name { font-size: 17px; } #wsDrill .ac-row { font-size: 15px; }
@@ -419,10 +420,10 @@
     #wsDrill .tab-btn { font-size: 17px; min-height: 52px; align-content: center; }
     #wsDrill .clist { display: grid; gap: 8px; margin: 10px 0; }
     #wsDrill .crow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; text-align: left; width: 100%; padding: 12px 14px; border-radius: 12px;
-      border: 1px solid var(--line); background: #1a2029; color: var(--text); font: inherit; cursor: pointer; }
+      border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; cursor: pointer; }
     #wsDrill .crow b { font-size: 18px; } #wsDrill .crow small { color: var(--muted); font-size: 14px; } #wsDrill .crow > span { color: var(--muted); font-size: 14px; grid-row: 1 / 3; grid-column: 2; }
     #wsDrill .home-h { font-size: 20px; margin: 6px 2px 10px; }
-    #wsDrill #custSearch { width: 100%; min-height: 52px; font-size: 17px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line, #3a4656); background: #1a222c; color: var(--text); margin-bottom: 10px; }
+    #wsDrill #custSearch { width: 100%; min-height: 52px; font-size: 17px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line, #3a4656); background: var(--field); color: var(--text); margin-bottom: 10px; }
     #wsDrill .gtile span { font-size: clamp(12px, 3.4vw, 14px); }
     #wsDrill #resultTable tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
     #wsDrill #resultTable td { display: block; text-align: left !important; padding: 0 !important; border: 0 !important; }
@@ -436,10 +437,10 @@
 #wsDrill #dCustEdit > fieldset { margin-top: 8px; }
 /* the gesture bar of the drill 3D sits over the view: buttons stacked at the top right, the tip only where there is room */
 #wsDrill .viewport .gbar { position: absolute; top: 8px; right: 8px; z-index: 2; margin: 0; flex-direction: column; align-items: flex-end; }
-#wsDrill .viewport .gbar .gbtn { background: rgba(23, 28, 35, .85); }
+#wsDrill .viewport .gbar .gbtn { background: var(--glass); }
 #wsDrill .viewport .gtip { display: none; }
 @media (min-width: 900px) {
-  #wsDrill .viewport .gtip { display: block; order: 9; max-width: 220px; text-align: right; padding: 3px 8px; border-radius: 8px; background: rgba(15, 18, 23, .7); }
+  #wsDrill .viewport .gtip { display: block; order: 9; max-width: 220px; text-align: right; padding: 3px 8px; border-radius: 8px; background: var(--glass); }
 }
 #wsDrill .viewport .gbar .gbtn:nth-of-type(2) { order: -1; }   /* ＋ above − */
 /* checkboxes: 24 px at least everywhere (WCAG 2.2 SC 2.5.8), the whole label is the hit area */
@@ -453,4 +454,17 @@
   #wsDrill .pc-arm.down::before { inset: 0 0 -6px 0; }
   #wsDrill .pc-arm.left::before { inset: -2px 0 -2px -2px; }
   #wsDrill .pc-arm.right::before { inset: -2px -2px -2px 0; }
+}
+/* wide screens: the layout tab puts the 3D beside its inputs, so a change and its result are seen together
+   (no scrolling between the numbers and the ball); the other tabs keep the comfortable form width */
+@media (min-width: 1200px) {
+  #wsDrill .app { max-width: 1280px; }
+  #wsDrill section.tab:not([data-tab="layout"]) { max-width: 760px; margin-left: auto; margin-right: auto; }   /* header and tabs keep the full width on every tab: they never move under the pointer */
+  #wsDrill section.tab.active[data-tab="layout"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 480px); column-gap: 20px; align-items: start; padding-top: 16px; }
+  #wsDrill section.tab[data-tab="layout"] > * { grid-column: 2; }
+  #wsDrill section.tab[data-tab="layout"] > .viewport, body.view-small #wsDrill section.tab[data-tab="layout"] > .viewport {
+    grid-column: 1; grid-row: 1 / span 30; position: sticky; top: calc(var(--abh, 0px) + 80px);
+    height: calc(100vh - var(--abh, 0px) - 100px); min-height: 420px; margin: 0; border: 1px solid var(--line); border-radius: 14px; }
+  #wsDrill section.tab[data-tab="layout"] > fieldset:first-of-type { margin-top: 0; }
+  #wsDrill #btnViewSize { display: none; }   /* the 3D has its own column: nothing to shrink */
 }

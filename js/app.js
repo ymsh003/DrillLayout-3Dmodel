@@ -6,7 +6,8 @@
   const MS = window.MeasureSheet;
   const { add, sub, scale, dot, cross, normalize, rotate } = L.vec;
   const $ = sel => document.querySelector(sel);
-  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  // read from the 3D viewport: on the light theme it keeps the dark-backdrop colours (css/themes.css)
+  const css = name => getComputedStyle(document.querySelector("#wsDrill .viewport") || document.documentElement).getPropertyValue(name).trim();
 
   // ================================================================= state
   // Shared with the management screens (js/evaluate.js), so both use one definition.

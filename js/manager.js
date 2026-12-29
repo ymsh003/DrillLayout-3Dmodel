@@ -654,6 +654,8 @@
   renderAll();
   window.ProShop = {
     store, ui, selectCustomer, loadItem,
+    /** Fill in the sample customer and balls (the home page's "見本のデータで試す"). */
+    demo: () => addDemo(),
     /** The customer and arsenal ball open now (for the other workspaces of the lab app). */
     current: () => ({ customer: customer(), item: item() }),
     /** Called after every re-render (customer, measure or ball changed). Returns an unsubscribe function. */

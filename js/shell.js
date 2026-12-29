@@ -1,31 +1,39 @@
 /*
- * App shell of the lab: three workspaces (1 お客様・ドリル, 2 オイルパターン, 3 軌道予測) under one app bar.
- * The workspace is in the URL hash (#drill / #lane / #ball) and remembered. The chips in the bar show the customer and
+ * App shell of the lab: a home page and three workspaces (1 お客様・ドリル, 2 オイルパターン, 3 軌道予測) under one app bar.
+ * The workspace is in the URL hash (#home / #drill / #lane / #ball) and remembered. The chips in the bar show the customer and
  * the oil pattern chosen now; each opens the workspace where it is chosen.
  */
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const WS = { drill: "wsDrill", lane: "wsLane", ball: "wsBall" };
+  const WS = { home: "wsHome", drill: "wsDrill", lane: "wsLane", ball: "wsBall" };
   const bar = $("appbar");
   const setBarH = () => document.documentElement.style.setProperty("--abh", `${bar.offsetHeight}px`);
   new ResizeObserver(setBarH).observe(bar); setBarH();
 
   function go(ws, { push = true } = {}) {
-    if (!WS[ws]) ws = "drill";
+    if (!WS[ws]) ws = "home";
     for (const [k, id] of Object.entries(WS)) $(id).hidden = k !== ws;
     document.body.dataset.ws = ws;
     document.querySelectorAll("#appbar [data-ws]").forEach((b) => b.setAttribute("aria-current", b.dataset.ws === ws ? "page" : "false"));
     if (push && location.hash !== `#${ws}`) history.replaceState(null, "", `#${ws}`);
-    try { localStorage.setItem("lab.ws", ws); } catch (e) { /* ignore */ }
+    try { localStorage.setItem("lab.ws", ws); if (ws !== "home") localStorage.setItem("lab.last", ws); } catch (e) { /* ignore */ }
     window.scrollTo({ top: 0, behavior: "auto" });
     requestAnimationFrame(() => {
       if (ws === "drill" && window.DesignerAPI) window.DesignerAPI.redraw();
       if (ws === "lane" && window.LaneApp) window.LaneApp.redraw();
       if (ws === "ball" && window.BallApp) window.BallApp.refresh();
+      if (ws === "home" && window.LabHome) window.LabHome.render();
+      window.dispatchEvent(new Event("resize"));   // anything measured while its workspace was hidden measures again
     });
   }
   bar.addEventListener("click", (e) => { const b = e.target.closest("[data-ws]"); if (b) go(b.dataset.ws); });
+  // links to a workspace (#home, #drill …) anywhere on the page: the same as the tabs, without a jump in history
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a[href^='#']"); if (!a) return;
+    const k = a.getAttribute("href").slice(1); if (!WS[k]) return;
+    e.preventDefault(); go(k);
+  });
   window.addEventListener("hashchange", () => go(location.hash.slice(1), { push: false }));
 
   function renderCtx() {
@@ -78,6 +86,14 @@
     h.appendChild(b);
   });
 
+  // ---------- sideways-scrolling chip rows: mark when more is off to the right ----------
+  for (const id of ["grpChips", "lenChips"]) {
+    const row = $(id); if (!row) continue;
+    const mark = () => row.classList.toggle("more", row.scrollLeft + row.clientWidth < row.scrollWidth - 2);
+    row.addEventListener("scroll", mark, { passive: true }); window.addEventListener("resize", mark);
+    new MutationObserver(mark).observe(row, { childList: true }); mark();
+  }
+
   // ---------- in-page jumps (PC and phone) ----------
   document.querySelectorAll(".jump a[href^='#']").forEach((a) => a.addEventListener("click", (e) => {
     const t = $(a.getAttribute("href").slice(1)); if (!t) return;
@@ -101,18 +117,21 @@
       for (const b of btns) if ($(b.dataset.jump).getBoundingClientRect().top <= top) cur = b;
       btns.forEach((b) => b.setAttribute("aria-current", String(b === cur)));
     };
-    col.addEventListener("scroll", spy, { passive: true }); window.addEventListener("scroll", spy, { passive: true }); spy();
+    col.addEventListener("scroll", spy, { passive: true }); window.addEventListener("scroll", spy, { passive: true });
+    window.addEventListener("resize", spy); spy();   // measured again when the workspace is shown (hidden, every section reads 0)
   }
 
   // ---------- keyboard (PC): Alt+1/2/3 = workspaces, "/" = search the pattern library ----------
   document.addEventListener("keydown", (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
-    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[123]$/.test(e.code)) { e.preventDefault(); go(["drill", "lane", "ball"][+e.code.slice(5) - 1]); return; }
+    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[0123]$/.test(e.code)) { e.preventDefault(); go(["home", "drill", "lane", "ball"][+e.code.slice(5)]); return; }
     if (e.key === "/" && !typing && document.body.dataset.ws === "lane") { e.preventDefault(); sub("lane", "pick", { scroll: false }); $("search").focus(); }
   });
 
+  // a link to a workspace opens it; otherwise the app opens where it was left (Apple HIG "Launching": restore the previous
+  // state), and the very first time on the home page, which says what the app is for
   let first = location.hash.slice(1);
-  if (!WS[first]) { try { first = localStorage.getItem("lab.ws") || "drill"; } catch (e) { first = "drill"; } }
+  if (!WS[first]) { try { first = localStorage.getItem("lab.ws") || "home"; } catch (e) { first = "home"; } }
   go(first);
   window.LabShell = { go, sub, isPhone: () => MQ.matches };
 })();
