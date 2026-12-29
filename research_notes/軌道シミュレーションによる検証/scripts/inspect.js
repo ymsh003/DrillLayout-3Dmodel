@@ -1,4 +1,4 @@
-const BM = require("../../../ball-motion.js"), { oilGrid, ROOT } = require("./viewer-oil.js");
+const BM = require("./ball-motion.v1.js"), { oilGrid, ROOT } = require("./viewer-oil.js");
 global.window = {}; require(ROOT + "/kegel-patterns.js"); const LIB = window.KEGEL_PATTERNS;
 const name = process.argv[2] || "2024 PBA Shark", type = process.argv[3] || "tweener";
 const e = LIB.find((x) => x.name === name);

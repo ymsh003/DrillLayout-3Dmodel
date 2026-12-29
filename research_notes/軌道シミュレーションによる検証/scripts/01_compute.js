@@ -1,6 +1,7 @@
 // P*, W (right- and left-handed) and the current evaluator score for every pattern in the effects data.
+// v1 (pre-registered, §1): uses the isotropic-ball model kept in ball-motion.v1.js.
 const fs = require("fs"), zlib = require("zlib");
-const BM = require("../../../ball-motion.js"), OD = require("../../../oil-pattern-difficulty.js");
+const BM = require("./ball-motion.v1.js"), OD = require("../../../oil-pattern-difficulty.js");
 const { oilGrid, UL_PER_UNIT } = require("./viewer-oil.js");
 const SRC = __dirname + "/../../オイル分布と選手単位の難易度分析/data/";
 const grids = JSON.parse(zlib.gunzipSync(fs.readFileSync(SRC + "pattern_grids.json.gz"))).grids;

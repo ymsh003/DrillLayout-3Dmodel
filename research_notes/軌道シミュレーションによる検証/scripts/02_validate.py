@@ -6,11 +6,12 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', 'オイル分布と選手単�
 from lib import *          # load_within, prep, cv, cv_summary, pairwise_acc, spearman_dm, family, md_table, R
 from scipy.stats import spearmanr
 
-S = pd.read_csv(os.path.join(HERE, '..', 'out', 'sim_patterns.csv'))
+SIM = os.environ.get('SIM', 'sim_patterns.csv'); OUT = os.environ.get('OUT', 'validation.md')   # v2: SIM=sim_patterns_v2.csv OUT=validation_v2.md
+S = pd.read_csv(os.path.join(HERE, '..', 'out', SIM))
 S['eval_neg'] = -S.eval_score
 S['P_mix'] = 0.85 * S.P_R + 0.15 * S.P_L          # robustness: field with ~15 % left-handers
 FE = ['P_R', 'W_R', 'P_L', 'P_mix', 'P_stroker', 'P_tweener', 'P_cranker', 'eval_neg']
-L = ['# 照合の結果（`scripts/02_validate.py`）', '']
+L = [f'# 照合の結果（`scripts/02_validate.py`、入力 `out/{SIM}`）', '']
 
 # ---------- within event ----------
 w, J = load_within()
@@ -74,5 +75,5 @@ L += ['## 大会間（技量補正済みの条件効果、ネットワーク内�
 Q = S.merge(J[['pattern_id', 'log_ratio_sheet', 'distance_ft', 'vol_ml']].drop_duplicates('pattern_id'), on='pattern_id', how='left')
 cor = Q[['P_R', 'W_R', 'P_L', 'eval_score', 'log_ratio_sheet', 'distance_ft', 'vol_ml']].corr(method='spearman')
 L += ['## パターン間の Spearman 相関（140 パターン）', '', md_table(cor.reset_index()), '']
-open(os.path.join(HERE, '..', 'out', 'validation.md'), 'w').write('\n'.join(L) + '\n')
+open(os.path.join(HERE, '..', 'out', OUT), 'w').write('\n'.join(L) + '\n')
 print('\n'.join(L))
