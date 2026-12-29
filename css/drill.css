@@ -428,3 +428,17 @@
     #wsDrill #resultTable td { display: block; text-align: left !important; padding: 0 !important; border: 0 !important; }
     #wsDrill #resultTable td:first-child { color: var(--muted); font-size: 14px; }
     #wsDrill #resultTable td:last-child { font-size: 17px; font-weight: 600; }
+
+/* customer page: who it is at a glance, then the next step; the form is folded once the name is in */
+#wsDrill .custsum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 12px 0 4px; }
+#wsDrill .custsum b { font-size: 20px; }
+#wsDrill .custsum span { color: var(--muted); font-size: 14px; }
+#wsDrill #dCustEdit > fieldset { margin-top: 8px; }
+/* the gesture bar of the drill 3D sits over the view: buttons stacked at the top right, the tip only where there is room */
+#wsDrill .viewport .gbar { position: absolute; top: 8px; right: 8px; z-index: 2; margin: 0; flex-direction: column; align-items: flex-end; }
+#wsDrill .viewport .gbar .gbtn { background: rgba(23, 28, 35, .85); }
+#wsDrill .viewport .gtip { display: none; }
+@media (min-width: 900px) {
+  #wsDrill .viewport .gtip { display: block; order: 9; max-width: 220px; text-align: right; padding: 3px 8px; border-radius: 8px; background: rgba(15, 18, 23, .7); }
+}
+#wsDrill .viewport .gbar .gbtn:nth-of-type(2) { order: -1; }   /* ＋ above − */

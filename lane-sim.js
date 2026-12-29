@@ -120,7 +120,10 @@
    * interface sees u + κ·b, so a lane that carries oil laid down by earlier
    * balls has a lower μ there (the ball skids further and hooks later).
    * The ball starts clean (wiped).
-   * Calibration (transfer 0.2, κ 0.1):
+   * A dry surface takes up at most `cap` units in one pass, and the film soaks
+   * into the cover texture at `absorb` per second between contacts (that oil
+   * does not go back to the lane). Plastic spare balls: absorb 0 (ball-motion.js).
+   * Calibration (transfer 0.2, κ 0.2, cap 20, absorb 1):
    *  - Kegel, "Breakdown and Carrydown – Then and Now": balls picked up "all the
    *    oil they could within the first couple revolutions – the first 8' to 16'"
    *    → b reaches ~80 % of u in ~7 revolutions (16 ft): transfer ≈ 0.2;
@@ -129,9 +132,16 @@
    *    With 0.2: one line × 30 shots leaves 44 % at the track (2–10 ft), carry-
    *    down up to 5–6 units; a 4-bowler league session of 204 shots takes the
    *    front 0–15 ft to 54 %;
-   *  - Harry's measured path (harryCheck) RMS 1.03 in.
+   *  - Kegel, "Oil Pattern Breakdown and Carrydown – by the numbers" (EBT tape,
+   *    Turnpike 41 ft, 12 games per lane): the most worn spot loses "about 40
+   *    plus percent", at 8 ft "only a couple boards" go under 50 units, "it's the
+   *    mid lane and backend that deplete". Without cap/absorb the front track
+   *    went down to 15 %; with them the worst board at 8 ft keeps 58 % and the
+   *    track loses 51–71 % from 22 ft on (research_notes/オイルモデルの経験則との照合);
+   *  - Harry's measured path (harryCheck) RMS 1.03 in (κ 0.2 keeps it there
+   *    with the thinner film).
    */
-  const DEFAULT_COVER = { enabled: true, transfer: 0.2, kappa: 0.1, trackWidth: 1.0, points: 2400 };
+  const DEFAULT_COVER = { enabled: true, transfer: 0.2, kappa: 0.2, trackWidth: 1.0, points: 2400, cap: 20, absorb: 1 };
   function fibonacciSphere(n) {
     const pts = new Array(n), ga = Math.PI * (3 - Math.sqrt(5));
     for (let i = 0; i < n; i++) {
@@ -223,6 +233,7 @@
     const cov = { ...DEFAULT_COVER, ...(o.cover || {}) };
     const cpts = cov.enabled ? (fibCache[cov.points] || (fibCache[cov.points] = fibonacciSphere(cov.points))) : null;
     const film = cov.enabled ? new Float64Array(cov.points) : null;
+    const filmT = cov.enabled ? new Float64Array(cov.points) : null;   // when each surface point last met the lane (s)
     const cosPatch = Math.cos(cov.trackWidth / 2 / b.radiusIn);
     const ptArea = 4 * Math.PI * b.radiusIn * b.radiusIn / cov.points;   // ball surface (in²) per film point
     const ell = cov.trackWidth * IN / -Math.log(Math.max(1e-6, 1 - cov.transfer));
@@ -337,8 +348,10 @@
         for (let i = 0; i < cpts.length; i++) {
           const pt = cpts[i];
           if (pt[0] * cbd[0] + pt[1] * cbd[1] + pt[2] * cbd[2] < cosPatch) continue;
+          if (cov.absorb > 0) { film[i] *= Math.exp(-cov.absorb * (t - filmT[i])); filmT[i] = t; }   // oil soaked into the surface texture since the last contact
           sum += film[i]; cnt++;
-          const dfi = (uL - film[i]) * lam;
+          const goal = uL >= film[i] ? Math.min(uL, Math.max(film[i], cov.cap)) : uL;    // a dry surface takes up at most `cap`
+          const dfi = (goal - film[i]) * lam;
           film[i] += dfi; dm += dfi;
         }
         // Lane side of the same exchange (carry-down), by mass: the oil the ball surface gained in this step

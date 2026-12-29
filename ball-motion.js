@@ -116,6 +116,7 @@
       ball: ballBody(shot.ball, shot.left), handedness: shot.left ? "left" : "right",
       shot: { speedMph: shot.speed + err.speed * rng.gauss(), rpm: shot.rpm, axisRotation: shot.rotation, axisTilt: shot.tilt, launchAngle: -(shot.angle + err.angle * rng.gauss()), releaseBoard: lay - 0.5 },
       pattern: { grid: laneGridOf(g), volume: 1, muDry: F.muDry, muLub: F.muLub, u0: F.u0 }, ...FAST, sampleEvery: 1000,
+      cover: { ...FAST.cover, ...(opt.cover || {}), ...(shot.cover || {}) },
       onContact: (x, y, d) => {
         const i = Math.floor(x), k = Math.floor((S.LANE.width - y) / BW_IN);
         if (i >= 0 && i < nx && k >= 0 && k < NB) acc[i * NB + k] += d;          // lane units × in²
@@ -143,7 +144,7 @@
   /** One bowler down one line (`shots` balls). */
   function wear(grid, shot, shots, opt = {}) { return wearMulti(grid, [{ shot, shots }], opt); }
   /** A spare shooter with a plastic ball: alternately the 10 pin and the 7 pin, straight across the lane. */
-  const PLASTIC = { ball: { weightLb: 15, rg: 2.6, diff: 0.005, intDiff: 0, pinPap: 4.5 }, friction: { muDry: 0.10 }, speed: 17, rpm: 150, rotation: 10, tilt: 10 };
+  const PLASTIC = { ball: { weightLb: 15, rg: 2.6, diff: 0.005, intDiff: 0, pinPap: 4.5 }, friction: { muDry: 0.10 }, cover: { absorb: 0 }, speed: 17, rpm: 150, rotation: 10, tilt: 10 };
   function spareShots(left, shots) {
     // boards from the bowler's gutter: 10 pin ≈ board 3 at 63 ft (stand on 30); 7 pin ≈ board 37 (stand on 9)
     const line = (lay, pin) => ({ ...PLASTIC, left, laydown: lay, angle: Math.atan(((pin - lay) * BW) / (63 * FT)) * 180 / Math.PI, laySd: 1, err: { angle: 0.3, speed: 0.3 } });

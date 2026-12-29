@@ -138,6 +138,9 @@
     const isNew = !c.familyName && !c.givenName;
     box.innerHTML = `
       <div class="btnrow"><button class="btn" id="btnBack" type="button">‹ お客様の一覧</button></div>
+      ${isNew ? "" : `<div class="custsum"><b>${esc(nameOf(c))} 様</b><span>${[LABEL.hand[c.handedness], LABEL.style[c.bowlingStyle], c.code ? "会員 " + esc(c.code) : ""].filter(Boolean).join("・")}</span></div>
+      <button class="btn primary next" type="button" data-go="measure">メジャーシートへ →</button>`}
+      <details class="more" id="dCustEdit"${isNew || ui.custEditOpen ? " open" : ""}><summary>${isNew ? "お客様情報" : "お客様情報を直す"}</summary>
       <fieldset><legend>お客様情報</legend><p class="note">入れた内容はその場で保存されます。</p><div id="custInfo">
         ${txt("familyName", "苗字", c.familyName)}${txt("givenName", "名前", c.givenName)}${txt("kana", "ふりがな", c.kana)}${txt("code", "会員番号", c.code)}
         ${txt("handedness", "利き手", c.handedness, { opts: Object.entries(LABEL.hand) })}
@@ -146,8 +149,9 @@
         ${txt("phone", "電話", c.phone, { type: "tel" })}
         ${txt("notes", "メモ", c.notes, { area: true })}
       </div></fieldset>
-      <button class="btn next" type="button" data-go="measure">メジャーシートへ</button>
-      <details class="more" id="dCustMore"><summary>そのほか</summary>
+      </details>
+      ${isNew ? `<button class="btn primary next" type="button" data-go="measure">メジャーシートへ →</button>` : ""}
+      <details class="more" id="dCustMore"><summary>メール・変更の記録・削除</summary>
         ${txt("email", "メール", c.email, { type: "email" })}
         ${c.history.length ? `<p class="note">変更の記録</p><table class="data tight">${c.history.slice().reverse().slice(0, 20).map(h => `<tr><td>${esc((h.at || "").slice(0, 10))}</td><td>${esc(h.summary)}</td></tr>`).join("")}</table>` : ""}
         <div class="btnrow"><button class="btn bad" id="btnDelCust" type="button">このお客様を削除</button></div>
@@ -160,7 +164,7 @@
       store.updateCustomer(c.id, { [k]: v });
       if (S.CUSTOMER_MODEL_KEYS.includes(k)) API.apply(S.toDesignerState({ customer: store.customer(c.id) }));
       const t = $("#appTitle"); if (t) t.textContent = nameOf(store.customer(c.id)) + " 様";
-      if (k === "bowlingStyle") renderCustomer();
+      if (k === "bowlingStyle") { ui.custEditOpen = true; renderCustomer(); ui.custEditOpen = false; }
     };
     bind($("#custInfo"), saveField); bind($("#dCustMore"), saveField);
     $("#btnDelCust").addEventListener("click", e => armed(e.currentTarget, "delc", "もう一度押すと削除します（シート・ボールも消えます）", () => {

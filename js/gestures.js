@@ -52,23 +52,27 @@
       h.onPinch(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)));
     }, { passive: false });
   }
-  // a one-line hint over a view, until the view is first touched (remembered per view)
+  // a bar under a view: what the gestures do, in a few words, and buttons that do the same with one tap
+  // (WCAG 2.5.1 / 2.5.7: anything done with a pinch or a drag can also be done with a single pointer)
   const COARSE = window.matchMedia("(pointer: coarse)");
-  function hint(el, key, touch, mouse) {
-    let seen = false; try { seen = localStorage.getItem("lab.hint." + key) === "1"; } catch (_) { /* ignore */ }
-    if (seen) return;
-    // over the top of the view: inside its box when that is positioned, else in a wrapper around it
-    let box = el.parentElement;
-    if (getComputedStyle(box).position === "static") {
-      box = document.createElement("div"); box.className = "gwrap";
-      el.parentElement.insertBefore(box, el); box.appendChild(el);
-    }
-    const h = document.createElement("span");
-    h.className = "ghint"; h.textContent = COARSE.matches ? touch : mouse;
-    el.insertAdjacentElement("afterend", h);
-    const done = () => { h.classList.add("gone"); setTimeout(() => h.remove(), 400); try { localStorage.setItem("lab.hint." + key, "1"); } catch (_) { /* ignore */ } };
-    el.addEventListener("pointerdown", done, { once: true });
-    el.addEventListener("wheel", done, { once: true, passive: true });
+  function bar(el, o) {
+    const b = document.createElement("div");
+    b.className = "gbar";
+    const tip = document.createElement("span");
+    tip.className = "gtip";
+    // one phrase per span, so a narrow view breaks between phrases, not inside one
+    const setTip = () => { tip.replaceChildren(...(COARSE.matches ? o.touch : o.mouse).split("　").map((t) => Object.assign(document.createElement("span"), { textContent: t }))); };
+    setTip(); if (COARSE.addEventListener) COARSE.addEventListener("change", setTip);
+    b.appendChild(tip);
+    const btn = (txt, label, fn) => {
+      const x = document.createElement("button");
+      x.type = "button"; x.className = "gbtn"; x.textContent = txt; x.setAttribute("aria-label", label); x.title = label;
+      x.addEventListener("click", fn); b.appendChild(x);
+    };
+    if (o.zoom) { btn("−", "縮小", () => o.zoom(1 / 1.25)); btn("＋", "拡大", () => o.zoom(1.25)); }
+    if (o.reset) btn("↺", "元の向きに戻す", o.reset);
+    el.insertAdjacentElement("afterend", b);
+    return b;
   }
-  window.Gestures = { attach, hint, coarse: () => COARSE.matches };
+  window.Gestures = { attach, bar, coarse: () => COARSE.matches };
 })();

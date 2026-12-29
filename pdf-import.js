@@ -431,6 +431,8 @@
     }
     const good = rows.filter((r) => r.b0 && r.loads > 0 && r.ul && r.d1 != null);
     const loads = good.map((r) => ({ dir: r.dir, b0: r.b0, b1: r.b1, loads: r.loads, ul: r.ul, d0: +r.d0.toFixed(3), d1: +r.d1.toFixed(3), speed: r.speed }));
+    // every screen with a speed, buff-only ones too: the machine's travel speed along each pass (lane-app speedLine)
+    const screens = rows.filter((r) => r.d1 != null && r.d0 != null && r.d1 > r.d0 && r.speed >= 4 && r.speed <= 40).map((r) => ({ dir: r.dir, d0: +r.d0.toFixed(3), d1: +r.d1.toFixed(3), speed: r.speed }));
     const sum = (d) => loads.filter((l) => l.dir === d).reduce((s, l) => s + l.loads * l.ul * (l.b1 - l.b0 + 1), 0) / 1000;
     const totals = { F: { calc: sum("F"), sheet: sheetOf(hdr.fwdMl, sum("F")) }, R: { calc: sum("R"), sheet: sheetOf(hdr.revMl, sum("R")) } };
     // pattern length: header, or the end of the forward table (it runs to the end of the pattern)
@@ -439,7 +441,7 @@
       const ends = tables.filter((t, i) => dirs[i] === "F").flatMap((t) => t.rows.map((c) => { const p = distPair(c.distance); return p ? p[1] : Math.max(...numCands(c.d1).filter((x) => x <= 70), 0); }));
       distance = Math.max(0, ...ends, ...loads.map((l) => Math.ceil(l.d1)));
     }
-    return { kind: "kegel", ...meta, distance, drop: hdr.drop || null, rows, loads, totals, header: hdr };
+    return { kind: "kegel", ...meta, distance, drop: hdr.drop || null, rows, loads, screens, totals, header: hdr };
   }
 
   // ---------- Brunswick zone sheet (text) ----------

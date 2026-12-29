@@ -287,7 +287,7 @@
     const ph = phases(r);
     const fact = (v, l) => `<div class="fact"><b>${v}</b><span>${l}</span></div>`;
     $("kFacts").innerHTML = fact(`${fmt(r.breakpoint.board, 1)} 枚目`, `ブレイクポイント（${fmt(r.breakpoint.ft, 0)} ft）`)
-      + fact(r.gutter || r.hookBoards == null ? "–" : `${fmt(r.hookBoards, 1)} 枚`, "フック量（ブレイクから戻る枚数）")
+      + fact(r.gutter || r.hookBoards == null ? "–" : `${fmt(r.hookBoards, 1)} 枚`, "フック量（戻る枚数）")
       + fact(r.speedAtPins ? `${fmt(r.speedAtPins, 1)} mph` : "–", "ピン到達時の球速")
       + fact(run.lines ? `${fmt(run.lines.best.p * 100, 0)}%` : "…", `最適ライン（リリース ${run.lines ? run.lines.best.laydown : "–"}）`);
     $("phaseBar").innerHTML = phaseBar(ph);
@@ -298,7 +298,7 @@
     renderStrip();
   }
   function phaseBar(ph) {
-    const end = Math.max(1, ph.end), seg = (a, b, cls, label, mean) => (b > a ? `<div class="ph ${cls}" style="flex:${(b - a).toFixed(2)}" title="${label}（${mean}）${fmt(a, 0)}–${fmt(b, 0)} ft">${(b - a) / end < 0.12 ? "" : `<b>${label}</b><span>${mean} ${fmt(a, 0)}–${fmt(b, 0)} ft</span>`}</div>` : "");
+    const end = Math.max(1, ph.end), seg = (a, b, cls, label, mean) => (b > a ? `<div class="ph ${cls}${(b - a) / end < 0.12 ? "" : " lab"}" style="flex:${(b - a).toFixed(2)}" title="${label}（${mean}）${fmt(a, 0)}–${fmt(b, 0)} ft">${(b - a) / end < 0.12 ? "" : `<b>${label}</b><span>${mean} ${cls === "roll" ? `${fmt(a, 0)} ft〜` : `${fmt(a, 0)}–${fmt(b, 0)} ft`}</span>`}</div>` : "");
     const h = ph.hookFt != null ? Math.min(ph.hookFt, end) : end, ro = ph.rollFt != null ? Math.min(ph.rollFt, end) : end;
     return seg(0, h, "skid", "スキッド", "滑る") + seg(h, ro, "hook", "フック", "曲がる") + seg(ro, end, "roll", "ロール", "転がる");
   }
@@ -381,6 +381,7 @@
   }
   /** Friction coefficient along the shot (lane-sim μ at the contact), fresh lane vs worn lane. */
   function drawMu() {
+    if (!$("bMuBox").open) return;                                        // folded: drawn when opened
     const svg = $("bMu"), W = svg.clientWidth || 700, H = svg.clientHeight || 150, m = { l: 40, r: 10, t: 22, b: 22 };
     const r = run.shot, P = r && r.path ? r.path.filter((q) => q.ft <= 60 && q.mu != null) : [];
     if (!P.length) { svg.innerHTML = ""; $("bMuNote").textContent = ""; return; }
@@ -470,6 +471,7 @@
     if (s) { ctx.beginPath(); ctx.arc(s[0], s[1], 6, 0, Math.PI * 2); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke(); }
   }
   function drawLane3D() { LA.drawLane($("ballLane"), view3d, lane(), [overlay]); }
+  $("bMuBox").addEventListener("toggle", drawMu);
   LA.laneControls($("ballLane"), () => view3d, () => requestAnimationFrame(drawLane3D), () => {
     const b = document.querySelector('#wsBall [data-bview][aria-pressed="true"]');
     Object.assign(view3d, BALL_VIEWS[b ? b.dataset.bview : Object.keys(BALL_VIEWS)[0]]);

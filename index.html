@@ -33,7 +33,7 @@
     <nav class="tabs" role="tablist" aria-label="作業">
       <button class="tab-btn" role="tab" data-tab="measure" type="button">メジャー</button>
       <button class="tab-btn" role="tab" data-tab="arsenal" type="button">ボール</button>
-      <button class="tab-btn" role="tab" data-tab="layout" type="button">モデル</button>
+      <button class="tab-btn" role="tab" data-tab="layout" type="button">レイアウト</button>
     </nav>
 
     <!-- 1. customer: personal information only -->
@@ -52,7 +52,7 @@
         <legend>個人PAP</legend>
         <div id="papBox"></div>
       </fieldset>
-      <button class="btn next" type="button" data-go="arsenal">ボールへ進む</button>
+      <button class="btn primary next" type="button" data-go="arsenal">ボールを選ぶ →</button>
     </section>
 
     <!-- 4. layout: 3D on top, the Dual Angle inputs, then results folded by topic -->
@@ -79,7 +79,7 @@
         <canvas id="map2d" aria-label="グリップセンターを中心とした平面レイアウト図"></canvas>
         <table class="data" id="resultTable"></table>
       </div></details>
-      <details class="acc" id="cardMarking"><summary>作図（GCから穴をマーク）</summary><div class="acc-b">
+      <details class="acc" id="cardMarking"><summary>マーキングの手順（グリップセンターから）</summary><div class="acc-b">
         <div id="markPlan"></div>
       </div></details>
 
@@ -107,7 +107,7 @@
         <div id="physicsFields"></div>
       </fieldset>
       <fieldset class="after-pick">
-        <legend>刻印（このボールの個体）</legend>
+        <legend>このボールの刻印</legend>
         <div id="ballFields"></div>
         <div class="ctl ctl-s" data-asym="1"><label class="frow" for="selCgInput"><span class="n">CGの向きの入力</span>
           <select class="fsel" id="selCgInput" data-bind="cgInput">
@@ -125,7 +125,7 @@
 
       <div id="arsenalActions"></div>
       </div>
-      <button class="btn next" type="button" data-go="layout">モデルで見る</button>
+      <button class="btn primary next" type="button" data-go="layout">レイアウトを決める →</button>
     </section>
 
   </div>
@@ -199,11 +199,11 @@ R,2L,2R,4,50,15.8,7.96</pre>
     <div class="lane-main" data-sub="view">
       <section class="card phead">
         <div class="ph-top">
-          <h2 id="title">–</h2>
+          <div><h2 id="title">–</h2><p class="pmeta" id="pMeta"></p></div>
           <div class="row">
             <button type="button" class="btn" id="pEdit">手入力で編集</button>
             <button type="button" class="btn danger" id="pDel" hidden>削除</button>
-            <button type="button" class="btn primary" id="pToBall">このパターンで軌道を見る →</button>
+            <button type="button" class="btn primary" id="pToBall">軌道を見る →</button>
           </div>
         </div>
         <div class="stats" id="pStats"></div>
@@ -250,10 +250,12 @@ R,2L,2R,4,50,15.8,7.96</pre>
       <section class="card" id="secLen">
         <h2>長さ方向</h2>
         <div class="figs" id="lenFigs"></div>
+        <div class="clegend" aria-hidden="true"><span><i style="background:#3d7bff"></i>センター（左軸 units）</span><span><i style="background:#7fe0c4"></i>外側（左軸 units）</span><span><i class="dash"></i>レシオ（右軸）</span></div>
         <svg class="chart" id="lenChart" role="img" aria-label="距離ごとのセンターと外側の量、幅方向レシオ"></svg>
-        <details><summary>前・中・後の表と用語</summary>
+        <details><summary>前・中・後の数値</summary>
+          <p class="note" id="lenMore"></p>
           <div class="wrap"><table id="thirds"></table></div>
-          <p class="note">値はブラシで塗り広げた後の量（3D と同じ）。前・中・後はパターン長の 3 等分。前/後レシオ＝前 1/3 ÷ 後 1/3。重心＝量で重み付けした平均距離。中盤レシオ＝0.3〜0.6×パターン長でのセンター ÷ 外側。</p>
+          <p class="note">前・中・後はパターン長の 3 等分。前と後ろの量の比＝前 1/3 ÷ 後 1/3。中盤のレシオ＝パターン長の 30〜60% でのセンター ÷ 外側（10 以上は 10 として描画）。</p>
         </details>
       </section>
 
@@ -291,9 +293,9 @@ R,2L,2R,4,50,15.8,7.96</pre>
         <p class="note" id="bHandNote"></p>
         <h3>投球タイプ <small>選ぶと目安の値が入ります</small></h3>
         <div class="tcards" id="bTypes">
-<button type="button" class="tcard" data-type="stroker"><svg viewBox="0 0 40 64" aria-hidden="true"><rect x="4" y="2" width="32" height="60" rx="3" fill="#2a3340"/><path d="M27 58 C27 40 26 22 21 8" fill="none" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="6" r="2.5" fill="#fff"/></svg><b>ストローカー</b><small>回転少なめ・直線的</small></button>
-<button type="button" class="tcard" data-type="tweener"><svg viewBox="0 0 40 64" aria-hidden="true"><rect x="4" y="2" width="32" height="60" rx="3" fill="#2a3340"/><path d="M28 58 C30 40 31 24 21 8" fill="none" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="6" r="2.5" fill="#fff"/></svg><b>トゥイナー</b><small>回転と球速のバランス型</small></button>
-<button type="button" class="tcard" data-type="cranker"><svg viewBox="0 0 40 64" aria-hidden="true"><rect x="4" y="2" width="32" height="60" rx="3" fill="#2a3340"/><path d="M29 58 C34 42 35 26 21 8" fill="none" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="6" r="2.5" fill="#fff"/></svg><b>クランカー</b><small>高回転で大きく曲げる</small></button>
+<button type="button" class="tcard" data-type="stroker"><svg viewBox="0 0 40 64" aria-hidden="true"><rect x="4" y="2" width="32" height="60" rx="3" fill="#2a3340"/><path d="M27 58 C27 40 26 22 21 8" fill="none" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="6" r="2.5" fill="#fff"/></svg><b>ストローカー</b><small>回転少なめ<wbr>・直線的</small></button>
+<button type="button" class="tcard" data-type="tweener"><svg viewBox="0 0 40 64" aria-hidden="true"><rect x="4" y="2" width="32" height="60" rx="3" fill="#2a3340"/><path d="M28 58 C30 40 31 24 21 8" fill="none" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="6" r="2.5" fill="#fff"/></svg><b>トゥイナー</b><small>回転と球速の<wbr>バランス型</small></button>
+<button type="button" class="tcard" data-type="cranker"><svg viewBox="0 0 40 64" aria-hidden="true"><rect x="4" y="2" width="32" height="60" rx="3" fill="#2a3340"/><path d="M29 58 C34 42 35 26 21 8" fill="none" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="6" r="2.5" fill="#fff"/></svg><b>クランカー</b><small>高回転で<wbr>大きく曲げる</small></button>
         </div>
         <h3>球速と回転数 <small>点をドラッグ</small></h3>
         <svg id="srMap" class="srmap" role="img" aria-label="球速と回転数の地図"></svg>
@@ -361,10 +363,12 @@ R,2L,2R,4,50,15.8,7.96</pre>
           <button type="button" data-topmode="diff" aria-pressed="false">投球による増減</button>
         </div>
         <svg id="ballTop" role="img" aria-label="真上から見た軌道とオイル"></svg>
-        <h3 class="muhead">この投球が感じる摩擦</h3>
-        <svg id="bMu" role="img" aria-label="距離ごとの摩擦係数"></svg>
-        <p class="note" id="bMuNote"></p>
-        <p class="note help">白い丸（リリース）と菱形（スパット）をドラッグしてラインを変えられます。点線はばらつきの範囲。板は投げる側のガターから数えます。</p>
+        <p class="gtip draghint">○ リリースと ◇ スパットはドラッグで動かせます</p>
+        <p class="note help">点線はばらつきの範囲。板は投げる側のガターから数えます。</p>
+        <details id="bMuBox"><summary>ボールが感じる摩擦（距離ごと）</summary>
+          <svg id="bMu" role="img" aria-label="距離ごとの摩擦係数"></svg>
+          <p class="note" id="bMuNote"></p>
+        </details>
       </section>
 
       <div class="b-pair">

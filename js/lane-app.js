@@ -19,13 +19,20 @@ const ratioText = (r) => (!Number.isFinite(r) ? "–" : r >= 100 ? "> 99 : 1" : 
 // ---------- patterns ----------
 function fromLibrary(p) {
   return { name: p.name, source: p.source, url: p.url, distance: p.distance, reverseBrushDrop: p.reverseBrushDrop,
-    loads: p.loads.map(([dir, b0, b1, loads, ul, d0, d1, speed]) => ({ dir, b0, b1, loads, ul, d0, d1, speed })) };
+    loads: p.loads.map(([dir, b0, b1, loads, ul, d0, d1, speed]) => ({ dir, b0, b1, loads, ul, d0, d1, speed })),
+    ...(p.screens ? { screens: p.screens.map(([dir, d0, d1, speed]) => ({ dir, d0, d1, speed })) } : {}) };
 }
 function parseKegelJson(obj) {
   const d = obj.Pattern || obj;
-  if (!Array.isArray(d.LoadScreens)) throw new Error("LoadScreens が見つかりません");
-  const loads = [];
-  for (const l of d.LoadScreens) {
+  const all = Array.isArray(d.LoadScreens) ? d.LoadScreens
+    : Array.isArray(d.ForwardLoadscreens) ? [...d.ForwardLoadscreens, ...(d.ReverseLoadscreens || [])] : null;   // file export / API
+  if (!all) throw new Error("LoadScreens が見つかりません");
+  const loads = [], screens = [];
+  for (const l of all) {
+    if (l.SpeedIps > 0 && Math.abs(l.EndDistance - l.StartDistance) > 1e-6)
+      screens.push({ dir: l.Type === "Forward" ? "F" : "R", d0: Math.min(l.StartDistance, l.EndDistance), d1: Math.max(l.StartDistance, l.EndDistance), speed: l.SpeedIps });
+  }
+  for (const l of all) {
     if (!(l.Loads > 0) || !l.Start) continue;
     const tanks = Math.max(1, (l.TankA ? 1 : 0) + (l.TankB ? 1 : 0));
     loads.push({
@@ -39,7 +46,7 @@ function parseKegelJson(obj) {
   return {
     name: d.Name || "貼り付けたパターン", source: "貼り付け（Kegel Pattern Library JSON）", url: "",
     distance: d.Distance, reverseBrushDrop: d.ReverseDropBrushDistance,
-    sheet: { forwardMl: d.ForwardVolume, reverseMl: d.ReverseVolume, ratio: d.Ratio }, loads
+    sheet: { forwardMl: d.ForwardVolume, reverseMl: d.ReverseVolume, ratio: d.Ratio }, loads, screens
   };
 }
 
@@ -262,7 +269,7 @@ function uniformDeposit(loads) {
 //  within 2 % of it: Highway to Hell 407 / 400 µL on board 2, 906 / 900 on board 20).
 // Brunswick (39 injectors straight onto the lane): its manual's check is that a tape 1 ft before a zone's end reads
 //  the programmed units, so only a light buffer-brush blend is applied.
-const HOOPER = { k0: 0.060, k1: 12.796, k2: 0.312, k3: 0.091, lanes: 3, dxFt: 0.02 };
+const HOOPER = { k0: 0.060, k1: 12.796, k2: 0.312, k3: 0.091, lanes: 3, dxFt: 0.02, sRef: 12, speed: true };
 const BRUSH = { kegel: { sigma: 1.5 }, brunswick: { c: 0.3, k: 0.2, kr: 0.08, sigma: 0.5 } };
 function blendBoards(g, sigma) {
   if (!(sigma > 0)) return g;
@@ -294,24 +301,28 @@ function sprayLine(loads, b, n, dxFt) {
   }
   return s;
 }
-function hooperBoard(sF, sR, D, rbd) {
+// The buffer brush turns at a set speed, so the faster the machine travels the less oil it passes per foot:
+// brush-to-brush and brush-to-lane rates per metre scale with sRef / speed. sRef 12 ips: with it the 22 ft ratios of
+// Hooper's two patterns come out 2.47 (Highway to Hell, fit 2.3) and 2.30 (Boardwalk, tape 2.4); without speed 2.67 and 2.43.
+function hooperBoard(sF, sR, D, rbd, vF, vR) {
   const P = HOOPER, dxFt = P.dxFt, dx = dxFt * 0.3048, nD = Math.round(D / dxFt), M = 1 / 0.3048;
+  const rF = (j) => (vF ? P.sRef / vF[j] : 1), rR = (j) => (vR ? P.sRef / vR[j] : 1);
   let v1 = 0, v2 = 0, F = new Float64Array(nD), R = new Float64Array(nD);
   for (let lane = 0; lane < P.lanes; lane++) {
     F = new Float64Array(nD); R = new Float64Array(nD);
     let V1 = v1, V2 = v2;
     let first = true;
     for (let j = 0; j < nD; j++) {
-      const p = sF[j] * M;                                              // µL per m
+      const p = sF[j] * M, r = rF(j);                                    // µL per m
       if (first && p > 0) { V2 += P.k0 * p * dx; first = false; }       // eq (7): part of the first load reaches the buffer brush at once
-      const q = P.k1 * (V1 - V2);
-      V1 += (p - q) * dx; V2 += (q - P.k2 * V2) * dx;
-      F[j] = P.k3 * V2;
+      const q = P.k1 * r * (V1 - V2);
+      V1 += (p - q) * dx; V2 += (q - P.k2 * r * V2) * dx;
+      F[j] = P.k3 * r * V2;
     }
     for (let j = nD - 1; j >= 0; j--) {
-      const p = sR[j] * M, down = j * dxFt < rbd, q = P.k1 * (V1 - V2);
-      V1 += (p - q) * dx; V2 += (q - (down ? P.k2 * (V2 - F[j]) : 0)) * dx;
-      R[j] = down ? P.k3 * V2 : 0;
+      const p = sR[j] * M, down = j * dxFt < rbd, r = rR(j), q = P.k1 * r * (V1 - V2);
+      V1 += (p - q) * dx; V2 += (q - (down ? P.k2 * r * (V2 - F[j]) : 0)) * dx;
+      R[j] = down ? P.k3 * r * V2 : 0;
     }
     v1 = V1; v2 = V2;
   }
@@ -319,15 +330,29 @@ function hooperBoard(sF, sR, D, rbd) {
   for (let j = 0; j < nD; j++) out[Math.min(NF - 1, Math.floor(j / per))] += (F[j] + R[j]) / per;
   return out;
 }
+/** Machine speed (ips) every dxFt on one pass, from the load screens (buff-only screens included when known). */
+function speedLine(screens, n, dxFt) {
+  const known = screens.filter((s) => s.speed > 0 && s.d1 > s.d0);
+  if (!known.length) return null;
+  const v = new Float64Array(n);
+  for (let j = 0; j < n; j++) {
+    const x = (j + 0.5) * dxFt;
+    let best = null, gap = Infinity;
+    for (const s of known) { const g = x < s.d0 ? s.d0 - x : x > s.d1 ? x - s.d1 : 0; if (g < gap) { gap = g; best = s; } }
+    v[j] = best.speed;
+  }
+  return v;
+}
 function oilGrid(p) {
   const D = Math.min(p.distance, NF), rbd = Math.min(p.reverseBrushDrop || D, D);
   if (p.machine !== "brunswick") {
     const n = Math.round(NF / HOOPER.dxFt), LF = p.loads.filter((l) => l.dir === "F"), LR = p.loads.filter((l) => l.dir === "R");
-    const out = zeros();
+    const out = zeros(), scr = p.screens || p.loads, SP = HOOPER.speed;
+    const vF = SP ? speedLine(scr.filter((l) => l.dir === "F"), n, HOOPER.dxFt) : null, vR = SP ? speedLine(scr.filter((l) => l.dir === "R"), n, HOOPER.dxFt) : null;
     for (let b = 1; b <= NB; b++) {
       const want = p.loads.reduce((a, l) => a + (l.loads && b >= l.b0 && b <= l.b1 ? l.loads * l.ul : 0), 0);
       if (!(want > 0)) continue;
-      const o = hooperBoard(sprayLine(LF, b, n, HOOPER.dxFt), sprayLine(LR, b, n, HOOPER.dxFt), D, rbd);
+      const o = hooperBoard(sprayLine(LF, b, n, HOOPER.dxFt), sprayLine(LR, b, n, HOOPER.dxFt), D, rbd, vF, vR);
       const got = o.reduce((a, x) => a + x, 0);
       if (got > 0) for (let f = 0; f < NF; f++) out[b - 1][f] = o[f] * want / got / UL_PER_UNIT;   // µL per board-ft → units
     }
@@ -443,14 +468,14 @@ function lengthStats(p) {
 function renderLength() {
   const p = state.pattern, st = lengthStats(p), D = p.distance;
   const fig = (v, l) => `<div class="fig"><b>${v}</b><span>${l}</span></div>`;
-  $("lenFigs").innerHTML = fig(ratioText(st.frontBack), "前/後 レシオ（量）") + fig(`${fmt(st.centroid, 1)} ft`, `重心（${fmt(st.centroid / D * 100, 0)}%）`)
-    + fig(ratioText(st.midRatio), `中盤レシオ（${fmt(0.3 * D, 1)}〜${fmt(0.6 * D, 1)} ft）`) + fig(`${fmt(st.midO, 1)} units`, "中盤の外側の量");
+  $("lenFigs").innerHTML = fig(ratioText(st.frontBack), "前と後ろの量の比<br>前 1/3 ÷ 後 1/3") + fig(ratioText(st.midRatio), `中盤のレシオ<br>${fmt(0.3 * D, 0)}〜${fmt(0.6 * D, 0)} ft`);
+  $("lenMore").textContent = `量の重心 ${fmt(st.centroid, 1)} ft（パターン長の ${fmt(st.centroid / D * 100, 0)}%）。中盤の外側の量 ${fmt(st.midO, 1)} units。`;
   $("thirds").innerHTML = `<tr><th>区間</th><th>ft</th><th>量 mL</th><th>割合</th><th>センター units</th><th>外側 units</th><th>幅方向レシオ</th></tr>`
     + st.thirds.map((t, i) => `<tr><td>${["前", "中", "後"][i]}</td><td>${fmt(t.a, 1)}–${fmt(t.b, 1)}</td><td>${fmt(t.ml, 2)}</td><td>${st.total ? fmt(t.ml / st.total * 100, 0) : "–"}%</td><td>${fmt(t.c)}</td><td>${fmt(t.o)}</td><td>${ratioText(t.o > 0 ? t.c / t.o : Infinity)}</td></tr>`).join("");
   drawLengthChart(st, D);
 }
 function drawLengthChart(st, D) {
-  const svg = $("lenChart"), W = svg.clientWidth || 600, H = svg.clientHeight || 220, m = { l: 44, r: 50, t: 12, b: 26 };
+  const svg = $("lenChart"), W = svg.clientWidth || 600, H = svg.clientHeight || 220, m = { l: 34, r: 34, t: 10, b: 26 };
   const X = Math.max(D, 1), maxU = Math.max(10, ...st.prof.map((x) => x.c)) * 1.1;
   const ratios = st.prof.map((x) => (x.o > 0.05 ? Math.min(x.c / x.o, 10) : null)), maxR = Math.max(2, ...ratios.filter((r) => r != null)) * 1.1;
   const sx = (f) => m.l + (f / X) * (W - m.l - m.r), sy = (u) => H - m.b - (u / maxU) * (H - m.t - m.b), sr = (r) => H - m.b - (r / maxR) * (H - m.t - m.b);
@@ -464,7 +489,6 @@ function drawLengthChart(st, D) {
   const mid = `<rect x="${sx(0.3 * D)}" y="${m.t}" width="${sx(0.6 * D) - sx(0.3 * D)}" height="${H - m.t - m.b}" fill="#58d7e6" opacity="0.07"/>`;
   svg.innerHTML = mid + xt + yt + rt
     + `<path d="${step("c")}" fill="none" stroke="#3d7bff" stroke-width="2"/><path d="${step("o")}" fill="none" stroke="#7fe0c4" stroke-width="2"/><path d="${rPath}" fill="none" stroke="#ffd479" stroke-width="1.5" stroke-dasharray="4 3"/>`
-    + `<text x="${m.l + 6}" y="${m.t + 12}" style="fill:#3d7bff">センター units</text><text x="${m.l + 110}" y="${m.t + 12}" style="fill:#7fe0c4">外側 units</text><text x="${m.l + 190}" y="${m.t + 12}" style="fill:#ffd479">幅方向レシオ（右軸、10 以上は 10）</text>`
     + `<text x="${W - m.r}" y="${H - 8}" text-anchor="end">ft</text>`;
 }
 
@@ -764,11 +788,12 @@ function drawLaneView(c = $("laneView"), view = state.lane, grid = state.grid, o
   // distance marks and pattern length on cappings
   {
     ctx.font = "11px system-ui"; ctx.fillStyle = "#e6ebf2";
+    let lastY = Infinity, lastX = Infinity;                               // far marks crowd together near the pins: skip a label that would touch the last one
     for (let ft = 10; ft <= 60; ft += 10) {
       const q = C.pt([xL - gutter - cap - 0.25, ft, 0.12]);
       const a = C.poly([[xL - gutter - cap, ft - 0.04, 0.101], [xL - gutter, ft - 0.04, 0.101], [xL - gutter, ft + 0.04, 0.101], [xL - gutter - cap, ft + 0.04, 0.101]]);
       fillPoly(ctx, a, "#5d6672");
-      if (q) { ctx.textAlign = "right"; ctx.fillText(`${ft} ft`, q[0], q[1] + 4); }
+      if (q && Math.hypot(q[0] - lastX, q[1] - lastY) >= 14) { ctx.textAlign = "right"; ctx.fillText(`${ft} ft`, q[0], q[1] + 4); lastX = q[0]; lastY = q[1]; }
     }
     for (const [x0, x1] of [[xL - gutter - cap, xL - gutter], [xR + gutter, xR + gutter + cap]]) {
       fillPoly(ctx, C.poly([[x0, p.distance - 0.12, 0.102], [x1, p.distance - 0.12, 0.102], [x1, p.distance + 0.12, 0.102], [x0, p.distance + 0.12, 0.102]]), "#ff4d5e");
@@ -823,9 +848,9 @@ function setPattern(p, key = null) {
   const st = patternStats(p, state.grid), ev = evaluate(false);
   $("title").textContent = p.name;
   const chip = (v, l) => `<span class="stat"><b>${v}</b><small>${l}</small></span>`;
-  $("pStats").innerHTML = chip(`${p.distance} ft`, "パターン長") + chip(`${fmt(st.ml, 1)} mL`, "総量")
-    + chip(ratioText(st.ratio), "レシオ（センター÷外側）") + chip(`${fmt(ev.score, 0)}`, `難易度スコア：${esc(ev.category.label)}`)
-    + chip(p.machine === "brunswick" ? "Brunswick" : "Kegel", "マシン");
+  $("pStats").innerHTML = chip(`${p.distance} ft`, `長さ<br>${fmt(st.ml, 1)} mL`) + chip(ratioText(st.ratio), "レシオ<br>センター ÷ 外側")
+    + chip(`${fmt(ev.score, 0)}`, `難しさ<br>${esc(ev.category.label.replace(/（(.+)）$/, "・$1"))}`);
+  $("pMeta").textContent = `${p.machine === "brunswick" ? "Brunswick" : "Kegel"} のマシン`;
   $("pDel").hidden = !(key && key.startsWith("sv:"));
   const L = LEVELS;
   $("legend").innerHTML = `<span><span class="sw" style="background:rgb(${L.bufferColor})"></span>ブラシで薄く伸びたオイル（3 units 未満）</span>`
@@ -1031,7 +1056,7 @@ async function importPdf(buf, name) {
       $("review").innerHTML = "";
     } else {
       const D = Math.min(NF, r.distance || 40);
-      p = { name: r.name, source: `PDF（Kegel のロード表、${r.method === "ocr" ? "文字認識" : "テキスト"}）`, url: "", distance: D, reverseBrushDrop: Math.min(D, r.drop || D), machine: "kegel", loads: r.loads };
+      p = { name: r.name, source: `PDF（Kegel のロード表、${r.method === "ocr" ? "文字認識" : "テキスト"}）`, url: "", distance: D, reverseBrushDrop: Math.min(D, r.drop || D), machine: "kegel", loads: r.loads, screens: r.screens };
       const chk = (t, label) => t.sheet == null ? `${label} ${t.calc.toFixed(3)} mL（シートに記載なし）` : `${label} ${t.calc.toFixed(3)} mL／シート ${t.sheet} mL：${Math.abs(t.calc - t.sheet) < 0.006 ? "一致" : "不一致"}`;
       sum.push(chk(r.totals.F, "前進"), chk(r.totals.R, "後退"));
       const bad = r.rows.filter((x) => x.issues.length);
@@ -1146,7 +1171,8 @@ function laneControls(cv, getView, draw, reset) {
     onPinch: (k) => { const v = getView(); v.dist /= k; clampV(v); draw(); },
     onDoubleTap: () => { if (reset) { reset(); draw(); } }
   });
-  window.Gestures.hint(cv, "lane3d", "左右になぞって回転・2 本指で傾き／拡大・ダブルタップで元に戻す", "ドラッグで回転・ホイールで拡大・ダブルクリックで元に戻す");
+  window.Gestures.bar(cv, { touch: "左右になぞる：回転　2 本指：傾き・拡大", mouse: "ドラッグ：回転　ホイール：拡大",
+    zoom: (k) => { const v = getView(); v.dist /= k; clampV(v); draw(); }, reset: reset ? () => { reset(); draw(); } : null });
 }
 document.querySelectorAll("#wsLane [data-lview]").forEach((b, i, all) => {
   if (!i) b.setAttribute("aria-pressed", "true");

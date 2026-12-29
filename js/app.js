@@ -952,7 +952,9 @@
     onPinch: (k) => { zoom = Math.min(2.6, Math.max(.6, zoom * k)); requestDraw(); },
     onDoubleTap: () => { zoom = 1; setView("home"); const g = $("#btnViewGrip"); if (g) g.textContent = "グリップ側から"; }
   });
-  window.Gestures.hint(canvas, "ball3d", "なぞって回転・2 本指で拡大・ダブルタップで元に戻す", "ドラッグで回転・ホイールで拡大・ダブルクリックで元に戻す");
+  window.Gestures.bar(canvas, { touch: "なぞる：回転　2 本指：拡大", mouse: "ドラッグ：回転　ホイール：拡大",
+    zoom: (k) => { zoom = Math.min(2.6, Math.max(.6, zoom * k)); requestDraw(); },
+    reset: () => { zoom = 1; setView("home"); const g = $("#btnViewGrip"); if (g) g.textContent = "グリップ側から"; } });
   const vg = $("#btnViewGrip");
   if (vg) vg.addEventListener("click", () => { const g = currentView !== "grip"; setView(g ? "grip" : "home"); vg.textContent = g ? "全体を見る" : "グリップ側から"; });
   window.addEventListener("keydown", e => {
