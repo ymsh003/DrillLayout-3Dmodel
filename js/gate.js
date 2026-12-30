@@ -1,7 +1,9 @@
 /*
  * Sign-in screen, account menu, admin screen, and the role check the other screens ask (LabGate.can / assert).
- * Accounts and roles: js/auth.js. The shell (js/shell.js) sends every route to #login until someone is signed in
- * and keeps #admin for masters. Elements marked data-perm="<permission>" are shown only to those who hold it.
+ * Accounts and roles: js/auth.js. The shell (js/shell.js) sends every route to #login until someone is signed in,
+ * except #admin: the admin page is its own sign-in path (masters only) and asks a signed-in master for the password
+ * again before it opens (admin mode, js/auth.js). Elements marked data-perm="<permission>" are shown only to those who
+ * hold it.
  */
 (() => {
   "use strict";
@@ -50,7 +52,7 @@
     $("lgShop").textContent = shop || "";
     $("lgShop").hidden = !shop;
     const setup = auth.needsSetup();
-    $("lgSetup").hidden = !setup; $("lgForm").hidden = setup;
+    $("lgSetup").hidden = !setup; $("lgForm").hidden = setup; $("lgAdmin").hidden = setup;
     $("lgH").textContent = setup ? "はじめに" : "サインイン";
     if (!secure) { const m = setup ? $("suMsg") : $("lgMsg"); m.textContent = "この接続ではパスワードを安全に扱えないため、サインインできません（https で開いてください）"; }
     if (setup) return;
@@ -81,9 +83,21 @@
 
   // ---------------------------------------------------------------- idle sign-out (the shop's setting, 30 min by default)
   let lastInput = Date.now(), lastTouch = 0;
-  const seen = () => { lastInput = Date.now(); if (user && lastInput - lastTouch > 15000) { lastTouch = lastInput; auth.touch(); } };
+  let lastAdm = 0;
+  const seen = () => {
+    lastInput = Date.now(); if (user && lastInput - lastTouch > 15000) { lastTouch = lastInput; auth.touch(); }
+    if (document.body.dataset.ws === "admin" && lastInput - lastAdm > 5000 && auth.elevated()) { lastAdm = lastInput; auth.touchAdmin(); }
+  };
   ["pointerdown", "keydown", "wheel"].forEach((t) => document.addEventListener(t, seen, { passive: true, capture: true }));
   setInterval(() => { if (user && auth.idleExpired(lastInput)) signOut("しばらく操作がなかったため、サインアウトしました"); }, 20000);
+  // admin mode: the time left on the page, and the page locked again when it runs out
+  let wasElevated = false;
+  setInterval(() => {
+    if (document.body.dataset.ws !== "admin") return;
+    const el = auth.elevated();
+    if (wasElevated && !el) renderAdmin(`${A.ELEV_MS / 60000} 分操作がなかったため、管理者ページを閉じました。続けるにはパスワードを入れてください。`);
+    else if (el) tick();
+  }, 5000);
 
   // ---------------------------------------------------------------- app bar chip and the account part of the settings menu
   function renderChip() {
@@ -103,6 +117,7 @@
   $("abUser").addEventListener("click", () => $("btnMenu").click());
   $("mSignOut").addEventListener("click", () => signOut());
   $("mAdmin").addEventListener("click", () => { $("menu").close(); window.LabShell.go("admin"); });
+  $("adEnd").addEventListener("click", () => { auth.leaveAdmin(); window.LabShell.go("home"); });
   $("mPwBtn").addEventListener("click", () => { const f = $("mPw"), on = f.hidden; f.hidden = !on; $("mPwBtn").setAttribute("aria-expanded", on); if (on) $("mPwOld").focus(); });
   $("mPw").addEventListener("submit", async (e) => {
     e.preventDefault(); const m = $("mPwMsg");
@@ -126,8 +141,65 @@
     armedAt.set(key, Date.now()); const old = btn.textContent; btn.textContent = label; btn.classList.add("bad");
     setTimeout(() => { if (btn.isConnected) { btn.textContent = old; btn.classList.remove("bad"); } }, 4000);
   }
-  function renderAdmin() {
-    if (!A.can(user, "users.manage")) return;
+  // the gate: sign in as a master (not signed in, or a staff account), or the master's password again
+  let adPick = null;
+  function renderGate(msg) {
+    const me = !!user && user.role === "master", masters = auth.users().filter((u) => u.role === "master" && !u.disabled);
+    const setup = auth.needsSetup();
+    $("adGateH").textContent = me ? "パスワードの確認" : "管理者サインイン";
+    $("adGateNote").textContent = setup ? "まだアカウントがありません。最初の管理者は通常のサインイン画面で登録します。"
+      : me ? `${user.name} さん、管理者ページに入るためにパスワードをもう一度入れてください。このページで ${A.ELEV_MS / 60000} 分操作がないと、もう一度聞きます。`
+      : user ? `このページは管理者だけが使えます。いまは ${user.name}（${A.ROLES[user.role]}）でサインインしています。管理者でサインインすると、そのアカウントに切り替わります。`
+      : "アカウントの管理、店舗の設定、データの書き出し・読み込み、操作の記録は、管理者のアカウントでここから行います。";
+    $("adGateUsersF").hidden = me || setup;
+    if (!me) {
+      if (adPick && !masters.some((u) => u.id === adPick)) adPick = null;
+      if (!adPick && masters.length === 1) adPick = masters[0].id;
+      $("adGateUsers").innerHTML = masters.map((u) => `<label class="lg-u"><input type="radio" name="adUser" value="${esc(u.id)}"${u.id === adPick ? " checked" : ""}><span class="lg-av" aria-hidden="true">${esc(u.name.slice(0, 1))}</span><b>${esc(u.name)}</b><small>${A.ROLES[u.role]}</small></label>`).join("");
+    }
+    $("adGatePwL").hidden = setup || (!me && !adPick); $("adGateGo").hidden = setup; $("adGateGo").disabled = !me && !adPick;
+    $("adGateMsg").textContent = msg || "";
+    $("adGateLinks").innerHTML = user ? '<a href="#home">‹ ホームへ戻る</a>' : '<a href="#login">‹ スタッフのサインインへ</a>';
+    $("adGatePw").value = "";
+  }
+  $("adGateUsers").addEventListener("change", (e) => {
+    if (e.target.name !== "adUser") return;
+    adPick = e.target.value; $("adGateMsg").textContent = ""; $("adGatePwL").hidden = false; $("adGateGo").disabled = false; $("adGatePw").focus();
+  });
+  $("adGateForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const me = !!user && user.role === "master", pw = $("adGatePw").value;
+    if (!me && !adPick) return;
+    $("adGateGo").disabled = true; $("adGateMsg").textContent = "";
+    try {
+      if (me) await auth.elevate(pw);
+      else {
+        const switching = !!user;
+        user = await auth.signIn(adPick, pw, { admin: true }); lastInput = Date.now();
+        if (switching && window.ProShop) window.ProShop.selectCustomer(null);   // the last person's customer is not carried over
+        changed();
+      }
+      renderAdmin(); const t = document.querySelector("#adTabs [aria-pressed=true]"); if (t) t.focus();
+    } catch (err) { $("adGateMsg").textContent = err.message; $("adGatePw").select(); }
+    finally { $("adGateGo").disabled = false; }
+  });
+  function tick() {
+    const left = Math.ceil(auth.elevatedLeft() / 60000);
+    $("adLeft").textContent = `操作がないと ${left} 分で閉じます`;
+  }
+  let adTab = "users";
+  $("adTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-adtab]"); if (!b) return; adTab = b.dataset.adtab; showTab(); });
+  function showTab() {
+    document.querySelectorAll("#adTabs [data-adtab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.adtab === adTab)));
+    document.querySelectorAll("#adBody [data-adpane]").forEach((p) => { p.hidden = p.dataset.adpane !== adTab; });
+  }
+  function renderAdmin(msg) {
+    const el = auth.elevated();
+    wasElevated = el;
+    $("adGate").hidden = el; $("adBody").hidden = !el; $("adMode").hidden = !el;
+    $("adShopLbl").textContent = auth.shop.name || "";
+    if (!el) { renderGate(msg); return; }
+    $("adWho").innerHTML = `<b>${esc(user.name)}</b>（管理者）`; tick(); showTab();
     const us = auth.users();
     $("adUsers").innerHTML = `<thead><tr><th scope="col">名前</th><th scope="col">権限</th><th scope="col">最後のサインイン</th><th scope="col"><span class="sr">操作</span></th></tr></thead><tbody>${us.map((u) => `
       <tr data-uid="${esc(u.id)}"${u.disabled ? ' class="off"' : ""}>
@@ -144,7 +216,7 @@
   $("adUsers").addEventListener("change", (e) => {
     const s = e.target.closest("[data-act=role]"); if (!s) return;
     const id = s.closest("tr").dataset.uid;
-    try { auth.setRole(id, s.value); user = auth.current(); adMsg("adMsg", "権限を変えました"); changed(); if (!A.can(user, "users.manage")) { window.LabShell.go("home"); return; } }
+    try { auth.setRole(id, s.value); user = auth.current(); adMsg("adMsg", "権限を変えました"); changed(); if (!A.can(user, "users.manage")) { auth.leaveAdmin(); window.LabShell.go("home"); return; } }
     catch (err) { adMsg("adMsg", err.message, false); }
     renderAdmin();
   });
@@ -186,7 +258,11 @@
     user: () => user,
     can: (p) => A.can(user, p),
     /** Throws (and says so) when the signed-in account may not do this; the store calls it before destructive changes. */
-    assert(p) { if (A.can(user, p)) return true; const m = "この操作は管理者だけができます"; toast(m); throw new Error(m); },
+    assert(p) {
+      const m = !A.can(user, p) ? "この操作は管理者だけができます" : A.ADMIN_PAGE[p] && !auth.elevated() ? "管理者ページでパスワードを入れ直してください" : "";
+      if (!m) return true; toast(m); throw new Error(m);
+    },
+    leaveAdmin: () => auth.leaveAdmin(),
     record: (action, detail) => auth.record(action, detail),
     shop: () => auth.shop,
     onChange: (f) => { listeners.add(f); return () => listeners.delete(f); },

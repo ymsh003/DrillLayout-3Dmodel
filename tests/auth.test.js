@@ -98,3 +98,42 @@ test("the store refuses guarded actions when the guard throws", () => {
   st.removeCustomer(blank.id, { blank: true });   // an empty record from "new customer" is tidied away
   assert.strictEqual(st.db.customers.length, 1);
 });
+
+test("admin page: a master's admin actions need the password typed again, and admin mode times out", async () => {
+  const t = { now: 1e12 }, e = env(store(), t), a = A.createLocal(e);
+  const m = await a.setup({ name: "店長", password: "masterpass" });
+  assert.ok(a.elevated());                                   // just set the password at setup
+  const s = await a.addUser({ name: "スタッフ", role: "general", password: "abcd" });
+  a.signOut();
+  await a.signIn(m.id, "masterpass");                        // the ordinary sign-in
+  assert.ok(!a.elevated());
+  await assert.rejects(a.addUser({ name: "B", role: "general", password: "abcd" }), /入れ直して/);
+  assert.throws(() => a.log(), /入れ直して/);
+  await assert.rejects(a.elevate("wrong"), /違います/);
+  await a.elevate("masterpass");
+  assert.ok(a.elevated());
+  a.setShop({ name: "店" });
+  t.now += A.ELEV_MS - 1000; a.touchAdmin();               // input on the admin page keeps it on
+  t.now += A.ELEV_MS - 1000; assert.ok(a.elevated());
+  t.now += 2000; assert.ok(!a.elevated());                   // 10 minutes without input
+  assert.throws(() => a.setShop({ name: "x" }), /入れ直して/);
+  await a.elevate("masterpass"); a.leaveAdmin();             // leaving the page ends it
+  assert.ok(!a.elevated());
+  // the admin sign-in path: masters only, and it starts in admin mode
+  a.signOut();
+  await assert.rejects(a.signIn(s.id, "abcd", { admin: true }), /管理者のアカウントではありません/);
+  await a.signIn(m.id, "masterpass", { admin: true });
+  assert.ok(a.elevated());
+  // staff can never enter it
+  a.signOut(); await a.signIn(s.id, "abcd");
+  await assert.rejects(a.elevate("abcd"), /管理者のアカウントで/);
+  assert.ok(!a.elevated());
+});
+
+test("admin mode survives a reload of the tab, not a new tab", async () => {
+  const t = { now: 1e12 }, storage = store(), session = store();
+  const mk = () => A.createLocal({ ...env(storage, t), session });
+  const a = mk(); await a.setup({ name: "店長", password: "masterpass" });
+  const b = mk(); assert.ok(b.resume()); assert.ok(b.elevated());
+  const c = A.createLocal({ ...env(storage, t), session: store() }); assert.strictEqual(c.resume(), null); assert.ok(!c.elevated());
+});

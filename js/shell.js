@@ -15,10 +15,11 @@
 
   function go(ws, { push = true } = {}) {
     if (!WS[ws]) ws = "home";
-    // nothing opens before sign-in; the admin screen only for an account allowed to manage accounts (js/gate.js)
-    if (G && !G.user()) ws = "login";
+    // nothing opens before sign-in except the admin page, which is its own sign-in path and asks for a master's
+    // password before it shows anything (js/gate.js); leaving it ends admin mode
+    if (G && !G.user()) { if (ws !== "admin") ws = "login"; }
     else if (ws === "login") ws = "home";
-    if (ws === "admin" && !(G && G.can("users.manage"))) ws = "home";
+    if (G && document.body.dataset.ws === "admin" && ws !== "admin") G.leaveAdmin();
     for (const [k, id] of Object.entries(WS)) $(id).hidden = k !== ws;
     document.body.dataset.ws = ws;
     const navWs = ws === "lane" ? "ball" : ws;   // the oil pattern screen belongs to 軌道予測

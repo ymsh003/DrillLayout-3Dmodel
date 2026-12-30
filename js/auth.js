@@ -13,6 +13,12 @@
  * server would check.
  *
  * The session lives in sessionStorage (closed tab = signed out) and ends after 30 minutes without input.
+ *
+ * Admin page (#admin, its own sign-in path): the actions in ADMIN_PAGE work only in admin mode, which a master enters by
+ * typing the password again (a re-authentication step as in GitHub's "sudo mode" and the OWASP Authentication Cheat
+ * Sheet's "re-authenticate before sensitive operations"), even when already signed in. Admin mode ends after 10 minutes
+ * without input on the admin page, on leaving it, and on sign-out. Deleting a customer or a ball is done where the
+ * work is and needs only the master role.
  */
 (function (root, factory) {
   const api = factory();
@@ -34,6 +40,9 @@
     "data.import": "データの読み込み・入れ替え",
     "log.view": "操作の記録を見る"
   };
+  /** Of those, the ones done on the admin page: only in admin mode (password typed again within ELEV_MS). */
+  const ADMIN_PAGE = { "users.manage": 1, "shop.settings": 1, "data.export": 1, "data.import": 1, "log.view": 1 };
+  const ELEV_MS = 10 * 60 * 1000;
   const MIN_LEN = { master: 8, general: 4 };
   const can = (user, perm) => !!user && (user.role === "master" || !MASTER_ONLY[perm]);
 
@@ -62,8 +71,25 @@
     const find = (id) => st.users.find((u) => u.id === id) || null;
     const masters = () => st.users.filter((u) => u.role === "master" && !u.disabled);
     const log = (by, action, detail = "") => { st.log.push({ at: now(), by: by ? by.name : "", action, detail }); if (st.log.length > 500) st.log = st.log.slice(-500); };
-    let current = null;
-    const need = (actor, perm) => { if (!can(actor, perm)) throw new Error("この操作は管理者だけができます"); };
+    let current = null, sess = null;   // sess: { id, at (last input), adm (admin mode: last input on the admin page) }
+    const writeSess = () => { try { if (sess) env.session.setItem(SKEY, JSON.stringify(sess)); else env.session.removeItem(SKEY); } catch (e) { /* ignore */ } };
+    const elevated = () => !!current && current.role === "master" && !!sess && !!sess.adm && clock() - sess.adm < ELEV_MS;
+    const need = (actor, perm) => {
+      if (!can(actor, perm)) throw new Error("この操作は管理者だけができます");
+      if (ADMIN_PAGE[perm] && !elevated()) throw new Error("管理者ページでパスワードを入れ直してください");
+    };
+    /** The password of u, with the lock after MAX_TRIES wrong tries. */
+    async function verify(u, password) {
+      if (u.lockUntil && clock() < u.lockUntil) throw new Error(`続けて間違えたため、${Math.ceil((u.lockUntil - clock()) / 1000)} 秒待ってください`);
+      const h = await hashPassword(env.subtle, password, u.salt, u.iter || ITER);
+      if (!sameText(h, u.hash)) {
+        u.tries = (u.tries || 0) + 1;
+        if (u.tries >= MAX_TRIES) { u.lockUntil = clock() + LOCK_MS; u.tries = 0; log(u, "サインインの失敗が続いたため一時ロック"); }
+        save();
+        throw new Error("パスワードが違います");
+      }
+      u.tries = 0; u.lockUntil = 0;
+    }
     const checkPw = (pw, role) => { if (String(pw || "").length < MIN_LEN[role]) throw new Error(`パスワードは ${MIN_LEN[role]} 文字以上にしてください`); };
     const checkName = (name, selfId) => {
       const n = String(name || "").trim(); if (!n) throw new Error("名前を入れてください");
@@ -71,11 +97,11 @@
       return n;
     };
     async function setPw(u, pw) { u.salt = b64(env.random(16)); u.iter = ITER; u.hash = await hashPassword(env.subtle, pw, u.salt, ITER); }
-    function startSession(u) {
+    function startSession(u, admin) {
       current = pub(u);
       u.lastLogin = now(); u.tries = 0; u.lockUntil = 0;
-      try { env.session.setItem(SKEY, JSON.stringify({ id: u.id, at: clock() })); } catch (e) { /* ignore */ }
-      log(u, "サインイン"); save();
+      sess = { id: u.id, at: clock(), ...(admin ? { adm: clock() } : {}) }; writeSess();
+      log(u, admin ? "管理者ページからサインイン" : "サインイン"); save();
       return current;
     }
     return {
@@ -92,31 +118,41 @@
         await setPw(u, password);
         st.shop.name = String(shopName || "").trim();
         st.users.push(u); log(u, "管理者を登録"); save();
-        return startSession(u);
+        return startSession(u, true);   // the password was just set: admin mode for the first accounts
       },
-      async signIn(id, password) {
+      /** opt.admin: the admin page's sign-in — masters only, and it starts in admin mode. */
+      async signIn(id, password, opt = {}) {
         const u = find(id); if (!u || u.disabled) throw new Error("このアカウントは使えません");
-        if (u.lockUntil && clock() < u.lockUntil) throw new Error(`続けて間違えたため、${Math.ceil((u.lockUntil - clock()) / 1000)} 秒待ってください`);
-        const h = await hashPassword(env.subtle, password, u.salt, u.iter || ITER);
-        if (!sameText(h, u.hash)) {
-          u.tries = (u.tries || 0) + 1;
-          if (u.tries >= MAX_TRIES) { u.lockUntil = clock() + LOCK_MS; u.tries = 0; log(u, "サインインの失敗が続いたため一時ロック"); }
-          save();
-          throw new Error("パスワードが違います");
-        }
-        return startSession(u);
+        if (opt.admin && u.role !== "master") throw new Error("管理者のアカウントではありません");
+        await verify(u, password);
+        if (current && current.id !== id) log(current, "サインアウト（別のアカウントに切り替え）");
+        return startSession(u, !!opt.admin);
       },
+      /** Admin mode for the signed-in master: the password typed again. */
+      async elevate(password) {
+        const u = current && find(current.id);
+        if (!u || u.role !== "master") throw new Error("管理者のアカウントでサインインしてください");
+        await verify(u, password);
+        sess = { ...(sess || { id: u.id }), at: clock(), adm: clock() }; writeSess();
+        log(u, "管理者ページに入る"); save();
+      },
+      elevated,
+      /** Ms left in admin mode (0 when not in it). */
+      elevatedLeft: () => (elevated() ? ELEV_MS - (clock() - sess.adm) : 0),
+      /** Input on the admin page: admin mode runs on. */
+      touchAdmin() { if (elevated()) { sess.adm = clock(); sess.at = clock(); writeSess(); } },
+      leaveAdmin() { if (sess && sess.adm) { delete sess.adm; writeSess(); if (current) { log(current, "管理者ページを出る"); save(); } } },
       /** The session of this tab, if it has not timed out. */
       resume() {
         let s = null; try { s = JSON.parse(env.session.getItem(SKEY) || "null"); } catch (e) { /* ignore */ }
         const u = s && find(s.id);
-        if (!u || u.disabled || clock() - s.at > (st.shop.idleMin || 30) * 60000) { try { env.session.removeItem(SKEY); } catch (e) { /* ignore */ } return null; }
-        current = pub(u); return current;
+        if (!u || u.disabled || clock() - s.at > (st.shop.idleMin || 30) * 60000) { sess = null; writeSess(); return null; }
+        sess = s; current = pub(u); return current;
       },
       /** Input seen: the idle timer starts again. */
-      touch() { if (!current) return; try { env.session.setItem(SKEY, JSON.stringify({ id: current.id, at: clock() })); } catch (e) { /* ignore */ } },
+      touch() { if (!current || !sess) return; sess.at = clock(); writeSess(); },
       idleExpired(lastInput) { return !!current && clock() - lastInput > (st.shop.idleMin || 30) * 60000; },
-      signOut() { if (current) { log(current, "サインアウト"); save(); } current = null; try { env.session.removeItem(SKEY); } catch (e) { /* ignore */ } },
+      signOut() { if (current) { log(current, "サインアウト"); save(); } current = null; sess = null; writeSess(); },
       async addUser({ name, role, password }) {
         need(current, "users.manage");
         if (!ROLES[role]) throw new Error("権限を選んでください");
@@ -154,7 +190,7 @@
       },
       async changeOwnPassword(oldPw, newPw) {
         const u = current && find(current.id); if (!u) throw new Error("サインインしてください");
-        if (!sameText(await hashPassword(env.subtle, oldPw, u.salt, u.iter || ITER), u.hash)) throw new Error("今のパスワードが違います");
+        try { await verify(u, oldPw); } catch (e) { throw new Error(/違います/.test(e.message) ? "今のパスワードが違います" : e.message); }
         checkPw(newPw, u.role); await setPw(u, newPw); log(u, "自分のパスワードを変更"); save();
       },
       setShop(patch) {
@@ -168,5 +204,5 @@
     };
   }
 
-  return { KEY, SKEY, ITER, ROLES, MASTER_ONLY, MIN_LEN, IDLE_MS, can, hashPassword, createLocal };
+  return { KEY, SKEY, ITER, ROLES, MASTER_ONLY, ADMIN_PAGE, ELEV_MS, MIN_LEN, IDLE_MS, can, hashPassword, createLocal };
 });

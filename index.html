@@ -37,7 +37,7 @@
     <h3 id="mAcctH">アカウント</h3>
     <p class="m-who" id="mWho"></p>
     <div class="m-btns">
-      <button type="button" class="btn" id="mAdmin" hidden>管理画面</button>
+      <button type="button" class="btn" id="mAdmin" hidden>管理者ページ ›</button>
       <button type="button" class="btn" id="mPwBtn" aria-expanded="false" aria-controls="mPw">パスワードを変える</button>
       <button type="button" class="btn" id="mSignOut">サインアウト</button>
     </div>
@@ -92,13 +92,39 @@
       <p class="lg-msg" id="lgMsg" role="alert"></p>
       <p class="lg-note">パスワードを忘れたときは、管理者に再設定してもらってください。</p>
     </form>
+    <p class="lg-admin" id="lgAdmin" hidden><a href="#admin">管理者ページ ›</a></p>
   </div>
 </section>
 
 <section id="wsAdmin" class="ws admin lx" aria-labelledby="adH" hidden>
-  <div class="ad-in">
-    <div class="ad-head"><h1 id="adH">管理</h1><a class="btn" href="#home">‹ ホームへ</a></div>
-    <section class="card" aria-labelledby="adUsersH">
+  <header class="ad-bar">
+    <div class="ad-title"><p class="lg-app">ボウリング ラボ</p><h1 id="adH">管理者ページ</h1><small id="adShopLbl"></small></div>
+    <div class="ad-mode" id="adMode" hidden>
+      <span class="ad-who" id="adWho"></span>
+      <span class="ad-left" id="adLeft"></span>
+      <button type="button" class="btn" id="adEnd">管理を終える</button>
+    </div>
+  </header>
+  <div class="ad-gate" id="adGate" hidden>
+    <form id="adGateForm" class="lg-card" novalidate>
+      <h2 id="adGateH" tabindex="-1">管理者サインイン</h2>
+      <p class="lg-note" id="adGateNote"></p>
+      <fieldset class="lg-users" id="adGateUsersF"><legend>管理者</legend><div id="adGateUsers" class="lg-ulist"></div></fieldset>
+      <label id="adGatePwL">パスワード<input id="adGatePw" type="password" autocomplete="current-password"></label>
+      <button type="submit" class="btn primary wide" id="adGateGo">管理者ページに入る</button>
+      <p class="lg-msg" id="adGateMsg" role="alert"></p>
+      <p class="lg-note" id="adGateLinks"></p>
+    </form>
+  </div>
+  <div class="ad-in" id="adBody" hidden>
+    <div class="seg ad-tabs" id="adTabs" role="group" aria-label="管理者ページの項目">
+      <button type="button" data-adtab="users" aria-pressed="true">アカウント</button>
+      <button type="button" data-adtab="shop" aria-pressed="false">店舗の設定</button>
+      <button type="button" data-adtab="data" aria-pressed="false">データ</button>
+      <button type="button" data-adtab="log" aria-pressed="false">操作の記録</button>
+      <button type="button" data-adtab="perm" aria-pressed="false">権限</button>
+    </div>
+    <section class="card" data-adpane="users" aria-labelledby="adUsersH">
       <h2 id="adUsersH">アカウント</h2>
       <div class="wrap"><table class="ad-users" id="adUsers"></table></div>
       <form class="ad-add" id="adAdd" novalidate>
@@ -113,12 +139,12 @@
         <p class="msg" id="adMsg" role="status"></p>
       </form>
     </section>
-    <section class="card" aria-labelledby="adPermH">
+    <section class="card" data-adpane="perm" aria-labelledby="adPermH">
       <h2 id="adPermH">権限</h2>
       <p class="note lead">スタッフはお客様の登録と編集、メジャーシート、ドリル、軌道予測、印刷ができます。次の操作は管理者だけができます。</p>
       <ul class="ad-perms" id="adPerms"></ul>
     </section>
-    <section class="card" aria-labelledby="adShopH">
+    <section class="card" data-adpane="shop" aria-labelledby="adShopH">
       <h2 id="adShopH">店舗の設定</h2>
       <form class="ad-row" id="adShop">
         <label>店名<input id="adShopName" autocomplete="organization"></label>
@@ -127,14 +153,14 @@
       </form>
       <p class="msg" id="adShopMsg" role="status"></p>
     </section>
-    <section class="card" aria-labelledby="adDataH">
+    <section class="card" data-adpane="data" aria-labelledby="adDataH">
       <h2 id="adDataH">データの保存・移動</h2>
       <p class="note lead" id="adDataNote">お客様・メジャーシート・ボールのデータはこの端末に保存されます。ときどき書き出して残してください。</p>
       <div class="ad-row"><button class="btn" id="adExport" type="button">書き出し</button><label class="btn" for="adImp">読み込み</label><input type="file" id="adImp" accept="application/json,.json" hidden>
         <label class="sw"><input type="checkbox" id="adImpReplace"> 読み込むとき、今のデータと入れ替える</label></div>
       <p class="msg" id="adDataMsg" role="status"></p>
     </section>
-    <section class="card" aria-labelledby="adLogH">
+    <section class="card" data-adpane="log" aria-labelledby="adLogH">
       <h2 id="adLogH">操作の記録</h2>
       <div class="wrap"><table class="ad-log" id="adLog"></table></div>
     </section>

@@ -749,3 +749,30 @@ p.h-st b { color: var(--text); font-weight: 600; }
 .ob-ch .ob-l { font-size: 10px; font-weight: 700; }
 @media (max-width: 760px) { .ob-wrap { grid-template-columns: 1fr; } .ob-charts { grid-template-columns: 1fr; } }
 .covnow { margin: 4px 0 8px; } .covnow small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+/* admin page: its own bar, a sign-in gate, one section at a time (js/gate.js) */
+body[data-ws="admin"] #appbar { display: none; }
+.admin { padding-top: 0; }
+.ad-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 -16px 16px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.ad-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.ad-title .lg-app { margin: 0; font-size: 13px; }
+.ad-title h1 { margin: 0; font-size: 20px; }
+.ad-title small { color: var(--muted); }
+.ad-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 14px; }
+.ad-left { color: var(--muted); font-size: 13px; }
+.ad-gate { display: grid; place-items: start center; padding: 24px 0 40px; }
+.ad-gate .lg-card { width: min(440px, 100%); }
+.ad-gate .lg-card h2:focus { outline: none; }
+.ad-gate .btn.wide { width: 100%; min-height: 52px; font-size: 16px; font-weight: 600; }
+.ad-gate .lg-note a, .lg-admin a { color: var(--brand); }
+.lg-admin { margin: 14px 0 0; text-align: right; font-size: 14px; }
+.ad-tabs { flex-wrap: wrap; justify-self: start; }
+.ad-tabs button { min-height: 44px; }
+@media (max-width: 760px) {
+  .ad-bar { position: static; padding: 10px 16px; gap: 6px 10px; }
+  .ad-title h1 { font-size: 18px; }
+  .ad-mode { width: 100%; justify-content: space-between; gap: 4px 10px; }
+  .ad-mode .ad-who { flex: 1; }
+  .ad-mode .ad-left { order: 3; width: 100%; }
+  .ad-tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .ad-tabs button { flex: none; }
+}
