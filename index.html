@@ -238,7 +238,7 @@
         <div id="catalogBox"></div>
         <div id="weightFields"></div>
       </fieldset>
-      <fieldset class="after-pick">
+      <fieldset class="after-pick" id="cardRgDiff">
         <legend>RG・Diff</legend>
         <div class="ctl"><label class="frow" for="selCore"><span class="n">コア形状</span>
           <select class="fsel" id="selCore" data-bind="coreType">
@@ -512,6 +512,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
         </div>
         <p class="busy" id="bBusy" aria-live="polite"></p>
         <div class="phasebar" id="phaseBar"></div>
+        <p class="note small phnote">順番はスキッド → フック → ロールです。見た目からは「スキッド → ロール → フック」と言われることも多いのですが、USBC が実際のボールの軌跡を測った研究では、曲がり（フック）が先に起こり、曲がり終わってから転がり（ロール）になると分かっています。ここでの「ロール」は、ボールが曲がり終わり、回転の向きと進む向きが揃ってまっすぐ転がる区間を指します。<a href="https://images.bowl.com/bowl/media/legacy/internap/bowl/equipandspecs/pdfs/articles/skid_hook_roll_v3_final.pdf" target="_blank" rel="noopener">USBC「Skid / Hook / Roll」</a></p>
         <div class="seg small topmode" id="bTopMode" role="group" aria-label="真上の図の表示">
           <button type="button" data-topmode="oil" aria-pressed="true">オイル量</button>
           <button type="button" data-topmode="diff" aria-pressed="false">投球による増減</button>

@@ -226,7 +226,10 @@ Mobile first. The palette and component CSS come from the first version (`534f65
   - The shape is visual only. See `docs/CORE-SHAPES.md`.
 - Measure sheet: the paper form with every value as a labelled, colour-coded pill at its place (tap = native picker).
 - Coverstock: `Catalog.coverTypeOf(cover)` → solid / pearl / hybrid / reactive / urethane / polyester / unknown; cover name, type, box finish and hardness are kept in the arsenal snapshot.
-- Home: customer list → customer info. Tabs: メジャー → ボール → モデル. The モデル tab picks the ball shown (標準 = designer defaults for the ball keys, or one of the customer's arsenal balls). The ボール tab holds the arsenal list, the ball picker (maker → ball → weight), RG・Diff, marks and the item record; tapping a card loads it for editing.
+- Home: customer list → customer info. Tabs: メジャー → ボール → モデル. The モデル tab picks the ball shown (標準 = designer defaults for the ball keys, or one of the customer's arsenal balls). The ボール tab holds the arsenal list and, below it, either the picker for a ball being added or the record of the ball that is open.
+  - **List**: groups 所持 / これから開ける (with their counts) and 引退 (folded). Each card: a status badge (所持 filled, これから開ける amber outline), name and weight, drill date or 「まだ穴をあけていません」 and the current surface, cover, core with RG / Diff, layout with its sheet date, and in amber what is not recorded yet (レイアウト不明・ドリル日なし・現在の表面なし). Pressing a card opens it (`aria-pressed`), pressing it again closes it; on a tablet or phone the page scrolls to its record.
+  - **Adding a ball** (＋ ボールを追加): the catalog search (Japanese name, maker → ball → weight, 一覧にないボール), its RG・Diff and marks, then ＋ これから開けるボールに追加 / ＋ 所持ボールに追加.
+  - **An open ball**: no search or picker and no second spec card — the ball is already chosen and its catalog values are on its card. RG・Diff is shown only when the ball has no maker values (entered by hand). First its record, headed with its name: the status as three buttons 所持 / これから開ける / 引退 (これから開ける → 所持 fills today as the drill date when none is set; a line says what the status means), 管理 (ドリル日, 購入日, 現在の表面, シリアル) and ドリルの記録 (使ったメジャーシート, レイアウト 記録あり / 不明, cover type and name for balls outside the catalog), メモ, then メジャーシート印刷 and 削除 (administrators). レイアウトの変更を保存 appears only when the layout in the model differs from the stored one. Then 重さ and このボールの刻印.
 
 port.
 
