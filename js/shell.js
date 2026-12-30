@@ -7,25 +7,32 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const WS = { home: "wsHome", drill: "wsDrill", lane: "wsLane", ball: "wsBall" };
+  const WS = { login: "wsLogin", home: "wsHome", drill: "wsDrill", lane: "wsLane", ball: "wsBall", admin: "wsAdmin" };
+  const G = window.LabGate;
   const bar = $("appbar");
   const setBarH = () => document.documentElement.style.setProperty("--abh", `${bar.offsetHeight}px`);
   new ResizeObserver(setBarH).observe(bar); setBarH();
 
   function go(ws, { push = true } = {}) {
     if (!WS[ws]) ws = "home";
+    // nothing opens before sign-in; the admin screen only for an account allowed to manage accounts (js/gate.js)
+    if (G && !G.user()) ws = "login";
+    else if (ws === "login") ws = "home";
+    if (ws === "admin" && !(G && G.can("users.manage"))) ws = "home";
     for (const [k, id] of Object.entries(WS)) $(id).hidden = k !== ws;
     document.body.dataset.ws = ws;
     const navWs = ws === "lane" ? "ball" : ws;   // the oil pattern screen belongs to 軌道予測
     document.querySelectorAll("#appbar .wsnav [data-ws]").forEach((b) => b.setAttribute("aria-current", b.dataset.ws === navWs ? "page" : "false"));
     if (push && location.hash !== `#${ws}`) history.replaceState(null, "", `#${ws}`);
-    try { localStorage.setItem("lab.ws", ws); } catch (e) { /* ignore */ }
+    if (ws !== "login" && ws !== "admin") { try { localStorage.setItem("lab.ws", ws); } catch (e) { /* ignore */ } }
     window.scrollTo({ top: 0, behavior: "auto" });
     requestAnimationFrame(() => {
       if (ws === "drill" && window.DesignerAPI) window.DesignerAPI.redraw();
       if (ws === "lane" && window.LaneApp) window.LaneApp.redraw();
       if (ws === "ball" && window.BallApp) window.BallApp.refresh();
       if (ws === "home" && window.LabHome) window.LabHome.render();
+      if (ws === "admin" && G) G.renderAdmin();
+      if (ws === "login" && G) { G.renderLogin(); const f = document.querySelector("#wsLogin input:not([type=radio]):not([hidden]), #wsLogin input[type=radio]:checked"); if (f && f.offsetParent) f.focus(); }
       window.dispatchEvent(new Event("resize"));   // anything measured while its workspace was hidden measures again
     });
   }
@@ -127,6 +134,7 @@
   // ---------- keyboard (PC): Alt+0/1/2 = home and the two tasks, "/" = search the pattern library ----------
   document.addEventListener("keydown", (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
+    if (G && !G.user()) return;
     if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[012]$/.test(e.code)) { e.preventDefault(); go(["home", "drill", "ball"][+e.code.slice(5)]); return; }
     if (e.key === "/" && !typing && document.body.dataset.ws === "lane") { e.preventDefault(); sub("lane", "pick", { scroll: false }); $("search").focus(); }
   });
@@ -134,7 +142,7 @@
   // a link to a workspace opens it; otherwise the app opens where it was left (Apple HIG "Launching": restore the previous
   // state), and the very first time on the home page, which says what the app is for
   let first = location.hash.slice(1);
-  if (!WS[first]) { try { first = localStorage.getItem("lab.ws") || "home"; } catch (e) { first = "home"; } }
+  if (!WS[first] || first === "login") { try { first = localStorage.getItem("lab.ws") || "home"; } catch (e) { first = "home"; } }
   go(first);
   window.LabShell = { go, sub, isPhone: () => MQ.matches };
 })();

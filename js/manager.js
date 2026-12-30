@@ -20,9 +20,10 @@
   const FS = window.FitStats;
   const S = window.ProStore, E = window.Evaluate, L = window.DrillLayout, MS = window.MeasureSheet, BC = window.BallCatalog;
   const API = window.DesignerAPI;
-  const store = S.createStore();
+  const store = S.createStore(null, { guard: p => (window.LabGate ? window.LabGate.assert(p) : true) });
   const CAT = store.catalog;
   const $ = sel => document.querySelector(sel);
+  const G = () => window.LabGate;
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const fi = v => (Number.isFinite(v) ? L.formatInches(v) : "—");
   const f64 = v => (Number.isFinite(v) ? L.formatInches(v, { den: 64 }) : "—"); // measure-sheet values (1/64 grid)
@@ -125,11 +126,8 @@
         ${!all ? `<p class="note">まだお客様がいません</p>` : ""}
         <div class="btnrow"><button class="btn primary" id="btnNewCust" type="button">＋ 新しいお客様</button>
           ${all ? "" : `<button class="btn" id="btnDemo" type="button">見本のデータで試す</button>`}</div>
-        <details class="more" id="dBackup"><summary>データの保存・移動</summary><div>
-          <p class="note">データはこの端末にだけ保存されます。ときどき書き出して残してください。${store.persisted ? "" : ` <span class="warn">この環境では自動保存できません。</span>`}</p>
-          <div class="btnrow"><button class="btn" id="btnExport" type="button">書き出し</button><label class="btn" for="impFile">読み込み</label><input type="file" id="impFile" accept="application/json,.json" hidden></div>
-          <label class="sw"><input type="checkbox" id="impReplace"> 読み込むとき、今のデータと入れ替える</label>
-        </div></details>`;
+        ${store.persisted ? "" : `<p class="note warn">この環境では自動保存できません。</p>`}
+        ${G() && G().can("data.export") ? `<p class="note">データの書き出し・読み込みは<a href="#admin">管理画面</a>から。</p>` : ""}`;
       const sb = $("#custSearch");
       if (sb) sb.addEventListener("input", e => { ui.search = e.target.value; const pos = e.target.selectionStart; renderCustomer(); const s2 = $("#custSearch"); s2.focus(); s2.setSelectionRange(pos, pos); });
       box.querySelectorAll("[data-cid]").forEach(b => b.addEventListener("click", () => { selectCustomer(b.dataset.cid); window.UIShell.go("measure"); }));
@@ -139,8 +137,6 @@
         const f = $("#pm_familyName"); if (f) f.focus();
       });
       const demo = $("#btnDemo"); if (demo) demo.addEventListener("click", addDemo);
-      $("#btnExport").addEventListener("click", exportData);
-      $("#impFile").addEventListener("change", importData);
       return;
     }
     const isNew = !c.familyName && !c.givenName;
@@ -166,7 +162,7 @@
       </details>
       <details class="more" id="dCustLog"><summary>変更の記録・削除</summary>
         ${c.history.length ? `<table class="data tight">${c.history.slice().reverse().slice(0, 20).map(h => `<tr><td>${esc((h.at || "").slice(0, 10))}</td><td>${esc(h.summary)}</td></tr>`).join("")}</table>` : ""}
-        <div class="btnrow"><button class="btn bad" id="btnDelCust" type="button">このお客様を削除</button></div>
+        ${G() && G().can("customers.delete") ? `<div class="btnrow"><button class="btn bad" id="btnDelCust" type="button">このお客様を削除</button></div>` : `<p class="note">お客様の削除は管理者だけができます。</p>`}
       </details>`;
     $("#btnBack").addEventListener("click", () => selectCustomer(null));
     // each field saves on its own when it is left; only the two-hand field needs a redraw
@@ -182,8 +178,11 @@
     // furigana from the IME: the reading typed before conversion fills せい／めい until the user edits them
     window.Furigana.attach($("#pm_familyName"), $("#pm_kanaFamily"), v => saveField("kanaFamily", v));
     window.Furigana.attach($("#pm_givenName"), $("#pm_kanaGiven"), v => saveField("kanaGiven", v));
-    $("#btnDelCust").addEventListener("click", e => armed(e.currentTarget, "delc", "もう一度押すと削除します（シート・ボールも消えます）", () => {
-      store.removeCustomer(c.id); ui.customerId = null; ui.itemId = null; renderAll(); toast("削除しました");
+    const delC = $("#btnDelCust");
+    if (delC) delC.addEventListener("click", e => armed(e.currentTarget, "delc", "もう一度押すと削除します（シート・ボールも消えます）", () => {
+      try { store.removeCustomer(c.id); } catch (err) { return; }
+      if (window.LabGate) window.LabGate.record("お客様を削除", nameOf(c));
+      ui.customerId = null; ui.itemId = null; renderAll(); toast("削除しました");
     }));
   }
   // ===================================================================== 2. measure sheet: selection, history, re-measure
@@ -266,7 +265,7 @@
     && c.measures.length === 1 && MS.KEYS.every(k => near(c.measures[0][k], MS.DEFAULTS[k]));
   function selectCustomer(id, quiet) {
     const prev = customer();
-    if (prev && prev.id !== id && isBlank(prev)) store.removeCustomer(prev.id);
+    if (prev && prev.id !== id && isBlank(prev)) store.removeCustomer(prev.id, { blank: true });
     ui.customerId = id; ui.measureId = null; ui.itemId = null; ui.adding = false;
     const c = customer();
     if (c) loadSheet();
@@ -297,6 +296,7 @@
     if (other) store.addItem(c.id, { ballKey: other.key }, { status: "planned", drill: 50, pinPap: 4.5, val: 45, pinToCg: 3 });
     selectCustomer(c.id);
   }
+  /** Admin screen (js/gate.js): the store refuses both without the permission. */
   function exportData() {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([store.exportJson()], { type: "application/json" }));
@@ -305,13 +305,12 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     toast("書き出しました（個人情報を含むので取り扱いに注意）");
   }
-  async function importData(e) {
-    const f = e.target.files[0]; if (!f) return;
-    try {
-      const r = store.importJson(await f.text(), $("#impReplace").checked ? "replace" : "merge");
-      ui.itemId = null; if (ui.customerId && !store.customer(ui.customerId)) ui.customerId = null;
-      renderAll(); toast(`読み込みました：お客様 ${r.customers}・ボール ${r.balls}・アーセナル ${r.arsenal}`);
-    } catch (err) { console.error(err); toast("読み込めませんでした（JSONの形式を確認してください）"); }
+  async function importData(file, replace) {
+    let r;
+    try { r = store.importJson(await file.text(), replace ? "replace" : "merge"); }
+    catch (err) { if (/管理者/.test(err.message)) throw err; throw new Error("読み込めませんでした（JSON の形式を確認してください）"); }
+    ui.itemId = null; if (ui.customerId && !store.customer(ui.customerId)) ui.customerId = null;
+    renderAll(); return r;
   }
 
   // ===================================================================== 4. ball: maker catalog
@@ -390,7 +389,7 @@
           </div></details>` : ""}</div>` : ""}
       <details class="more" id="dCatCustom"><summary>一覧にないボール</summary><div id="catInfo">
         ${txt("brand", "メーカー", "")}${txt("name", "ボール名", "")}${txt("core", "コア名", "")}${txt("coverType", "カバーの種類", "unknown", { opts: Object.entries(COVER) })}${txt("cover", "カバー名", "")}${txt("surface", "箱出し表面", "")}${txt("hardness", "硬度", "")}${txt("notes", "メモ", "", { area: true })}
-        <div class="btnrow"><button class="btn" id="catAdd" type="button">登録</button>${ui.ballRef && ui.ballRef.ballId ? `<button class="btn" id="catDel" type="button">選択中の登録ボールを削除</button>` : ""}</div>
+        <div class="btnrow"><button class="btn" id="catAdd" type="button">登録</button>${ui.ballRef && ui.ballRef.ballId && (!G() || G().can("balls.delete")) ? `<button class="btn" id="catDel" type="button">選択中の登録ボールを削除</button>` : ""}</div>
         <span class="msg" id="catMsg"></span>
       </div></details>`;
     $("#catBrand").addEventListener("change", e => { ui.catBrand = e.target.value; ui.catQ = ""; renderCatalog(); });
@@ -431,7 +430,8 @@
     });
     const del = $("#catDel");
     if (del) del.addEventListener("click", () => {
-      if (!store.removeBall(ui.ballRef.ballId)) { $("#catMsg").textContent = "アーセナルで使用中のボールは削除できません"; return; }
+      let ok; try { ok = store.removeBall(ui.ballRef.ballId); } catch (err) { return; }
+      if (!ok) { $("#catMsg").textContent = "アーセナルで使用中のボールは削除できません"; return; }
       ui.ballRef = null; renderCatalog(); renderArsenal(); toast("削除しました");
     });
   }
@@ -694,10 +694,12 @@
   });
   $("#btnList").addEventListener("click", () => { selectCustomer(null); window.UIShell.go("customer"); });
   renderAll();
+  if (window.LabGate) window.LabGate.onChange(() => renderAll());   // delete buttons follow the signed-in role
   window.ProShop = {
     store, ui, selectCustomer, loadItem,
     /** Fill in the sample customer and balls (the home page's "見本のデータで試す"). */
     demo: () => addDemo(),
+    exportData, importData,
     /** The customer and arsenal ball open now (for the other workspaces of the lab app). */
     current: () => ({ customer: customer(), item: item() }),
     /** Called after every re-render (customer, measure or ball changed). Returns an unsubscribe function. */

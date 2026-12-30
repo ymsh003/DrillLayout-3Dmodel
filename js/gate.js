@@ -1,0 +1,197 @@
+/*
+ * Sign-in screen, account menu, admin screen, and the role check the other screens ask (LabGate.can / assert).
+ * Accounts and roles: js/auth.js. The shell (js/shell.js) sends every route to #login until someone is signed in
+ * and keeps #admin for masters. Elements marked data-perm="<permission>" are shown only to those who hold it.
+ */
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const A = window.LabAuth;
+  const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
+  const usable = (s) => { try { const k = "__t"; s.setItem(k, "1"); s.removeItem(k); return s; } catch (e) { return null; } };
+  const secure = !!(window.crypto && window.crypto.subtle);
+  const auth = A.createLocal({
+    storage: usable(window.localStorage) || mem(),
+    session: usable(window.sessionStorage) || mem(),
+    subtle: secure ? window.crypto.subtle : null,
+    random: (n) => window.crypto.getRandomValues(new Uint8Array(n))
+  });
+  const listeners = new Set();
+  let user = auth.resume();
+  const toast = (m) => { const t = $("toast"); if (!t) return; t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2600); };
+
+  function changed() {
+    document.body.classList.toggle("role-master", !!user && user.role === "master");
+    document.body.classList.toggle("signed-in", !!user);
+    document.querySelectorAll("[data-perm]").forEach((el) => { el.hidden = !A.can(user, el.dataset.perm); });
+    renderChip(); renderMenu();
+    listeners.forEach((f) => { try { f(user); } catch (e) { console.error(e); } });
+  }
+  const startWs = () => { let s = "home"; try { s = localStorage.getItem("lab.start") || "home"; } catch (e) { /* ignore */ } if (s !== "last") return "home"; let w = "home"; try { w = localStorage.getItem("lab.ws") || "home"; } catch (e) { /* ignore */ } return w; };
+  function enter(u) {
+    user = u; lastInput = Date.now(); changed();
+    $("lgPw").value = ""; $("suPw").value = ""; $("suPw2").value = "";
+    if (window.LabShell) window.LabShell.go(startWs());
+  }
+  function signOut(msg) {
+    auth.signOut(); user = null;
+    if (window.ProShop) window.ProShop.selectCustomer(null);   // the next person does not see the last customer
+    const m = $("menu"); if (m && m.open) m.close();
+    changed(); renderLogin();
+    if (window.LabShell) window.LabShell.go("login");
+    if (msg) $("lgMsg").textContent = msg;
+  }
+
+  // ---------------------------------------------------------------- sign-in screen
+  let pick = null;
+  function renderLogin() {
+    const shop = auth.shop.name;
+    $("lgShop").textContent = shop || "";
+    $("lgShop").hidden = !shop;
+    const setup = auth.needsSetup();
+    $("lgSetup").hidden = !setup; $("lgForm").hidden = setup;
+    $("lgH").textContent = setup ? "はじめに" : "サインイン";
+    if (!secure) { const m = setup ? $("suMsg") : $("lgMsg"); m.textContent = "この接続ではパスワードを安全に扱えないため、サインインできません（https で開いてください）"; }
+    if (setup) return;
+    const us = auth.users().filter((u) => !u.disabled);
+    if (pick && !us.some((u) => u.id === pick)) pick = null;
+    if (!pick && us.length === 1) pick = us[0].id;
+    $("lgUsers").innerHTML = us.map((u) => `<label class="lg-u"><input type="radio" name="lgUser" value="${esc(u.id)}"${u.id === pick ? " checked" : ""}><span class="lg-av" aria-hidden="true">${esc(u.name.slice(0, 1))}</span><b>${esc(u.name)}</b><small>${A.ROLES[u.role]}</small></label>`).join("");
+    $("lgPwL").hidden = !pick; $("lgGo").disabled = !pick;
+  }
+  $("lgUsers").addEventListener("change", (e) => {
+    if (e.target.name !== "lgUser") return;
+    pick = e.target.value; $("lgMsg").textContent = ""; $("lgPwL").hidden = false; $("lgGo").disabled = false; $("lgPw").focus();
+  });
+  $("lgForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); if (!pick) return;
+    $("lgGo").disabled = true; $("lgMsg").textContent = "";
+    try { enter(await auth.signIn(pick, $("lgPw").value)); }
+    catch (err) { $("lgMsg").textContent = err.message; $("lgPw").select(); }
+    finally { $("lgGo").disabled = !pick; }
+  });
+  $("lgSetup").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = $("suMsg"); msg.textContent = "";
+    if ($("suPw").value !== $("suPw2").value) { msg.textContent = "確認のパスワードが一致しません"; return; }
+    try { enter(await auth.setup({ shopName: $("suShop").value, name: $("suName").value, password: $("suPw").value })); }
+    catch (err) { msg.textContent = err.message; }
+  });
+
+  // ---------------------------------------------------------------- idle sign-out (the shop's setting, 30 min by default)
+  let lastInput = Date.now(), lastTouch = 0;
+  const seen = () => { lastInput = Date.now(); if (user && lastInput - lastTouch > 15000) { lastTouch = lastInput; auth.touch(); } };
+  ["pointerdown", "keydown", "wheel"].forEach((t) => document.addEventListener(t, seen, { passive: true, capture: true }));
+  setInterval(() => { if (user && auth.idleExpired(lastInput)) signOut("しばらく操作がなかったため、サインアウトしました"); }, 20000);
+
+  // ---------------------------------------------------------------- app bar chip and the account part of the settings menu
+  function renderChip() {
+    const b = $("abUser"); if (!b) return;
+    b.hidden = !user;
+    if (user) { b.innerHTML = `<span class="lg-av" aria-hidden="true">${esc(user.name.slice(0, 1))}</span><span class="t"><b>${esc(user.name)}</b><small>${A.ROLES[user.role]}</small></span>`; b.setAttribute("aria-label", `${user.name} ${A.ROLES[user.role]} の設定`); }
+  }
+  function renderMenu() {
+    if (!$("mWho")) return;
+    $("mAcct").hidden = !user; if (!user) return;
+    const shop = auth.shop.name;
+    $("mWho").innerHTML = `<b>${esc(user.name)}</b>（${A.ROLES[user.role]}）${shop ? `<br><small>${esc(shop)}</small>` : ""}`;
+    $("mAdmin").hidden = !A.can(user, "users.manage");
+    let s = "home"; try { s = localStorage.getItem("lab.start") || "home"; } catch (e) { /* ignore */ }
+    $("mStart").querySelectorAll("[data-start]").forEach((x) => { const on = x.dataset.start === s; x.setAttribute("aria-checked", on); x.tabIndex = on ? 0 : -1; });
+  }
+  $("abUser").addEventListener("click", () => $("btnMenu").click());
+  $("mSignOut").addEventListener("click", () => signOut());
+  $("mAdmin").addEventListener("click", () => { $("menu").close(); window.LabShell.go("admin"); });
+  $("mPwBtn").addEventListener("click", () => { const f = $("mPw"), on = f.hidden; f.hidden = !on; $("mPwBtn").setAttribute("aria-expanded", on); if (on) $("mPwOld").focus(); });
+  $("mPw").addEventListener("submit", async (e) => {
+    e.preventDefault(); const m = $("mPwMsg");
+    try { await auth.changeOwnPassword($("mPwOld").value, $("mPwNew").value); m.textContent = "変更しました"; m.className = "msg ok"; $("mPwOld").value = ""; $("mPwNew").value = ""; }
+    catch (err) { m.textContent = err.message; m.className = "msg err"; }
+  });
+  const setStart = (v) => { try { localStorage.setItem("lab.start", v); } catch (e) { /* ignore */ } renderMenu(); };
+  $("mStart").addEventListener("click", (e) => { const b = e.target.closest("[data-start]"); if (b) setStart(b.dataset.start); });
+  $("mStart").addEventListener("keydown", (e) => {
+    if (!/^Arrow/.test(e.key)) return; e.preventDefault();
+    const bs = [...$("mStart").querySelectorAll("[data-start]")], i = bs.findIndex((b) => b.getAttribute("aria-checked") === "true");
+    const n = bs[(i + 1) % bs.length]; setStart(n.dataset.start); n.focus();
+  });
+
+  // ---------------------------------------------------------------- admin screen
+  const fmt = (iso) => (iso ? iso.slice(0, 16).replace("T", " ").replace(/-/g, "/") : "—");
+  const armedAt = new Map();
+  /** Two presses within 4 s for anything that cannot be undone (sandboxed viewers may block confirm()). */
+  function twice(btn, key, label, act) {
+    if (armedAt.get(key) > Date.now() - 4000) { armedAt.delete(key); act(); return; }
+    armedAt.set(key, Date.now()); const old = btn.textContent; btn.textContent = label; btn.classList.add("bad");
+    setTimeout(() => { if (btn.isConnected) { btn.textContent = old; btn.classList.remove("bad"); } }, 4000);
+  }
+  function renderAdmin() {
+    if (!A.can(user, "users.manage")) return;
+    const us = auth.users();
+    $("adUsers").innerHTML = `<thead><tr><th scope="col">名前</th><th scope="col">権限</th><th scope="col">最後のサインイン</th><th scope="col"><span class="sr">操作</span></th></tr></thead><tbody>${us.map((u) => `
+      <tr data-uid="${esc(u.id)}"${u.disabled ? ' class="off"' : ""}>
+        <th scope="row">${esc(u.name)}${u.id === user.id ? " <small>（自分）</small>" : ""}${u.disabled ? " <small>（停止中）</small>" : ""}</th>
+        <td><select data-act="role" aria-label="${esc(u.name)} の権限">${Object.entries(A.ROLES).map(([k, v]) => `<option value="${k}"${k === u.role ? " selected" : ""}>${v}</option>`).join("")}</select></td>
+        <td>${fmt(u.lastLogin)}</td>
+        <td><div class="acts"><button type="button" class="btn" data-act="pw">パスワード再設定</button>${u.id === user.id ? "" : `<button type="button" class="btn" data-act="off">${u.disabled ? "再開" : "停止"}</button><button type="button" class="btn" data-act="del">削除</button>`}</div></td>
+      </tr>`).join("")}</tbody>`;
+    $("adPerms").innerHTML = Object.values(A.MASTER_ONLY).map((t) => `<li>${esc(t)}</li>`).join("");
+    $("adShopName").value = auth.shop.name || ""; $("adIdle").value = auth.shop.idleMin || 30;
+    $("adLog").innerHTML = `<thead><tr><th scope="col">日時</th><th scope="col">だれが</th><th scope="col">内容</th></tr></thead><tbody>${auth.log().slice(0, 100).map((l) => `<tr><td>${fmt(l.at)}</td><td>${esc(l.by)}</td><td>${esc(l.action)}${l.detail ? `：${esc(l.detail)}` : ""}</td></tr>`).join("")}</tbody>`;
+  }
+  const adMsg = (id, t, ok = true) => { $(id).textContent = t; $(id).className = "msg " + (ok ? "ok" : "err"); };
+  $("adUsers").addEventListener("change", (e) => {
+    const s = e.target.closest("[data-act=role]"); if (!s) return;
+    const id = s.closest("tr").dataset.uid;
+    try { auth.setRole(id, s.value); user = auth.current(); adMsg("adMsg", "権限を変えました"); changed(); if (!A.can(user, "users.manage")) { window.LabShell.go("home"); return; } }
+    catch (err) { adMsg("adMsg", err.message, false); }
+    renderAdmin();
+  });
+  $("adUsers").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-act]"); if (!b || b.tagName === "SELECT") return;
+    const tr = b.closest("tr"), id = tr.dataset.uid, u = auth.users().find((x) => x.id === id);
+    try {
+      if (b.dataset.act === "off") { auth.setDisabled(id, !u.disabled); adMsg("adMsg", u.disabled ? `${u.name} を再開しました` : `${u.name} を停止しました`); renderAdmin(); }
+      if (b.dataset.act === "del") twice(b, "del" + id, "もう一度押すと削除", () => { try { auth.removeUser(id); adMsg("adMsg", `${u.name} を削除しました`); } catch (err) { adMsg("adMsg", err.message, false); } renderAdmin(); });
+      if (b.dataset.act === "pw") {
+        const cell = b.closest(".acts");
+        if (cell.querySelector("form")) return;
+        const f = document.createElement("form"); f.className = "ad-pw"; f.noValidate = true;
+        f.innerHTML = `<label>新しいパスワード<input type="text" autocomplete="off" required></label><button type="submit" class="btn primary">設定</button>`;
+        cell.appendChild(f); f.querySelector("input").focus();
+        f.addEventListener("submit", async (ev) => { ev.preventDefault(); try { await auth.resetPassword(id, f.querySelector("input").value); adMsg("adMsg", `${u.name} のパスワードを再設定しました`); renderAdmin(); } catch (err) { adMsg("adMsg", err.message, false); } });
+      }
+    } catch (err) { adMsg("adMsg", err.message, false); }
+  });
+  $("adAdd").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try { const u = await auth.addUser({ name: $("adName").value, role: $("adRole").value, password: $("adPw").value }); adMsg("adMsg", `${u.name}（${A.ROLES[u.role]}）を追加しました`); $("adName").value = ""; $("adPw").value = ""; renderAdmin(); }
+    catch (err) { adMsg("adMsg", err.message, false); }
+  });
+  $("adShop").addEventListener("submit", (e) => {
+    e.preventDefault();
+    try { auth.setShop({ name: $("adShopName").value, idleMin: $("adIdle").value }); adMsg("adShopMsg", "保存しました"); renderAdmin(); renderMenu(); }
+    catch (err) { adMsg("adShopMsg", err.message, false); }
+  });
+  $("adExport").addEventListener("click", () => { try { window.ProShop.exportData(); auth.record("全データを書き出し"); renderAdmin(); } catch (err) { adMsg("adDataMsg", err.message, false); } });
+  $("adImp").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const r = await window.ProShop.importData(f, $("adImpReplace").checked); auth.record($("adImpReplace").checked ? "データを読み込んで入れ替え" : "データを読み込み", `お客様 ${r.customers}`); adMsg("adDataMsg", `読み込みました：お客様 ${r.customers}・ボール ${r.balls}・アーセナル ${r.arsenal}`); renderAdmin(); }
+    catch (err) { adMsg("adDataMsg", err.message || "読み込めませんでした（JSON の形式を確認してください）", false); }
+    e.target.value = "";
+  });
+
+  window.LabGate = {
+    user: () => user,
+    can: (p) => A.can(user, p),
+    /** Throws (and says so) when the signed-in account may not do this; the store calls it before destructive changes. */
+    assert(p) { if (A.can(user, p)) return true; const m = "この操作は管理者だけができます"; toast(m); throw new Error(m); },
+    record: (action, detail) => auth.record(action, detail),
+    shop: () => auth.shop,
+    onChange: (f) => { listeners.add(f); return () => listeners.delete(f); },
+    renderLogin, renderAdmin, signOut
+  };
+  renderLogin();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", changed, { once: true }); else changed();
+})();

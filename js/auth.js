@@ -1,0 +1,172 @@
+/*
+ * Sign-in and roles of the lab app.
+ *
+ * Two roles. 管理者 (master) may do everything; スタッフ (general) does the daily work (customers, measure sheets,
+ * drilling, trajectory) but not the actions in MASTER_ONLY. The first account on a device is the master; only a master
+ * adds, removes or changes accounts, and the last master can be neither removed nor demoted.
+ *
+ * Accounts live on this device (localStorage `lab.auth.v1`). Passwords are stored only as PBKDF2-SHA-256 hashes
+ * (210,000 iterations, 16-byte salt; OWASP Password Storage Cheat Sheet) and compared in constant time; five wrong tries
+ * lock that account for 30 s. This separates the people who share one shop device. It does not protect against someone
+ * who can open the browser's developer tools on that device: for that, accounts and data must live on a server that
+ * checks the role itself (SPECIFICATION.md, "Sign-in and roles"). The permission names below are the ones such a
+ * server would check.
+ *
+ * The session lives in sessionStorage (closed tab = signed out) and ends after 30 minutes without input.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.LabAuth = api;
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  const KEY = "lab.auth.v1", SKEY = "lab.session.v1";
+  const ITER = 210000, MAX_TRIES = 5, LOCK_MS = 30000, IDLE_MS = 30 * 60 * 1000;
+  const ROLES = { master: "管理者", general: "スタッフ" };
+  /** What only a master may do. Everything else is open to any signed-in account. */
+  const MASTER_ONLY = {
+    "users.manage": "アカウントの追加・削除・権限の変更・パスワードの再設定",
+    "shop.settings": "店舗の設定（店名・自動ロックの時間）",
+    "customers.delete": "お客様の削除",
+    "balls.delete": "この店で登録したボールの削除",
+    "data.export": "全データの書き出し",
+    "data.import": "データの読み込み・入れ替え",
+    "log.view": "操作の記録を見る"
+  };
+  const MIN_LEN = { master: 8, general: 4 };
+  const can = (user, perm) => !!user && (user.role === "master" || !MASTER_ONLY[perm]);
+
+  const b64 = (u8) => { let s = ""; for (const x of u8) s += String.fromCharCode(x); return btoa(s); };
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const uid = () => "u_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const now = () => new Date().toISOString();
+
+  /** PBKDF2-SHA-256 → base64. `subtle` is WebCrypto's (browser) or node:crypto's webcrypto.subtle. */
+  async function hashPassword(subtle, password, saltB64, iter = ITER) {
+    const key = await subtle.importKey("raw", new TextEncoder().encode(String(password).normalize("NFKC")), "PBKDF2", false, ["deriveBits"]);
+    const bits = await subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: unb64(saltB64), iterations: iter }, key, 256);
+    return b64(new Uint8Array(bits));
+  }
+  function sameText(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+
+  /**
+   * Accounts on this device. env: { storage (getItem/setItem), session (getItem/setItem/removeItem), subtle, random(n) → Uint8Array, clock() }.
+   */
+  function createLocal(env) {
+    const clock = env.clock || (() => Date.now());
+    const read = () => { try { return JSON.parse(env.storage.getItem(KEY) || "null"); } catch (e) { return null; } };
+    let st = read() || { v: 1, shop: { name: "", idleMin: 30 }, users: [], log: [] };
+    const save = () => env.storage.setItem(KEY, JSON.stringify(st));
+    const pub = (u) => (u ? { id: u.id, name: u.name, role: u.role, disabled: !!u.disabled, lastLogin: u.lastLogin || "", created: u.created } : null);
+    const find = (id) => st.users.find((u) => u.id === id) || null;
+    const masters = () => st.users.filter((u) => u.role === "master" && !u.disabled);
+    const log = (by, action, detail = "") => { st.log.push({ at: now(), by: by ? by.name : "", action, detail }); if (st.log.length > 500) st.log = st.log.slice(-500); };
+    let current = null;
+    const need = (actor, perm) => { if (!can(actor, perm)) throw new Error("この操作は管理者だけができます"); };
+    const checkPw = (pw, role) => { if (String(pw || "").length < MIN_LEN[role]) throw new Error(`パスワードは ${MIN_LEN[role]} 文字以上にしてください`); };
+    const checkName = (name, selfId) => {
+      const n = String(name || "").trim(); if (!n) throw new Error("名前を入れてください");
+      if (st.users.some((u) => u.id !== selfId && u.name === n)) throw new Error("同じ名前のアカウントがあります");
+      return n;
+    };
+    async function setPw(u, pw) { u.salt = b64(env.random(16)); u.iter = ITER; u.hash = await hashPassword(env.subtle, pw, u.salt, ITER); }
+    function startSession(u) {
+      current = pub(u);
+      u.lastLogin = now(); u.tries = 0; u.lockUntil = 0;
+      try { env.session.setItem(SKEY, JSON.stringify({ id: u.id, at: clock() })); } catch (e) { /* ignore */ }
+      log(u, "サインイン"); save();
+      return current;
+    }
+    return {
+      kind: "local",
+      get shop() { return { ...st.shop }; },
+      needsSetup: () => st.users.length === 0,
+      users: () => st.users.map(pub),
+      current: () => current,
+      /** First run only: the shop's first account, a master. */
+      async setup({ shopName, name, password }) {
+        if (st.users.length) throw new Error("すでに管理者が登録されています");
+        const n = checkName(name); checkPw(password, "master");
+        const u = { id: uid(), name: n, role: "master", created: now() };
+        await setPw(u, password);
+        st.shop.name = String(shopName || "").trim();
+        st.users.push(u); log(u, "管理者を登録"); save();
+        return startSession(u);
+      },
+      async signIn(id, password) {
+        const u = find(id); if (!u || u.disabled) throw new Error("このアカウントは使えません");
+        if (u.lockUntil && clock() < u.lockUntil) throw new Error(`続けて間違えたため、${Math.ceil((u.lockUntil - clock()) / 1000)} 秒待ってください`);
+        const h = await hashPassword(env.subtle, password, u.salt, u.iter || ITER);
+        if (!sameText(h, u.hash)) {
+          u.tries = (u.tries || 0) + 1;
+          if (u.tries >= MAX_TRIES) { u.lockUntil = clock() + LOCK_MS; u.tries = 0; log(u, "サインインの失敗が続いたため一時ロック"); }
+          save();
+          throw new Error("パスワードが違います");
+        }
+        return startSession(u);
+      },
+      /** The session of this tab, if it has not timed out. */
+      resume() {
+        let s = null; try { s = JSON.parse(env.session.getItem(SKEY) || "null"); } catch (e) { /* ignore */ }
+        const u = s && find(s.id);
+        if (!u || u.disabled || clock() - s.at > (st.shop.idleMin || 30) * 60000) { try { env.session.removeItem(SKEY); } catch (e) { /* ignore */ } return null; }
+        current = pub(u); return current;
+      },
+      /** Input seen: the idle timer starts again. */
+      touch() { if (!current) return; try { env.session.setItem(SKEY, JSON.stringify({ id: current.id, at: clock() })); } catch (e) { /* ignore */ } },
+      idleExpired(lastInput) { return !!current && clock() - lastInput > (st.shop.idleMin || 30) * 60000; },
+      signOut() { if (current) { log(current, "サインアウト"); save(); } current = null; try { env.session.removeItem(SKEY); } catch (e) { /* ignore */ } },
+      async addUser({ name, role, password }) {
+        need(current, "users.manage");
+        if (!ROLES[role]) throw new Error("権限を選んでください");
+        const n = checkName(name); checkPw(password, role);
+        const u = { id: uid(), name: n, role, created: now() };
+        await setPw(u, password); st.users.push(u); log(current, "アカウントを追加", `${n}（${ROLES[role]}）`); save();
+        return pub(u);
+      },
+      setRole(id, role) {
+        need(current, "users.manage");
+        const u = find(id); if (!u || !ROLES[role]) throw new Error("見つかりません");
+        if (u.role === "master" && role !== "master" && masters().length <= 1) throw new Error("管理者が 1 人もいなくなるため変更できません");
+        u.role = role; log(current, "権限を変更", `${u.name} → ${ROLES[role]}`); save();
+        if (current && current.id === id) current = pub(u);
+      },
+      setDisabled(id, off) {
+        need(current, "users.manage");
+        const u = find(id); if (!u) throw new Error("見つかりません");
+        if (off && current.id === id) throw new Error("自分のアカウントは止められません");
+        if (off && u.role === "master" && masters().length <= 1) throw new Error("管理者が 1 人もいなくなるため止められません");
+        u.disabled = !!off; log(current, off ? "アカウントを停止" : "アカウントを再開", u.name); save();
+      },
+      removeUser(id) {
+        need(current, "users.manage");
+        const u = find(id); if (!u) throw new Error("見つかりません");
+        if (current.id === id) throw new Error("自分のアカウントは削除できません");
+        if (u.role === "master" && masters().length <= 1) throw new Error("管理者が 1 人もいなくなるため削除できません");
+        st.users = st.users.filter((x) => x.id !== id); log(current, "アカウントを削除", u.name); save();
+      },
+      async resetPassword(id, password) {
+        need(current, "users.manage");
+        const u = find(id); if (!u) throw new Error("見つかりません");
+        checkPw(password, u.role); await setPw(u, password); u.tries = 0; u.lockUntil = 0;
+        log(current, "パスワードを再設定", u.name); save();
+      },
+      async changeOwnPassword(oldPw, newPw) {
+        const u = current && find(current.id); if (!u) throw new Error("サインインしてください");
+        if (!sameText(await hashPassword(env.subtle, oldPw, u.salt, u.iter || ITER), u.hash)) throw new Error("今のパスワードが違います");
+        checkPw(newPw, u.role); await setPw(u, newPw); log(u, "自分のパスワードを変更"); save();
+      },
+      setShop(patch) {
+        need(current, "shop.settings");
+        if (patch.name != null) st.shop.name = String(patch.name).trim();
+        if (patch.idleMin != null) st.shop.idleMin = Math.max(5, Math.min(240, Math.round(+patch.idleMin || 30)));
+        log(current, "店舗の設定を変更"); save();
+      },
+      record(action, detail) { if (current) { log(current, action, detail); save(); } },
+      log() { need(current, "log.view"); return st.log.slice().reverse(); }
+    };
+  }
+
+  return { KEY, SKEY, ITER, ROLES, MASTER_ONLY, MIN_LEN, IDLE_MS, can, hashPassword, createLocal };
+});

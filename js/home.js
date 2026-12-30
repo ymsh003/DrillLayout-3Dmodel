@@ -1,13 +1,13 @@
 /*
- * Home: the two tasks, each saying what it does and what is chosen now (NN/g "Recognition rather than recall"),
- * with shortcuts to the screens used most and the customers seen last.
+ * Home, the screen after sign-in: ① choose the customer (recent ones first, or search), ② choose the work — the two
+ * tasks, each saying what it does and what is chosen now (NN/g "Recognition rather than recall"), with shortcuts.
  * The sample-data button shows only while there is no customer. Settings live in the app-bar menu (#menu).
  */
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    const visible = () => !$("wsHome").hidden;
+  const visible = () => !$("wsHome").hidden;
 
   const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
   function render() {
@@ -34,12 +34,39 @@
       + (rec && rec.fresh ? row("おすすめ", `<b>${esc(rec.label)}</b>（${Math.round(rec.p * 100)}%）`) : "");
     if (p && LA) LA.drawThumb($("hsLaneThumb"), LA.state.grid, p.distance);
 
-    // recent customers: the last four touched, other than the one open now
-    const recent = st ? st.db.customers.filter((x) => !c || x.id !== c.id).filter((x) => ST.displayName(x))
-      .sort((x, y) => String(y.updatedAt || "").localeCompare(String(x.updatedAt || ""))).slice(0, 4) : [];
-    $("hRecent").hidden = !recent.length;
-    $("hRecentList").innerHTML = recent.map((x) => `<li><button type="button" class="h-cust" data-cid="${esc(x.id)}"><b>${esc(ST.displayName(x))} 様</b><small>${esc(String(x.updatedAt || "").slice(0, 10).replace(/-/g, "/"))}</small></button></li>`).join("");
+    // greeting: who is signed in, at which shop
+    const G = window.LabGate, u = G && G.user(), shop = G ? G.shop().name : "";
+    $("hHello").innerHTML = u ? `<b>${esc(u.name)}</b> さん（${u.role === "master" ? "管理者" : "スタッフ"}）${shop ? `・${esc(shop)}` : ""}` : "";
+    renderPick();
   }
+
+  // ① the customer: with no search, the eight touched last; with a search, every match (up to 30)
+  function renderPick() {
+    const PS = window.ProShop, ST = window.ProStore, st = PS ? PS.store : null; if (!st) return;
+    const q = $("hCustQ").value.trim(), cur = PS.current().customer;
+    const named = st.db.customers.filter((x) => ST.displayName(x));
+    const list = q ? st.customers(q).filter((x) => ST.displayName(x)).slice(0, 30)
+      : named.slice().sort((x, y) => String(y.updatedAt || "").localeCompare(String(x.updatedAt || ""))).slice(0, 8);
+    $("hCustQ").hidden = named.length < 2 && !q;
+    $("hCustList").innerHTML = list.map((x) => {
+      const n = st.arsenalOf(x.id).length, on = cur && cur.id === x.id;
+      return `<li><button type="button" class="h-cust${on ? " on" : ""}" data-cid="${esc(x.id)}" aria-pressed="${!!on}"><b>${esc(ST.displayName(x))} 様</b><small>${[esc(x.kana || ""), n ? `ボール ${n} 個` : "", esc(String(x.updatedAt || "").slice(0, 10).replace(/-/g, "/"))].filter(Boolean).join("・")}</small></button></li>`;
+    }).join("") + (q && !list.length ? `<li class="h-none">見つかりません</li>` : "")
+      + (!q && !named.length ? `<li class="h-none">まだお客様がいません。「＋ 新しいお客様」から登録します。</li>` : "");
+  }
+  $("hCustQ").addEventListener("input", renderPick);
+  const toStep2 = () => { const h = document.querySelector(".h-step2"); if (h) { h.tabIndex = -1; h.scrollIntoView({ block: "start", behavior: "smooth" }); h.focus({ preventScroll: true }); } };
+  $("hCustList").addEventListener("click", (e) => {
+    const t = e.target.closest("[data-cid]"); if (!t || !window.ProShop) return;
+    window.ProShop.selectCustomer(t.dataset.cid); render(); toStep2();
+  });
+  $("hNewCust").addEventListener("click", () => {
+    const PS = window.ProShop; if (!PS) return;
+    const n = PS.store.addCustomer({}); PS.selectCustomer(n.id);
+    window.LabShell.go("drill"); window.UIShell.go("customer");
+    requestAnimationFrame(() => { const f = document.getElementById("pm_familyName"); if (f) f.focus(); });
+  });
+  $("hNoCust").addEventListener("click", () => { if (window.ProShop) window.ProShop.selectCustomer(null); render(); toStep2(); });
 
   // shortcuts: straight to a screen inside a task
   document.querySelector(".h-tasks").addEventListener("click", (e) => {
@@ -51,10 +78,6 @@
     LS.go("ball"); LS.sub("ball", k, { scroll: false });
     if (k === "rec") requestAnimationFrame(() => { const el = $("cardRec"); if (el) el.scrollIntoView({ block: "start" }); });
   });
-  $("hRecentList").addEventListener("click", (e) => {
-    const t = e.target.closest("[data-cid]"); if (!t || !window.ProShop) return;
-    window.ProShop.selectCustomer(t.dataset.cid); window.LabShell.go("drill"); window.UIShell.go("measure");
-  });
 
   $("hDemo").addEventListener("click", () => {
     const PS = window.ProShop;
@@ -62,6 +85,7 @@
     window.LabShell.go("drill");
   });
   if (window.ProShop) window.ProShop.onChange(() => { if (visible()) render(); });
+  if (window.LabGate) window.LabGate.onChange(() => { if (visible()) render(); });
   if (window.LaneApp) window.LaneApp.onPattern(() => { if (visible()) requestAnimationFrame(render); });
   // ---------- settings menu (app bar): colour theme, saved on this device and applied before first paint by <head> ----------
   const menu = $("menu"), themeBox = $("mTheme");

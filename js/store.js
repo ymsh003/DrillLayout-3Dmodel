@@ -185,6 +185,7 @@
   function createStore(backend, opts = {}) {
     const be = backend || (typeof window !== "undefined" && window.localStorage ? localBackend() : memoryBackend());
     const catalog = opts.catalog || defaultCatalog();
+    const guard = opts.guard || (() => true);   // role check (js/gate.js): throws when the signed-in account may not
     let db;
     try { db = migrate(JSON.parse(be.read() || "null")); } catch { db = emptyDb(); }
     const listeners = new Set();
@@ -235,7 +236,9 @@
         if (log && (log.summary || log.reason)) c.history.push({ at: nowIso(), summary: log.summary || "", reason: log.reason || "", fields: changed });
         commit(); return c;
       },
-      removeCustomer(id) {
+      /** `blank`: an empty record left by "new customer" is tidied away without the delete permission. */
+      removeCustomer(id, { blank = false } = {}) {
+        if (!blank) guard("customers.delete");
         db.customers = db.customers.filter(c => c.id !== id);
         db.arsenal = db.arsenal.filter(a => a.customerId !== id);
         commit();
@@ -277,6 +280,7 @@
       },
       updateBall(id, patch) { const b = find("balls", id); if (!b) return null; Object.assign(b, patch); commit(); return b; },
       removeBall(id) {
+        guard("balls.delete");
         if (db.arsenal.some(a => a.ballId === id)) return false; // still in someone's arsenal
         db.balls = db.balls.filter(b => b.id !== id); commit(); return true;
       },
@@ -326,8 +330,9 @@
 
 
       // ======================================================= backup
-      exportJson() { return JSON.stringify({ app: "DrillLayout3D", exportedAt: nowIso(), ...db }, null, 2); },
+      exportJson() { guard("data.export"); return JSON.stringify({ app: "DrillLayout3D", exportedAt: nowIso(), ...db }, null, 2); },
       importJson(text, mode = "merge") {
+        guard("data.import");
         const inc = migrate(JSON.parse(text));
         if (mode === "replace") { db = inc; commit(); return { customers: inc.customers.length, balls: inc.balls.length, arsenal: inc.arsenal.length }; }
         const merge = (list) => { const ids = new Set(db[list].map(x => x.id)); let n = 0; for (const x of inc[list]) if (!ids.has(x.id)) { db[list].push(x); n++; } return n; };

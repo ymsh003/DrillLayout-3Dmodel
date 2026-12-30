@@ -26,12 +26,32 @@
       <button type="button" class="ctxchip" data-ws="drill" id="ctxCustomer"></button>
       <button type="button" class="ctxchip" data-ws="lane" id="ctxPattern"><canvas id="ctxThumb" aria-hidden="true"></canvas><span></span></button>
     </div>
+    <button type="button" class="ab-user" id="abUser" aria-haspopup="dialog" title="アカウント"></button>
     <button type="button" class="ab-menu" id="btnMenu" aria-haspopup="dialog" aria-label="設定" title="設定"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
 </header>
 
 <dialog id="menu" class="menu" aria-labelledby="menuH">
   <div class="m-head"><h2 id="menuH">設定</h2><button type="button" class="m-close" id="menuClose" aria-label="閉じる">×</button></div>
+  <section class="m-acct" id="mAcct" aria-labelledby="mAcctH">
+    <h3 id="mAcctH">アカウント</h3>
+    <p class="m-who" id="mWho"></p>
+    <div class="m-btns">
+      <button type="button" class="btn" id="mAdmin" hidden>管理画面</button>
+      <button type="button" class="btn" id="mPwBtn" aria-expanded="false" aria-controls="mPw">パスワードを変える</button>
+      <button type="button" class="btn" id="mSignOut">サインアウト</button>
+    </div>
+    <form class="m-pw" id="mPw" novalidate hidden>
+      <label>今のパスワード<input type="password" id="mPwOld" autocomplete="current-password" required></label>
+      <label>新しいパスワード<input type="password" id="mPwNew" autocomplete="new-password" required></label>
+      <div class="m-btns"><button type="submit" class="btn primary">変更する</button><span class="msg" id="mPwMsg" role="status"></span></div>
+    </form>
+    <h3 id="mStartH">サインインしたら開く画面</h3>
+    <div class="m-theme" role="radiogroup" aria-labelledby="mStartH" id="mStart">
+      <button type="button" role="radio" data-start="home">お客様と作業を選ぶ</button>
+      <button type="button" role="radio" data-start="last">前回の続き</button>
+    </div>
+  </section>
   <h3 id="mThemeH">画面の色</h3>
   <div class="m-theme" role="radiogroup" aria-labelledby="mThemeH" id="mTheme">
     <button type="button" role="radio" data-theme-pick="default"><i style="--a:#0f1217;--b:#5fd3ad"></i>ダーク</button>
@@ -50,12 +70,91 @@
   </details>
 </dialog>
 
+<section id="wsLogin" class="ws login lx" aria-labelledby="lgH" hidden>
+  <div class="lg-in">
+    <p class="lg-app">ボウリング ラボ</p>
+    <h1 id="lgH">サインイン</h1>
+    <p class="lg-shop" id="lgShop"></p>
+    <form id="lgSetup" class="lg-card" novalidate hidden>
+      <h2>最初に管理者を登録します</h2>
+      <p class="lg-note">この端末で最初のアカウントです。管理者はスタッフのアカウントを作り、お客様の削除やデータの書き出しができます。</p>
+      <label>店名<input id="suShop" autocomplete="organization" placeholder="例：〇〇ボウル プロショップ"></label>
+      <label>管理者の名前<input id="suName" autocomplete="name" required></label>
+      <label>パスワード（8 文字以上）<input id="suPw" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>パスワード（確認）<input id="suPw2" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button type="submit" class="btn primary wide">登録してはじめる</button>
+      <p class="lg-msg" id="suMsg" role="alert"></p>
+    </form>
+    <form id="lgForm" class="lg-card" novalidate hidden>
+      <fieldset class="lg-users"><legend>だれが使いますか</legend><div id="lgUsers" class="lg-ulist"></div></fieldset>
+      <label id="lgPwL" hidden>パスワード<input id="lgPw" type="password" autocomplete="current-password"></label>
+      <button type="submit" class="btn primary wide" id="lgGo" disabled>サインイン</button>
+      <p class="lg-msg" id="lgMsg" role="alert"></p>
+      <p class="lg-note">パスワードを忘れたときは、管理者に再設定してもらってください。</p>
+    </form>
+  </div>
+</section>
+
+<section id="wsAdmin" class="ws admin lx" aria-labelledby="adH" hidden>
+  <div class="ad-in">
+    <div class="ad-head"><h1 id="adH">管理</h1><a class="btn" href="#home">‹ ホームへ</a></div>
+    <section class="card" aria-labelledby="adUsersH">
+      <h2 id="adUsersH">アカウント</h2>
+      <div class="wrap"><table class="ad-users" id="adUsers"></table></div>
+      <form class="ad-add" id="adAdd" novalidate>
+        <h3>アカウントを追加</h3>
+        <div class="ad-row">
+          <label>名前<input id="adName" autocomplete="off" required></label>
+          <label>権限<select id="adRole"><option value="general">スタッフ</option><option value="master">管理者</option></select></label>
+          <label>最初のパスワード<input id="adPw" type="text" autocomplete="off" required></label>
+          <button type="submit" class="btn primary">追加</button>
+        </div>
+        <p class="note" id="adAddNote">スタッフは 4 文字以上、管理者は 8 文字以上。本人に伝え、サインイン後に「設定 › パスワードを変える」で変えてもらってください。</p>
+        <p class="msg" id="adMsg" role="status"></p>
+      </form>
+    </section>
+    <section class="card" aria-labelledby="adPermH">
+      <h2 id="adPermH">権限</h2>
+      <p class="note lead">スタッフはお客様の登録と編集、メジャーシート、ドリル、軌道予測、印刷ができます。次の操作は管理者だけができます。</p>
+      <ul class="ad-perms" id="adPerms"></ul>
+    </section>
+    <section class="card" aria-labelledby="adShopH">
+      <h2 id="adShopH">店舗の設定</h2>
+      <form class="ad-row" id="adShop">
+        <label>店名<input id="adShopName" autocomplete="organization"></label>
+        <label>自動でサインアウトするまで（分）<input id="adIdle" type="number" min="5" max="240" step="5" inputmode="numeric"></label>
+        <button type="submit" class="btn">保存</button>
+      </form>
+      <p class="msg" id="adShopMsg" role="status"></p>
+    </section>
+    <section class="card" aria-labelledby="adDataH">
+      <h2 id="adDataH">データの保存・移動</h2>
+      <p class="note lead" id="adDataNote">お客様・メジャーシート・ボールのデータはこの端末に保存されます。ときどき書き出して残してください。</p>
+      <div class="ad-row"><button class="btn" id="adExport" type="button">書き出し</button><label class="btn" for="adImp">読み込み</label><input type="file" id="adImp" accept="application/json,.json" hidden>
+        <label class="sw"><input type="checkbox" id="adImpReplace"> 読み込むとき、今のデータと入れ替える</label></div>
+      <p class="msg" id="adDataMsg" role="status"></p>
+    </section>
+    <section class="card" aria-labelledby="adLogH">
+      <h2 id="adLogH">操作の記録</h2>
+      <div class="wrap"><table class="ad-log" id="adLog"></table></div>
+    </section>
+  </div>
+</section>
+
 <section id="wsHome" class="ws home" aria-label="ホーム" hidden>
   <div class="home-in">
-    <button type="button" class="btn primary h-demo" id="hDemo" hidden>見本のデータで試す</button>
+    <p class="h-hello" id="hHello"></p>
+    <section class="h-pick" aria-labelledby="hPickH">
+      <div class="h-pick-head"><h2 id="hPickH"><span class="h-n">1</span>お客様を選ぶ</h2>
+        <div class="h-pick-btns"><button type="button" class="btn primary" id="hNewCust">＋ 新しいお客様</button><button type="button" class="btn" id="hNoCust">選ばずに進む</button></div></div>
+      <input type="search" id="hCustQ" placeholder="名前・ふりがな・会員番号で探す" autocomplete="off" aria-label="お客様を探す">
+      <ul class="h-clist" id="hCustList"></ul>
+      <button type="button" class="btn primary h-demo" id="hDemo" hidden>見本のデータで試す</button>
+    </section>
+    <h2 class="h-step2"><span class="h-n">2</span>作業を選ぶ</h2>
     <div class="h-tasks">
       <section class="h-task" aria-labelledby="hT1">
-        <a class="h-top" href="#drill"><span class="h-n">1</span><span class="h-tt"><b id="hT1">お客様・ドリル</b><small>手を測り、ボールを選んで穴の位置を決めます</small></span><span class="h-go" aria-hidden="true">›</span></a>
+        <a class="h-top" href="#drill"><span class="h-ic" aria-hidden="true">D</span><span class="h-tt"><b id="hT1">お客様・ドリル</b><small>手を測り、ボールを選んで穴の位置を決めます</small></span><span class="h-go" aria-hidden="true">›</span></a>
         <dl class="h-st" id="hsDrill"></dl>
         <div class="h-acts" role="group" aria-label="お客様・ドリルの操作">
           <button type="button" class="btn" data-hgo="customer">お客様一覧</button>
@@ -64,7 +163,7 @@
         </div>
       </section>
       <section class="h-task" aria-labelledby="hT2">
-        <a class="h-top" href="#ball"><span class="h-n">2</span><span class="h-tt"><b id="hT2">軌道予測</b><small>オイルの上でボールがどう曲がるかを計算し、合うボールとラインを探します</small></span><span class="h-go" aria-hidden="true">›</span></a>
+        <a class="h-top" href="#ball"><span class="h-ic" aria-hidden="true">T</span><span class="h-tt"><b id="hT2">軌道予測</b><small>オイルの上でボールがどう曲がるかを計算し、合うボールとラインを探します</small></span><span class="h-go" aria-hidden="true">›</span></a>
         <dl class="h-st" id="hsBall"></dl>
         <div class="h-acts" role="group" aria-label="軌道予測の操作">
           <button type="button" class="btn" data-hgo="lane">パターン</button>
@@ -73,10 +172,6 @@
         </div>
       </section>
     </div>
-    <section class="h-recent" id="hRecent" aria-labelledby="hRecentT" hidden>
-      <h2 id="hRecentT">最近のお客様</h2>
-      <ul id="hRecentList"></ul>
-    </section>
   </div>
 </section>
 
@@ -477,6 +572,8 @@ R,2L,2R,4,50,15.8,7.96</pre>
 <script src="js/app.js"></script>
 <script src="js/sheet-ui.js"></script>
 <script src="js/furigana.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/gate.js"></script>
 <script src="js/manager.js"></script>
 <script src="kegel-patterns.js"></script>
 <script src="oil-pattern-difficulty.js"></script>
