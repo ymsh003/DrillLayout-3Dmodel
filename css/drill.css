@@ -359,7 +359,7 @@
     #wsDrill details.acc > summary::after { content: "＋"; margin-left: auto; color: var(--muted); }
     #wsDrill details.acc[open] > summary::after { content: "−"; }
     #wsDrill .acc-b { padding: 0 14px 14px; }
-    #wsDrill .ballcard { margin-top: 12px; padding: 12px; border: 1px solid #2f6d64; border-radius: 10px; background: #0f1d1d; }
+    #wsDrill .ballcard { margin-top: 12px; padding: 12px; border: 1px solid var(--brand-b); border-radius: 10px; background: var(--sel); color: var(--text); }
     #wsDrill .bc-name { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
     #wsDrill .bc-grid { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; }
     #wsDrill .bc-grid > span { color: var(--muted); } #wsDrill .bc-grid > b { font-weight: 500; }
@@ -468,3 +468,14 @@
   #wsDrill section.tab[data-tab="layout"] > fieldset:first-of-type { margin-top: 0; }
   #wsDrill #btnViewSize { display: none; }   /* the 3D has its own column: nothing to shrink */
 }
+    #wsDrill .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+    #wsDrill .ddbit { margin: 8px 0; padding: 6px 10px 2px; border: 1px solid var(--line); border-radius: 10px; }
+    #wsDrill .ddbit > b { display: block; font-size: 13px; color: var(--muted); margin-bottom: 2px; }
+    #wsDrill .ddsize, #wsDrill .ddlast { display: block; margin: 4px 0 8px; font-size: 14px; color: var(--text); }
+    #wsDrill .ctl.locked .n::after { content: "（メーカー値）"; color: var(--faint); font-size: 12px; }
+    #wsDrill select.fsel:disabled, #wsDrill select[data-bind]:disabled { opacity: 1; color: var(--text); background: transparent; border-style: dashed; cursor: default; -webkit-text-fill-color: var(--text); appearance: none; -webkit-appearance: none; background-image: none; }
+    #wsDrill .cathits { display: grid; grid-auto-rows: max-content; gap: 6px; margin-top: 6px; max-height: 320px; overflow-y: auto; }
+    #wsDrill .cathits:empty { display: none; }
+    #wsDrill .cathit { display: grid; gap: 2px; height: auto; min-height: 48px; line-height: 1.4; padding: 8px 12px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); font: inherit; cursor: pointer; }
+    #wsDrill .cathit b { font-size: 15px; } #wsDrill .cathit span { font-size: 13px; color: var(--muted); }
+    #wsDrill .cathit:hover, #wsDrill .cathit:focus-visible { border-color: var(--accent); outline: none; }

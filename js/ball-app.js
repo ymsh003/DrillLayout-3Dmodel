@@ -152,7 +152,7 @@
   function drawSrMap() {
     const svg = $("srMap"), W = svg.clientWidth || 300, H = svg.clientHeight || 150, m = { l: 34, r: 8, t: 8, b: 24 };
     const sx = (r) => m.l + (r - SR.r0) / (SR.r1 - SR.r0) * (W - m.l - m.r), sy = (s) => H - m.b - (s - SR.s0) / (SR.s1 - SR.s0) * (H - m.t - m.b);
-    const band = (a, b, col, label) => `<rect x="${sx(a)}" y="${m.t}" width="${sx(b) - sx(a)}" height="${H - m.t - m.b}" fill="${col}"/><text x="${(sx(a) + sx(b)) / 2}" y="${m.t + 14}" text-anchor="middle">${label}</text>`;
+    const band = (a, b, col, label) => `<rect x="${sx(a)}" y="${m.t}" width="${sx(b) - sx(a)}" height="${H - m.t - m.b}" fill="${col}"/><text x="${(sx(a) + sx(b)) / 2}" y="${m.t + 14}" text-anchor="middle" class="bandl">${label}</text>`;
     const pts = Object.entries(TYPES).map(([k, t]) => `<circle cx="${sx(t.rpm)}" cy="${sy(t.speed)}" r="4" fill="none" stroke="#9ca8b6"/>`).join("");
     svg.innerHTML = band(150, 300, "rgba(115,183,255,.10)", "ストローカー") + band(300, 400, "rgba(95,211,173,.10)", "トゥイナー") + band(400, 600, "rgba(255,179,71,.10)", "クランカー")
       + [200, 300, 400, 500].map((r) => `<text x="${sx(r)}" y="${H - 8}" text-anchor="middle">${r}</text>`).join("")
@@ -380,7 +380,7 @@
       ball = `<line x1="${tx}" y1="${ty}" x2="${bx}" y2="${by}" stroke="${ok}" stroke-width="2" stroke-dasharray="4 3"/><circle cx="${bx}" cy="${by}" r="${4.3 * s}" fill="${ok}" fill-opacity=".35" stroke="${ok}" stroke-width="2"/>`;
     }
     svg.innerHTML = `<rect width="${W}" height="${H}" fill="#1d232c" rx="8"/>${pocket}` + pin(0, 0, 1) + pin(-6, 10.4, 2) + pin(6, 10.4, 3) + ball
-      + `<text x="${cx + flip * 2.5 * s}" y="${H - 6}" text-anchor="middle" class="dim">ポケット</text>`;
+      + `<text x="${left ? W - 8 : 8}" y="${H - 6}" text-anchor="${left ? "end" : "start"}" class="dim">ポケット ${left ? "←" : "→"}</text>`;
     $("kPocketT").innerHTML = r.gutter ? "ガター" : r.offsetIn >= 0 ? `ヘッドピンから <b>${fmt(r.offsetIn, 1)} in</b><br>目安 2〜3 in` : `ヘッドピンを <b>${fmt(-r.offsetIn, 1)} in</b> 越える<br>ブルックリン`;
   }
   function drawEntryGauge(r) {
@@ -446,7 +446,7 @@
   }
   /** Friction coefficient along the shot (lane-sim μ at the contact), fresh lane vs worn lane. */
   function drawMu() {
-    if (!$("bMuBox").open) return;                                        // folded: drawn when opened
+    if (!$("bMuBox") || !$("bMuBox").open) return;                         // the chart was taken off the page
     const svg = $("bMu"), W = svg.clientWidth || 700, H = svg.clientHeight || 150, m = { l: 40, r: 10, t: 22, b: 22 };
     const r = run.shot, P = r && r.path ? r.path.filter((q) => q.ft <= 60 && q.mu != null) : [];
     if (!P.length) { svg.innerHTML = ""; return; }
@@ -526,7 +526,7 @@
   if ("IntersectionObserver" in window) new IntersectionObserver((es) => { lane3dSeen = es.some((x) => x.isIntersecting); if (lane3dSeen && lane3dDirty) drawLane3D(); }, { rootMargin: "200px" }).observe($("ballLane"));
   else lane3dSeen = true;
   const drawLane3DLazy = () => { if (lane3dSeen) drawLane3D(); else lane3dDirty = true; };
-  $("bMuBox").addEventListener("toggle", drawMu);
+  if ($("bMuBox")) $("bMuBox").addEventListener("toggle", drawMu);
   LA.laneControls($("ballLane"), () => view3d, () => requestAnimationFrame(drawLane3D), () => {
     const b = document.querySelector('#wsBall [data-bview][aria-pressed="true"]');
     Object.assign(view3d, BALL_VIEWS[b ? b.dataset.bview : Object.keys(BALL_VIEWS)[0]]);
@@ -541,7 +541,7 @@
     const H = `<tr><th>リリース</th><th>スパット</th><th>ブレイク 板</th><th>ブレイク ft</th><th>ピン到達 板</th><th></th></tr>`;
     const cell = (i, k, ph) => `<td><input data-i="${i}" data-k="${k}" type="number" step="0.5" inputmode="decimal" value="${run.throws[i][k] == null ? "" : +(+run.throws[i][k]).toFixed(1)}" placeholder="${ph}" aria-label="${k}"></td>`;
     $("throws").innerHTML = H + run.throws.map((t, i) => `<tr>${cell(i, "lay", "例 25")}${cell(i, "tgt", "例 12")}${cell(i, "bp", "例 8")}${cell(i, "bpft", "例 40")}${cell(i, "entry", "例 17.5")}<td><button type="button" class="btn small" data-del="${i}" aria-label="この行を削除">×</button></td></tr>`).join("");
-    $("tMsg").textContent = run.calib.sd !== 1 || run.calib.su !== 1 ? `補正中：表面の食いつき ×${run.calib.sd.toFixed(2)}、オイルへの敏感さ ×${(1 / run.calib.su).toFixed(2)}（この端末に保存）` : "補正なし（文献の摩擦の値）";
+    $("tMsg").textContent = run.calib.sd !== 1 || run.calib.su !== 1 ? "補正しています" : "補正なし";
   }
   function saveThrows() { try { localStorage.setItem(THROWS_KEY, JSON.stringify(run.throws)); localStorage.setItem(CALIB_KEY, JSON.stringify(run.calib)); } catch (e) { /* ignore */ } }
   function throwError(t, fr) {

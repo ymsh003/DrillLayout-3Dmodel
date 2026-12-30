@@ -1,5 +1,6 @@
 /*
- * App shell of the lab: a home page and three workspaces (1 お客様・ドリル, 2 オイルパターン, 3 軌道予測) under one app bar.
+ * App shell of the lab: a home page and two tasks (1 お客様・ドリル, 2 軌道予測) under one app bar. The oil pattern is part
+ * of 軌道予測: its screen (#lane) opens from there and goes back to it.
  * The workspace is in the URL hash (#home / #drill / #lane / #ball) and remembered. The chips in the bar show the customer and
  * the oil pattern chosen now; each opens the workspace where it is chosen.
  */
@@ -15,7 +16,8 @@
     if (!WS[ws]) ws = "home";
     for (const [k, id] of Object.entries(WS)) $(id).hidden = k !== ws;
     document.body.dataset.ws = ws;
-    document.querySelectorAll("#appbar [data-ws]").forEach((b) => b.setAttribute("aria-current", b.dataset.ws === ws ? "page" : "false"));
+    const navWs = ws === "lane" ? "ball" : ws;   // the oil pattern screen belongs to 軌道予測
+    document.querySelectorAll("#appbar .wsnav [data-ws]").forEach((b) => b.setAttribute("aria-current", b.dataset.ws === navWs ? "page" : "false"));
     if (push && location.hash !== `#${ws}`) history.replaceState(null, "", `#${ws}`);
     try { localStorage.setItem("lab.ws", ws); } catch (e) { /* ignore */ }
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -74,6 +76,7 @@
   $("gallery").addEventListener("click", (e) => { if (MQ.matches && e.target.closest(".pcard")) sub("lane", "view"); });
   $("pEdit").addEventListener("click", () => sub("lane", "pick"));
   $("bStrip").addEventListener("click", () => sub("ball", "result"));
+  $("laneBack").addEventListener("click", () => go("ball"));
   $("bPatChange").addEventListener("click", () => { if (MQ.matches) sub("lane", "pick", { scroll: false }); });
 
   // ---------- explanations folded away on a phone: an ⓘ button on each card that has them ----------
@@ -121,10 +124,10 @@
     window.addEventListener("resize", spy); spy();   // measured again when the workspace is shown (hidden, every section reads 0)
   }
 
-  // ---------- keyboard (PC): Alt+1/2/3 = workspaces, "/" = search the pattern library ----------
+  // ---------- keyboard (PC): Alt+0/1/2 = home and the two tasks, "/" = search the pattern library ----------
   document.addEventListener("keydown", (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
-    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[0123]$/.test(e.code)) { e.preventDefault(); go(["home", "drill", "lane", "ball"][+e.code.slice(5)]); return; }
+    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[012]$/.test(e.code)) { e.preventDefault(); go(["home", "drill", "ball"][+e.code.slice(5)]); return; }
     if (e.key === "/" && !typing && document.body.dataset.ws === "lane") { e.preventDefault(); sub("lane", "pick", { scroll: false }); $("search").focus(); }
   });
 

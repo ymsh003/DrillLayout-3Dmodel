@@ -20,8 +20,7 @@
     <nav class="wsnav" aria-label="画面">
       <button type="button" data-ws="home" class="ws-home" title="ホーム（Alt+0）"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5.5h4V20" class="thin"/></svg><span class="l">ホーム</span><span class="ls">ホーム</span></button>
       <button type="button" data-ws="drill" title="お客様・ドリル（Alt+1）"><span class="n">1</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1.6"/><circle cx="14" cy="8.5" r="1.6"/><circle cx="12.5" cy="14.5" r="2"/></svg><span class="l">お客様・ドリル</span><span class="ls">ドリル</span></button>
-      <button type="button" data-ws="lane" title="オイルパターン（Alt+2）"><span class="n">2</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="1.5"/><path class="fill" d="M9 19.5V11q3-4 6 0v8.5z"/></svg><span class="l">オイルパターン</span><span class="ls">パターン</span></button>
-      <button type="button" data-ws="ball" title="軌道予測（Alt+3）"><span class="n">3</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21.5C8 14 9 8 16 3"/><circle cx="16" cy="3.5" r="1.8" class="fill"/><path d="M5 21.5h14" class="thin"/></svg><span class="l">軌道予測</span><span class="ls">軌道</span></button>
+      <button type="button" data-ws="ball" title="軌道予測（Alt+2）"><span class="n">2</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21.5C8 14 9 8 16 3"/><circle cx="16" cy="3.5" r="1.8" class="fill"/><path d="M5 21.5h14" class="thin"/></svg><span class="l">軌道予測</span><span class="ls">軌道</span></button>
     </nav>
     <div class="ctx" aria-label="いま選んでいるもの">
       <button type="button" class="ctxchip" data-ws="drill" id="ctxCustomer"></button>
@@ -59,13 +58,9 @@
         <span class="h-n">1</span>
         <span class="h-b"><b>お客様・ドリル</b><span class="h-st" id="hsDrill"></span></span>
         <span class="h-go" aria-hidden="true">›</span></a></li>
-      <li><a class="h-step" href="#lane">
-        <span class="h-n">2</span>
-        <span class="h-b"><b>オイルパターン</b><span class="h-st" id="hsLane"><canvas id="hsLaneThumb" aria-hidden="true"></canvas><span></span></span></span>
-        <span class="h-go" aria-hidden="true">›</span></a></li>
       <li><a class="h-step" href="#ball">
-        <span class="h-n">3</span>
-        <span class="h-b"><b>軌道予測</b><span class="h-st" id="hsBall"></span></span>
+        <span class="h-n">2</span>
+        <span class="h-b"><b>軌道予測</b><span class="h-st" id="hsLane"><canvas id="hsLaneThumb" aria-hidden="true"></canvas><span></span></span><span class="h-st" id="hsBall"></span></span>
         <span class="h-go" aria-hidden="true">›</span></a></li>
     </ol>
   </div>
@@ -123,13 +118,6 @@
         <ul class="warnings" id="warnings"></ul>
       </fieldset>
 
-      <details class="acc"><summary>穴の位置（レイアウト図）</summary><div class="acc-b">
-        <canvas id="map2d" aria-label="グリップセンターを中心とした平面レイアウト図"></canvas>
-        <table class="data" id="resultTable"></table>
-      </div></details>
-      <details class="acc" id="cardMarking"><summary>マーキングの手順（グリップセンターから）</summary><div class="acc-b">
-        <div id="markPlan"></div>
-      </div></details>
 
     </section>
 
@@ -181,7 +169,8 @@
   <div id="printSheet" class="print-sheet"></div>
 </section>
 
-<section id="wsLane" class="ws lx" aria-label="オイルパターン" hidden>
+<section id="wsLane" class="ws lx" aria-label="軌道予測：オイルパターン" hidden>
+  <div class="lanehead"><button type="button" class="btn" id="laneBack">‹ 軌道予測に戻る</button><h1>オイルパターン</h1></div>
   <nav class="subnav" aria-label="オイルパターンの画面">
     <button type="button" data-subgo="pick">パターンを選ぶ</button>
     <button type="button" data-subgo="view">オイルを見る</button>
@@ -413,11 +402,6 @@ R,2L,2R,4,50,15.8,7.96</pre>
         </div>
         <svg id="ballTop" role="group" aria-label="真上から見た軌道とオイル。リリースとスパットを動かせます"></svg>
         <p class="gtip draghint">○ リリースと ◇ スパットはドラッグで動かせます</p>
-        
-        <details id="bMuBox"><summary>ボールが感じる摩擦（距離ごと）</summary>
-          <svg id="bMu" role="img" aria-label="距離ごとの摩擦係数"></svg>
-          
-        </details>
       </section>
 
       <div class="b-pair">
@@ -466,6 +450,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
 <script src="js/gestures.js"></script>
 <script src="js/app.js"></script>
 <script src="js/sheet-ui.js"></script>
+<script src="js/furigana.js"></script>
 <script src="js/manager.js"></script>
 <script src="kegel-patterns.js"></script>
 <script src="oil-pattern-difficulty.js"></script>

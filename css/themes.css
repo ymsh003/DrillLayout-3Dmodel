@@ -64,3 +64,5 @@
 [data-theme="light"] #wsDrill .viewport { --c-fmid: #6fb6ff; --c-fring: #c79bff; --c-fthumb: #ffb86b; --c-fpinky: #ff86c8; --c-dist: #5fd3ad;
   --text: #eef3f8; --muted: #b7c2cf; --line: #303846; --panel: #171c23; --field: #202732; --glass: rgba(20,25,32,.8); }
 [data-theme="light"] .rstrip .rs-p b { color: var(--text); }   /* the rate colour is for a dark backdrop */
+/* light: the GC mark on the white sheet is a dark amber, not the yellow of the dark sheet */
+[data-theme="light"] #wsDrill .paper svg { --gc: #8a5a00; }

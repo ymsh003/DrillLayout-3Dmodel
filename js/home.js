@@ -1,5 +1,5 @@
 /*
- * Home: the three tasks, each with what is chosen now (NN/g "Recognition rather than recall").
+ * Home: the two tasks, each with what is chosen now (NN/g "Recognition rather than recall").
  * The sample-data button shows only while there is no customer. Settings live in the app-bar menu (#menu).
  */
 (() => {
@@ -23,7 +23,7 @@
       ? `<b>${esc(window.ProStore.displayName(c) || "新しいお客様")} 様</b>${b ? `・${esc([b.brand, b.name].filter(Boolean).join(" "))}` : balls ? `・ボール ${balls} 個` : ""}`
       : n ? `お客様 ${n} 名` : "") + "</span>";
 
-    // 2 pattern
+    // 2 trajectory: the oil pattern chosen now, then the last result
     const ls = $("hsLane").querySelector("span");
     if (p) {
       ls.innerHTML = `<b>${esc(p.name)}</b>・${p.distance} ft`;
@@ -31,7 +31,7 @@
       $("hsLaneThumb").hidden = false;
     } else { ls.textContent = ""; $("hsLaneThumb").hidden = true; }
 
-    // 3 trajectory: the last result, only if it was for this customer and this pattern
+    // the last result, only if it was for this customer and this pattern
     const r = BA && BA.last ? BA.last() : null;
     const same = r && p && r.pattern === p.name && (r.cid || null) === (c ? c.id : null);
     $("hsBall").innerHTML = same ? `<span>期待ストライク率 <b>${Math.round(r.p * 100)}%</b></span>` : "";

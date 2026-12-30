@@ -28,9 +28,9 @@
 
   const STYLES = [
     { value: "", label: "未記入" },
-    { value: "conventional", label: "コンベンショナル" },
-    { value: "semi", label: "セミフィンガー" },
-    { value: "fingertip", label: "フィンガーチップ" }
+    { value: "conventional", label: "コンベンショナル（第2関節まで）" },
+    { value: "semi", label: "セミフィンガー（第1・第2関節の間）" },
+    { value: "fingertip", label: "フィンガー（第1関節まで）" }
   ];
   const FITS = [
     { value: "", label: "まだ確かめていない" },

@@ -146,7 +146,8 @@
     if (key === "thumbOvalSide") return MS.OVAL_SIDES.map(x => [x.value, x.label]);
     if (/DdAlign$/.test(key)) return MS.DD_ALIGN.map(x => [x.value, x.label]);
     if (key === "thumbOvalDepth") { const d = numDef(key), out = [["-1", "穴の底まで（テーパーなし）"]]; for (let v = d.min; v <= st.thumbDepth + 1e-9; v += d.step) out.push([String(+v.toFixed(6)), FR(v)]); return out; }
-    if (/Dd$/.test(key)) return [["no", "しない"], ["yes", "する（上穴＋下穴）"]];
+    if (/Dd$/.test(key)) return [["no", "しない"], ["yes", "する"]];
+    if ((m = key.match(/^(thumb|middle|ring|pinky)Dd\dDepth$/))) { const d = numDef(key), top = +st[m[1] + "Depth"] || d.max, out = []; for (let v = d.min; v < top - 1e-9; v += d.step) out.push([String(+v.toFixed(6)), FR(v)]); return out; }
     if (key === "spanMode") return MS.SPAN_MODES.map(t => [t.value, t.label]);
     if ((m = key.match(/^(middle|ring)GripLift$/))) {
       const est = MS.gripType(st[m[1] + "GripType"]).lift || 0;
@@ -166,8 +167,8 @@
       else if (key === "thumbOffset") label = offsetTxt(v);
       else if (key === "thumbOvalMm") label = `+${v} mm（${th3(v / 25.4)}）`;
       else if (key === "thumbOvalAngle") label = `${v}°${v === 0 ? "（横）" : v === 45 ? "（標準）" : v === 90 ? "（縦）" : ""}`;
-      else if (/DdCount$/.test(key)) label = `${v}本${v === 2 ? "（上穴＋下穴）" : "（階段状）"}`;
-      else if ((m = key.match(/^(\w+)Dd\dDelta$/))) { const base = MS.holeSizing(st, m[1]).innerDia; label = v === 0 ? `1本目と同じ（${FR(r64(base))}）` : `${FR(r64(base + v))}（${v > 0 ? "+" : "−"}${fr(Math.abs(v))}″）`; }
+      else if (/DdCount$/.test(key)) label = `${v} 本`;
+      else if ((m = key.match(/^(\w+)Dd\dDelta$/))) { const base = MS.holeSizing(st, m[1]).innerDia; if (base + v < 1 / 8 - 1e-9) continue; label = v === 0 ? `${FR(r64(base))}（1本目と同じ）` : FR(r64(base + v)); }
       else label = fmt(key, v);
       out.push([String(v), label]);
     }
@@ -427,9 +428,10 @@
   function drawCards() {
     const st = ST(), thumb = MS.hasThumbHole(st);
     const row = (key, label) => `<div class="ctl"><label class="frow"><span class="n">${label}</span><select class="fsel" data-key="${key}"></select></label></div>`;
-    const ddRows = h => `${row(h + "Dd", "ダブルドリル（段掘り）")}<div data-dd="${h}">${row(h + "DdCount", "ビットの数")}${row(h + "DdAlign", "揃え方")}
-      ${row(h + "Dd1Depth", "1本目（シートのサイズ）の深さ")}
-      ${[2, 3, 4].map(i => `<div data-ddbit="${h}:${i}">${row(h + "Dd" + i + "Delta", i + "本目の径")}<div data-dddepth="${h}:${i}">${row(h + "Dd" + i + "Depth", i + "本目の深さ")}</div></div>`).join("")}</div>`;
+    const ddRows = h => `${row(h + "Dd", "ダブルドリル")}<div data-dd="${h}">${row(h + "DdCount", "ビットの本数")}
+      <div class="ddbit"><b>1本目</b><span class="ddsize" data-ddsize="${h}"></span>${row(h + "Dd1Depth", "深さ")}</div>
+      ${[2, 3, 4].map(i => `<div class="ddbit" data-ddbit="${h}:${i}"><b>${i}本目</b>${row(h + "Dd" + i + "Delta", "径")}${i < 4 ? `<div data-dddepth="${h}:${i}">${row(h + "Dd" + i + "Depth", "深さ")}</div>` : ""}<p class="ddlast" data-ddlast="${h}:${i}">深さ：穴の底まで</p></div>`).join("")}
+      ${row(h + "DdAlign", "径が違うときの揃え方")}</div>`;
     const ovalRows = () => `${row("thumbOval", "オーバル")}<div data-oval>${row("thumbOvalMm", "幅（下穴に足す分）")}${row("thumbOvalAngle", "オーバル角度（横線から）")}${row("thumbOvalSide", "広げる向き")}${row("thumbOvalDepth", "削る深さ")}<p class="note" data-ovalmoves></p></div>`;
     const card = h => `<details class="acc hcard ${COLOR[h]}" data-card="${h}"><summary><b>${NAME[h]}</b><span class="hc-sum"></span></summary><div class="acc-b">
       ${h === "thumb" ? row("thumbSolidPick", "サムソリッド") + row("thumbInner", "サム内径") + row("thumbOffset", "サムオフセット")
@@ -525,6 +527,8 @@
     box.querySelectorAll("[data-dd]").forEach(el => { el.style.display = st[el.dataset.dd + "Dd"] === "yes" ? "" : "none"; });
     box.querySelectorAll("[data-ddbit]").forEach(el => { const [h, i] = el.dataset.ddbit.split(":"); el.style.display = +i <= +st[h + "DdCount"] ? "" : "none"; });
     box.querySelectorAll("[data-dddepth]").forEach(el => { const [h, i] = el.dataset.dddepth.split(":"); el.style.display = +i < +st[h + "DdCount"] ? "" : "none"; });
+    box.querySelectorAll("[data-ddlast]").forEach(el => { const [h, i] = el.dataset.ddlast.split(":"); el.style.display = +i === +st[h + "DdCount"] ? "" : "none"; });
+    box.querySelectorAll("[data-ddsize]").forEach(el => { el.textContent = `径 ${FR(r64(MS.holeSizing(st, el.dataset.ddsize).innerDia))}（穴のサイズ）`; });
     box.querySelectorAll("[data-sx]").forEach(el => { const h = el.dataset.sx; if (h === "pinky" && st.pinky !== "yes") { el.innerHTML = ""; return; } if (h === "thumb" && !MS.hasThumbHole(st)) return; const k = JSON.stringify(MS.holeSizing(st, h).sections) + st.handedness + st[h + "GripType"]; if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = sectionSvg(st, h); } });
     box.querySelectorAll("[data-lift]").forEach(el => { el.style.display = st.spanMode === "e2g" ? "" : "none"; });
     box.querySelectorAll('[data-show="two-hand"]').forEach(el => { el.style.display = st.bowlingStyle === "twoHand" ? "" : "none"; });

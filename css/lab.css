@@ -473,3 +473,8 @@ body[data-ws="drill"] #ctxCustomer { display: none; }
 .m-src dd { margin: 0; }
 .h-demo { border-radius: 12px; }
 @media (max-width: 480px) { .m-theme { grid-template-columns: 1fr; } }
+/* the oil pattern screen is a step inside 軌道予測 */
+.lanehead { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; }
+.lanehead h1 { margin: 0; font-size: 18px; font-weight: 600; color: var(--text); }
+.h-b .h-st + .h-st { margin-top: 2px; }
+.lx svg text.bandl { fill: var(--text); font-weight: 600; }

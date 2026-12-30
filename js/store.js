@@ -39,7 +39,7 @@
 
   /** 1. Customer: personal information only. */
   const CUSTOMER_DEFAULTS = {
-    familyName: "", givenName: "", kana: "", code: "",
+    familyName: "", givenName: "", kanaFamily: "", kanaGiven: "", kana: "", code: "",
     handedness: "right", bowlingStyle: "oneHand", twoHandThumbUse: "yes",
     phone: "", email: "", notes: ""
   };
@@ -137,6 +137,8 @@
     const out = { ...base, ...db };
     out.customers = (db.customers || []).map(c => {
       const cc = v1 ? migrateCustomerV1(c) : c;
+      // furigana in two parts (せい・めい); older records had one field, split at the first space
+      if (cc.kana && cc.kanaFamily == null && cc.kanaGiven == null) { const [f, ...g] = String(cc.kana).trim().split(/[\s　]+/); cc.kanaFamily = f || ""; cc.kanaGiven = g.join(" "); }
       return {
         ...CUSTOMER_DEFAULTS, ...cc, history: cc.history || [],
         measures: (cc.measures && cc.measures.length ? cc.measures : [{}]).map(m => ({ id: m.id || uid("m"), date: m.date || today(), ...MEASURE_DEFAULTS, ...m }))
@@ -199,6 +201,7 @@
       /** New customer (personal info) with a first, empty measure sheet. */
       addCustomer(fields = {}, firstSheet = {}) {
         const personal = {}; for (const k of CUSTOMER_KEYS) if (fields[k] !== undefined) personal[k] = fields[k];
+        if (personal.kanaFamily || personal.kanaGiven) personal.kana = `${personal.kanaFamily || ""} ${personal.kanaGiven || ""}`.trim();
         const c = {
           id: uid("c"), createdAt: nowIso(), updatedAt: nowIso(),
           ...CUSTOMER_DEFAULTS, ...personal,
@@ -212,6 +215,7 @@
         const c = find("customers", id); if (!c) return null;
         const changed = [];
         for (const k of CUSTOMER_KEYS) if (patch[k] !== undefined && patch[k] !== c[k]) { changed.push(k); c[k] = patch[k]; }
+        if (changed.some(k => k === "kanaFamily" || k === "kanaGiven")) c.kana = `${c.kanaFamily || ""} ${c.kanaGiven || ""}`.trim();   // the joined form is what search and sort use
         if (!changed.length && !log) return c;
         c.updatedAt = nowIso();
         if (log && (log.summary || log.reason)) c.history.push({ at: nowIso(), summary: log.summary || "", reason: log.reason || "", fields: changed });

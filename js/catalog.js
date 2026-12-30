@@ -20,6 +20,56 @@
   const keyOf = (brand, name) => `${String(brand || "").trim()}|${String(name || "").trim()}`;
   const norm = s => String(s || "").toLowerCase().replace(/[\s\-_/・]+/g, "");
 
+  /**
+   * Japanese official distributors and the ball brands each brings in (from the distributors' own pages:
+   * sunbridge-group.com 取扱ブランド; ABS ball guides; Hi-Sports). Shown first, in this order; other brands
+   * of the USBC list come after them as imports without a Japanese distributor.
+   */
+  const DISTRIBUTORS = [
+    { name: "ハイスポーツ", brands: [["Storm", "ストーム"], ["Roto Grip", "ロトグリップ"], ["High-Sports", "ハイスポーツ"]] },
+    { name: "サンブリッジ", brands: [["Brunswick", "ブランズウィック"], ["DV8", "ディーブイエイト"], ["Radical", "ラディカル"], ["Hammer", "ハンマー"], ["Track Inc.", "トラック"], ["Ebonite", "エボナイト"]] },
+    { name: "ABS", brands: [["ABS", "エービーエス"], ["900 Global", "900グローバル"], ["Motiv", "モーティブ"]] }
+  ];
+  const JA_BRAND = new Map(DISTRIBUTORS.flatMap(d => d.brands.map(([b, ja]) => [norm(b), { ja, dist: d.name }])));
+
+  /**
+   * Japanese search over English ball names. Katakana (or hiragana) is read as romaji, and both sides are
+   * reduced to a consonant skeleton (ph→f, c→k/s, v→b, l→r, th→s, vowels dropped), so ファントム finds
+   * Phantom and ブラックウィドウ finds Black Widow.
+   */
+  const KANA = (() => {
+    const m = {}, row = (cs, vs) => [...cs].forEach((c, i) => { m[c] = vs[i]; });
+    row("あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん", ["a","i","u","e","o","ka","ki","ku","ke","ko","sa","shi","su","se","so","ta","chi","tsu","te","to","na","ni","nu","ne","no","ha","hi","fu","he","ho","ma","mi","mu","me","mo","ya","yu","yo","ra","ri","ru","re","ro","wa","o","n"]);
+    row("がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ", ["ga","gi","gu","ge","go","za","ji","zu","ze","zo","da","ji","zu","de","do","ba","bi","bu","be","bo","pa","pi","pu","pe","po"]);
+    row("ぁぃぅぇぉゃゅょゎゔ", ["a","i","u","e","o","ya","yu","yo","wa","vu"]);
+    return m;
+  })();
+  function kanaToRomaji(t) {
+    const h = String(t).replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+    let out = "";
+    for (let i = 0; i < h.length; i++) {
+      const c = h[i];
+      if (c === "っ") { const n = KANA[h[i + 1]]; if (n) out += n[0]; continue; }
+      if (c === "ー") continue;
+      if ("ぃぇぉ".includes(c) && h[i - 1] === "う") { out = out.replace(/u$/, "w") + KANA[c]; continue; }   // ウィ ウェ ウォ
+      if ("ぁぃぅぇぉゃゅょ".includes(c) && out) { out = out.replace(/[aiueo]$/, "") + (c === "ゃ" ? "ya" : c === "ゅ" ? "yu" : c === "ょ" ? "yo" : KANA[c]); continue; }
+      out += KANA[c] != null ? KANA[c] : c;
+    }
+    return out.replace(/shy/g, "sh").replace(/chy/g, "ch").replace(/jy/g, "j").replace(/fy/g, "f");
+  }
+  const hasKana = t => /[\u3041-\u30ff]/.test(t);
+  function skeleton(t) {
+    let s = String(t || "").toLowerCase();
+    if (hasKana(s)) s = kanaToRomaji(s.replace(/(^|[\s・])ザ[・\s]?/g, "$1the "));
+    s = s.replace(/[^a-z0-9]/g, "")
+      .replace(/ph/g, "f").replace(/th/g, "s").replace(/sh/g, "s").replace(/ch/g, "c").replace(/ck/g, "k").replace(/qu/g, "kw").replace(/x/g, "ks")
+      .replace(/r(?![aeiouy])/g, "")   // non-rhotic: マーシー (Mercy), ハンマー (Hammer) have no r
+      .replace(/c(?=[eiy])/g, "s").replace(/c/g, "k").replace(/q/g, "k").replace(/v/g, "b").replace(/l/g, "r").replace(/z/g, "s").replace(/j/g, "g")
+      .replace(/gh/g, "").replace(/w(?![aeiou])/g, "").replace(/y/g, "").replace(/[aeiou]/g, "").replace(/(.)\1+/g, "$1")
+      .replace(/n(?=[mbp])/g, "");   // ン before m/b/p: ハンマー ~ Hammer
+    return s;
+  }
+
   /** Coverstock types, as shops talk about them. */
   const COVER_TYPES = {
     solid: "ソリッド（リアクティブ）",
@@ -172,9 +222,37 @@
         }
         return out.sort((a, b) => (b.approved || "").localeCompare(a.approved || "") || a.name.localeCompare(b.name, "en"));
       },
+      /** Japanese name and distributor of a brand, or null for a brand without a Japanese distributor. */
+      jpBrand: (brand) => JA_BRAND.get(norm(brand)) || null,
+      /**
+       * Search the Japanese distributors' balls by name, in English or katakana: [{brand, ...product}],
+       * maker-spec models and the newest first.
+       */
+      searchJa(q, limit = 60) {
+        const raw = String(q || "").trim(); if (!raw) return [];
+        const t = norm(raw), sk = skeleton(raw), kana = hasKana(raw), out = [];
+        // match quality: 3 = the spelling, 2 = the sound from the start of a word, 1 = the sound anywhere
+        const score = (name) => {
+          if (!kana && norm(name).includes(t)) return 3;
+          if (sk.length < (kana ? 2 : 3)) return 0;
+          const ws = String(name).split(/[\s\-/()]+/).map(skeleton).filter(Boolean);
+          for (let i = 0; i < ws.length; i++) if (sk.length <= 2 ? ws[i] === sk : ws.slice(i).join("").startsWith(sk)) return 2;
+          return sk.length >= 4 && ws.join("").includes(sk) ? 1 : 0;
+        };
+        for (const d of DISTRIBUTORS) for (const [brand, ja] of d.brands) {
+          const brandHit = raw.length >= 2 && (ja.startsWith(raw) || (!kana && norm(brand).startsWith(t)));
+          for (const p of this.products(brand)) {
+            const sc = Math.max(brandHit ? 2 : 0, score(p.name));
+            if (sc) out.push({ brand, sc, ...p });
+          }
+        }
+        const top = out.reduce((m, x) => Math.max(m, x.sc), 0);
+        return out.filter(x => x.sc >= Math.min(top, 2))
+          .sort((a, b) => (b.sc - a.sc) || (b.hasSpec - a.hasSpec) || (b.approved || "").localeCompare(a.approved || "")).slice(0, limit);
+      },
       usbcInfo: usbcRaw ? { updated: usbcRaw.updated, source: usbcRaw.source, sourceUrl: usbcRaw.sourceUrl, count: usbc.length } : null
     };
   }
 
-  return { keyOf, usbcYm, relYm, COVER_TYPES, coverTypeOf, clean, entry, specAt, createCatalog };
+  return { keyOf, usbcYm, relYm, DISTRIBUTORS, skeleton, kanaToRomaji, COVER_TYPES, coverTypeOf, clean, entry, specAt, createCatalog };
 });

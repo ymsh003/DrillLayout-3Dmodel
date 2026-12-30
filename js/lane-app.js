@@ -492,13 +492,13 @@ function drawLengthChart(st, D) {
   let rPath = "", pen = false;
   st.prof.forEach((x, i) => { const r = ratios[i]; if (r == null) { pen = false; return; } rPath += `${pen ? "L" : "M"}${sx(x.a).toFixed(1)},${sr(r).toFixed(1)}H${sx(x.b).toFixed(1)}`; pen = true; });
   const tick = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i)).join("");
-  const xt = tick(Math.floor(X / 10), (i) => `<text x="${sx(i * 10)}" y="${H - 8}" text-anchor="middle">${i * 10}</text><line x1="${sx(i * 10)}" x2="${sx(i * 10)}" y1="${m.t}" y2="${H - m.b}" stroke="#303846"/>`);
+  const xt = tick(Math.floor(X / 10), (i) => `<text x="${sx(i * 10)}" y="${H - 8}" text-anchor="middle">${i * 10}${sx(i * 10) > W - m.r - 14 ? " ft" : ""}</text><line x1="${sx(i * 10)}" x2="${sx(i * 10)}" y1="${m.t}" y2="${H - m.b}" stroke="#303846"/>`);
   const yt = tick(4, (i) => `<text x="${m.l - 6}" y="${sy((maxU * i) / 4) + 4}" text-anchor="end">${Math.round((maxU * i) / 4)}</text>`);
   const rt = tick(4, (i) => `<text x="${W - m.r + 6}" y="${sr((maxR * i) / 4) + 4}">${((maxR * i) / 4).toFixed(1)}</text>`);
   const mid = `<rect x="${sx(0.3 * D)}" y="${m.t}" width="${sx(0.6 * D) - sx(0.3 * D)}" height="${H - m.t - m.b}" fill="#58d7e6" opacity="0.07"/>`;
   svg.innerHTML = mid + xt + yt + rt
     + `<path d="${step("c")}" fill="none" stroke="#3d7bff" stroke-width="2"/><path d="${step("o")}" fill="none" stroke="#7fe0c4" stroke-width="2"/><path d="${rPath}" fill="none" stroke="#ffd479" stroke-width="1.5" stroke-dasharray="4 3"/>`
-    + `<text x="${W - m.r}" y="${H - 8}" text-anchor="end">ft</text>`;
+    + (sx(Math.floor(X / 10) * 10) > W - m.r - 14 ? "" : `<text x="${W - m.r}" y="${H - 8}" text-anchor="end">ft</text>`);
 }
 
 function renderLoads() {
@@ -796,19 +796,22 @@ function drawLaneView(c = $("laneView"), view = state.lane, grid = state.grid, o
 
   // distance marks and pattern length on cappings
   {
-    ctx.font = "11px system-ui"; ctx.fillStyle = "#e6ebf2";
+    ctx.font = "600 12px system-ui"; ctx.fillStyle = "#f4f7fb";
+    // the labels sit on the wood and the oil: a dark outline keeps them readable on either
+    ctx.lineJoin = "round"; ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(8,12,18,.9)";
+    const label = (t, x, y) => { ctx.strokeText(t, x, y); ctx.fillText(t, x, y); };
     let lastY = Infinity, lastX = Infinity;                               // far marks crowd together near the pins: skip a label that would touch the last one
     for (let ft = 10; ft <= 60; ft += 10) {
       const q = C.pt([xL - gutter - cap - 0.25, ft, 0.12]);
       const a = C.poly([[xL - gutter - cap, ft - 0.04, 0.101], [xL - gutter, ft - 0.04, 0.101], [xL - gutter, ft + 0.04, 0.101], [xL - gutter - cap, ft + 0.04, 0.101]]);
       fillPoly(ctx, a, "#5d6672");
-      if (q && Math.hypot(q[0] - lastX, q[1] - lastY) >= 14) { ctx.textAlign = "right"; ctx.fillText(`${ft} ft`, q[0], q[1] + 4); lastX = q[0]; lastY = q[1]; }
+      if (q && Math.hypot(q[0] - lastX, q[1] - lastY) >= 14) { ctx.textAlign = "right"; label(`${ft} ft`, q[0], q[1] + 4); lastX = q[0]; lastY = q[1]; }
     }
     for (const [x0, x1] of [[xL - gutter - cap, xL - gutter], [xR + gutter, xR + gutter + cap]]) {
       fillPoly(ctx, C.poly([[x0, p.distance - 0.12, 0.102], [x1, p.distance - 0.12, 0.102], [x1, p.distance + 0.12, 0.102], [x0, p.distance + 0.12, 0.102]]), "#ff4d5e");
     }
     const q = C.pt([xR + gutter + cap + 0.2, p.distance, 0.12]);
-    if (q) { ctx.textAlign = "left"; ctx.fillStyle = "#ff8a95"; ctx.fillText(`パターン長 ${p.distance} ft`, q[0], q[1] + 4); }
+    if (q) { ctx.textAlign = "left"; ctx.fillStyle = "#ff9aa3"; label(`パターン長 ${p.distance} ft`, q[0], q[1] + 4); }
     ctx.textAlign = "left";
   }
 

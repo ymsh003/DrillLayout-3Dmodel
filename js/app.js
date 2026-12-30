@@ -127,6 +127,7 @@
       fieldEls[f.key] = { f, wrap, sel, sub: wrap.querySelector(".fsub"), note: wrap.querySelector(".fnote"), sig: null };
     }
   }
+  let locked = new Set();
   function syncFields() {
     const asym = state.coreType === "asymmetric";
     const measured = asym && state.cgInput === "measured";
@@ -141,6 +142,7 @@
         off.value = k; off.textContent = fmtField(f, v);
       } else if (off) off.remove();
       if (document.activeElement !== sel) sel.value = k;
+      sel.disabled = locked.has(f.key); wrap.classList.toggle("locked", sel.disabled);
       const outside = f.band && (v < f.band[0] - 1e-9 || v > f.band[1] + 1e-9);
       sel.classList.toggle("out", !!outside);
       const n = f.note ? f.note() : "";
@@ -155,7 +157,7 @@
     document.querySelectorAll("[data-asym]:not(.ctl), .ctl-s[data-asym]").forEach(el => {
       el.style.display = !asym || (el.dataset.measured && !measured) ? "none" : "";
     });
-    document.querySelectorAll("select[data-bind]").forEach(sel => { sel.value = String(state[sel.dataset.bind]); });
+    document.querySelectorAll("select[data-bind]").forEach(sel => { sel.value = String(state[sel.dataset.bind]); sel.disabled = locked.has(sel.dataset.bind); const w = sel.closest(".ctl"); if (w) w.classList.toggle("locked", sel.disabled); });
   }
 
   function set(key, value) {
@@ -757,9 +759,10 @@
   }
 
   // ================================================================= 2D map
-  const map = $("#map2d");
-  const mctx = map.getContext("2d");
+  const map = $("#map2d");   // the flat layout map was removed from the page; kept drawable if a page has one
+  const mctx = map ? map.getContext("2d") : null;
   function drawMap() {
+    if (!map) return;
     const r = map.getBoundingClientRect();
     if (!r.width) return;
     const dpr = Math.max(1, window.devicePixelRatio || 1);
@@ -878,7 +881,7 @@
       ["PIN–GC", fi(d.pinToGc)],
       ...Object.entries(window.DrillPhysics.gripAngles(holes) || {}).map(([n, a]) => [`握り角（サム–${n === "middle" ? "中指" : "薬指"}）`, `${a.deg.toFixed(1)}°${Math.abs(a.deg - a.flat) >= 0.05 ? `（ピッチなし ${a.flat.toFixed(1)}°）` : ""}`])
     ];
-    $("#resultTable").innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
+    if ($("#resultTable")) $("#resultTable").innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
     renderMarking(lay, holes, s);
 
     // warnings
@@ -918,7 +921,10 @@
     redraw() { requestDraw(); drawMap(); },
     /** Core outer shape of the selected ball (key of window.CORE_SHAPES.cores), or null for the generic shape. */
     setCoreShape(key) { const k = key && window.CORE_SHAPES && window.CORE_SHAPES.cores[key] ? key : null; if (k !== coreShapeKey) { coreShapeKey = k; requestDraw(); } },
-    getCoreShape: () => coreShapeKey
+    getCoreShape: () => coreShapeKey,
+    /** Fields that hold a maker's published value: shown, not editable. */
+    setLocked(keys) { locked = new Set(keys || []); syncFields(); },
+    isLocked: (k) => locked.has(k)
   };
 
   function toast(msg) {
@@ -965,7 +971,7 @@
     if (map[e.key]) setView(map[e.key]);
   });
   new ResizeObserver(() => { requestDraw(); drawMap(); }).observe(canvas);
-  new ResizeObserver(() => drawMap()).observe(map);
+  if (map) new ResizeObserver(() => drawMap()).observe(map);
   update();
   setView("home", false);
 })();
