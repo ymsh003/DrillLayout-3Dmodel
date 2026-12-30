@@ -479,7 +479,6 @@ function renderLength() {
   const p = state.pattern, st = lengthStats(p), D = p.distance;
   const fig = (v, l) => `<div class="fig"><b>${v}</b><span>${l}</span></div>`;
   $("lenFigs").innerHTML = fig(ratioText(st.frontBack), "前と後ろの量の比<br>前 1/3 ÷ 後 1/3") + fig(ratioText(st.midRatio), `中盤のレシオ<br>${fmt(0.3 * D, 0)}〜${fmt(0.6 * D, 0)} ft`);
-  $("lenMore").textContent = `量の重心 ${fmt(st.centroid, 1)} ft（パターン長の ${fmt(st.centroid / D * 100, 0)}%）。中盤の外側の量 ${fmt(st.midO, 1)} units。`;
   $("thirds").innerHTML = `<tr><th>区間</th><th>ft</th><th>量 mL</th><th>割合</th><th>センター units</th><th>外側 units</th><th>幅方向レシオ</th></tr>`
     + st.thirds.map((t, i) => `<tr><td>${["前", "中", "後"][i]}</td><td>${fmt(t.a, 1)}–${fmt(t.b, 1)}</td><td>${fmt(t.ml, 2)}</td><td>${st.total ? fmt(t.ml / st.total * 100, 0) : "–"}%</td><td>${fmt(t.c)}</td><td>${fmt(t.o)}</td><td>${ratioText(t.o > 0 ? t.c / t.o : Infinity)}</td></tr>`).join("");
   drawLengthChart(st, D);
@@ -1144,7 +1143,7 @@ const store = {
   render() {
     entryCache.clear();
     if (document.readyState !== "loading" && $("gallery")) renderGallery();
-    $("saveWhere").textContent = this.kind === "db" ? "保存先：あなたのアカウント（本人だけが見られ、別の端末からも開けます）" : "保存先：このブラウザ（別の端末やブラウザには引き継がれません）";
+    $("saveWhere").textContent = this.kind === "db" ? "保存先：あなたのアカウント" : "保存先：この端末";
   }
 };
 const savedPattern = (x) => ({ ...x, source: "保存したパターン", url: "", loads: x.loads.map((l) => ({ ...l, speed: null })) });

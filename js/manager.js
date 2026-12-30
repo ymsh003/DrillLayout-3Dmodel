@@ -122,11 +122,11 @@
         ${all ? `<input id="custSearch" type="search" value="${esc(ui.search)}" placeholder="名前・ふりがな・番号・電話で探す" autocomplete="off" aria-label="お客様を探す">` : ""}
         <div class="clist">${list.slice(0, 100).map(x => `<button type="button" class="crow" data-cid="${x.id}"><b>${esc(nameOf(x))}</b><span>${LABEL.hand[x.handedness]}</span><small>${esc(x.kana || "")}${x.code ? `　No.${esc(x.code)}` : ""}</small></button>`).join("")}</div>
         ${all && !list.length ? `<p class="note">見つかりません。</p>` : ""}
-        ${!all ? `<p class="note">まだお客様がいません。「＋ 新しいお客様」から登録します。</p>` : ""}
+        ${!all ? `<p class="note">まだお客様がいません</p>` : ""}
         <div class="btnrow"><button class="btn primary" id="btnNewCust" type="button">＋ 新しいお客様</button>
           ${all ? "" : `<button class="btn" id="btnDemo" type="button">見本のデータで試す</button>`}</div>
         <details class="more" id="dBackup"><summary>データの保存・移動</summary><div>
-          <p class="note">データはこの端末の中だけにあります。端末の故障に備えて、ときどき「書き出し」でファイルに保存してください。${store.persisted ? "" : ` <span class="warn">この環境では自動保存できません。</span>`}</p>
+          <p class="note">データはこの端末にだけ保存されます。ときどき書き出して残してください。${store.persisted ? "" : ` <span class="warn">この環境では自動保存できません。</span>`}</p>
           <div class="btnrow"><button class="btn" id="btnExport" type="button">書き出し</button><label class="btn" for="impFile">読み込み</label><input type="file" id="impFile" accept="application/json,.json" hidden></div>
           <label class="sw"><input type="checkbox" id="impReplace"> 読み込むとき、今のデータと入れ替える</label>
         </div></details>`;
@@ -149,7 +149,7 @@
       ${isNew ? "" : `<div class="custsum"><b>${esc(nameOf(c))} 様</b><span>${[LABEL.hand[c.handedness], LABEL.style[c.bowlingStyle], c.code ? "会員 " + esc(c.code) : ""].filter(Boolean).join("・")}</span></div>
       <button class="btn primary next" type="button" data-go="measure">メジャーシートへ →</button>`}
       <details class="more" id="dCustEdit"${isNew || ui.custEditOpen ? " open" : ""}><summary>${isNew ? "お客様情報" : "お客様情報を直す"}</summary>
-      <fieldset><legend>お客様情報</legend><p class="note">入れた内容はその場で保存されます。</p><div id="custInfo">
+      <fieldset><legend>お客様情報</legend><div id="custInfo">
         ${txt("familyName", "苗字", c.familyName)}${txt("givenName", "名前", c.givenName)}${txt("kana", "ふりがな", c.kana)}${txt("code", "会員番号", c.code)}
         ${txt("handedness", "利き手", c.handedness, { opts: Object.entries(LABEL.hand) })}
         ${txt("bowlingStyle", "投げ方", c.bowlingStyle, { opts: Object.entries(LABEL.style) })}
@@ -204,7 +204,7 @@
     const i32 = v => f64(Math.round(v * 32) / 32), deg = v => `${v.toFixed(1)}°`;
     const cur = FS.sheetFit(m, c.handedness === "left" ? "left" : "right");
     const curTxt = cur ? `このシート：スパン（E-G）${i32(cur.span)}・握り角 ${deg(cur.angle)}` : "";
-    if (!m.gripStyle) { el.innerHTML = `<p class="note">握り方を選ぶと、この店で「ちょうどよい」だったお客様の記録から目安を出します。</p>`; return; }
+    if (!m.gripStyle) { el.innerHTML = ""; return; }
     const style = FS.STYLES.find(x => x.value === m.gripStyle).label.replace(/（.*$/, "");
     const e = FS.estimate(FS.records(store.db.customers, m.id), m.gripStyle, +m.handLengthMm);
     let body;
@@ -480,7 +480,7 @@
       ${owned.length ? `<h3 class="sub">所持</h3>${arsenalTable(owned)}` : ""}
       ${planned.length ? `<h3 class="sub">これから開ける</h3>${arsenalTable(planned)}` : ""}
       ${retired.length ? `<details class="more" id="dArRetired"><summary>引退（${retired.length}）</summary>${arsenalTable(retired)}</details>` : ""}
-      ${!(owned.length + planned.length + retired.length) ? `<p class="note">まだボールがありません。下でメーカーとボールを選んで追加します。</p>` : ""}
+      ${!(owned.length + planned.length + retired.length) ? `<p class="note">まだボールがありません</p>` : ""}
       <div class="btnrow">${editing ? "" : `<button class="btn primary" id="arNew" type="button">＋ ボールを追加</button>`}${editing && (owned.length + planned.length + retired.length) ? `<button class="btn" id="arClose" type="button">${it ? "閉じる" : "やめる"}</button>` : ""}</div>`;
     // RG・Diff and marks only once a ball is chosen
     document.querySelectorAll("#ballEditor .after-pick").forEach(f => { f.hidden = !(it || curBall); });
@@ -498,7 +498,7 @@
         <div class="btnrow"><button class="btn${dirty ? " primary" : ""}" id="arSave" type="button">保存${dirty ? "（変更あり）" : ""}</button>
           ${it.status === "planned" ? `<button class="btn" id="arDrilled" type="button">ドリル済にする</button>` : ""}
           <button class="btn" id="arSheet" type="button">ドリルシート印刷</button><button class="btn bad" id="arDel" type="button">削除</button></div></fieldset>`
-      : `${curBall ? "" : `<p class="note">上でメーカーとボールを選ぶと、ここで追加できます。</p>`}<div class="btnrow">
+      : `<div class="btnrow">
         <button class="btn primary" id="arAddPlan" type="button"${curBall ? "" : " disabled"}>＋ これから開けるボールに追加</button>
         <button class="btn" id="arAddOwn" type="button"${curBall ? "" : " disabled"}>＋ 所持ボールに追加</button></div>`;
     box.querySelectorAll("[data-iid]").forEach(tr => tr.addEventListener("click", () => loadItem(tr.dataset.iid)));
@@ -604,8 +604,7 @@
       + (m.notes ? row("メモ", m.notes) : "");
   }
   function measureSheetHtml(c, m) {
-    return `<h1>メジャーシート</h1><p>${esc(nameOf(c))} 様${c.code ? "（登録番号 " + esc(c.code) + "）" : ""} · ${LABEL.hand[c.handedness]} · ${esc(LABEL.style[c.bowlingStyle] || "")}</p><table>${measureRows(m, c)}</table>
-      <p class="note">スパン：サム内径の端 → 指穴の開口（グリップ外径）の端。ブリッジ：指穴の開口どうしの最短距離。</p>`;
+    return `<h1>メジャーシート</h1><p>${esc(nameOf(c))} 様${c.code ? "（登録番号 " + esc(c.code) + "）" : ""} · ${LABEL.hand[c.handedness]} · ${esc(LABEL.style[c.bowlingStyle] || "")}</p><table>${measureRows(m, c)}</table>`;
   }
   function drillSheetHtml(it) {
     const { customer: c, measure: m, ball: b } = store.itemContext(it);

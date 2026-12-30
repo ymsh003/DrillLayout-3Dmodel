@@ -52,7 +52,6 @@
 [data-theme="light"] #wsDrill .pill.in-hole.zero .pv { color: #c9d1da; }
 [data-theme="light"] .lx svg text.warnT { fill: #b3261e; }
 [data-theme="light"] #bMu text { fill: var(--muted); }
-[data-theme="light"] .h-resume, [data-theme="light"] .h-first { background: var(--sel); }
 /* labels drawn over the oil: dark text with a white halo on the light theme */
 [data-theme="light"] #ballTop text, [data-theme="light"] #ballTop .handle text { fill: var(--text); stroke: #ffffff; }
 [data-theme="light"] #wsDrill .warnings li.warn { color: #6b4400; border-color: #e0c48a; background: #fff6e3; }

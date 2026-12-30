@@ -130,8 +130,7 @@
     $("bBallCard").hidden = !bi;
     if (bi) {
       $("bBallCard").innerHTML = `<b>${esc(bi.name)}</b>${bi.status ? `<small>${esc(bi.status)}</small>` : ""}
-        <dl><dt>レイアウト</dt><dd>${esc(bi.layout)}</dd><dt>RG（ドリル後）</dt><dd>${fmt(bi.rg, 3)}</dd><dt>ディファレンシャル</dt><dd>${fmt(bi.diff, 3)}</dd><dt>穴で減った重さ</dt><dd>${fmt(bi.removed, 2)} oz</dd></dl>
-        <p class="note">ドリル後の慣性（3 軸）と重心のずれで計算します。</p>`;
+        <dl><dt>レイアウト</dt><dd>${esc(bi.layout)}</dd><dt>RG（ドリル後）</dt><dd>${fmt(bi.rg, 3)}</dd><dt>ディファレンシャル</dt><dd>${fmt(bi.diff, 3)}</dd><dt>穴で減った重さ</dt><dd>${fmt(bi.removed, 2)} oz</dd></dl>`;
     }
     drawScale("bRgS", S.rg, 2.46, 2.70, "早く転がり出す", "長く滑る");
     drawScale("bDiffS", S.diff, 0, 0.06, "フレア小・曲がり小", "フレア大・曲がり大");
@@ -450,7 +449,7 @@
     if (!$("bMuBox").open) return;                                        // folded: drawn when opened
     const svg = $("bMu"), W = svg.clientWidth || 700, H = svg.clientHeight || 150, m = { l: 40, r: 10, t: 22, b: 22 };
     const r = run.shot, P = r && r.path ? r.path.filter((q) => q.ft <= 60 && q.mu != null) : [];
-    if (!P.length) { svg.innerHTML = ""; $("bMuNote").textContent = ""; return; }
+    if (!P.length) { svg.innerHTML = ""; return; }
     const F = run.freshShot && run.freshShot.path ? run.freshShot.path.filter((q) => q.ft <= 60 && q.mu != null) : [];
     const top = 0.22, sx = (f) => m.l + f / 60 * (W - m.l - m.r), sy = (u) => H - m.b - Math.min(u, top) / top * (H - m.t - m.b);
     const poly = (Q, col, w, dash) => `<polyline points="${Q.map((q) => `${sx(q.ft).toFixed(1)},${sy(q.mu).toFixed(1)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
@@ -462,20 +461,6 @@
     const lg = F.length ? `<line x1="${W - m.r - 230}" x2="${W - m.r - 210}" y1="10" y2="10" stroke="#9aa5b4" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${W - m.r - 206}" y="14">メンテ直後</text><line x1="${W - m.r - 140}" x2="${W - m.r - 120}" y1="10" y2="10" stroke="#ffb347" stroke-width="2.5"/><text x="${W - m.r - 116}" y="14">${run.worn} 投後</text>` : "";
     const narrow = W < 560;
     svg.innerHTML = yt + xt + end + hk + (F.length ? poly(F, "#9aa5b4", 1.5, "4 3") : "") + poly(P, "#ffb347", 2.5) + lg + (narrow && F.length ? "" : `<text x="${m.l}" y="14">μ（0.20＝乾いた所、0.04 前後＝オイルの上）</text>`);
-    // skid length: where the ball starts to hook, fresh vs worn
-    let note = "縦の橙線＝曲がり始め。パターンの終わり（赤線）より先で μ が下がっていれば、運ばれたオイルの上で滑っています。";
-    if (F.length) {
-      const back = (Q) => { const q = Q.filter((x) => p && x.ft > p.distance && x.ft < 58); return q.length ? q.reduce((a, x) => a + x.mu, 0) / q.length : null; };
-      const a = back(F), b = back(P), ph0 = phases(run.freshShot);
-      const peak = (Q) => Math.max(0, ...Q.filter((x) => x.ft < 25).map((x) => x.mu));
-      const fa = peak(F), fb = peak(P);
-      if (a != null && b != null) note = `実線＝${run.worn} 投後、点線＝同じラインをメンテ直後に投げた場合。`
-        + `パターンより先の平均 μ ${a.toFixed(3)} → ${b.toFixed(3)}：キャリーダウンしたオイルで滑り、奥での曲がりが弱まります。`
-        + (fb > fa + 0.02 ? `手前 25 ft までの最大 μ ${fa.toFixed(3)} → ${fb.toFixed(3)}：オイルが削れた所で早めに転がり始めます。` : "")
-        + (ph0.hookFt != null && ph.hookFt != null ? `曲がり始め ${ph0.hookFt.toFixed(1)} ft → ${ph.hookFt.toFixed(1)} ft。` : "")
-        + " 縦の橙線＝曲がり始め、赤の点線＝パターンの終わり。";
-    }
-    $("bMuNote").textContent = note;
   }
   {
     // dragging the laydown / target handles (only the main shot while dragging; the rest on release)
@@ -514,7 +499,6 @@
     svg.querySelectorAll(".bar").forEach((el) => { const r = L.rows.find((x) => x.laydown === +el.dataset.lay); if (!r || r.angle == null) return; el.style.cursor = "pointer";
       el.addEventListener("click", () => { S.lay = r.laydown; S.tgt = +angleToTarget(r.laydown, r.angle).toFixed(1); savePrefs(); simulate(true); }); });
     const good = L.rows.filter((r) => L.best.p > 0 && r.p >= 0.8 * L.best.p).map((r) => r.laydown);
-    $("bLinesNote").textContent = good.length ? `緑＝最高値の 8 割以上（${Math.min(...good)}〜${Math.max(...good)} 枚目）。橙＝現在のリリース位置。棒をタップするとそのラインに切り替えます。×＝ポケットに届かない。` : "";
   }
   // 3D lane from the bowler's view, with the shot on it
   const BALL_VIEWS = { behind: { yaw: 0, pitch: 0.3, dist: 44, ty: 30 }, low: LA.VIEWS.low, over: LA.VIEWS.over };

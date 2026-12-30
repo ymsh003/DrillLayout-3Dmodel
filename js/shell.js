@@ -17,7 +17,7 @@
     document.body.dataset.ws = ws;
     document.querySelectorAll("#appbar [data-ws]").forEach((b) => b.setAttribute("aria-current", b.dataset.ws === ws ? "page" : "false"));
     if (push && location.hash !== `#${ws}`) history.replaceState(null, "", `#${ws}`);
-    try { localStorage.setItem("lab.ws", ws); if (ws !== "home") localStorage.setItem("lab.last", ws); } catch (e) { /* ignore */ }
+    try { localStorage.setItem("lab.ws", ws); } catch (e) { /* ignore */ }
     window.scrollTo({ top: 0, behavior: "auto" });
     requestAnimationFrame(() => {
       if (ws === "drill" && window.DesignerAPI) window.DesignerAPI.redraw();
