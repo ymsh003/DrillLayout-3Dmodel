@@ -217,6 +217,7 @@
     bestLines: (grid, b, opt) => BM.bestLines(grid, b, opt),
     aimAt: (grid, shot, opt) => BM.aimAt(grid, shot, opt),
     simulate: (grid, shot, opt) => BM.simulate(grid, shot, opt),
+    expectedStrike: (grid, shot, e, opt) => BM.expectedStrike(grid, shot, e, opt),
     shotSet: (grid, shot, opt, e, fresh) => ({
       fan: [-2, -1, 1, 2].map((k) => BM.simulate(grid, { ...shot, angle: shot.angle + k * e.angle }, opt)),
       exp: BM.expectedStrike(grid, shot, e, { friction: opt.friction }),
@@ -696,7 +697,7 @@
       const pinPap = x.b.coreType === "asymmetric" ? 4 : 4.5;
       out.push({ id: `cat:${x.b.key}`, label: x.ja, sub: `${x.b.brand} ${x.b.name}・${x.b.cover}・${x.b.surface || ""}・RG ${fmt(x.sp.rgLow, 2)}・Diff ${fmt(x.sp.diff, 3)}`, catalog: true,
         rg: x.sp.rgLow, diff: x.sp.diff, pinPap, ball: { rg: x.sp.rgLow, diff: x.sp.diff, pinPap },
-        surf: RC.surfFor(x.b, x.cs, SURF_OF_COVER[x.b.coverType] || 0.2), cs: x.cs, fit: x.fit, date: x.date, src: x.b.sourceUrl, left: handNow() === "left" });
+        surf: RC.surfFor(x.b, x.cs, SURF_OF_COVER[x.b.coverType] || 0.2), cs: x.cs, fit: x.fit, date: x.date, src: x.b.sourceUrl, left: handNow() === "left", key: x.b.key });
     }
     if (!picks.length) for (const t of RC.TYPICAL) out.push({ ...t, ball: { rg: t.rg, diff: t.diff, pinPap: t.pinPap }, left: handNow() === "left" });
     return out;
@@ -711,26 +712,58 @@
       .map((x) => { const j = cat.jaNames ? cat.jaNames(x.b.brand, x.b.name) : []; return j.length ? j[0].ja : `${x.b.brand} ${x.b.name}`; });
   }
   const recKey = () => { const p = LA.current(), c = customer(); return JSON.stringify([p && p.name, p && p.distance, c && c.id, S.speed, S.rpm, S.rot, S.tilt, S.skill, handNow(), run.worn, arsenal().map((a) => a.id)]); };
+  /** Progress of the おすすめ run, drawn as steps, a bar and one chip per ball. */
+  const REC_STEPS = ["ボールを選ぶ", "リリース位置ごとに計算", "よい所の周りを細かく", "軌道を描く"];
+  function recProgress(P) {
+    const pct = Math.round(P.frac * 100);
+    const steps = REC_STEPS.map((t, i) => `<li class="${i < P.step ? "done" : i === P.step ? "now" : ""}"><i aria-hidden="true">${i < P.step ? "✓" : i + 1}</i><span>${t}</span></li>`).join("");
+    const balls = P.balls.map((b) => `<li class="${b.f >= 1 ? "done" : b.f > 0 ? "now" : ""}" style="--f:${Math.min(1, b.f).toFixed(3)}"><span>${esc(b.label)}</span></li>`).join("");
+    const box = $("recBusy");
+    if (!box.querySelector(".rp")) box.innerHTML = `<div class="rp"><ol class="rp-steps"></ol><div class="rp-bar" role="progressbar" aria-label="おすすめの計算" aria-valuemin="0" aria-valuemax="100"><span></span></div><p class="rp-t"><b></b><span></span></p><ul class="rp-balls" aria-hidden="true"></ul><span class="sr" aria-live="polite"></span></div>`;
+    box.querySelector(".rp-steps").innerHTML = steps;
+    const bar = box.querySelector(".rp-bar"); bar.setAttribute("aria-valuenow", pct); bar.firstChild.style.width = `${pct}%`;
+    box.querySelector(".rp-t b").textContent = `${pct}%`;
+    box.querySelector(".rp-t span").textContent = P.text;
+    box.querySelector(".rp-balls").innerHTML = balls;
+    const live = box.querySelector("[aria-live]"); if (live.dataset.step !== String(P.step)) { live.dataset.step = P.step; live.textContent = `${REC_STEPS[P.step]}（${P.step + 1} / ${REC_STEPS.length}）`; }
+  }
+  /** Each candidate's best shot drawn out (path) for the lane picture. */
+  const recShot = (c) => ({ ...bowler(), left: c.left, ball: c.ball, laydown: c.best.laydown, angle: c.best.angle });
+  const recOpt = (c, extra) => ({ friction: { ...frictionOf(run.calib.sd, run.calib.su), muDry: c.surf * run.calib.sd }, ...extra });
   async function recommend() {
     if (!LA.state.grid || !RC) return;
     const my = ++run.recToken;
     const g = lane(), base = bowler(), e = err(), cands = recCandidates();
-    run.rec = { key: recKey(), busy: true, list: [] }; renderRec();
-    const jobs = cands.length * RC.COARSE.length; let done = 0;
-    const prog = () => { if (my === run.recToken) $("recBusy").textContent = `${cands.length} 個のボールで、リリース位置ごとに計算しています（${Math.round(done / jobs * 100)}%）`; };
+    run.rec = { key: recKey(), busy: true, list: [] }; run.recLay = null; renderRec();
+    // coarse search 70 %, refining 25 %, drawing the paths 5 %
+    const P = { step: 1, frac: 0, text: "", balls: cands.map((c) => ({ label: c.label, f: 0 })) };
+    const nC = RC.COARSE.length;
+    const show = () => { if (my !== run.recToken) return;
+      const cf = P.balls.reduce((a, b) => a + Math.min(b.c || 0, nC), 0) / (cands.length * nC), rf = P.rTot ? P.rDone / P.rTot : 0;
+      P.frac = P.step === 1 ? 0.7 * cf : P.step === 2 ? 0.7 + 0.25 * rf : P.step === 3 ? 0.95 + 0.05 * (P.pDone || 0) / Math.max(1, P.pTot || 1) : 1;
+      P.balls.forEach((b) => { b.f = P.step === 1 ? 0.75 * (b.c || 0) / nC : 0.75 + 0.25 * (b.rTot ? (b.r || 0) / b.rTot : 1); });
+      P.text = P.step === 1 ? `${cands.length} 個のボールを、${nC} か所のリリース位置から投げて計算しています`
+        : P.step === 2 ? "それぞれのボールで、ストライク率がいちばん高い所の前後を 1 枚ずつ計算しています" : "上位のボールの軌道を描いています";
+      recProgress(P); };
     // each ball with its own surface: friction on the dry lane from the ball's cover
-    const runRows = (c, lays) => Promise.all(lays.map((L) => calc("bestLines", [g, { ...base, left: c.left, ball: c.ball },
+    const runRows = (c, i, lays, phase) => Promise.all(lays.map((L) => calc("bestLines", [g, { ...base, left: c.left, ball: c.ball },
       { friction: { ...frictionOf(run.calib.sd, run.calib.su), muDry: c.surf * run.calib.sd }, err: e, angleMax: 6, laydowns: [L] }])
-      .then((r) => { done++; prog(); return r.rows[0]; })));
+      .then((r) => { const b = P.balls[i]; if (phase === 1) b.c = (b.c || 0) + 1; else { b.r = (b.r || 0) + 1; P.rDone++; } show(); return r.rows[0]; })));
     try {
-      prog();
-      const rows = await Promise.all(cands.map((c) => runRows(c, RC.COARSE)));
+      show();
+      const rows = await Promise.all(cands.map((c, i) => runRows(c, i, RC.COARSE, 1)));
       if (my !== run.recToken) return;
-      const more = await Promise.all(cands.map((c, i) => { const s0 = RC.summarize(rows[i]); return s0.best ? runRows(c, RC.refineAround(s0.best.laydown)) : []; }));
+      const ref = cands.map((c, i) => { const s0 = RC.summarize(rows[i]); return s0.best ? RC.refineAround(s0.best.laydown) : []; });
+      P.step = 2; P.rDone = 0; P.rTot = ref.reduce((a, r) => a + r.length, 0); ref.forEach((r, i) => { P.balls[i].rTot = r.length; }); show();
+      const more = await Promise.all(cands.map((c, i) => runRows(c, i, ref[i], 2)));
       if (my !== run.recToken) return;
       // the simulation's score, weighted by how well the cover's strength (maker chart) suits the pattern
       run.rec.target = recTarget();
       run.rec.list = RC.rank(cands.map((c, i) => { const sm = RC.summarize([...rows[i], ...more[i]]); return { ...c, ...sm, sim: sm.score, score: RC.weigh(sm.score, c.fit) }; }));
+      const top = run.rec.list.slice(0, 4);
+      P.step = 3; P.pDone = 0; P.pTot = top.length; show();
+      await Promise.all(top.map((c) => calc("simulate", [g, recShot(c), recOpt(c, { path: true })]).then((r) => { c.path = r.path; c.shot = r; P.pDone++; show(); })));
+      if (my !== run.recToken) return;
     } catch (err2) {
       if (my !== run.recToken) return;
       if (err2.message !== "cancelled") console.error(err2);
@@ -738,6 +771,133 @@
     }
     run.rec.busy = false; $("recBusy").textContent = ""; renderRec();
   }
+
+  // ---------- the lane seen from the bowler: the recommended balls' paths, the ball rolling along them ----------
+  const REC_COL = ["#ffb347", "#ff6fae", "#f4f4f4", "#9be15d"], REC_DASH = ["", "8 4", "3 3", "10 3 2 3"];
+  /** Lane coordinates in the bowler's view (foul line at the bottom, pins at the top, left gutter on the left). */
+  function laneGeom() {
+    const W = 300, H = 640, m = { l: 26, r: 26, t: 64, b: 30 }, w = W - m.l - m.r, h = H - m.t - m.b, FT = 60;
+    const xAbs = (fromLeft) => m.l + (fromLeft - 0.5) / NB * w;          // board counted from the left gutter
+    const x = (board, left) => xAbs(left ? board : NB + 1 - board);      // board in the bowler's own numbering
+    const y = (ft) => m.t + (1 - ft / FT) * h;
+    return { W, H, m, w, h, x, xAbs, y };
+  }
+  function laneSvg(lines, opt = {}) {
+    const G = laneGeom(), g = opt.grid, p = LA.current(), left = handNow() === "left", cells = [];
+    if (g) for (let b = 1; b <= NB; b++) for (let f = 0; f < NF; f++) { const u = g[b - 1][f]; if (u < 0.2) continue;
+      cells.push(`<rect x="${(G.xAbs(b) - G.w / NB / 2).toFixed(1)}" y="${G.y(f + 1).toFixed(1)}" width="${(G.w / NB + 0.4).toFixed(1)}" height="${(G.y(f) - G.y(f + 1) + 0.4).toFixed(1)}" fill="${LA.unitColor(u)}"/>`); }
+    const arrows = [5, 10, 15, 20, 25, 30, 35].map((b) => { const X = G.x(b, left), Y = G.y(15); return `<path d="M${X},${Y - 7}L${X + 4},${Y + 4}L${X - 4},${Y + 4}Z" fill="#6b5236"/>`; }).join("");
+    const dots = [3, 5, 8, 11, 14].map((b) => `<circle cx="${G.x(b, left)}" cy="${G.y(7)}" r="1.8" fill="#6b5236"/><circle cx="${G.x(NB + 1 - b, left)}" cy="${G.y(7)}" r="1.8" fill="#6b5236"/>`).join("");
+    // the ten pins: 12 in apart, rows 10.39 in apart, headpin on board 20 at 60 ft
+    const BWIN = 41.5 / 39, pins = []; for (let r = 0; r < 4; r++) for (let k = 0; k <= r; k++) pins.push([20 + (k - r / 2) * 12 / BWIN, 60 + r * 10.39 / 12]);
+    const py = (ft) => G.m.t - (ft - 60) / 3 * (G.m.t - 14);
+    const pinSvg = pins.map(([b, ft]) => `<circle cx="${G.xAbs(b).toFixed(1)}" cy="${py(ft).toFixed(1)}" r="5" fill="#f4f1ea" stroke="#999" stroke-width=".8"/>`).join("");
+    const pts = (P) => P.filter((q) => q.ft <= 60.05).map((q) => `${G.x(q.board, opt.leftOf ? opt.leftOf(q) : left).toFixed(1)},${G.y(Math.min(60, q.ft)).toFixed(1)}`).join(" ");
+    const paths = lines.map((L, i) => L.path ? `<polyline points="${pts(L.path)}" fill="none" stroke="#0b0d10" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/><polyline points="${pts(L.path)}" fill="none" stroke="${REC_COL[i]}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${REC_DASH[i]}"/>`
+      + (L.shot && L.shot.breakpoint ? `<circle cx="${G.x(L.shot.breakpoint.board, left)}" cy="${G.y(L.shot.breakpoint.ft)}" r="5" fill="none" stroke="${REC_COL[i]}" stroke-width="2"/>` : "") : "").join("");
+    const nums = lines.map((L, i) => L.path ? (() => { const q = L.path[0]; return `<g><circle cx="${G.x(q.board, left)}" cy="${G.H - 13}" r="9" fill="${REC_COL[i]}"/><text x="${G.x(q.board, left)}" y="${G.H - 9}" text-anchor="middle" fill="#111" font-weight="700" font-size="12">${i + 1}</text></g>`; })() : "").join("");
+    const balls = lines.map((L, i) => L.path ? `<circle class="rl-ball" data-i="${i}" r="6.5" fill="${REC_COL[i]}" stroke="#111" stroke-width="1.5" cx="${G.x(L.path[0].board, left)}" cy="${G.y(0)}" style="display:none"/>` : "").join("");
+    const pl = p ? `<line x1="${G.m.l}" x2="${G.W - G.m.r}" y1="${G.y(p.distance)}" y2="${G.y(p.distance)}" stroke="#ff4d5e" stroke-dasharray="5 4"/><text x="${G.m.l + 4}" y="${G.y(p.distance) - 5}" class="rl-pl">オイルの終わり ${p.distance} ft</text>` : "";
+    return `<svg class="rl-svg" viewBox="0 0 ${G.W} ${G.H}" role="img" aria-label="${esc(opt.label || "")}">`
+      + `<rect x="${G.m.l - 10}" y="${G.m.t}" width="10" height="${G.h}" fill="#3a3f48"/><rect x="${G.W - G.m.r}" y="${G.m.t}" width="10" height="${G.h}" fill="#3a3f48"/>`
+      + `<rect x="${G.m.l}" y="${G.m.t}" width="${G.w}" height="${G.h}" fill="#c9b68f"/>` + cells.join("")
+      + `<rect x="${G.m.l}" y="10" width="${G.w}" height="${G.m.t - 10}" fill="#d8ccb2"/>` + pinSvg
+      + `<line x1="${G.m.l}" x2="${G.W - G.m.r}" y1="${G.y(0)}" y2="${G.y(0)}" stroke="#b33" stroke-width="2"/>`
+      + arrows + dots + pl + paths + balls
+      + `<text x="${G.m.l - 12}" y="${G.y(15) + 4}" text-anchor="end" class="rl-ax">15</text><text x="${G.m.l - 12}" y="${G.y(40) + 4}" text-anchor="end" class="rl-ax">40</text><text x="${G.m.l - 12}" y="${G.y(60) + 4}" text-anchor="end" class="rl-ax">60</text><text x="${G.m.l - 12}" y="${G.y(0) + 4}" text-anchor="end" class="rl-ax">0</text><text x="${G.m.l - 12}" y="${G.y(60) - 12}" text-anchor="end" class="rl-ax">ft</text>`
+      + `</svg>`;
+  }
+  /** Roll the balls along their paths in real time (samples are 5 ms apart), all at once. */
+  function rollBalls(root, lines) {
+    const svg = root.querySelector(".rl-svg"); if (!svg) return;
+    const G = laneGeom(), left = handNow() === "left", t0 = performance.now();
+    const els = [...svg.querySelectorAll(".rl-ball")]; els.forEach((el) => { el.dataset.k = 0; });
+    const tOf = (P, k) => (P[k].t != null ? P[k].t : k * 0.005);
+    const dur = Math.max(...lines.map((L) => (L.path ? tOf(L.path, L.path.length - 1) : 0))) * 1000;
+    if (rollBalls.raf) cancelAnimationFrame(rollBalls.raf);
+    const step = (now) => {
+      const t = Math.max(0, now - t0) / 1000;
+      for (const el of els) { const P = lines[+el.dataset.i].path; let k = +(el.dataset.k || 0); while (k < P.length - 1 && tOf(P, k + 1) <= t) k++; el.dataset.k = k; const q = P[k];
+        el.style.display = ""; el.setAttribute("cx", G.x(q.board, left).toFixed(1)); el.setAttribute("cy", G.y(Math.min(60, q.ft)).toFixed(1)); }
+      if (t * 1000 < dur + 400 && svg.isConnected) rollBalls.raf = requestAnimationFrame(step);
+    };
+    rollBalls.raf = requestAnimationFrame(step);
+  }
+  const reduceMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- レイアウトの比較: a ball not yet bought, drilled for this customer in several layouts, on this pattern ----------
+  const LAY_GRID = [];
+  for (const drill of [30, 50, 70]) for (const pinPap of [3, 4.5, 6]) LAY_GRID.push({ drill, pinPap, val: 45 });
+  function layoutBody(ballObj, L) {
+    const ps = PS(), c = customer(), m = c && ps ? ps.store.currentMeasure(c) : null;
+    const item = { ...window.ProStore.ITEM_DEFAULTS, weightLb: 15, ...L };
+    const st = { ...window.DesignerAPI.getState(), ...window.ProStore.toDesignerState({ customer: c, measure: m, ball: ballObj, item }) };
+    return drilledFrom(window.Evaluate.core(st));
+  }
+  async function compareLayouts(i) {
+    const R = run.rec, c = R && R.list[i]; if (!c || !c.key) return;
+    const ps = PS(), ballObj = ps && ps.store.catalog.list().find((b) => b.key === c.key); if (!ballObj) return;
+    const my = ++run.layToken, g = lane(), e = err(), lay = c.best.laydown;
+    run.recLay = { i, label: c.label, busy: true, done: 0, rows: [], lay };
+    renderLay();
+    try {
+      const rows = await Promise.all(LAY_GRID.map(async (L) => {
+        const dr = layoutBody(ballObj, L), ball = { body: dr.body }, shot = { ...bowler(), left: c.left, ball, laydown: lay }, opt = recOpt(c, { angleMax: 6 });
+        const a = await calc("aimAt", [g, shot, opt]);
+        if (!a) { run.recLay.done++; renderLay(); return { L, dr, miss: true }; }
+        const s1 = { ...shot, angle: a.a };
+        const [r, p] = await Promise.all([calc("simulate", [g, s1, recOpt(c, { path: true })]), calc("expectedStrike", [g, s1, e, recOpt(c)])]);
+        if (my === run.layToken) { run.recLay.done++; renderLay(); }
+        return { L, dr, angle: a.a, r, p };
+      }));
+      if (my !== run.layToken) return;
+      run.recLay.rows = rows.sort((a, b) => (b.p || 0) - (a.p || 0)); run.recLay.busy = false;
+    } catch (err2) {
+      if (my !== run.layToken) return;
+      if (err2.message !== "cancelled") console.error(err2);
+      run.recLay = null;
+    }
+    renderLay();
+    const box = $("recLay"); if (box && run.recLay && !run.recLay.busy) box.querySelector("h3").focus();
+  }
+  run.layToken = 0;
+  function renderLay() {
+    const box = $("recLay"); if (!box) return;
+    const Q = run.recLay; if (!Q) { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    const c0 = customer(), F = window.DrillLayout.formatInches, left = handNow() === "left";
+    const head = `<h3 tabindex="-1">レイアウトの比較：${esc(Q.label)}</h3><p class="note small">${c0 ? `${esc(window.ProStore.displayName(c0) || "お客様")} 様の手（メジャーシートの PAP）でドリルした場合` : "お客様を選んでいないため、標準の手（PAP）でドリルした場合"}を、15 ポンド・リリース ${Q.lay} 枚目・このパターンで計算します。各レイアウトでポケットに入る狙い（スパット）を探し直してから比べます。</p>`;
+    if (Q.busy) {
+      const pct = Math.round(Q.done / LAY_GRID.length * 100);
+      box.innerHTML = head + `<div class="rp"><div class="rp-bar" role="progressbar" aria-label="レイアウトの計算" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div><p class="rp-t"><b>${Q.done} / ${LAY_GRID.length}</b><span>レイアウトを 1 つずつドリルして投げています</span></p></div>`;
+      return;
+    }
+    const ok = Q.rows.filter((r) => !r.miss), ps = ok.map((r) => r.p), spread = ps.length ? (Math.max(...ps) - Math.min(...ps)) * 100 : 0;
+    const hk = ok.map((r) => r.r.hookBoards || 0), bpf = ok.map((r) => r.r.breakpoint.ft);
+    const bar = (v, lo, hi) => `<span class="lc-bar" style="--v:${hi > lo ? ((v - lo) / (hi - lo)).toFixed(3) : 0.5}"></span>`;
+    const hLo = Math.min(...hk), hHi = Math.max(...hk), bLo = Math.min(...bpf), bHi = Math.max(...bpf);
+    const tr = (r, k) => r.miss ? `<tr><th scope="row">${r.L.drill}° × ${F(r.L.pinPap)} × ${r.L.val}°</th><td colspan="6">ポケットに届く狙いが見つかりません</td><td></td></tr>`
+      : `<tr class="${k === 0 ? "best" : ""}"><th scope="row">${r.L.drill}° × ${F(r.L.pinPap)} × ${r.L.val}°</th>
+        <td data-l="ドリル後 RG / Diff">${fmt(r.dr.rg, 3)}<br><small>${fmt(r.dr.diff, 3)}</small></td>
+        <td data-l="スパット">${fmt(angleToTarget(Q.lay, r.angle), 1)} 枚目</td>
+        <td data-l="ブレイク">${fmt(r.r.breakpoint.board, 1)} 枚目<br><small>${fmt(r.r.breakpoint.ft, 0)} ft</small>${bar(r.r.breakpoint.ft, bLo, bHi)}</td>
+        <td data-l="曲がり幅">${fmt(r.r.hookBoards, 1)} 枚${bar(r.r.hookBoards || 0, hLo, hHi)}</td>
+        <td data-l="入射角">${r.r.entryAngle == null ? "–" : fmt(r.r.entryAngle, 1) + "°"}</td>
+        <td data-l="ストライク" class="lc-p"><b>${fmt(r.p * 100, 0)}%</b></td>
+        <td class="lc-a">${c0 ? `<button type="button" class="btn sm" data-layadd="${k}">予定に加える</button>` : ""}</td></tr>`;
+    const close = spread < 3 ? `<p class="note warn">ストライク率の差は ${fmt(spread, 1)} ポイントで、計算の上ではどれを選んでも大きくは変わりません。下の「ブレイク」（曲がり始める距離）と「曲がり幅」の違いで選んでください。</p>` : "";
+    box.innerHTML = head + close + `<div class="wrap"><table class="lc"><thead><tr><th scope="col">レイアウト<br><small>ドリル角 × PIN–PAP × VAL</small></th><th scope="col">ドリル後 RG<br><small>Diff</small></th><th scope="col">スパット</th><th scope="col">ブレイク<br><small>短い ← → 長い</small></th><th scope="col">曲がり幅<br><small>小 ← → 大</small></th><th scope="col">入射角</th><th scope="col">ストライク</th><th scope="col"><span class="sr">操作</span></th></tr></thead><tbody>${Q.rows.map(tr).join("")}</tbody></table></div>`
+      + `<p class="note small">レイアウトはデュアルアングル（ドリル角・PIN から PAP までの距離・VAL 角）で、VAL 角は 45° に揃えています。ドリル後の RG・ディファレンシャルは、穴の位置と深さから計算した値です。ストライク率は物理シミュレーションの計算値で、同じ投げ方（${fmt(S.speed, 1)} mph・${S.rpm} rpm・${left ? "左" : "右"}投げ）を前提にしています。</p>`;
+  }
+  $("recLay") || $("recBody").insertAdjacentHTML("afterend", `<section class="reclay" id="recLay" hidden></section>`);
+  $("recLay").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-layadd]"); if (!b || !run.recLay) return;
+    const Q = run.recLay, r = Q.rows[+b.dataset.layadd], c = run.rec && run.rec.list[Q.i], cu = customer(), ps = PS();
+    if (!r || !c || !cu || !ps) return;
+    const it = ps.store.addItem(cu.id, { ballKey: c.key }, { status: "planned", weightLb: 15, drill: r.L.drill, pinPap: r.L.pinPap, val: r.L.val });
+    b.disabled = true; b.textContent = "加えました";
+    if (it) { const t = $("toast"); if (t) { t.textContent = `${c.label} を ${window.ProStore.displayName(cu) || ""} 様の予定ボールに加えました`; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2600); } }
+  });
   function renderRec() {
     const box = $("recBody"); if (!box) return;
     const p = LA.current(), st = LA.stats ? LA.stats() : null, R = run.rec, N = window.PATTERN_NOTES;
@@ -761,20 +921,25 @@
       const near = c.mine || c.catalog ? [] : nearCatalog(c);
       const cover = c.cs ? `<p class="rr-cov">強さ：${esc(csLabel(c.cs))}・パターンとの合い方 <b>${fmt(c.fit * 100, 0)}%</b></p>` : (c.mine || c.catalog ? `<p class="rr-cov">強さ：メーカーの強さ表がないため重み付けなし</p>` : "");
       return `<li class="recrow${i === 0 ? " top" : ""}">
-        <div class="rr-h"><span class="rr-n">${i + 1}</span><span class="rr-name"><b>${esc(c.label)}</b><small>${esc(c.sub || "")}${c.mine ? "" : near.length ? `<br>近い市販品：${esc(near.join("、"))}` : ""}</small></span><span class="rr-p"><b>${fmt(b.p * 100, 0)}%</b><small>ストライク</small></span></div>
+        <div class="rr-h"><span class="rr-n"${i < 4 ? ` style="--rc:${REC_COL[i]}"` : ""}>${i + 1}</span><span class="rr-name"><b>${esc(c.label)}</b><small>${esc(c.sub || "")}${c.mine ? "" : near.length ? `<br>近い市販品：${esc(near.join("、"))}` : ""}</small></span><span class="rr-p"><b>${fmt(b.p * 100, 0)}%</b><small>ストライク</small></span></div>
         <dl class="rr-line"><dt>スライド足</dt><dd>${RC.footBoard(b.laydown)} 枚目</dd><dt>リリース</dt><dd>${b.laydown} 枚目</dd><dt>スパット</dt><dd>${fmt(tgt, 1)} 枚目</dd><dt>ブレイク</dt><dd>${fmt(b.breakpoint.board, 1)} 枚目・${fmt(b.breakpoint.ft, 0)} ft</dd><dt>入射角</dt><dd>${fmt(b.entryAngle, 1)}°</dd><dt>許容範囲</dt><dd>リリース ${c.range[0]}〜${c.range[1]} 枚目</dd></dl>
-        ${cover}<button type="button" class="btn" data-recuse="${i}">このボールとラインで見る</button></li>`;
+        ${cover}<div class="rr-acts"><button type="button" class="btn" data-recuse="${i}">このボールとラインで見る</button>${c.catalog && c.key ? `<button type="button" class="btn" data-reclay="${i}" aria-expanded="${!!(run.recLay && run.recLay.i === i)}" aria-controls="recLay">レイアウトを比べる</button>` : ""}</div></li>`;
     };
     const why = RC.reasons(top, ctx, N);
     box.innerHTML = (stale ? `<p class="note warn">条件が変わりました。計算し直してください。</p>` : "")
-      + `<p class="note small">${R.list.some((c) => c.catalog) ? `現行カタログ（2024 年以降発売・国内代理店の取扱い・メーカーの強さ表に載っているもの）から、このパターンに合う強さ（各メーカーの現行品のうち、いちばん弱いものを 0%・いちばん強いものを 100% として ${fmt(R.target * 100, 0)}% あたり）のボールを選んで計算しました。` : ""}ストライク率と、ずれても崩れにくいか（許容範囲）を計算し、メーカーの表での強さがパターンに合うほど高く（±10% まで）評価して並べています。</p><ol class="reclist">${R.list.slice(0, 4).map(row).join("")}</ol>`
+      + `<p class="note small">${R.list.some((c) => c.catalog) ? `現行カタログ（2024 年以降発売・国内代理店の取扱い・メーカーの強さ表に載っているもの）から、このパターンに合う強さ（各メーカーの現行品のうち、いちばん弱いものを 0%・いちばん強いものを 100% として ${fmt(R.target * 100, 0)}% あたり）のボールを選んで計算しました。` : ""}ストライク率と、ずれても崩れにくいか（許容範囲）を計算し、メーカーの表での強さがパターンに合うほど高く（±10% まで）評価して並べています。</p>`
+      + `<div class="recgrid"><figure class="rl">${laneSvg(R.list.slice(0, 4), { grid: lane(), label: `上位 ${Math.min(4, R.list.length)} 個のボールの軌道。手前がファウルライン、奥がピン` })}<figcaption><ul class="rl-key">${R.list.slice(0, 4).map((c, i) => `<li><svg viewBox="0 0 34 10" aria-hidden="true"><rect width="34" height="10" rx="3" fill="#1b1e24"/><line x1="4" y1="5" x2="30" y2="5" stroke="${REC_COL[i]}" stroke-width="3" stroke-dasharray="${REC_DASH[i]}"/></svg>${i + 1}. ${esc(c.label)}</li>`).join("")}</ul><button type="button" class="btn" id="recRoll">▶ 転がして見る</button><span>○ はブレイクポイント（曲がり始める所）</span></figcaption></figure><ol class="reclist">${R.list.slice(0, 4).map(row).join("")}</ol></div>`
       + `<div class="recwhy"><h3>1 位の理由</h3><ul>${why.map((w) => `<li>${esc(w.text)}${w.src ? ` <a href="${esc(w.src.url)}" target="_blank" rel="noopener">出典</a>` : ""}</li>`).join("")}</ul></div>`
       + noteHtml
       + (R.list.some((c) => c.cs) ? `<p class="note small">カバーの強さの出典：<a href="${esc(window.COVER_STRENGTH.sources.storm.url)}" target="_blank" rel="noopener">Storm・Roto Grip のコア・カバー強さ表（ハイスポーツ掲載）</a>・<a href="${esc(window.COVER_STRENGTH.sources.g900.url)}" target="_blank" rel="noopener">900 Global の RB 番号</a>。Storm はカバーとコアの順位の平均、Roto Grip はカバーの順位（同じ種類の中）、900 Global は RB 番号で強さとします。各メーカーの中での順位で、メーカーをまたいだ比較ではありません。Hammer などは表が手に入らないため重み付けしていません。</p>` : "")
       + `<p class="note small">板の番号は${side}の溝から数えます。スライド足はリリースの約 5 枚内側の目安です（多くのボウラーはスライド足の 4〜8 枚外でボールを離します：Kegel）。ストライク率は物理シミュレーションの計算値で、学習した AI の予測ではありません。</p>`;
+    if (!R.rolled) { R.rolled = true; if (!reduceMotion()) rollBalls(box, R.list.slice(0, 4)); }
   }
   $("recGo").addEventListener("click", recommend);
   $("recBody").addEventListener("click", (e) => {
+    if (e.target.closest("#recRoll") && run.rec) { rollBalls($("recBody"), run.rec.list.slice(0, 4)); return; }
+    const lb = e.target.closest("[data-reclay]");
+    if (lb) { compareLayouts(+lb.dataset.reclay); document.querySelectorAll("#recBody [data-reclay]").forEach((x) => x.setAttribute("aria-expanded", String(x === lb))); $("recLay").scrollIntoView({ block: "nearest", behavior: reduceMotion() ? "auto" : "smooth" }); return; }
     const b = e.target.closest("[data-recuse]"); if (!b || !run.rec) return;
     const c = run.rec.list[+b.dataset.recuse]; if (!c) return;
     if (c.mine) { S.ball = c.id; resolveBall(); } else { S.ball = "std"; resolveBall(); S.rg = c.rg; S.diff = c.diff; S.pinPap = c.pinPap; }
