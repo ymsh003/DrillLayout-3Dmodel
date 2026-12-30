@@ -62,7 +62,7 @@
 
   // ---------- phone and tablet: one part of a workspace at a time (the sub-tabs under the app bar) ----------
   const MQ = window.matchMedia("(max-width: 1100px)");
-  const SUBS = { lane: { el: "wsLane", def: "pick" }, ball: { el: "wsBall", def: "result" } };
+  const SUBS = { ball: { el: "wsBall", def: "result" } };   // the pattern screen is one page (choose / enter / import)
   function sub(ws, key, { scroll = true } = {}) {
     const S = SUBS[ws]; if (!S) return;
     const root = $(S.el);
@@ -77,14 +77,11 @@
   for (const [ws, S] of Object.entries(SUBS)) {
     let k = S.def; try { k = localStorage.getItem(`lab.sub.${ws}`) || S.def; } catch (e) { /* ignore */ }
     sub(ws, k, { scroll: false });
-    $(S.el).querySelector(".subnav").addEventListener("click", (e) => { const b = e.target.closest("[data-subgo]"); if (b) sub(ws, b.dataset.subgo); });
+    const nav = $(S.el).querySelector(".subnav"); if (nav) nav.addEventListener("click", (e) => { const b = e.target.closest("[data-subgo]"); if (b) sub(ws, b.dataset.subgo); });
   }
   // choosing a pattern on a phone shows it; editing it goes back to the editor
-  $("gallery").addEventListener("click", (e) => { if (MQ.matches && e.target.closest(".pcard")) sub("lane", "view"); });
-  $("pEdit").addEventListener("click", () => sub("lane", "pick"));
   $("bStrip").addEventListener("click", () => sub("ball", "result"));
   $("laneBack").addEventListener("click", () => go("ball"));
-  $("bPatChange").addEventListener("click", () => { if (MQ.matches) sub("lane", "pick", { scroll: false }); });
 
   // ---------- explanations folded away on a phone: an ⓘ button on each card that has them ----------
   document.querySelectorAll(".lx .card").forEach((card) => {
@@ -136,7 +133,7 @@
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
     if (G && !G.user()) return;
     if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[012]$/.test(e.code)) { e.preventDefault(); go(["home", "drill", "ball"][+e.code.slice(5)]); return; }
-    if (e.key === "/" && !typing && document.body.dataset.ws === "lane") { e.preventDefault(); sub("lane", "pick", { scroll: false }); $("search").focus(); }
+    if (e.key === "/" && !typing && document.body.dataset.ws === "lane") { e.preventDefault(); $("search").focus(); }
   });
 
   // a link to a workspace opens it; otherwise the app opens where it was left (Apple HIG "Launching": restore the previous

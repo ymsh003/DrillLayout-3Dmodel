@@ -646,81 +646,112 @@
   }
 
   // ===================================================================== the measure sheet (printed)
-  // Laid out like the pro-shop fitting specification sheets in use (AMF "Fitting Specification Sheet", Jayhawk
-  // "Bowler Spec Sheet"): the grip drawn as the hand sees it — two large finger circles on top, the thumb below — with
-  // the span on an arrow from the thumb to each finger, the bridge in a box between the fingers, and the pitches in
-  // boxes beside each hole whose arrows say the direction (finger: リバース ↑ / フォワード ↓, thumb: フォワード ↑ /
-  // リバース ↓, 左右 with side arrows). Who / ball / layout / weights in framed blocks; one landscape A4 page.
+  // Content as in the pro-shop fitting specification sheets in use (AMF "Fitting Specification Sheet", Jayhawk
+  // "Bowler Spec Sheet"): the grip drawn as the hand sees it — two finger holes on top, the thumb below — with the span
+  // on an arrow from the thumb to each finger, the bridge between the fingers, and the pitches in boxes beside each hole
+  // whose arrows say the direction (finger: リバース ↑ / フォワード ↓, thumb: フォワード ↑ / リバース ↓, 左右 with side
+  // arrows). Drawn as a Japanese business form (帳票): black ruled cells on white, grey label cells, a heavier outer
+  // rule, the title centred, No. and date at the top right and seal boxes for each person in charge. The weights after
+  // drilling are measured on the scale and written in by hand: the sheet leaves them blank. One landscape A4 page.
   const FORM_CSS = `@page{size:A4 landscape;margin:8mm}.mform{display:block;width:100%;height:auto;max-height:192mm}`;
   const NAME_JA = { middle: "中指", ring: "薬指", thumb: "サム" };
   const GRIP_PRINT = [["conventional", "コンベンショナル"], ["semi", "セミフィンガー"], ["fingertip", "フィンガーチップ"]];
   function measureFormSvg(c, m, it) {
-    const K = "#111", G = "#5f6873", L2 = "#b8bec6", BAND = "#1d2733";
+    const K = "#000", G = "#444", GR = "#e9ebee", HD = "#d5d9de", L2 = "#9aa1a9";
     const esc2 = (x) => esc(String(x));
-    const t = (x, y, s, o = {}) => (s === "" || s == null ? "" : `<text x="${x}" y="${y}" font-size="${o.fs || 13}"${o.a ? ` text-anchor="${o.a}"` : ""}${o.b ? ' font-weight="700"' : ""} fill="${o.c || K}">${esc2(s)}</text>`);
-    const lab = (x, y, s, o = {}) => t(x, y, s, { fs: 10.5, c: G, ...o });
-    const ln = (x1, y1, x2, y2, w = 1, col = K, dash) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
-    const box = (x, y, w, h, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx ?? 3}" fill="${o.fill || "#fff"}" stroke="${o.stroke || K}" stroke-width="${o.sw || 1.3}"/>`;
-    const head = (x, y, w, s) => `<rect x="${x}" y="${y}" width="${w}" height="20" fill="${BAND}"/>` + t(x + 8, y + 14.5, s, { fs: 11.5, b: true, c: "#fff" });
-    const frame = (x, y, w, h, title) => box(x, y, w, h, { rx: 0, sw: 2 }) + (title ? head(x, y, w, title) : "");
-    const check = (x, y, on, label) => box(x, y - 10, 11, 11, { rx: 2, sw: 1.2, fill: on ? K : "#fff" }) + (on ? `<path d="M${x + 2.5},${y - 4.5}l2.5,2.5l4,-5" fill="none" stroke="#fff" stroke-width="1.8"/>` : "") + t(x + 16, y, label, { fs: 12 });
-    const arrowHead = (x, y, dir, sz = 6) => {
+    const t = (x, y, s, o = {}) => (s === "" || s == null ? "" : `<text x="${x}" y="${y}" font-size="${o.fs || 12}"${o.a ? ` text-anchor="${o.a}"` : ""}${o.b ? ' font-weight="700"' : ""}${o.ls ? ` letter-spacing="${o.ls}"` : ""} fill="${o.c || K}">${esc2(s)}</text>`);
+    const lab = (x, y, s, o = {}) => t(x, y, s, { fs: 10, c: G, ...o });
+    const ln = (x1, y1, x2, y2, w = 0.8, col = K, dash) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
+    const rect = (x, y, w, h, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${o.fill || "#fff"}" stroke="${o.stroke || K}" stroke-width="${o.sw || 0.8}"/>`;
+    // a ruled cell; a label cell is grey with its text centred
+    const cell = (x, y, w, h, val, o = {}) => rect(x, y, w, h) + t(o.a === "middle" ? x + w / 2 : x + 6, y + h / 2 + (o.fs || 12.5) * 0.36, val, { fs: o.fs || 12.5, b: o.b !== false, a: o.a });
+    const lcell = (x, y, w, h, s, o = {}) => rect(x, y, w, h, { fill: GR }) + t(x + w / 2, y + h / 2 + 3.6, s, { fs: o.fs || 10.5, a: "middle" });
+    const section = (x, y, w, s, note) => rect(x, y, w, 20, { fill: HD, sw: 1.4 }) + t(x + 8, y + 14, s, { fs: 11.5, b: true }) + (note ? lab(x + w - 8, y + 14, note, { a: "end", fs: 9.5, c: K }) : "");
+    const check = (x, y, on, label) => rect(x, y - 9.5, 10, 10, { sw: 0.9 }) + (on ? `<path d="M${x + 1.8},${y - 4.5}l2.6,2.8l4,-5.6" fill="none" stroke="${K}" stroke-width="1.7"/>` : "") + t(x + 14, y, label, { fs: 11.5 });
+    const arrowHead = (x, y, dir, sz = 5.5, col = K) => {
       const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir], px = -d[1], py = d[0];
-      return `<path d="M${x},${y}L${x - d[0] * sz + px * sz * 0.6},${y - d[1] * sz + py * sz * 0.6}L${x - d[0] * sz - px * sz * 0.6},${y - d[1] * sz - py * sz * 0.6}Z" fill="${K}"/>`;
+      return `<path d="M${x},${y}L${x - d[0] * sz + px * sz * 0.6},${y - d[1] * sz + py * sz * 0.6}L${x - d[0] * sz - px * sz * 0.6},${y - d[1] * sz - py * sz * 0.6}Z" fill="${col}"/>`;
     };
-    const arrow = (x1, y1, x2, y2, dir, w = 1.4) => ln(x1, y1, x2, y2, w) + arrowHead(x2, y2, dir);
+    const arrow = (x1, y1, x2, y2, dir, w = 1.1) => ln(x1, y1, x2, y2, w) + arrowHead(x2, y2, dir);
     const F = (x) => (x == null || !Number.isFinite(+x) ? "" : f64(+x));
     const left = c.handedness === "left", hand = left ? -1 : 1, thumbHole = !!m && MS.hasThumbHole(c) && MS.hasThumbHole({ ...c, ...m });
-    // ---- grip drawing
+
+    // ---- grip drawing (drawn in its own coordinates, then moved into the frame)
     const midL = left ? "ring" : "middle", midR = left ? "middle" : "ring";
-    const FL = [205, 262], FR = [395, 262], TH = [300, 462], RF = 50, RT = 58;
+    const FL = [205, 250], FR = [395, 250], TH = [300, 436], RF = 50, RT = 56;
     const pitchOf = (h) => (m ? { f: +m[h + "PitchFwd"] || 0, l: +m[h + "PitchLat"] || 0 } : null);
-    // a value box: label above, value inside
-    const vbox = (x, y, w, label, val, o = {}) => lab(x + w / 2, y - 4, label, { a: "middle", fs: 9.5 }) + box(x, y, w, 28) + t(x + w / 2, y + 19, val, { a: "middle", fs: o.fs || 14, b: true });
+    // a value box: its label above, the value inside
+    const vbox = (x, y, w, label, val, o = {}) => lab(x + w / 2, y - 4, label, { a: "middle", fs: 9.5, c: K }) + rect(x, y, w, 26, { sw: 0.9 }) + t(x + w / 2, y + 18, val, { a: "middle", fs: o.fs || 13.5, b: true });
     const latVal = (l) => (l ? F(Math.abs(l)) : "0");
     const latDir = (l) => (l ? ((l > 0) === (hand > 0) ? "right" : "left") : null);
-    // finger: three boxes stacked on the outer side — リバース (↑), 左右 (arrow toward the side it leans), フォワード (↓)
     const fingerPitch = (cx, cy, side, h) => {
       const p = pitchOf(h), x = side < 0 ? cx - RF - 96 : cx + RF + 26, w = 70, xa = x + w / 2;
       const rev = p ? (p.f < 0 ? F(-p.f) : "") : "", fwd = p ? (p.f > 0 ? F(p.f) : p.f === 0 ? "0" : "") : "";
       const ld = p && latDir(p.l);
-      return vbox(x, cy - 76, w, "リバース", rev) + arrow(xa, cy - 82 - 9, xa, cy - 82 - 22, "up", 1.2)
-        + vbox(x, cy - 14, w, "左右", p ? latVal(p.l) : "") + (ld ? arrow(ld === "left" ? x - 3 : x + w + 3, cy, ld === "left" ? x - 20 : x + w + 20, cy, ld) : `${arrowHead(x - 14, cy, "left", 5)}${arrowHead(x + w + 14, cy, "right", 5)}`.replace(/fill="#111"/g, `fill="${L2}"`))
-        + vbox(x, cy + 48, w, "フォワード", fwd) + arrow(xa, cy + 80, xa, cy + 96, "down", 1.2);
+      return vbox(x, cy - 76, w, "リバース", rev) + arrow(xa, cy - 82 - 9, xa, cy - 82 - 22, "up")
+        + vbox(x, cy - 13, w, "左右", p ? latVal(p.l) : "") + (ld ? arrow(ld === "left" ? x - 3 : x + w + 3, cy, ld === "left" ? x - 20 : x + w + 20, cy, ld) : arrowHead(x - 12, cy, "left", 5, L2) + arrowHead(x + w + 12, cy, "right", 5, L2))
+        + vbox(x, cy + 48, w, "フォワード", fwd) + arrow(xa, cy + 78, xa, cy + 94, "down");
     };
     const thumbPitch = () => {
       const p = thumbHole ? pitchOf("thumb") : null, w = 70, x = TH[0] - w / 2;
       const fwd = p ? (p.f > 0 ? F(p.f) : p.f === 0 ? "0" : "") : "", rev = p ? (p.f < 0 ? F(-p.f) : "") : "";
-      const ld = p && latDir(p.l), lx = TH[0] - RT - 92, rx = TH[0] + RT + 22, yy = TH[1] - 14;
-      return vbox(x, TH[1] - RT - 52, w, "フォワード", fwd) + arrow(TH[0], TH[1] - RT - 60, TH[0], TH[1] - RT - 76, "up", 1.2)
-        + vbox(x, TH[1] + RT + 18, w, "リバース", rev) + arrow(x + w + 12, TH[1] + RT + 22, x + w + 12, TH[1] + RT + 44, "down", 1.2)
+      const ld = p && latDir(p.l), lx = TH[0] - RT - 92, rx = TH[0] + RT + 22, yy = TH[1] - 13;
+      const yf = TH[1] - RT - 44, yr = TH[1] + RT + 14;   // forward: arrow above its label (beside it would cross the span); reverse: beside the box
+      return vbox(x, yf, w, "フォワード", fwd) + arrow(TH[0], yf - 16, TH[0], yf - 30, "up")
+        + vbox(x, yr, w, "リバース", rev) + arrow(x + w + 12, yr + 2, x + w + 12, yr + 23, "down")
         + vbox(ld === "right" ? rx : lx, yy, w, "左右", p ? latVal(p.l) : "")
         + (ld ? arrow(ld === "left" ? lx - 3 : rx + w + 3, TH[1], ld === "left" ? lx - 20 : rx + w + 20, TH[1], ld) : "");
     };
     const holeCircle = (cx, cy, r, h) => {
       const none = m && h === "thumb" && !thumbHole;
-      let g = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#c0392b" stroke-width="2"${none ? ' stroke-dasharray="6 5"' : ""}/>` + t(cx, cy - r * 0.42, NAME_JA[h], { a: "middle", fs: 11.5, c: G, b: true });
+      let g = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="${K}" stroke-width="1.6"${none ? ' stroke-dasharray="6 5"' : ""}/>`
+        + `<circle cx="${cx}" cy="${cy}" r="${r - 4}" fill="none" stroke="${L2}" stroke-width="0.6"/>` + t(cx, cy - r * 0.42, NAME_JA[h], { a: "middle", fs: 11, b: true });
       if (!m) return g;
-      if (none) return g + t(cx, cy + 6, "穴なし", { a: "middle", fs: 12, c: G });
+      if (none) return g + t(cx, cy + 6, "穴なし", { a: "middle", fs: 11.5, c: G });
       const z = MS.holeSizing(m, h);
-      return g + t(cx, cy + 9, F(z.drillDia), { a: "middle", fs: 20, b: true }) + lab(cx, cy + 27, `深さ ${F(z.depth)}`, { a: "middle", fs: 11, c: K });
+      return g + t(cx, cy + 9, F(z.drillDia), { a: "middle", fs: 19, b: true }) + t(cx, cy + 26, `深さ ${F(z.depth)}`, { a: "middle", fs: 10.5 });
     };
     const ringSpan = m ? m.middleSpan + m.ringSpanOffset : null, spanOf = (h) => (h === "middle" ? m.middleSpan : ringSpan);
     const spanArrow = (P1, side, h) => {
       const dx = P1[0] - TH[0], dy = P1[1] - TH[1], Ln = Math.hypot(dx, dy), ux = dx / Ln, uy = dy / Ln;
       const a = [TH[0] + ux * (RT + 3), TH[1] + uy * (RT + 3)], b = [P1[0] - ux * (RF + 3), P1[1] - uy * (RF + 3)];
-      const ah = (x, y, vx, vy) => `<path d="M${x},${y}L${x - vx * 7 - vy * 4},${y - vy * 7 + vx * 4}L${x - vx * 7 + vy * 4},${y - vy * 7 - vx * 4}Z" fill="${K}"/>`;
+      const ah = (x, y, vx, vy) => `<path d="M${x},${y}L${x - vx * 7 - vy * 3.5},${y - vy * 7 + vx * 3.5}L${x - vx * 7 + vy * 3.5},${y - vy * 7 - vx * 3.5}Z" fill="${K}"/>`;
       const mx = (a[0] + b[0]) / 2 + side * 52, my = (a[1] + b[1]) / 2 + 6;
-      return ln(a[0], a[1], b[0], b[1], 1.4) + ah(b[0], b[1], ux, uy) + ah(a[0], a[1], -ux, -uy)
-        + vbox(mx - 36, my - 14, 72, "スパン", m && thumbHole ? F(spanOf(h)) : "");
+      return ln(a[0], a[1], b[0], b[1], 1.1) + ah(b[0], b[1], ux, uy) + ah(a[0], a[1], -ux, -uy)
+        + vbox(mx - 36, my - 13, 72, "スパン", m && thumbHole ? F(spanOf(h)) : "");
     };
     let grip = holeCircle(FL[0], FL[1], RF, midL) + holeCircle(FR[0], FR[1], RF, midR) + holeCircle(TH[0], TH[1], RT, "thumb")
       + fingerPitch(FL[0], FL[1], -1, midL) + fingerPitch(FR[0], FR[1], 1, midR) + thumbPitch()
-      + spanArrow(FL, -1, midL) + spanArrow(FR, 1, midR);
-    // bridge: a box between the fingers with arrows to each
-    grip += arrow(272, FL[1], FL[0] + RF + 3, FL[1], "left", 1.2) + arrow(328, FR[1], FR[0] - RF - 3, FR[1], "right", 1.2)
-      + vbox(272, FL[1] - 14, 56, "ブリッジ", m ? F(m.bridge) : "", { fs: 13 });
-    // ---- grip / insert table
+      + spanArrow(FL, -1, midL) + spanArrow(FR, 1, midR)
+      + arrow(272, FL[1], FL[0] + RF + 3, FL[1], "left") + arrow(328, FR[1], FR[0] - RF - 3, FR[1], "right")
+      + vbox(272, FL[1] - 13, 56, "ブリッジ", m ? F(m.bridge) : "", { fs: 13 });
+
+    // ---- shared facts
+    let b = null; if (it) b = store.resolveBall(it);
+    const lay = it && it.layoutKnown !== false ? it : null;
+    const date = (it && it.drilledAt) || (m && m.date) || S.today();
+    const extra = [];
+    if (m) for (const h of ["thumb", "middle", "ring"]) { if (h === "thumb" && !thumbHole) continue; const z = MS.holeSizing(m, h); if (z.dd) extra.push(`${NAME_JA[h]} ダブルドリル ${z.dd.bits.map((x2) => `${F(x2.dia)}×${F(x2.to)}`).join(" / ")}`); }
+    if (m && thumbHole && m.thumbOval === "yes") extra.push(`サム オーバル ${m.thumbOvalMm} mm・${m.thumbOvalAngle}°`);
+    const memo = [...extra, m && m.notes, it && it.notes].filter(Boolean).join("　/　");
+
+    // ---- title, No. and date
+    let o = t(500, 40, "メジャーシート", { fs: 21, b: true, a: "middle", ls: 6 }) + ln(404, 47, 596, 47, 0.8) + ln(404, 50, 596, 50, 0.8)
+      + lab(500, 64, "ボウリングボール ドリル仕様書（寸法はインチ）", { a: "middle", fs: 9.5 });
+    o += lcell(770, 18, 46, 22, "No.") + cell(816, 18, 164, 22, "") + lcell(770, 40, 46, 22, "日付") + cell(816, 40, 164, 22, date, { fs: 12 });
+
+    // ---- who (a two-row grid)
+    const HY = 74;
+    o += lcell(20, HY, 70, 26, "お名前") + cell(90, HY, 330, 26, `${nameOf(c)} 様`, { fs: 14 }) + lcell(420, HY, 70, 26, "会員番号") + cell(490, HY, 160, 26, c.code || "", { fs: 12.5 })
+      + lcell(650, HY, 60, 26, "利き手") + rect(710, HY, 270, 26) + check(722, HY + 17, !left, "右") + check(772, HY + 17, left, "左");
+    o += lcell(20, HY + 26, 70, 26, "指の入れ方") + rect(90, HY + 26, 890, 26) + GRIP_PRINT.map(([v2, l2], k) => check(104 + k * 150, HY + 43, m && m.gripStyle === v2, l2)).join("");
+    o += rect(20, HY, 960, 52, { fill: "none", sw: 1.6 });
+
+    // ---- grip
+    const GY = 138, GH = 420;
+    o += section(20, GY, 570, "グリップ", "指穴が上になるように見た図") + rect(20, GY + 20, 570, GH - 20, { fill: "none" }) + `<g transform="translate(0,${GY - 120})">${grip}</g>` + rect(20, GY, 570, GH, { fill: "none", sw: 1.6 });
+
+    // ---- grip and insert table
     const rowsH = [midL, midR, ...(thumbHole || !m ? ["thumb"] : [])];
     if (m && m.pinky === "yes") rowsH.push("pinky");
     const cellOf = (h) => {
@@ -729,57 +760,63 @@
       const z = MS.holeSizing(m, h), insert = !MS.isBare(z.type) && z.innerDia < z.drillDia;
       return [insert ? (h === "thumb" ? "サムソリッド" : z.label) : "素掘り", F(z.drillDia), insert ? F(z.innerDia) : "", F(z.depth)];
     };
-    const TX = 20, TY = 608, TW = 570, cols = [[TX + 8, "穴"], [TX + 80, "グリップ"], [TX + 260, "穴径"], [TX + 360, "インサート内径"], [TX + 480, "深さ"]];
-    let table = frame(TX, TY - 26, TW, 26 + 20 * (rowsH.length + 1) + 6, "グリップとインサート");
-    table += cols.map(([x, s2]) => lab(x, TY + 8, s2, { fs: 10 })).join("") + ln(TX, TY + 13, TX + TW, TY + 13, 0.8, L2);
+    const TY = GY + GH + 10, cw = [70, 200, 100, 110, 90], cx0 = cw.reduce((a, w, k) => (a.push(a[k] + w), a), [20]);
+    o += section(20, TY, 570, "グリップとインサート");
+    ["穴", "グリップ・インサート", "穴径", "インサート内径", "深さ"].forEach((s2, k) => { o += lcell(cx0[k], TY + 20, cw[k], 20, s2, { fs: 10 }); });
+    const rh = rowsH.length > 3 ? 20 : 22;
     rowsH.forEach((h, r) => {
-      const y = TY + 13 + 20 * (r + 1) - 5, cv = cellOf(h);
-      table += t(cols[0][0], y, h === "pinky" ? "小指" : NAME_JA[h], { fs: 12, b: true }) + cv.map((v, k) => (v ? t(cols[k + 1][0], y, v, { fs: 12.5, b: k > 0 }) : (m ? "" : ln(cols[k + 1][0], y + 2, cols[k + 1][0] + 80, y + 2, 0.8, L2)))).join("");
-      if (r < rowsH.length - 1) table += ln(TX, y + 6, TX + TW, y + 6, 0.6, "#e3e6ea");
+      const y = TY + 40 + rh * r, cv = cellOf(h);
+      o += lcell(cx0[0], y, cw[0], rh, h === "pinky" ? "小指" : NAME_JA[h], { fs: 11 }) + cv.map((v, k) => cell(cx0[k + 1], y, cw[k + 1], rh, v, { fs: 12, a: k ? "middle" : null, b: k > 0 })).join("");
     });
+    o += rect(20, TY, 570, 40 + rh * rowsH.length, { fill: "none", sw: 1.6 });
+
     // ---- right column
-    let ev = null, b = null;
-    if (it) { b = store.resolveBall(it); try { ev = E.core(itemState(it)); } catch (e) { console.error(e); } }
-    const lbOz = (oz) => (oz == null ? "" : `${Math.floor(oz / 16 + 1e-9)} lb ${(oz - 16 * Math.floor(oz / 16 + 1e-9)).toFixed(1)} oz`);
-    const sw = ev ? ev.drill.staticWeights : null;
-    const swTxt = (v, pos, neg) => (v == null ? "" : Math.abs(v) < 0.005 ? "0.00 oz" : `${v > 0 ? pos : neg} ${Math.abs(v).toFixed(2)} oz`);
-    const lay = it && it.layoutKnown !== false ? it : null;
-    const RX = 610, RW = 370, VX = RX + 112;
-    const row = (y, k, v2, w = 220) => lab(RX + 10, y, k, { fs: 11 }) + (v2 ? t(VX, y, v2, { fs: 13.5, b: true }) : ln(VX, y + 3, VX + w, y + 3, 0.8, L2));
-    const extra = [];
-    if (m) for (const h of ["thumb", "middle", "ring"]) { if (h === "thumb" && !thumbHole) continue; const z = MS.holeSizing(m, h); if (z.dd) extra.push(`${NAME_JA[h]} ダブルドリル ${z.dd.bits.map((x2) => `${F(x2.dia)}×${F(x2.to)}`).join(" / ")}`); }
-    if (m && thumbHole && m.thumbOval === "yes") extra.push(`サム オーバル ${m.thumbOvalMm} mm・${m.thumbOvalAngle}°`);
-    const memo = [...extra, m && m.notes, it && it.notes].filter(Boolean).join("　/　");
-    const date = (it && it.drilledAt) || (m && m.date) || S.today();
-    let right = frame(RX, 108, RW, 100, "ボール") + row(146, "ボール名", b ? ballName(b) : "") + row(171, "重さ", it ? `${it.weightLb} lb` : "", 90)
-      + lab(RX + 210, 171, "シリアル", { fs: 11 }) + (it && it.serial ? t(RX + 258, 171, it.serial, { fs: 12.5, b: true }) : ln(RX + 258, 174, RX + 360, 174, 0.8, L2))
-      + row(196, "表面", it && it.surface ? it.surface : "", 120);
-    // layout: three boxes like the dual-angle notation, then the PAP
-    right += frame(RX, 220, RW, 122, "レイアウト（デュアルアングル）");
-    const lb = (x, label, v2) => vbox(x, 266, 104, label, v2, { fs: 15 });
-    right += lb(RX + 14, "ドリル角", lay ? `${Math.round(lay.drill)}°` : "") + lb(RX + 133, "PIN → PAP", lay ? F(lay.pinPap) : "") + lb(RX + 252, "VAL 角", lay ? `${Math.round(lay.val)}°` : "");
-    right += lab(RX + 10, 322, "PAP の位置（グリップ中心から）", { fs: 10.5 }) + t(RX + 190, 323, m ? `横 ${F(m.papOver)}` : "", { fs: 13, b: true }) + t(RX + 270, 323, m ? `${m.papUp >= 0 ? "上" : "下"} ${F(Math.abs(m.papUp))}` : "", { fs: 13, b: true })
-      + (m ? "" : ln(RX + 190, 326, RX + 360, 326, 0.8, L2));
-    right += frame(RX, 354, RW, 120, "ドリル後の重さとバランス") + row(394, "重さ", ev ? `${lbOz(ev.drill.massBefore)} → ${lbOz(ev.drill.massAfter)}` : "")
-      + row(420, "トップ／ボトム", sw ? swTxt(sw.top, "トップ", "ボトム") : "", 130) + row(444, "サイド", sw ? swTxt(sw.side, "PAP 側", "反対側") : "", 130)
-      + row(468, "フィンガー／サム", sw ? swTxt(sw.finger, "フィンガー", "サム") : "", 130);
-    right += frame(RX, 486, RW, 110, "メモ")
-      + `<foreignObject x="${RX + 10}" y="512" width="${RW - 20}" height="78"><div xmlns="http://www.w3.org/1999/xhtml" style="font:12px/1.5 'Hiragino Sans','Yu Gothic',sans-serif;color:#111;height:78px;overflow:hidden">${esc(memo)}</div></foreignObject>`
-      + (memo ? "" : [530, 554, 578].map((y) => ln(RX + 10, y, RX + RW - 10, y, 0.8, L2)).join(""));
-    right += frame(RX, 608, RW, 82, "担当") + [["計測", RX + 10], ["ドリル", RX + 133], ["確認", RX + 256]].map(([s2, x]) => lab(x, 646, s2, { fs: 11 }) + box(x, 652, 104, 30, { rx: 2, stroke: L2 })).join("");
-    // ---- header
-    const headR = frame(20, 16, 960, 80) + t(36, 50, "メジャーシート", { fs: 22, b: true }) + lab(36, 72, "ボウリングボール ドリル仕様書", { fs: 10.5 })
-      + ln(212, 22, 212, 90, 1, L2) + ln(212, 56, 980, 56, 0.8, L2)
-      + lab(226, 32, "お名前", { fs: 10 }) + t(276, 47, `${nameOf(c)} 様`, { fs: 17, b: true })
-      + (c.code ? lab(600, 32, "会員番号", { fs: 10 }) + t(656, 46, c.code, { fs: 13.5 }) : "")
-      + lab(790, 32, "日付", { fs: 10 }) + t(820, 46, date, { fs: 13.5, b: true })
-      + lab(226, 80, "利き手", { fs: 10 }) + check(270, 81, !left, "右") + check(312, 81, left, "左")
-      + lab(390, 80, "指の入れ方", { fs: 10 }) + GRIP_PRINT.map(([v2, l2], k) => check(452 + [0, 130, 250][k], 81, m && m.gripStyle === v2, l2)).join("");
-    const gripFrame = frame(20, 108, 570, 462, "グリップ（ボールを指穴が上になるように見た図・寸法はインチ）");
+    const RX = 606, RW = 374, LW = 92, VW = RW - LW;
+    const rrow = (y, h, k, v2, o2 = {}) => lcell(RX, y, LW, h, k) + cell(RX + LW, y, VW, h, v2, { fs: 12.5, ...o2 });
+    // ball
+    let ry = 138;
+    const cov = b ? ((b.coverType && b.coverType !== "unknown" ? COVER[b.coverType] : COVER[BC.coverTypeOf(b.cover)]) || "") : "";
+    o += section(RX, ry, RW, "ボール");
+    o += rrow(ry + 20, 24, "ボール名", b ? ballName(b) : "") + lcell(RX, ry + 44, LW, 24, "重さ") + cell(RX + LW, ry + 44, 90, 24, it ? `${it.weightLb} lb` : "", { a: "middle" })
+      + lcell(RX + LW + 90, ry + 44, 64, 24, "シリアル") + cell(RX + LW + 154, ry + 44, VW - 154, 24, it && it.serial ? it.serial : "", { fs: 11.5 })
+      + rrow(ry + 68, 24, "カバー", [cov, b && b.cover].filter(Boolean).join("　"), { fs: 11 }) + rrow(ry + 92, 24, "表面", it && it.surface ? it.surface : "", { fs: 11.5 });
+    o += rect(RX, ry, RW, 116, { fill: "none", sw: 1.6 });
+    // layout
+    ry = 264;
+    const c3 = RW / 3;
+    o += section(RX, ry, RW, "レイアウト", "デュアルアングル");
+    [["ドリル角", lay ? `${Math.round(lay.drill)}°` : ""], ["PIN → PAP", lay ? F(lay.pinPap) : ""], ["VAL 角", lay ? `${Math.round(lay.val)}°` : ""]].forEach(([k, v2], n) => {
+      o += lcell(RX + c3 * n, ry + 20, c3, 20, k, { fs: 10 }) + cell(RX + c3 * n, ry + 40, c3, 30, v2, { a: "middle", fs: 15 });
+    });
+    o += lcell(RX, ry + 70, LW, 24, "PAP 位置", { fs: 10 }) + lcell(RX + LW, ry + 70, 34, 24, "横", { fs: 10 }) + cell(RX + LW + 34, ry + 70, 107, 24, m ? F(m.papOver) : "", { a: "middle" })
+      + lcell(RX + LW + 141, ry + 70, 34, 24, m && m.papUp < 0 ? "下" : "上", { fs: 10 }) + cell(RX + LW + 175, ry + 70, VW - 175, 24, m ? F(Math.abs(m.papUp)) : "", { a: "middle" });
+    o += rect(RX, ry, RW, 94, { fill: "none", sw: 1.6 });
+    // weights after drilling: measured, written in by hand
+    ry = 368;
+    const wrow = (y, k, a, b2) => lcell(RX, y, LW + 28, 24, k, { fs: 10.5 }) + rect(RX + LW + 28, y, VW - 28, 24)
+      + (a ? check(RX + LW + 38, y + 16, false, a) + check(RX + LW + 38 + (a.length + 2) * 11.5, y + 16, false, b2) : "")
+      + t(RX + RW - 10, y + 16, "oz", { a: "end", fs: 11 }) + ln(RX + RW - 78, y + 18, RX + RW - 28, y + 18, 0.6, L2);
+    const lbrow = (y, k) => lcell(RX, y, LW + 28, 24, k, { fs: 10.5 }) + rect(RX + LW + 28, y, VW - 28, 24)
+      + ln(RX + LW + 50, y + 18, RX + LW + 100, y + 18, 0.6, L2) + t(RX + LW + 104, y + 16, "lb", { fs: 11 }) + ln(RX + LW + 140, y + 18, RX + LW + 200, y + 18, 0.6, L2) + t(RX + LW + 204, y + 16, "oz", { fs: 11 });
+    o += section(RX, ry, RW, "重さとバランス", "スケールで計って記入");
+    o += lbrow(ry + 20, "ドリル前の重さ") + lbrow(ry + 44, "ドリル後の重さ") + wrow(ry + 68, "トップ／ボトム", "トップ", "ボトム")
+      + wrow(ry + 92, "サイド", "PAP 側", "反対側") + wrow(ry + 116, "フィンガー／サム", "フィンガー", "サム");
+    o += rect(RX, ry, RW, 140, { fill: "none", sw: 1.6 });
+    // remarks
+    ry = 518;
+    o += section(RX, ry, RW, "備考") + rect(RX, ry + 20, RW, 74)
+      + `<foreignObject x="${RX + 8}" y="${ry + 24}" width="${RW - 16}" height="66"><div xmlns="http://www.w3.org/1999/xhtml" style="font:11.5px/1.55 'Hiragino Sans','Yu Gothic',sans-serif;color:#000;height:66px;overflow:hidden">${esc(memo)}</div></foreignObject>`
+      + (memo ? "" : [ry + 44, ry + 68].map((y) => ln(RX + 8, y, RX + RW - 8, y, 0.5, L2, "2 2")).join(""));
+    o += rect(RX, ry, RW, 94, { fill: "none", sw: 1.6 });
+    // seal boxes
+    ry = 622;
+    const sw4 = RW / 4;
+    ["受付", "計測", "ドリル", "確認"].forEach((s2, n) => { o += lcell(RX + sw4 * n, ry, sw4, 18, s2, { fs: 10 }) + rect(RX + sw4 * n, ry + 18, sw4, 50); });
+    o += rect(RX, ry, RW, 68, { fill: "none", sw: 1.6 });
 
     return `<svg class="mform" viewBox="0 0 1000 707" xmlns="http://www.w3.org/2000/svg" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans JP',Meiryo,sans-serif">
       <rect width="1000" height="707" fill="#fff"/>
-      ${headR}${gripFrame}${grip}${table}${right}
+      ${o}
     </svg>`;
   }
 

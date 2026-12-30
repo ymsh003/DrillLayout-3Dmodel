@@ -748,3 +748,4 @@ p.h-st b { color: var(--text); font-weight: 600; }
 .ob-ch text { font-size: 9px; fill: var(--muted); }
 .ob-ch .ob-l { font-size: 10px; font-weight: 700; }
 @media (max-width: 760px) { .ob-wrap { grid-template-columns: 1fr; } .ob-charts { grid-template-columns: 1fr; } }
+.covnow { margin: 4px 0 8px; } .covnow small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }

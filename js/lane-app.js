@@ -411,6 +411,7 @@ function unitColor(u) {
   return `rgb(${LEVELS.colors[i]})`;
 }
 function renderZones() {
+  if (!$("zones")) return;   // the oil-only view was removed: the lane and its oil are shown in 軌道予測
   const p = state.pattern, ends = programZoneEnds(p);
   let start = 0, sC = 0, sL = 0, sR = 0, prevC = null, prevO = null;
   const pct = (a, b) => (b > 0 ? `${a >= b ? "+" : "−"}${Math.abs((a / b - 1) * 100).toFixed(0)}%` : "–");
@@ -476,6 +477,7 @@ function lengthStats(p) {
   return { prof, thirds, total, centroid, frontBack: thirds[2].ml > 0 ? thirds[0].ml / thirds[2].ml : Infinity, midRatio: midO > 0 ? midC / midO : Infinity, midC, midO };
 }
 function renderLength() {
+  if (!$("lenChart")) return;
   const p = state.pattern, st = lengthStats(p), D = p.distance;
   const fig = (v, l) => `<div class="fig"><b>${v}</b><span>${l}</span></div>`;
   $("lenFigs").innerHTML = fig(ratioText(st.frontBack), "前と後ろの量の比<br>前 1/3 ÷ 後 1/3") + fig(ratioText(st.midRatio), `中盤のレシオ<br>${fmt(0.3 * D, 0)}〜${fmt(0.6 * D, 0)} ft`);
@@ -502,6 +504,7 @@ function drawLengthChart(st, D) {
 }
 
 function renderLoads() {
+  if (!$("loads")) return;
   const p = state.pattern;
   $("loads").innerHTML = `<tr><th>#</th><th>方向</th><th>板</th><th>ロード</th><th>µL</th><th>開始 ft</th><th>終了 ft</th><th>量 mL</th></tr>`
     + p.loads.map((l, i) => `<tr><td>${i + 1}</td><td>${l.dir === "F" ? "フォワード" : "リバース"}</td><td>${boardLabel(l.b0)} – ${boardLabel(l.b1)}</td><td>${l.loads}</td><td>${fmt(l.ul, 1)}</td><td>${fmt(l.d0, 2)}</td><td>${fmt(l.d1, 2)}</td><td>${fmt(l.loads * l.ul * (l.b1 - l.b0 + 1) / 1000, 2)}</td></tr>`).join("");
@@ -716,6 +719,7 @@ function drawBufferSlab(o, C, col, z0, z1, dist, shade) {
 
 
 function drawLaneView(c = $("laneView"), view = state.lane, grid = state.grid, overlays = []) {
+  if (!c) return;
   if (!c.clientWidth || !c.clientHeight) return;            // hidden workspace
   const { ctx, w, h } = setupCanvas(c);
   const p = state.pattern;
@@ -868,7 +872,7 @@ function setPattern(p, key = null) {
   $("pMeta").textContent = `${p.machine === "brunswick" ? "Brunswick" : "Kegel"} のマシン`;
   $("pDel").hidden = !(key && key.startsWith("sv:"));
   const L = LEVELS;
-  $("legend").innerHTML = `<span><span class="sw" style="background:rgb(${L.bufferColor})"></span>ブラシで薄く伸びたオイル（3 units 未満）</span>`
+  if ($("legend")) $("legend").innerHTML = `<span><span class="sw" style="background:rgb(${L.bufferColor})"></span>ブラシで薄く伸びたオイル（3 units 未満）</span>`
     + L.colors.map((c, i) => `<span><span class="sw" style="background:rgb(${c})"></span>${L.th[i]}${L.th[i + 1] ? `–${L.th[i + 1]}` : " 以上"} units</span>`).join("");
   drawLaneView(); renderZones(); renderLength(); renderLoads();
   markGallery();
@@ -1203,7 +1207,7 @@ document.querySelectorAll("#wsLane [data-lview]").forEach((b, i, all) => {
   if (!i) b.setAttribute("aria-pressed", "true");
   b.addEventListener("click", () => { all.forEach((x) => x.setAttribute("aria-pressed", String(x === b))); state.lane = { ...VIEWS[b.dataset.lview] }; drawLaneView(); });
 });
-laneControls($("laneView"), () => state.lane, redraw, () => {
+if ($("laneView")) laneControls($("laneView"), () => state.lane, redraw, () => {
   const b = document.querySelector('#wsLane [data-lview][aria-pressed="true"]');
   state.lane = { ...VIEWS[b ? b.dataset.lview : "bowler"] };
 });

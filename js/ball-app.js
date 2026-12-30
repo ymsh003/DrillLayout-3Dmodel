@@ -24,7 +24,9 @@
     cranker: { ...BM.BOWLERS.cranker, note: "高回転で大きく曲げる" }
   };
   const SKILLS = [["0.2,0.2", "プロ", "±0.2°"], ["0.3,0.3", "上級", "±0.3°"], ["0.6,0.5", "中級", "±0.6°"], ["1,0.8", "初級", "±1.0°"]];
-  const SURFS = [[0.24, "強い", "ダルのソリッド"], [0.2, "標準", "リアクティブ"], [0.16, "弱い", "ポリッシュ・ウレタン"], [0.1, "とても弱い", "プラスチック"]];
+  // cover of a ball entered by hand: dry-lane friction at its usual factory finish (assumed: solid 2000 grit, pearl and hybrid polished, urethane 2000, plastic polished)
+  const COVERS_STD = [["solid", "ソリッド", "2000 Grit"], ["hybrid", "ハイブリッド", "Polished"], ["pearl", "パール", "Polished"], ["urethane", "ウレタン", "2000 Grit"], ["plastic", "プラスチック", "Polished"]];
+  const SF = window.BallSurface;
   // who bowled on this lane before (carry-down); "spare" = plastic ball at the 10 and 7 pins
   const OTHER_TYPES = [["stroker", "ストローカー"], ["tweener", "トゥイナー"], ["cranker", "クランカー"], ["spare", "スペア（プラスチック）"]];
   const OTHER_LAY = { stroker: 12, tweener: 18, cranker: 25 };       // usual laydown (boards from the bowler's gutter) to start the aim from
@@ -39,7 +41,7 @@
   const SURF_OF_COVER = { solid: 0.24, hybrid: 0.2, pearl: 0.2, urethane: 0.16, plastic: 0.1 };
 
   // ---------- state ----------
-  const DEF = { hand: "right", type: "tweener", speed: 17, rpm: 350, rot: 45, tilt: 15, skill: "0.3,0.3", ball: "std", rg: 2.5, diff: 0.04, pinPap: 4.5, surf: 0.2, wear: 0, others: [], topMode: "oil", lay: 19, tgt: 16.4 };
+  const DEF = { hand: "right", type: "tweener", speed: 17, rpm: 350, rot: 45, tilt: 15, skill: "0.3,0.3", ball: "std", rg: 2.5, diff: 0.04, pinPap: 4.5, surf: 0.2, coverStd: "pearl", grit: "box", stdBox: "", wear: 0, others: [], topMode: "oil", lay: 19, tgt: 16.4 };
   const S = { ...DEF };
   const run = { lines: null, shot: null, fan: [], exp: null, token: 0, simToken: 0, searching: false, grid: null, worn: 0, wornLine: null, calib: { sd: 1, su: 1 }, throws: [], cid: null, body: null, ballInfo: null, dirty: true, others: [], freshShot: null };
   const THROWS_KEY = "oilpattern3d.throws.v1", CALIB_KEY = "oilpattern3d.calib.v2";
@@ -51,6 +53,7 @@
     Object.assign(S, DEF, p || {});
     S.others = (Array.isArray(S.others) ? S.others : []).map((o) => ({ ...o }));
     if (p && p.wear == null) S.wear = 0;
+    if (!S.stdBox && SURF_OF_COVER[S.coverStd]) S.surf = SURF_OF_COVER[S.coverStd];   // a hand-entered ball: friction from its cover
     const c = customer(); if (c && !p) S.hand = c.handedness === "left" ? "left" : "right";
   }
 
@@ -81,7 +84,7 @@
           const st = { ...window.DesignerAPI.getState(), ...window.ProStore.toDesignerState(ctx) };
           const dr = drilledFrom(window.Evaluate.core(st));
           run.body = dr.body;
-          run.ballInfo = { name: ballName(b), status: window.ProStore.ITEM_STATUS[it.status] || "", cover: b && b.coverType, ...dr };
+          run.ballInfo = { name: ballName(b), status: window.ProStore.ITEM_STATUS[it.status] || "", cover: b && b.coverType, coverName: (b && b.cover) || "", surfaceBox: (b && b.surface) || "", surfaceNow: it.surface || "", ...dr };
         } catch (e) { console.error(e); }
       }
     } else if (S.ball === "model" && window.DesignerAPI && window.DesignerAPI.getModel()) {
@@ -94,7 +97,10 @@
 
   // ---------- model inputs ----------
   const bowler = () => ({ speed: S.speed, rpm: S.rpm, rotation: S.rot, tilt: S.tilt, left: handNow() === "left", ball: ballForShot() });
-  const frictionOf = (sd, su) => ({ muDry: S.surf * sd, muLub: BM.FRICTION.muLub, u0: BM.FRICTION.u0 * su });
+  /** The factory finish of the ball in use (maker's text) and the friction multiplier of the chosen sanding against it. */
+  const boxFinish = () => (run.ballInfo && run.ballInfo.cover ? run.ballInfo.surfaceBox || "" : S.stdBox || (COVERS_STD.find((x) => x[0] === S.coverStd) || [])[2] || "");
+  const gritRatio = () => SF.ratio(boxFinish(), S.grit);
+  const frictionOf = (sd, su) => ({ muDry: S.surf * gritRatio() * sd, muLub: BM.FRICTION.muLub, u0: BM.FRICTION.u0 * su });
   const friction = () => frictionOf(run.calib.sd, run.calib.su);
   const err = () => { const [a, v] = S.skill.split(",").map(Number); return { angle: a, speed: v }; };
   const lane = () => run.grid || LA.state.grid;
@@ -120,7 +126,16 @@
     }
     drawSrMap(); drawAxisFig();
     $("bSkills").innerHTML = SKILLS.map(([v, l, s]) => `<button type="button" class="chip" data-skill="${v}" aria-pressed="${S.skill === v}">${l}<small>${s}</small></button>`).join("");
-    $("bSurfs").innerHTML = SURFS.map(([v, l, s]) => `<button type="button" class="chip" data-surf="${v}" aria-pressed="${Math.abs(S.surf - v) < 1e-9}">${l}<small>${s}</small></button>`).join("");
+    // cover: an arsenal ball's own; a hand-entered ball's from the chips
+    const BCt = window.BallCatalog, info = run.ballInfo;
+    $("bCover").innerHTML = info && info.cover
+      ? `<p class="covnow"><b>${esc((BCt && BCt.COVER_TYPES[info.cover]) || info.cover)}</b><small>${esc(info.coverName || "")}${info.surfaceBox ? `・工場出荷 ${esc(info.surfaceBox)}` : ""}</small></p>`
+      : `<div class="chips" role="group" aria-label="カバー">${COVERS_STD.map(([k, l]) => `<button type="button" class="chip" data-cover="${k}" aria-pressed="${!S.stdBox && S.coverStd === k}">${l}</button>`).join("")}</div>`
+        + (S.stdBox ? `<p class="note small">おすすめのボールのカバー（工場出荷 ${esc(S.stdBox)}）で計算しています。</p>` : "");
+    const box = SF.parse(boxFinish());
+    $("bGrits").innerHTML = SF.GRITS.map(([k, l]) => `<button type="button" class="chip" data-grit="${k}" aria-pressed="${String(S.grit) === String(k)}">${k === "box" ? `工場出荷<small>${box ? SF.label(box) : "不明"}</small>` : l}</button>`).join("");
+    const gr = gritRatio();
+    $("bGritNote").textContent = S.grit === "box" ? "工場出荷の表面のままで計算しています。" : `乾いた所での食いつき ×${fmt(gr, 2)}（工場出荷${box ? `の ${SF.label(box)}` : ""}に対して）`;
     renderBowlers();
     // ball source
     const items = arsenal(), ps = PS();
@@ -573,7 +588,15 @@
     const X = (q) => LA.boardX(left ? q.board : NB + 1 - q.board), at = (q) => C.pt([X(q), Math.min(60, q.ft), 0.6]);
     const col = (ft) => (ft < h ? "#ffb347" : ft < ro ? "#ff7a3d" : "#ff3355");
     ctx.lineWidth = 3.5; ctx.lineCap = "round";
-    for (let i = 1; i <= k; i++) { const a = at(P[i - 1]), b = at(P[i]); if (!a || !b) continue; ctx.strokeStyle = col(P[i].ft); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+    // one path per phase (a stroke per segment is slow at 60 frames a second)
+    let cur = null, pen = false;
+    for (let i = 0; i <= k; i++) {
+      const c2 = col(P[i].ft), pt = at(P[i]);
+      if (c2 !== cur) { if (cur) ctx.stroke(); cur = c2; ctx.strokeStyle = c2; ctx.beginPath(); pen = false; if (i) { const pv = at(P[i - 1]); if (pv) { ctx.moveTo(pv[0], pv[1]); pen = true; } } }
+      if (!pt) { pen = false; continue; }
+      if (pen) ctx.lineTo(pt[0], pt[1]); else { ctx.moveTo(pt[0], pt[1]); pen = true; }
+    }
+    if (cur) ctx.stroke();
     if (P[k].ft >= r.breakpoint.ft) { const s = at({ board: r.breakpoint.board, ft: r.breakpoint.ft }); if (s) { ctx.beginPath(); ctx.arc(s[0], s[1], 6, 0, Math.PI * 2); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke(); } }
     // the ball: its centre 4.25″ above the lane
     const q = P[k], Rft = 4.25 / 12, B = camBasis(C, X(q), Math.min(60, q.ft), Rft), s = C.pt([X(q), Math.min(60, q.ft), Rft]);
@@ -676,7 +699,8 @@
     svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
   }
   $("bSkills").addEventListener("click", (e) => { const b = e.target.closest("[data-skill]"); if (!b) return; S.skill = b.dataset.skill; renderInputs(); researchSoon(); });
-  $("bSurfs").addEventListener("click", (e) => { const b = e.target.closest("[data-surf]"); if (!b) return; S.surf = Number(b.dataset.surf); renderInputs(); researchSoon(); });
+  $("bCover").addEventListener("click", (e) => { const b = e.target.closest("[data-cover]"); if (!b) return; S.coverStd = b.dataset.cover; S.surf = SURF_OF_COVER[S.coverStd]; S.stdBox = ""; renderInputs(); researchSoon(); });
+  $("bGrits").addEventListener("click", (e) => { const b = e.target.closest("[data-grit]"); if (!b) return; const v = b.dataset.grit; S.grit = /^\d+$/.test(v) ? +v : v; renderInputs(); researchSoon(); });
   // ---------- bowlers on this lane ----------
   function renderBowlers() {
     const sameAs = (p) => p.wear === S.wear && JSON.stringify(p.others) === JSON.stringify((S.others || []).map(({ hand, type, shots }) => ({ hand, type, shots })));
@@ -722,6 +746,8 @@
   $("bBall").addEventListener("change", () => {
     S.ball = $("bBall").value; resolveBall();
     if (run.ballInfo && run.ballInfo.cover && SURF_OF_COVER[run.ballInfo.cover]) S.surf = SURF_OF_COVER[run.ballInfo.cover];
+    if (run.ballInfo && run.ballInfo.cover) S.grit = SF.parse(run.ballInfo.surfaceNow) || "box";   // the arsenal's 現在の表面
+    else { S.surf = SURF_OF_COVER[S.coverStd] || 0.2; S.stdBox = ""; }
     renderInputs(); researchSoon();
   });
   for (const id of ["bLay", "bTarget"]) $(id).addEventListener("input", () => {
@@ -757,7 +783,8 @@
         const dr = drilledFrom(window.Evaluate.core(st));
         const cs0 = RC.coverStrength(b, CS), cs = cs0 && { ...cs0, lineup: scale(b, cs0) };
         out.push({ id: `item:${it.id}`, label: ballName(b), sub: `${dr.layout}・RG ${fmt(dr.rg, 3)}・Diff ${fmt(dr.diff, 3)}`, mine: true,
-          ball: { body: dr.body }, surf: RC.surfFor(b, cs, SURF_OF_COVER[b && b.coverType] || S.surf), cs, fit: RC.fitOf(cs, target), left: dr.hand === "left" });
+          ball: { body: dr.body }, surf: RC.surfFor(b, cs, SURF_OF_COVER[b && b.coverType] || S.surf), cs, fit: RC.fitOf(cs, target), left: dr.hand === "left",
+          grit: SF.parse(it.surface) || "box", gr: SF.ratio(b && b.surface, SF.parse(it.surface) || "box") });   // its current sanding
       } catch (e) { console.error(e); }
     }
     const picks = items.length ? RC.pickCatalog(items, CS, target) : [];
@@ -765,7 +792,7 @@
       const pinPap = x.b.coreType === "asymmetric" ? 4 : 4.5;
       out.push({ id: `cat:${x.b.key}`, label: x.ja, sub: `${x.b.brand} ${x.b.name}・${x.b.cover}・${x.b.surface || ""}・RG ${fmt(x.sp.rgLow, 2)}・Diff ${fmt(x.sp.diff, 3)}`, catalog: true,
         rg: x.sp.rgLow, diff: x.sp.diff, pinPap, ball: { rg: x.sp.rgLow, diff: x.sp.diff, pinPap },
-        surf: RC.surfFor(x.b, x.cs, SURF_OF_COVER[x.b.coverType] || 0.2), cs: x.cs, fit: x.fit, date: x.date, src: x.b.sourceUrl, left: handNow() === "left", key: x.b.key });
+        surf: RC.surfFor(x.b, x.cs, SURF_OF_COVER[x.b.coverType] || 0.2), cs: x.cs, fit: x.fit, date: x.date, src: x.b.sourceUrl, left: handNow() === "left", key: x.b.key, surface: x.b.surface || "", coverType: SURF_OF_COVER[x.b.coverType] ? x.b.coverType : null });
     }
     if (!picks.length) for (const t of RC.TYPICAL) out.push({ ...t, ball: { rg: t.rg, diff: t.diff, pinPap: t.pinPap }, left: handNow() === "left" });
     return out;
@@ -797,7 +824,7 @@
   }
   /** Each candidate's best shot drawn out (path) for the lane picture. */
   const recShot = (c) => ({ ...bowler(), left: c.left, ball: c.ball, laydown: c.best.laydown, angle: c.best.angle });
-  const recOpt = (c, extra) => ({ friction: { ...frictionOf(run.calib.sd, run.calib.su), muDry: c.surf * run.calib.sd }, ...extra });
+  const recOpt = (c, extra) => ({ friction: { ...frictionOf(run.calib.sd, run.calib.su), muDry: c.surf * (c.gr || 1) * run.calib.sd }, ...extra });
   async function recommend() {
     if (!LA.state.grid || !RC) return;
     const my = ++run.recToken;
@@ -815,7 +842,7 @@
       recProgress(P); };
     // each ball with its own surface: friction on the dry lane from the ball's cover
     const runRows = (c, i, lays, phase) => Promise.all(lays.map((L) => calc("bestLines", [g, { ...base, left: c.left, ball: c.ball },
-      { friction: { ...frictionOf(run.calib.sd, run.calib.su), muDry: c.surf * run.calib.sd }, err: e, angleMax: 6, laydowns: [L] }])
+      { friction: { ...frictionOf(run.calib.sd, run.calib.su), muDry: c.surf * (c.gr || 1) * run.calib.sd }, err: e, angleMax: 6, laydowns: [L] }])
       .then((r) => { const b = P.balls[i]; if (phase === 1) b.c = (b.c || 0) + 1; else { b.r = (b.r || 0) + 1; P.rDone++; } show(); return r.rows[0]; })));
     try {
       show();
@@ -1011,7 +1038,8 @@
     const b = e.target.closest("[data-recuse]"); if (!b || !run.rec) return;
     const c = run.rec.list[+b.dataset.recuse]; if (!c) return;
     if (c.mine) { S.ball = c.id; resolveBall(); } else { S.ball = "std"; resolveBall(); S.rg = c.rg; S.diff = c.diff; S.pinPap = c.pinPap; }
-    S.surf = c.surf; S.lay = c.best.laydown; S.tgt = +angleToTarget(c.best.laydown, c.best.angle).toFixed(1);
+    S.surf = c.surf; S.grit = c.mine ? c.grit : "box"; if (!c.mine) { S.stdBox = c.surface || "Polished"; S.coverStd = c.coverType || S.coverStd; }
+    S.lay = c.best.laydown; S.tgt = +angleToTarget(c.best.laydown, c.best.angle).toFixed(1);
     savePrefs(); renderInputs(); run.dirty = false; run.keepLine = true;
     if (window.LabShell) window.LabShell.sub("ball", "result");
     searchLines();

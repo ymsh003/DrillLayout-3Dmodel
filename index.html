@@ -276,10 +276,6 @@
 
 <section id="wsLane" class="ws lx" aria-label="軌道予測：オイルパターン" hidden>
   <div class="lanehead"><button type="button" class="btn" id="laneBack">‹ 軌道予測に戻る</button><h1>オイルパターン</h1></div>
-  <nav class="subnav" aria-label="オイルパターンの画面">
-    <button type="button" data-subgo="pick">パターンを選ぶ</button>
-    <button type="button" data-subgo="view">オイルを見る</button>
-  </nav>
   <div class="lane-grid">
     <aside class="card picker" data-sub="pick">
       <div class="seg" role="group" aria-label="パターンの選び方">
@@ -338,7 +334,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
       </section>
     </aside>
 
-    <div class="lane-main" data-sub="view">
+    <div class="lane-main" data-sub="pick">
       <section class="card phead">
         <div class="ph-top">
           <div><h2 id="title">–</h2><p class="pmeta" id="pMeta"></p></div>
@@ -349,25 +345,8 @@ R,2L,2R,4,50,15.8,7.96</pre>
           </div>
         </div>
         <div class="stats" id="pStats"></div>
-        <nav class="jump" aria-label="このパターンの項目へ移動">
-          <a href="#secLane3d">3D</a><a href="#secZones">横断面</a><a href="#secLen">長さ方向</a><a href="#secLoads" data-open="secLoads">ロード表</a>
-        </nav>
       </section>
 
-      <section class="card" id="secLane3d">
-        <div class="head">
-          <h2>レーン上のオイル</h2>
-          <div class="seg small" role="group" aria-label="視点">
-            <button type="button" data-lview="bowler">ボウラー目線</button>
-            <button type="button" data-lview="low">低い位置</button>
-            <button type="button" data-lview="over">俯瞰</button>
-            <button type="button" data-lview="top">真上</button>
-          </div>
-        </div>
-        <canvas id="laneView" aria-label="レーンのオイルの 3D 表示"></canvas>
-        <div class="legend" id="legend"></div>
-        
-      </section>
 
       <section class="card" id="pdfReview" hidden>
         <h2>PDF の読み取り結果</h2>
@@ -379,34 +358,8 @@ R,2L,2R,4,50,15.8,7.96</pre>
         
       </section>
 
-      <section class="card" id="secZones">
-        <h2>ゾーンごとの横断面</h2>
-        
-        <div class="zstrip" id="zoneStrip" tabindex="0" role="region" aria-label="ゾーンごとの横断面（横にスクロール）"></div>
-        <details><summary>数値の表</summary>
-          <div class="wrap"><table id="zones"></table></div>
-          
-        </details>
-      </section>
 
-      <section class="card" id="secLen">
-        <h2>長さ方向</h2>
-        <div class="figs" id="lenFigs"></div>
-        <div class="clegend" aria-hidden="true"><span><i style="background:#3d7bff"></i>センター（左軸 units）</span><span><i style="background:#7fe0c4"></i>外側（左軸 units）</span><span><i class="dash"></i>レシオ（右軸）</span></div>
-        <svg class="chart" id="lenChart" role="img" aria-label="距離ごとのセンターと外側の量、幅方向レシオ"></svg>
-        <details><summary>前・中・後の数値</summary>
-          
-          <div class="wrap"><table id="thirds"></table></div>
-          
-        </details>
-      </section>
 
-      <section class="card" id="secLoads">
-        <details><summary>ロード表（元データ）</summary>
-          <div class="wrap"><table id="loads"></table></div>
-          <p class="note" id="source"></p>
-        </details>
-      </section>
     </div>
   </div>
 </section>
@@ -467,8 +420,12 @@ R,2L,2R,4,50,15.8,7.96</pre>
             <label><span>PIN–PAP 距離 <output id="bPinPapO"></output> in</span><input id="bPinPap" type="range" min="1" max="6.75" step="0.25"><span class="scale" id="bPinPapS"></span></label>
           </div>
         </div>
-        <h3>ボール表面 <small>乾いた所での食いつき</small></h3>
-        <div class="chips" id="bSurfs" role="group" aria-label="ボール表面"></div>
+        <h3>カバー</h3>
+        <div id="bCover"></div>
+        <h3>表面の番手 <small>サンディング（アブラロンなどのパッド）</small></h3>
+        <div class="chips" id="bGrits" role="group" aria-label="表面の番手"></div>
+        <p class="note small" id="bGritNote" aria-live="polite"></p>
+        <p class="note small">番手が小さいほど表面が粗く、乾いた所でよく食いつき、早く曲がり始めます。表面粗さは USBC の測定（Ball Motion Study）で 500 番が 1000 番の約 1.4 倍、4000 番・ポリッシュが約 0.3 倍です。食いつきへの換算は、このアプリの仮定（1000 番に対して 500 番 ×1.06、ポリッシュ ×0.75）です。</p>
       </section>
 
       <section class="card" id="cardLane" data-sub="lane">
@@ -609,6 +566,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
 <script src="js/lane-app.js"></script>
 <script src="js/recommend.js"></script>
 <script src="js/ball-observe.js"></script>
+<script src="js/surface.js"></script>
 <script src="js/ball-app.js"></script>
 <script src="js/shell.js"></script>
 <script src="js/home.js"></script>

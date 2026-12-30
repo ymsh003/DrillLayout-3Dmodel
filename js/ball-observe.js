@@ -126,7 +126,11 @@
   function drawBall(cv, p, B, opt) {
     const N = cv.width, ctx = cv.getContext("2d");
     const img = ctx.createImageData(N, N), D = img.data;
-    const Q = qToM(p.q), M = O.marks, U = opt.u || N / 300;   // U: canvas pixels per CSS pixel of the label sizes
+    const Q = qToM(p.q), M = O.marks, U = opt.u || N / 300;
+    // the orientations within one frame's exposure (sim time = frame time × playback rate), samples 5 ms apart, at most 8
+    const Qs = [];
+    for (let j = O.k; j >= 0 && Qs.length < 6 && p.t - O.P[j].t <= (O.expo || 0) + 1e-9; j--) Qs.push(qToM(O.P[j].q));
+    if (!Qs.length) Qs.push(Q);   // U: canvas pixels per CSS pixel of the label sizes
     const R = N * opt.rf, cx = N / 2, cy = N * opt.cy;
     const L = norm([-0.45, 0.6, 0.66]);                                 // light in camera coordinates (upper left, front)
     const pinR = Math.cos(0.09), papR0 = Math.cos(0.07), papR1 = Math.cos(0.12), cgR = Math.cos(0.06);
@@ -167,22 +171,24 @@
       }
       const sz = Math.sqrt(1 - rr);
       const w = [B.r[0] * sx + B.u[0] * sy - B.f[0] * sz, B.r[1] * sx + B.u[1] * sy - B.f[1] * sz, B.r[2] * sx + B.u[2] * sy - B.f[2] * sz];
-      const b = mtv(Q, w);                                               // the same point in the ball's own frame
-      // base colour: a deep blue cover
-      let col = [38, 74, 170];
-      // oil track
-      const [ti, tj] = texIndex(b), tv = O.tex[tj * TW + ti];
-      if (tv > 0) col = col.map((v, i) => v * (1 - tv) + [150, 125, 70][i] * tv);   // oil picked up: an amber line on the cover
-      // lines round the PIN
-      const lat = dot(b, M.pin), lon = Math.atan2(dot(b, e2), dot(b, e1));
-      const near = Math.abs(((lon / (Math.PI / 6)) % 1 + 1) % 1 - 0.5) > 0.47 && Math.abs(lat) < 0.97;
-      if (near || Math.abs(lat) < 0.012) col = col.map((v) => v * 0.55 + 255 * 0.45 * 0.35);
-      // holes
-      for (const h of holes) { const d = dot(b, h.c); if (d > h.cr) { col = [8, 8, 10]; break; } if (d > h.cr2) { col = col.map((v) => v * 0.45); break; } }
-      // PIN (red), PAP (white ring), CG (yellow)
-      if (dot(b, M.pin) > pinR) col = [235, 40, 40];
-      const dp = dot(b, M.pap); if (dp > papR1 && dp < papR0) col = [250, 250, 250];
-      if (M.cg && dot(b, M.cg) > cgR) col = [255, 210, 60];
+      // motion blur: the colour of this point of the screen averaged over the orientations the ball passes through
+      // during one frame's exposure, as the eye or a camera sees a spinning ball (a sharp frame strobes)
+      let cr = 0, cg = 0, cb = 0;
+      for (const Qj of Qs) {
+        const b = mtv(Qj, w);                                            // the same point in the ball's own frame
+        let col = [38, 74, 170];                                         // a deep blue cover
+        const [ti, tj] = texIndex(b), tv = O.tex[tj * TW + ti];
+        if (tv > 0) col = col.map((v, i) => v * (1 - tv) + [150, 125, 70][i] * tv);   // oil picked up: an amber line on the cover
+        const lat = dot(b, M.pin), lon = Math.atan2(dot(b, e2), dot(b, e1));    // lines round the PIN
+        const near = Math.abs(((lon / (Math.PI / 6)) % 1 + 1) % 1 - 0.5) > 0.47 && Math.abs(lat) < 0.97;
+        if (near || Math.abs(lat) < 0.012) col = col.map((v) => v * 0.55 + 255 * 0.45 * 0.35);
+        for (const h of holes) { const d = dot(b, h.c); if (d > h.cr) { col = [8, 8, 10]; break; } if (d > h.cr2) { col = col.map((v) => v * 0.45); break; } }
+        if (dot(b, M.pin) > pinR) col = [235, 40, 40];                  // PIN (red), PAP (white ring), CG (yellow)
+        const dp = dot(b, M.pap); if (dp > papR1 && dp < papR0) col = [250, 250, 250];
+        if (M.cg && dot(b, M.cg) > cgR) col = [255, 210, 60];
+        cr += col[0]; cg += col[1]; cb += col[2];
+      }
+      const col = [cr / Qs.length, cg / Qs.length, cb / Qs.length];
       // light
       const nd = Math.max(0, sx * L[0] + sy * L[1] + sz * L[2]);
       const rz = 2 * nd * sz - L[2], spec = Math.pow(Math.max(0, rz), 40) * 0.8;
@@ -236,7 +242,7 @@
     drawBall(sprite, p, B, { rf: 0.5, cy: 0.5, ground: false, arrows: false });
     ctx.drawImage(sprite, s[0] - rad, s[1] - rad, rad * 2, rad * 2);
     if (!box) return;
-    const N = Math.round(box.w * dpr);
+    const N = Math.round(box.w * (O.playing ? 0.85 : Math.min(dpr, 2)));   // while playing at 1× (smooth), sharp when stopped   // drawn at most 1.5× and scaled: the per-pixel ball stays fast enough to play smoothly
     if (inset.width !== N) { inset.width = N; inset.height = N; }
     drawBall(inset, p, O.view === "stand" ? B : basis(VIEWS[O.view]), { rf: 0.33, cy: 0.5, ground: true, arrows: true, u: dpr });
     ctx.save();
@@ -259,7 +265,7 @@
     $("obNums").innerHTML = `<dl class="ob-grid">`
       + item("時間", fmt(p.t, 2), "秒") + item("距離", fmt(p.ft, 1), "ft") + item("板", fmt(p.board, 1), "枚目")
       + item("区間", phaseOf(p.ft), "")
-      + item("球速", fmt((p.mph || 0) * KMH, 1), "km/h") + item("回転数", fmt(p.rpm, 0), "rpm")
+      + item("球速", fmt((p.mph || 0) * KMH, 1), "km/h") + item("いまの回転", fmt(p.rpm, 0), "rpm", `投げた時 ${fmt(P0.rpm, 0)} rpm。転がりに近づくほど速くなる`)
       + item("軸回転", fmt(Math.abs(p.rot), 0), "°", "0° でまっすぐ転がる") + item("軸の傾き", fmt(p.tilt, 0), "°")
       + item("接点の滑り", fmt(Math.hypot(p.ux || 0, p.uy || 0) * 3.6, 1), "km/h", "0 になるとロール") + item("滑り率", fmt((p.sr || 0) * 100, 0), "%")
       + item("摩擦係数 μ", fmt(p.mu, 3), "") + item("レーンのオイル", fmt(p.oil, 1), "units")
@@ -269,7 +275,7 @@
   // ---------- charts along the lane ----------
   const CH = [
     { k: "kmh", l: "球速", u: "km/h", v: (p) => (p.mph || 0) * KMH, c: "#5fd3ad" },
-    { k: "rpm", l: "回転数", u: "rpm", v: (p) => p.rpm, c: "#73b7ff" },
+    { k: "rpm", l: "いまの回転", u: "rpm", v: (p) => p.rpm, c: "#73b7ff" },
     { k: "rot", l: "軸回転", u: "°", v: (p) => Math.abs(p.rot), c: "#ffd650" },
     { k: "sr", l: "滑り率", u: "%", v: (p) => (p.sr || 0) * 100, c: "#ff5d6c" }
   ];
@@ -294,12 +300,17 @@
   }
   function moveCursor(p) {
     const G = O.chartGeom; if (!G) return;
-    document.querySelectorAll("#obCharts .ob-ch").forEach((svg) => {
-      const c = CH.find((x) => x.k === svg.dataset.ch), vals = O.P.map(c.v), lo0 = Math.min(...vals), hi0 = Math.max(...vals), pad = (hi0 - lo0) * 0.1 || 1;
-      const Y = (v) => G.H - G.m.b - (v - (lo0 - pad)) / ((hi0 + pad) - (lo0 - pad)) * (G.H - G.m.t - G.m.b);
-      const x = G.X(p.ft); svg.querySelector(".ob-cur").setAttribute("x1", x); svg.querySelector(".ob-cur").setAttribute("x2", x);
-      const d = svg.querySelector(".ob-dot"); d.setAttribute("cx", x); d.setAttribute("cy", Y(c.v(p)));
-    });
+    if (!G.els) {   // each chart's scale and nodes, found once per shot
+      G.els = [...document.querySelectorAll("#obCharts .ob-ch")].map((svg) => {
+        const c = CH.find((x) => x.k === svg.dataset.ch), vals = O.P.map(c.v), lo0 = Math.min(...vals), hi0 = Math.max(...vals), pad = (hi0 - lo0) * 0.1 || 1;
+        return { c, lo: lo0 - pad, hi: hi0 + pad, cur: svg.querySelector(".ob-cur"), dot: svg.querySelector(".ob-dot") };
+      });
+    }
+    const x = G.X(p.ft);
+    for (const e of G.els) {
+      const y = G.H - G.m.b - (e.c.v(p) - e.lo) / (e.hi - e.lo) * (G.H - G.m.t - G.m.b);
+      e.cur.setAttribute("x1", x); e.cur.setAttribute("x2", x); e.dot.setAttribute("cx", x); e.dot.setAttribute("cy", y);
+    }
   }
 
   function render() {
@@ -309,7 +320,7 @@
     $("obT").value = String(O.k);
     $("obPlay").textContent = O.playing ? "❚❚ 一時停止" : O.k >= O.P.length - 1 ? "↻ 最初から" : "▶ 再生";
   }
-  function stop() { O.playing = false; if (O.raf) cancelAnimationFrame(O.raf); O.raf = 0; if ($("obPlay")) $("obPlay").textContent = "▶ 再生"; }
+  function stop() { O.playing = false; O.expo = 0; O.last = 0; if (O.raf) cancelAnimationFrame(O.raf); O.raf = 0; if ($("obPlay")) $("obPlay").textContent = "▶ 再生"; }
   function play() {
     if (!O.P) return;
     if (O.k >= O.P.length - 1) O.k = 0;
@@ -317,6 +328,7 @@
     const step = (now) => {
       if (!O.playing) return;
       const t = O.tStart + (now - O.t0) / 1000 * O.rate;
+      O.expo = Math.min(0.04, Math.max(0, (now - (O.last || now)) / 1000 * O.rate)); O.last = now;
       while (O.k < O.P.length - 1 && O.P[O.k + 1].t <= t) O.k++;
       render();
       if (O.k >= O.P.length - 1) { stop(); render(); return; }
