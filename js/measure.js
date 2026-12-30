@@ -20,13 +20,12 @@
  *    fingers stay and the actual thumb-to-finger distances change (the sheet span
  *    and the actual span differ). ±1″ in 1/16″ steps; + = toward the bowler's
  *    handed side, like lateral pitch.
- *  - Double drill (ダブルドリル / 段掘り) per hole: the hole is drilled with 2–4 bits,
- *    each from the surface to its own depth (the last one to the hole depth). In
- *    principle the same round hole on the same center. Stepped (階段状): bits of
- *    other sizes, lined up on one edge — by default the lower edge on the sheet
- *    (下端: the palm side of the thumb, the thumb side of a finger hole) stays the
- *    same — or concentric, or lined up on the upper edge. Recorded per bit: the
- *    size difference from the first bit and its depth.
+ *  - Double drill (ダブルドリル / 段掘り) per hole: the main bit is the hole size (for
+ *    the thumb, the thumb inner) and goes to the bottom, the deepest; over it 1–3
+ *    larger bits are drilled from the surface, each shallower than the one before.
+ *    Concentric, or lined up on one edge of the sheet (下端: the palm side of the
+ *    thumb, the thumb side of a finger hole; or 上端). Recorded per added bit: how
+ *    much larger than the main bit, and its depth.
  *  - Oval thumb (オーバル): a round pilot hole (下穴, the short size of the oval),
  *    then the hole is widened along the oval angle by moving the mill table and
  *    cutting with the bit like an end mill (Jayhawk Oval Maker II / Tri-Oval:
@@ -149,33 +148,33 @@
     middleGripLift: ["中指 内径形状の張り出し", 0, 1 / 16, 1 / 128],
     ringGripLift: ["薬指 内径形状の張り出し", 0, 1 / 16, 1 / 128],
     thumbDdCount: ["サム ダブルドリルのビット本数", 2, 4, 1],
-    thumbDd1Depth: ["サム 1本目の深さ", 1 / 32, 5, 1 / 32],
     thumbDd2Depth: ["サム 2本目の深さ", 1 / 32, 5, 1 / 32],
     thumbDd3Depth: ["サム 3本目の深さ", 1 / 32, 5, 1 / 32],
-    thumbDd2Delta: ["サム 2本目の径（1本目との差）", -1 / 2, 1 / 2, 1 / 64],
-    thumbDd3Delta: ["サム 3本目の径（1本目との差）", -1 / 2, 1 / 2, 1 / 64],
-    thumbDd4Delta: ["サム 4本目の径（1本目との差）", -1 / 2, 1 / 2, 1 / 64],
+    thumbDd4Depth: ["サム 4本目の深さ", 1 / 32, 5, 1 / 32],
+    thumbDd2Delta: ["サム 2本目の径（メインより大きい分）", 1 / 64, 1 / 2, 1 / 64],
+    thumbDd3Delta: ["サム 3本目の径（メインより大きい分）", 1 / 64, 1 / 2, 1 / 64],
+    thumbDd4Delta: ["サム 4本目の径（メインより大きい分）", 1 / 64, 1 / 2, 1 / 64],
     middleDdCount: ["中指 ダブルドリルのビット本数", 2, 4, 1],
-    middleDd1Depth: ["中指 1本目の深さ", 1 / 32, 5, 1 / 32],
     middleDd2Depth: ["中指 2本目の深さ", 1 / 32, 5, 1 / 32],
     middleDd3Depth: ["中指 3本目の深さ", 1 / 32, 5, 1 / 32],
-    middleDd2Delta: ["中指 2本目の径（1本目との差）", -1 / 2, 1 / 2, 1 / 64],
-    middleDd3Delta: ["中指 3本目の径（1本目との差）", -1 / 2, 1 / 2, 1 / 64],
-    middleDd4Delta: ["中指 4本目の径（1本目との差）", -1 / 2, 1 / 2, 1 / 64],
+    middleDd4Depth: ["中指 4本目の深さ", 1 / 32, 5, 1 / 32],
+    middleDd2Delta: ["中指 2本目の径（メインより大きい分）", 1 / 64, 1 / 2, 1 / 64],
+    middleDd3Delta: ["中指 3本目の径（メインより大きい分）", 1 / 64, 1 / 2, 1 / 64],
+    middleDd4Delta: ["中指 4本目の径（メインより大きい分）", 1 / 64, 1 / 2, 1 / 64],
     ringDdCount: ["薬指 ダブルドリルのビット本数", 2, 4, 1],
-    ringDd1Depth: ["薬指 1本目の深さ", 1 / 32, 5, 1 / 32],
     ringDd2Depth: ["薬指 2本目の深さ", 1 / 32, 5, 1 / 32],
     ringDd3Depth: ["薬指 3本目の深さ", 1 / 32, 5, 1 / 32],
-    ringDd2Delta: ["薬指 2本目の径（1本目との差）", -1 / 2, 1 / 2, 1 / 64],
-    ringDd3Delta: ["薬指 3本目の径（1本目との差）", -1 / 2, 1 / 2, 1 / 64],
-    ringDd4Delta: ["薬指 4本目の径（1本目との差）", -1 / 2, 1 / 2, 1 / 64],
+    ringDd4Depth: ["薬指 4本目の深さ", 1 / 32, 5, 1 / 32],
+    ringDd2Delta: ["薬指 2本目の径（メインより大きい分）", 1 / 64, 1 / 2, 1 / 64],
+    ringDd3Delta: ["薬指 3本目の径（メインより大きい分）", 1 / 64, 1 / 2, 1 / 64],
+    ringDd4Delta: ["薬指 4本目の径（メインより大きい分）", 1 / 64, 1 / 2, 1 / 64],
     pinkyDdCount: ["小指 ダブルドリルのビット本数", 2, 4, 1],
-    pinkyDd1Depth: ["小指 1本目の深さ", 1 / 32, 5, 1 / 32],
     pinkyDd2Depth: ["小指 2本目の深さ", 1 / 32, 5, 1 / 32],
     pinkyDd3Depth: ["小指 3本目の深さ", 1 / 32, 5, 1 / 32],
-    pinkyDd2Delta: ["小指 2本目の径（1本目との差）", -1 / 2, 1 / 2, 1 / 64],
-    pinkyDd3Delta: ["小指 3本目の径（1本目との差）", -1 / 2, 1 / 2, 1 / 64],
-    pinkyDd4Delta: ["小指 4本目の径（1本目との差）", -1 / 2, 1 / 2, 1 / 64],
+    pinkyDd4Depth: ["小指 4本目の深さ", 1 / 32, 5, 1 / 32],
+    pinkyDd2Delta: ["小指 2本目の径（メインより大きい分）", 1 / 64, 1 / 2, 1 / 64],
+    pinkyDd3Delta: ["小指 3本目の径（メインより大きい分）", 1 / 64, 1 / 2, 1 / 64],
+    pinkyDd4Delta: ["小指 4本目の径（メインより大きい分）", 1 / 64, 1 / 2, 1 / 64],
     thumbOvalDepth: ["サム オーバルの深さ", 1 / 4, 4.5, 1 / 16],
     papOver: ["PAP 左右", -7, 7, 1 / 16],
     papUp: ["PAP 上下", -3, 3, 1 / 16]
@@ -192,12 +191,12 @@
     // オーバル (thumb): width added to the pilot (mm), angle from the horizontal line,
     // cut to both ends / back / front, cut depth (-1 = the whole hole)
     thumbOval: "no", thumbOvalMm: 1.5, thumbOvalAngle: 45, thumbOvalSide: "both", thumbOvalDepth: -1,
-    // ダブルドリル: bits from the surface, each to its own depth; size = first bit + delta;
-    // lined up on the lower edge (下端) / concentric / upper edge
-    thumbDd: "no", thumbDdCount: 2, thumbDdAlign: "center", thumbDd1Depth: 1, thumbDd2Depth: 1.75, thumbDd3Depth: 2.25, thumbDd2Delta: 0, thumbDd3Delta: 0, thumbDd4Delta: 0,
-    middleDd: "no", middleDdCount: 2, middleDdAlign: "center", middleDd1Depth: 0.5, middleDd2Depth: 1, middleDd3Depth: 1.25, middleDd2Delta: 0, middleDd3Delta: 0, middleDd4Delta: 0,
-    ringDd: "no", ringDdCount: 2, ringDdAlign: "center", ringDd1Depth: 0.5, ringDd2Depth: 1, ringDd3Depth: 1.25, ringDd2Delta: 0, ringDd3Delta: 0, ringDd4Delta: 0,
-    pinkyDd: "no", pinkyDdCount: 2, pinkyDdAlign: "center", pinkyDd1Depth: 0.375, pinkyDd2Depth: 0.625, pinkyDd3Depth: 0.875, pinkyDd2Delta: 0, pinkyDd3Delta: 0, pinkyDd4Delta: 0,
+    // ダブルドリル: the main bit (hole size) to the bottom; larger bits over it, each shallower;
+    // concentric / lined up on the lower edge (下端) / upper edge
+    thumbDd: "no", thumbDdCount: 2, thumbDdAlign: "center", thumbDd2Depth: 1, thumbDd3Depth: 0.5, thumbDd4Depth: 0.25, thumbDd2Delta: 1 / 64, thumbDd3Delta: 1 / 32, thumbDd4Delta: 3 / 64,
+    middleDd: "no", middleDdCount: 2, middleDdAlign: "center", middleDd2Depth: 0.75, middleDd3Depth: 0.5, middleDd4Depth: 0.25, middleDd2Delta: 1 / 64, middleDd3Delta: 1 / 32, middleDd4Delta: 3 / 64,
+    ringDd: "no", ringDdCount: 2, ringDdAlign: "center", ringDd2Depth: 0.75, ringDd3Depth: 0.5, ringDd4Depth: 0.25, ringDd2Delta: 1 / 64, ringDd3Delta: 1 / 32, ringDd4Delta: 3 / 64,
+    pinkyDd: "no", pinkyDdCount: 2, pinkyDdAlign: "center", pinkyDd2Depth: 0.5, pinkyDd3Depth: 0.25, pinkyDd4Depth: 0.125, pinkyDd2Delta: 1 / 64, pinkyDd3Delta: 1 / 32, pinkyDd4Delta: 3 / 64,
     // span measuring: edge to edge / edge to grip; grip inner-shape lift (-1 = from the shape)
     spanMode: "e2g", middleGripLift: -1, ringGripLift: -1,
     // 小指 (pinky) hole, off by default
@@ -295,9 +294,10 @@
   }
 
   /**
-   * Double drill: bits i = 1 … n, each drilled from the surface to depth z_i (the
-   * last to the hole depth), size d + Δ_i (Δ_1 = 0), center moved along y so the
-   * chosen edge lines up: bottom (下端) y_i = r_i − r_1, top y_i = r_1 − r_i, center 0.
+   * Double drill: bit 1 is the main bit, size d (the hole size), drilled to the hole
+   * depth; bits i = 2 … n are larger (d + Δ_i, Δ_i > 0) and drilled from the surface
+   * to z_i (shallower than the hole). Center moved along y so the chosen edge lines
+   * up: bottom (下端) y_i = r_i − r_1, top y_i = r_1 − r_i, center 0.
    */
   function doubleDrillOf(s, hole, d, depth) {
     if (!isOn(s[hole + "Dd"])) return null;
@@ -305,8 +305,8 @@
     const align = ["bottom", "center", "top"].includes(s[hole + "DdAlign"]) ? s[hole + "DdAlign"] : "center";
     const bits = [];
     for (let i = 1; i <= n; i++) {
-      const dia = Math.max(1 / 8, d + (i === 1 ? 0 : +s[hole + "Dd" + i + "Delta"] || 0));
-      const to = i === n ? depth : Math.min(Math.max(+s[hole + "Dd" + i + "Depth"] || 0, 1 / 64), depth);
+      const dia = i === 1 ? d : d + Math.max(1 / 64, +s[hole + "Dd" + i + "Delta"] || 0);   // the added bits are larger
+      const to = i === 1 ? depth : Math.min(Math.max(+s[hole + "Dd" + i + "Depth"] || 0, 1 / 64), depth);
       const dr = (dia - d) / 2;
       bits.push({ i, dia, to, cy: align === "bottom" ? dr : align === "top" ? -dr : 0 });
     }

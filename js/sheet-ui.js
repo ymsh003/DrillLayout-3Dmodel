@@ -147,7 +147,8 @@
     if (/DdAlign$/.test(key)) return MS.DD_ALIGN.map(x => [x.value, x.label]);
     if (key === "thumbOvalDepth") { const d = numDef(key), out = [["-1", "穴の底まで（テーパーなし）"]]; for (let v = d.min; v <= st.thumbDepth + 1e-9; v += d.step) out.push([String(+v.toFixed(6)), FR(v)]); return out; }
     if (/Dd$/.test(key)) return [["no", "しない"], ["yes", "する"]];
-    if ((m = key.match(/^(thumb|middle|ring|pinky)Dd\dDepth$/))) { const d = numDef(key), top = +st[m[1] + "Depth"] || d.max, out = []; for (let v = d.min; v < top - 1e-9; v += d.step) out.push([String(+v.toFixed(6)), FR(v)]); return out; }
+    // an added bit is shallower than the bit before it (the main bit goes to the bottom)
+    if ((m = key.match(/^(thumb|middle|ring|pinky)Dd(\d)Depth$/))) { const d = numDef(key), top = +m[2] === 2 ? +st[m[1] + "Depth"] || d.max : +st[m[1] + "Dd" + (+m[2] - 1) + "Depth"], out = []; for (let v = d.min; v < top - 1e-9; v += d.step) out.push([String(+v.toFixed(6)), FR(v)]); return out; }
     if (key === "spanMode") return MS.SPAN_MODES.map(t => [t.value, t.label]);
     if ((m = key.match(/^(middle|ring)GripLift$/))) {
       const est = MS.gripType(st[m[1] + "GripType"]).lift || 0;
@@ -168,7 +169,9 @@
       else if (key === "thumbOvalMm") label = `+${v} mm（${th3(v / 25.4)}）`;
       else if (key === "thumbOvalAngle") label = `${v}°${v === 0 ? "（横）" : v === 45 ? "（標準）" : v === 90 ? "（縦）" : ""}`;
       else if (/DdCount$/.test(key)) label = `${v} 本`;
-      else if ((m = key.match(/^(\w+)Dd\dDelta$/))) { const base = MS.holeSizing(st, m[1]).innerDia; if (base + v < 1 / 8 - 1e-9) continue; label = v === 0 ? `${FR(r64(base))}（1本目と同じ）` : FR(r64(base + v)); }
+      else if ((m = key.match(/^(\w+)Dd(\d)Delta$/))) { // larger than the bit before it
+        const base = MS.holeSizing(st, m[1]).innerDia, prev = +m[2] === 2 ? 0 : +st[m[1] + "Dd" + (+m[2] - 1) + "Delta"] || 0;
+        if (v <= prev + 1e-9) continue; label = `${FR(r64(base + v))}（＋${FR(v)}）`; }
       else label = fmt(key, v);
       out.push([String(v), label]);
     }
@@ -429,9 +432,9 @@
     const st = ST(), thumb = MS.hasThumbHole(st);
     const row = (key, label) => `<div class="ctl"><label class="frow"><span class="n">${label}</span><select class="fsel" data-key="${key}"></select></label></div>`;
     const ddRows = h => `${row(h + "Dd", "ダブルドリル")}<div data-dd="${h}">${row(h + "DdCount", "ビットの本数")}
-      <div class="ddbit"><b>1本目</b><span class="ddsize" data-ddsize="${h}"></span>${row(h + "Dd1Depth", "深さ")}</div>
-      ${[2, 3, 4].map(i => `<div class="ddbit" data-ddbit="${h}:${i}"><b>${i}本目</b>${row(h + "Dd" + i + "Delta", "径")}${i < 4 ? `<div data-dddepth="${h}:${i}">${row(h + "Dd" + i + "Depth", "深さ")}</div>` : ""}<p class="ddlast" data-ddlast="${h}:${i}">深さ：穴の底まで</p></div>`).join("")}
-      ${row(h + "DdAlign", "径が違うときの揃え方")}</div>`;
+      <div class="ddbit"><b>1本目（メイン）</b><p class="ddsize" data-ddsize="${h}"></p></div>
+      ${[2, 3, 4].map(i => `<div class="ddbit" data-ddbit="${h}:${i}"><b>${i}本目（上から重ねる）</b>${row(h + "Dd" + i + "Delta", "径")}${row(h + "Dd" + i + "Depth", "深さ")}</div>`).join("")}
+      ${row(h + "DdAlign", "大きいビットの位置")}</div>`;
     const ovalRows = () => `${row("thumbOval", "オーバル")}<div data-oval>${row("thumbOvalMm", "幅（下穴に足す分）")}${row("thumbOvalAngle", "オーバル角度（横線から）")}${row("thumbOvalSide", "広げる向き")}${row("thumbOvalDepth", "削る深さ")}<p class="note" data-ovalmoves></p></div>`;
     const card = h => `<details class="acc hcard ${COLOR[h]}" data-card="${h}"><summary><b>${NAME[h]}</b><span class="hc-sum"></span></summary><div class="acc-b">
       ${h === "thumb" ? row("thumbSolidPick", "サムソリッド") + row("thumbInner", "サム内径") + row("thumbOffset", "サムオフセット")
@@ -449,7 +452,7 @@
   }
   const sig = () => { const st = ST(); return [st.handedness, MS.hasThumbHole(st)].join("|"); };
   const paperSig = () => { const st = ST(); return [st.thumbOffset, st.pinky, st.gcFingers, st.pinkyBareDia, st.spanMode, st.thumbOval, st.thumbOvalMm, st.thumbOvalAngle, st.thumbOvalSide, st.thumbSolid, st.thumbInner,
-    st.thumbOvalDepth, st.thumbDepth, ...["thumb", "middle", "ring", "pinky"].map(h => [st[h + "GripType"], st[h + "GripInner"], st[h + "BareDia"], st[h + "Dd"], st[h + "DdCount"], st[h + "DdAlign"], st[h + "Dd2Delta"], st[h + "Dd3Delta"], st[h + "Dd4Delta"]].join(","))].join("|"); };
+    st.thumbOvalDepth, st.thumbDepth, ...["thumb", "middle", "ring", "pinky"].map(h => [st[h + "GripType"], st[h + "GripInner"], st[h + "BareDia"], st[h + "Dd"], st[h + "DdCount"], st[h + "DdAlign"], st[h + "Dd2Delta"], st[h + "Dd3Delta"], st[h + "Dd4Delta"], st[h + "Dd2Depth"], st[h + "Dd3Depth"], st[h + "Dd4Depth"]].join(","))].join("|"); };
   let lastPaper = "";
   const optCache = new WeakMap();
   function fillSelect(sel, key) {
@@ -526,9 +529,7 @@
     box.querySelectorAll("[data-ovalmoves]").forEach(el => { el.textContent = ovalMoves(st); });
     box.querySelectorAll("[data-dd]").forEach(el => { el.style.display = st[el.dataset.dd + "Dd"] === "yes" ? "" : "none"; });
     box.querySelectorAll("[data-ddbit]").forEach(el => { const [h, i] = el.dataset.ddbit.split(":"); el.style.display = +i <= +st[h + "DdCount"] ? "" : "none"; });
-    box.querySelectorAll("[data-dddepth]").forEach(el => { const [h, i] = el.dataset.dddepth.split(":"); el.style.display = +i < +st[h + "DdCount"] ? "" : "none"; });
-    box.querySelectorAll("[data-ddlast]").forEach(el => { const [h, i] = el.dataset.ddlast.split(":"); el.style.display = +i === +st[h + "DdCount"] ? "" : "none"; });
-    box.querySelectorAll("[data-ddsize]").forEach(el => { el.textContent = `径 ${FR(r64(MS.holeSizing(st, el.dataset.ddsize).innerDia))}（穴のサイズ）`; });
+    box.querySelectorAll("[data-ddsize]").forEach(el => { const z = MS.holeSizing(st, el.dataset.ddsize); el.textContent = `径 ${FR(r64(z.innerDia))}（穴のサイズ）・深さ ${FR(z.depth)}（いちばん深い）`; });
     box.querySelectorAll("[data-sx]").forEach(el => { const h = el.dataset.sx; if (h === "pinky" && st.pinky !== "yes") { el.innerHTML = ""; return; } if (h === "thumb" && !MS.hasThumbHole(st)) return; const k = JSON.stringify(MS.holeSizing(st, h).sections) + st.handedness + st[h + "GripType"]; if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = sectionSvg(st, h); } });
     box.querySelectorAll("[data-lift]").forEach(el => { el.style.display = st.spanMode === "e2g" ? "" : "none"; });
     box.querySelectorAll('[data-show="two-hand"]').forEach(el => { el.style.display = st.bowlingStyle === "twoHand" ? "" : "none"; });
@@ -547,8 +548,24 @@
     const sel = e.target; if (sel.tagName !== "SELECT") return;
     const key = sel.dataset.k || sel.dataset.key, v = sel.value;
     if (key === "thumbSolidPick") { put(v === "no" ? { thumbSolid: "no" } : { thumbSolid: "yes", thumbSolidOuter: +v }); return; }
-    put({ [key]: Number.isFinite(+v) && !/GripType$|Oval$|OvalSide$|Dd$|DdAlign$|^pinky$|gcFingers|spanMode|handedness|bowlingStyle|twoHandThumbUse/.test(key) ? +v : v });
+    const patch = { [key]: Number.isFinite(+v) && !/GripType$|Oval$|OvalSide$|Dd$|DdAlign$|^pinky$|gcFingers|spanMode|handedness|bowlingStyle|twoHandThumbUse/.test(key) ? +v : v };
+    const m = key.match(/^(thumb|middle|ring|pinky)(Dd|Depth|GripInner|BareDia|DdCount)/);
+    put(m ? { ...patch, ...ddOrder(m[1], { ...ST(), ...patch }) } : patch);
   });
+  /** Keep the added bits in order: each larger and shallower than the bit before it (the main bit is the deepest). */
+  function ddOrder(h, st) {
+    const out = {}; let prevD = 0, prevZ = +st[h + "Depth"];
+    for (let i = 2; i <= 4; i++) {
+      let d = +st[h + "Dd" + i + "Delta"] || 0, z = +st[h + "Dd" + i + "Depth"] || 0;
+      if (d <= prevD + 1e-9) d = prevD + 1 / 64;
+      if (z >= prevZ - 1e-9) z = Math.max(1 / 32, prevZ - 1 / 4);
+      d = Math.min(d, 1 / 2); z = Math.max(1 / 32, Math.round(z * 32) / 32);
+      if (d !== +st[h + "Dd" + i + "Delta"]) out[h + "Dd" + i + "Delta"] = d;
+      if (z !== +st[h + "Dd" + i + "Depth"]) out[h + "Dd" + i + "Depth"] = z;
+      prevD = d; prevZ = z;
+    }
+    return out;
+  }
   box.addEventListener("click", e => {
     const g = e.target.closest("[data-gt]");
     if (g) { const [h, v] = g.dataset.gt.split(":"); put({ [h + "GripType"]: v }); return; }

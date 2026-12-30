@@ -471,7 +471,7 @@
     #wsDrill .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
     #wsDrill .ddbit { margin: 8px 0; padding: 6px 10px 2px; border: 1px solid var(--line); border-radius: 10px; }
     #wsDrill .ddbit > b { display: block; font-size: 13px; color: var(--muted); margin-bottom: 2px; }
-    #wsDrill .ddsize, #wsDrill .ddlast { display: block; margin: 4px 0 8px; font-size: 14px; color: var(--text); }
+    #wsDrill .ddsize { display: block; margin: 4px 0 8px; font-size: 14px; color: var(--text); }
     #wsDrill .ctl.locked .n::after { content: "（メーカー値）"; color: var(--faint); font-size: 12px; }
     #wsDrill select.fsel:disabled, #wsDrill select[data-bind]:disabled { opacity: 1; color: var(--text); background: transparent; border-style: dashed; cursor: default; -webkit-text-fill-color: var(--text); appearance: none; -webkit-appearance: none; background-image: none; }
     #wsDrill .cathits { display: grid; grid-auto-rows: max-content; gap: 6px; margin-top: 6px; max-height: 320px; overflow-y: auto; }

@@ -618,17 +618,20 @@
   }
   const row = (k, v) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`;
   const pitch = (f, l) => `${L.formatInches(+f || 0, { plus: true })} / ${L.formatInches(+l || 0, { plus: true })}`;
+  /** Double drill on the sheet: the main bit to the bottom, then each larger bit and its depth. */
+  const ddRow = (n, z) => !z.dd ? "" : row(`${n} ダブルドリル`, z.dd.bits.map((b, i) => `${i ? `${i + 1}本目` : "メイン"} ${f64(b.dia)}・深さ ${i ? f64(b.to) : `${f64(b.to)}（底まで）`}`).join(" ／ ")
+    + (z.dd.align !== "center" ? `（${(MS.DD_ALIGN.find(x => x.value === z.dd.align) || {}).label || ""}）` : ""));
   function holeRows(m, profile) {
     let out = "";
     if (MS.hasThumbHole(profile)) {
       const t = MS.holeSizing(m, "thumb");
       out += row("サム", `${t.label}　内径 ${f64(t.innerDia)}${m.thumbSolid !== "no" ? `・ソリッド外径 ${f64(t.drillDia)}` : ""}・深さ ${f64(m.thumbDepth)}`)
-        + row("サム ピッチ 前後 / 左右", pitch(m.thumbPitchFwd, m.thumbPitchLat));
+        + ddRow("サム", t) + row("サム ピッチ 前後 / 左右", pitch(m.thumbPitchFwd, m.thumbPitchLat));
     }
     for (const [f, n] of [["middle", "中指"], ["ring", "薬指"]]) {
       const z = MS.holeSizing(m, f);
       out += row(n, `${z.label}　${MS.isBare(z.type) ? `素掘り径 ${f64(z.drillDia)}` : `外径 ${f64(z.drillDia)}・内径 ${f64(z.innerDia)}`}・深さ ${f64(m[f + "Depth"])}`)
-        + row(`${n} ピッチ 前後 / 左右`, pitch(m[f + "PitchFwd"], m[f + "PitchLat"]));
+        + ddRow(n, z) + row(`${n} ピッチ 前後 / 左右`, pitch(m[f + "PitchFwd"], m[f + "PitchLat"]));
     }
     return out;
   }

@@ -130,6 +130,20 @@
       cover: b.cover || "", surface: b.boxFinish || "", specsByWeight: specs, notes: b.notes || "" };
   }
 
+  /**
+   * Double drill before v2 recorded the first bit as the shallow one and the last as the deepest.
+   * Now the main bit (hole size) is the deepest and larger bits go over it: an old record keeps
+   * "double drill on" and its bit count, and its sizes and depths go back to the defaults.
+   */
+  function ddV2(m) {
+    if (!m || !["thumb", "middle", "ring", "pinky"].some(h => (h + "Dd1Depth") in m)) return m;
+    const out = { ...m };
+    for (const h of ["thumb", "middle", "ring", "pinky"]) {
+      delete out[h + "Dd1Depth"];
+      for (const k of [2, 3, 4].flatMap(i => [h + "Dd" + i + "Delta", h + "Dd" + i + "Depth"])) delete out[k];
+    }
+    return out;
+  }
   function migrate(db) {
     const base = emptyDb();
     if (!db || typeof db !== "object") return base;
@@ -141,7 +155,7 @@
       if (cc.kana && cc.kanaFamily == null && cc.kanaGiven == null) { const [f, ...g] = String(cc.kana).trim().split(/[\s　]+/); cc.kanaFamily = f || ""; cc.kanaGiven = g.join(" "); }
       return {
         ...CUSTOMER_DEFAULTS, ...cc, history: cc.history || [],
-        measures: (cc.measures && cc.measures.length ? cc.measures : [{}]).map(m => ({ id: m.id || uid("m"), date: m.date || today(), ...MEASURE_DEFAULTS, ...m }))
+        measures: (cc.measures && cc.measures.length ? cc.measures : [{}]).map(m => ({ id: m.id || uid("m"), date: m.date || today(), ...MEASURE_DEFAULTS, ...ddV2(m) }))
       };
     });
     out.balls = (db.balls || []).map(b => (v1 ? migrateBallV1(b) : { ...BALL_DEFAULTS, ...b, specsByWeight: { ...(b.specsByWeight || {}) } }));

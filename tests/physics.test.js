@@ -116,29 +116,30 @@ test("pinky hole: gap to the ring opening and span from the thumb hold", () => {
   near(L.vec.norm(L.vec.sub(edge(q.center, k.center, q.dia / 2), edge(k.center, q.center, k.dia / 2))) * R, 5 / 16, 1e-3, "gap");
 });
 
-test("double drill (段掘り): bits from the surface to their own depths, concentric by default, lower edge when chosen", () => {
+test("double drill (段掘り): main bit = hole size to the bottom, larger bits over it, each shallower; concentric or one edge", () => {
   const base = { ...MS.DEFAULTS, middleGripType: "none", middleBareDia: 0.75, middleDepth: 1.5 };
   const z = MS.holeSizing({ ...base, middleDd: "yes" }, "middle");
-  assert.equal(z.dd.n, 2); assert.ok(z.dd.concentric);
-  assert.deepEqual(z.dd.bits.map(b => [b.to, b.dia, b.cy]), [[0.5, 0.75, 0], [1.5, 0.75, 0]]);
-  // 3 bits, each 1/32 smaller, own depths; lower edge (下端, -y) stays put
-  const s = MS.holeSizing({ ...base, middleDd: "yes", middleDdCount: 3, middleDdAlign: "bottom", middleDd1Depth: 0.5, middleDd2Depth: 1, middleDd2Delta: -1 / 32, middleDd3Delta: -1 / 16 }, "middle");
-  assert.deepEqual(s.dd.bits.map(b => b.to), [0.5, 1, 1.5]);
+  assert.equal(z.dd.n, 2);
+  // main bit: the hole size, to the hole depth; the added bit: 1/64 larger, 3/4 deep (defaults)
+  assert.deepEqual(z.dd.bits.map(b => [b.to, b.dia, b.cy]), [[1.5, 0.75, 0], [0.75, 0.75 + 1 / 64, 0]]);
+  // 3 bits, larger and shallower; lower edge (下端, -y) stays put
+  const s = MS.holeSizing({ ...base, middleDd: "yes", middleDdCount: 3, middleDdAlign: "bottom", middleDd2Depth: 1, middleDd3Depth: 0.5, middleDd2Delta: 1 / 32, middleDd3Delta: 1 / 16 }, "middle");
+  assert.deepEqual(s.dd.bits.map(b => b.to), [1.5, 1, 0.5]);
   for (const b of s.dd.bits) near(b.cy - b.dia / 2, -0.375, 1e-12, "lower edge lined up");
   assert.deepEqual(s.sections.map(q => [q.from, q.to, q.shapes.length]), [[0, 0.5, 3], [0.5, 1, 2], [1, 1.5, 1]]);
-  near(MS.areaOf(s.sections[2].shapes), Math.PI * (0.75 - 1 / 16) ** 2 / 4, 2e-3, "bottom = smallest bit");
-  const c = MS.holeSizing({ ...base, middleDd: "yes", middleDd2Delta: -1 / 16 }, "middle");
+  near(MS.areaOf(s.sections[2].shapes), Math.PI * 0.75 ** 2 / 4, 2e-3, "bottom = the main bit");
+  near(MS.areaOf(s.sections[0].shapes), Math.PI * (0.75 + 1 / 16) ** 2 / 4, 2e-3, "top = the largest bit");
+  const c = MS.holeSizing({ ...base, middleDd: "yes", middleDd2Delta: 1 / 16 }, "middle");
   assert.equal(c.dd.bits[1].cy, 0, "concentric");
-  // mass: same bits on the same center = one hole; a smaller lower bit removes less
+  // mass: a larger bit over the top removes more than the plain hole
   const { l, frame } = layoutFor();
   const run = m => D.drilledProperties({ layout: l, frame, rgLow: 2.5, differential: 0.04, weightLb: 15, topWeightOz: 2, densityGcc: 1.0,
     grip: MS.gripSpec({ ...MS.DEFAULTS, ...m }, { bowlingStyle: "oneHand" }) }).massAfter;
-  near(run({ thumbSolid: "no", thumbDd: "yes" }), run({ thumbSolid: "no" }), 0.01, "concentric same bits = one hole");
-  const lighter = run({ thumbSolid: "no" }), stepped = run({ thumbSolid: "no", thumbDd: "yes", thumbDd2Delta: -1 / 8 });
-  assert.ok(stepped > lighter + 0.05, `smaller lower bit removes less: ${stepped} vs ${lighter}`);
+  const plain = run({ thumbSolid: "no" }), stepped = run({ thumbSolid: "no", thumbDd: "yes", thumbDd2Delta: 1 / 8, thumbDd2Depth: 1 });
+  assert.ok(stepped < plain - 0.05, `larger upper bit removes more: ${stepped} vs ${plain}`);
   // stepped hole volume = sum of the sections (grid vs exact)
-  const h = D.computeHoles({ layout: l, grip: MS.gripSpec({ ...MS.DEFAULTS, thumbSolid: "no", thumbDd: "yes", thumbDd2Delta: -1 / 8 }, { bowlingStyle: "oneHand" }), densityGcc: 1 }).find(x => x.name === "thumb");
-  const exact = Math.PI / 4 * (1 * 1) + Math.PI / 4 * (0.875 ** 2) * 1.5; // to the center of the opening; the sphere clips a little
+  const h = D.computeHoles({ layout: l, grip: MS.gripSpec({ ...MS.DEFAULTS, thumbSolid: "no", thumbDd: "yes", thumbDd2Delta: 1 / 8, thumbDd2Depth: 1 }, { bowlingStyle: "oneHand" }), densityGcc: 1 }).find(x => x.name === "thumb");
+  const exact = Math.PI / 4 * (1.125 ** 2) * 1 + Math.PI / 4 * (1 * 1) * 1.5; // to the center of the opening; the sphere clips a little
   assert.ok(Math.abs(h.props.volume - exact) / exact < 0.03, `${h.props.volume} vs ${exact}`);
 });
 

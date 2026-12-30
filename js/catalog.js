@@ -21,8 +21,9 @@
   const norm = s => String(s || "").toLowerCase().replace(/[\s\-_/・]+/g, "");
 
   /**
-   * Japanese official distributors and the ball brands each brings in (from the distributors' own pages:
-   * sunbridge-group.com 取扱ブランド; ABS ball guides; Hi-Sports). Shown first, in this order; other brands
+   * Japanese official distributors and the ball brands each brings in, from the distributors' own sites:
+   * hi-sp.co.jp (STORM日本正規販売代理店; brand pages STORM, ROTOGRIP, HI-SP), sunbridge-group.com (取扱ブランド),
+   * absbowling.co.jp (ball menu: 900GLOBAL, ABS, MOTIV, NANODESU, PRO-am). Shown first, in this order; other brands
    * of the USBC list come after them as imports without a Japanese distributor.
    */
   const DISTRIBUTORS = [
