@@ -443,7 +443,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
         <h3>球速と回転数 <small>点をドラッグ</small></h3>
         <svg id="srMap" class="srmap" role="img" aria-label="球速と回転数の地図"></svg>
         <div class="sliders">
-          <label><span>球速 <output id="bSpeedO"></output> mph</span><input id="bSpeed" type="range" min="12" max="23" step="0.5"></label>
+          <label><span>球速 <output id="bSpeedO"></output> km/h</span><input id="bSpeed" type="range" min="19" max="37" step="0.5"></label>
           <label><span>回転数 <output id="bRpmO"></output> rpm</span><input id="bRpm" type="range" min="150" max="600" step="10"></label>
         </div>
         <h3>回転軸の向き</h3>
@@ -541,6 +541,39 @@ R,2L,2R,4,50,15.8,7.96</pre>
           
         </section>
       </div>
+      <section class="card obs" id="cardObs" data-sub="result">
+        <div class="head">
+          <h2>ボールの動きを観察</h2>
+          <div class="seg small" id="obViews" role="group" aria-label="ボールを見る向き">
+            <button type="button" data-oview="behind" aria-pressed="true">後ろから</button>
+            <button type="button" data-oview="top" aria-pressed="false">上から</button>
+            <button type="button" data-oview="side" aria-pressed="false">横から</button>
+          </div>
+        </div>
+        <p class="note small">計算した 1 投を、ボールそのものの向き・回転で再現します。赤＝PIN、白い輪＝PAP、黄＝CG、黒＝指穴。琥珀色の線は接点がオイルの上を通った跡（オイルトラック）です。1 回転ごとに 1 本の輪ができ、回転軸が動くと輪が少しずつずれて帯になります（フレア）。黄の矢印＝回転軸、緑＝進む向き、赤＝接点の摩擦（滑っている間だけ）。</p>
+        <div class="ob-wrap">
+          <div class="ob-left">
+            <canvas id="obBall" width="480" height="480" role="img" aria-label="ボールの向きと回転、オイルトラック"></canvas>
+            <div class="ob-ctl">
+              <button type="button" class="btn primary" id="obPlay">▶ 再生</button>
+              <button type="button" class="btn" id="obBack" aria-label="少し戻す">◀</button>
+              <button type="button" class="btn" id="obFwd" aria-label="少し進める">▶</button>
+              <div class="seg small" id="obRates" role="group" aria-label="再生の速さ">
+                <button type="button" data-rate="1" aria-pressed="false">実速</button>
+                <button type="button" data-rate="0.25" aria-pressed="true">1/4</button>
+                <button type="button" data-rate="0.1" aria-pressed="false">1/10</button>
+              </div>
+            </div>
+            <label class="ob-t"><span>時間</span><input type="range" id="obT" min="0" max="0" step="1" value="0"></label>
+            <p class="note small" id="obMsg"></p>
+          </div>
+          <div class="ob-right">
+            <div id="obNums"></div>
+            <div id="obCharts" class="ob-charts"></div>
+            <p class="note small">グラフを押すとその地点へ移ります。色の帯はスキッド・フック・ロールの区間。</p>
+          </div>
+        </div>
+      </section>
 
       <section class="card" data-sub="result">
         <details id="calib">
@@ -582,6 +615,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
 <script src="ball-motion.js"></script>
 <script src="js/lane-app.js"></script>
 <script src="js/recommend.js"></script>
+<script src="js/ball-observe.js"></script>
 <script src="js/ball-app.js"></script>
 <script src="js/shell.js"></script>
 <script src="js/home.js"></script>

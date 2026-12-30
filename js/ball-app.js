@@ -12,6 +12,7 @@
   const $ = (id) => document.getElementById(id);
   const fmt = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : "–");
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const KMH = 1.609344, kmh = (mph) => mph * KMH;   // speeds are kept in mph for the physics, shown in km/h
   const NB = 39, NF = 60, BW_FT = BM.BW / BM.FT, BW_IN = BM.BW / BM.IN;
   const targetToAngle = (lay, tgt) => Math.atan(((tgt - lay) * BW_FT) / BM.ARROWS_FT) * 180 / Math.PI;
   const angleToTarget = (lay, a) => lay + Math.tan(a * Math.PI / 180) * BM.ARROWS_FT / BW_FT;
@@ -63,7 +64,8 @@
   const ballName = (b) => (b ? `${b.brand ? b.brand + " " : ""}${b.name || "（名称未設定）"}` : "（ボール未設定）");
   function drilledFrom(model) {
     const d = model.drill;
-    return { body: { radiusIn: model.R, massOz: d.massAfter, inertia: d.inertia, cgOffsetIn: d.cgOffset, pap: model.layout.pap, gc: model.layout.gripCenter },
+    return { body: { radiusIn: model.R, massOz: d.massAfter, inertia: d.inertia, cgOffsetIn: d.cgOffset, pap: model.layout.pap, gc: model.layout.gripCenter,
+        holes: (d.holes || []).filter((h) => h.center && h.dia).map((h) => ({ c: h.center, dia: h.dia })) },
       rg: d.after.low, diff: d.after.diff, pinPap: model.st.pinPap, layout: `${Math.round(model.st.drill)}° × ${window.DrillLayout.formatInches(model.st.pinPap)} × ${Math.round(model.st.val)}°`,
       hand: model.st.handedness, weight: model.st.weightLb, removed: d.removed };
   }
@@ -110,7 +112,9 @@
     document.querySelectorAll("#bHandSeg [data-hand]").forEach((b) => { pressed(b, b.dataset.hand === handNow()); b.disabled = !!(run.ballInfo && run.ballInfo.hand); });
     $("bHandNote").textContent = run.ballInfo && run.ballInfo.hand ? `このボールは${run.ballInfo.hand === "left" ? "左" : "右"}投げ用にドリルされています。` : "";
     document.querySelectorAll("#bTypes [data-type]").forEach((b) => pressed(b, b.dataset.type === S.type));
-    for (const [id, k, d] of [["bSpeed", "speed", 1], ["bRpm", "rpm", 0], ["bRot", "rot", 0], ["bTilt", "tilt", 0], ["bRg", "rg", 3], ["bDiff", "diff", 3], ["bPinPap", "pinPap", 2]]) {
+    if (document.activeElement !== $("bSpeed")) $("bSpeed").value = (Math.round(kmh(S.speed) * 2) / 2).toFixed(1);
+    $("bSpeedO").textContent = fmt(kmh(S.speed), 1);
+    for (const [id, k, d] of [["bRpm", "rpm", 0], ["bRot", "rot", 0], ["bTilt", "tilt", 0], ["bRg", "rg", 3], ["bDiff", "diff", 3], ["bPinPap", "pinPap", 2]]) {
       if (document.activeElement !== $(id)) $(id).value = S[k];
       $(id + "O").textContent = fmt(S[k], d);
     }
@@ -156,8 +160,8 @@
     const pts = Object.entries(TYPES).map(([k, t]) => `<circle cx="${sx(t.rpm)}" cy="${sy(t.speed)}" r="4" fill="none" stroke="#9ca8b6"/>`).join("");
     svg.innerHTML = band(150, 300, "rgba(115,183,255,.10)", "ストローカー") + band(300, 400, "rgba(95,211,173,.10)", "トゥイナー") + band(400, 600, "rgba(255,179,71,.10)", "クランカー")
       + [200, 300, 400, 500].map((r) => `<text x="${sx(r)}" y="${H - 8}" text-anchor="middle">${r}</text>`).join("")
-      + [14, 17, 20].map((s) => `<text x="${m.l - 6}" y="${sy(s) + 4}" text-anchor="end">${s}</text><line x1="${m.l}" x2="${W - m.r}" y1="${sy(s)}" y2="${sy(s)}" stroke="#303846"/>`).join("")
-      + `<text x="${W - m.r}" y="${H - 8}" text-anchor="end">rpm</text><text x="4" y="${m.t + 4}" dominant-baseline="hanging">mph</text>` + pts
+      + [24, 28, 32].map((k) => `<text x="${m.l - 6}" y="${sy(k / KMH) + 4}" text-anchor="end">${k}</text><line x1="${m.l}" x2="${W - m.r}" y1="${sy(k / KMH)}" y2="${sy(k / KMH)}" stroke="#303846"/>`).join("")
+      + `<text x="${W - m.r}" y="${H - 8}" text-anchor="end">rpm</text><text x="4" y="${m.t + 4}" dominant-baseline="hanging">km/h</text>` + pts
       + `<circle cx="${sx(clamp(S.rpm, SR.r0, SR.r1))}" cy="${sy(clamp(S.speed, SR.s0, SR.s1))}" r="8" fill="#5fd3ad" stroke="#0f1217" stroke-width="2" style="cursor:grab"/>`;
     svg.dataset.geom = JSON.stringify({ W, H, m });
   }
@@ -307,8 +311,9 @@
   function simulate(full) {
     if (!LA.state.grid) return;
     const angle = targetToAngle(S.lay, S.tgt), opt = { friction: friction(), path: true }, e = err(), shot = { ...bowler(), laydown: S.lay, angle }, g = lane();
-    run.shot = BM.simulate(g, shot, opt);                                // one shot: quick enough to follow a drag
+    run.shot = BM.simulate(g, shot, { ...opt, detail: true });           // one shot: quick enough to follow a drag (with orientation, spin, slip for the close-up)
     if (!full) { renderOutputs(false); return; }
+    observe();
     // the spread and the expected strike rate take longer: shown as "updating" until they arrive
     const my = ++run.simToken;
     $("kStrike").classList.add("updating"); renderOutputs(false);
@@ -353,7 +358,7 @@
     const fact = (v, l) => `<div class="fact"><b>${v}</b><span>${l}</span></div>`;
     $("kFacts").innerHTML = fact(`${fmt(r.breakpoint.board, 1)} 枚目`, `ブレイクポイント（${fmt(r.breakpoint.ft, 0)} ft）`)
       + fact(r.gutter || r.hookBoards == null ? "–" : `${fmt(r.hookBoards, 1)} 枚`, "フック量（戻る枚数）")
-      + fact(r.speedAtPins ? `${fmt(r.speedAtPins, 1)} mph` : "–", "ピン到達時の球速")
+      + fact(r.speedAtPins ? `${fmt(kmh(r.speedAtPins), 1)} km/h` : "–", "ピン到達時の球速")
       + fact(run.lines ? `${fmt(run.lines.best.p * 100, 0)}%` : "…", `最適ライン（リリース ${run.lines ? run.lines.best.laydown : "–"}）`);
     $("phaseBar").innerHTML = phaseBar(ph);
     drawBallTop(ph); drawMu();
@@ -558,11 +563,20 @@
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(s[0], s[1], rad, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 1; ctx.stroke();
       }
-      hud.textContent = `${fmt(q.ft, 0)} ft・${q.mph != null ? fmt(q.mph, 1) + " mph・" : ""}${phaseName(q.ft)}`;
+      hud.textContent = `${fmt(q.ft, 0)} ft・${q.mph != null ? fmt(kmh(q.mph), 1) + " km/h・" : ""}${phaseName(q.ft)}`;
       if (t < tEnd) requestAnimationFrame(frame);
-      else setTimeout(() => { if (tok === play3d.tok) { play3d.active = false; drawLane3D(); hud.textContent = `ピンまで ${fmt(tEnd, 2)} 秒・${r.speedAtPins ? fmt(r.speedAtPins, 1) + " mph" : ""}`; } }, 700);
+      else setTimeout(() => { if (tok === play3d.tok) { play3d.active = false; drawLane3D(); hud.textContent = `ピンまで ${fmt(tEnd, 2)} 秒・${r.speedAtPins ? fmt(kmh(r.speedAtPins), 1) + " km/h" : ""}`; } }, 700);
     };
     requestAnimationFrame(frame);
+  }
+  /** The close-up of the ball (js/ball-observe.js) for the current shot. */
+  function observe() {
+    const OB = window.BallObserve, r = run.shot; if (!OB || !$("obBall")) return;
+    if (!r || !r.path || !r.path[0] || !r.path[0].q) { OB.clear("計算すると表示します"); return; }
+    const left = handNow() === "left", body = run.body || BM.ballBody(ballForShot(), left);
+    $("obMsg").textContent = run.body ? "" : "標準のボール（RG・ディファレンシャルから）です。指穴は一般的な位置の目安です。";
+    const pat = LA.current();
+    OB.setData(r.path, body, left, { ...phases(r), oilFt: pat && pat.distance });
   }
   for (const id of ["bPlay", "bPlaySlow"]) $(id).addEventListener("click", (e) => { $("ballLane").scrollIntoView({ block: "nearest" }); play3d(+e.currentTarget.dataset.rate); });
   // the 3D lane is the slowest drawing (≈0.2 s on a phone): only when it is on screen, else once it scrolls into view
@@ -632,7 +646,7 @@
   const sliders = [["bSpeed", "speed", true], ["bRpm", "rpm", true], ["bRot", "rot", true], ["bTilt", "tilt", true], ["bRg", "rg", false], ["bDiff", "diff", false], ["bPinPap", "pinPap", false]];
   for (const [id, k, bowlerKey] of sliders) $(id).addEventListener("input", () => {
     const v = Number($(id).value); if (!Number.isFinite(v)) return;
-    S[k] = v; if (bowlerKey) S.type = "custom";
+    S[k] = k === "speed" ? v / KMH : v; if (bowlerKey) S.type = "custom";
     renderInputs(); researchSoon();
   });
   {
@@ -641,7 +655,7 @@
       const { W, H, m } = JSON.parse(svg.dataset.geom || "{}"); if (!W) return;
       const rc = svg.getBoundingClientRect(), x = (e.clientX - rc.left) * W / rc.width, y = (e.clientY - rc.top) * H / rc.height;
       S.rpm = Math.round(clamp(SR.r0 + (x - m.l) / (W - m.l - m.r) * (SR.r1 - SR.r0), SR.r0, SR.r1) / 10) * 10;
-      S.speed = Math.round(clamp(SR.s0 + (H - m.b - y) / (H - m.t - m.b) * (SR.s1 - SR.s0), SR.s0, SR.s1) * 2) / 2;
+      S.speed = Math.round(kmh(clamp(SR.s0 + (H - m.b - y) / (H - m.t - m.b) * (SR.s1 - SR.s0), SR.s0, SR.s1)) * 2) / 2 / KMH;
       S.type = "custom"; renderInputs();
     };
     svg.addEventListener("pointerdown", (e) => { drag = true; svg.setPointerCapture(e.pointerId); set(e); });
@@ -929,7 +943,7 @@
         <td class="lc-a">${c0 ? `<button type="button" class="btn sm" data-layadd="${k}">予定に加える</button>` : ""}</td></tr>`;
     const close = spread < 3 ? `<p class="note warn">ストライク率の差は ${fmt(spread, 1)} ポイントで、計算の上ではどれを選んでも大きくは変わりません。下の「ブレイク」（曲がり始める距離）と「曲がり幅」の違いで選んでください。</p>` : "";
     box.innerHTML = head + close + `<div class="wrap"><table class="lc"><thead><tr><th scope="col">レイアウト<br><small>ドリル角 × PIN–PAP × VAL</small></th><th scope="col">ドリル後 RG<br><small>Diff</small></th><th scope="col">スパット</th><th scope="col">ブレイク<br><small>短い ← → 長い</small></th><th scope="col">曲がり幅<br><small>小 ← → 大</small></th><th scope="col">入射角</th><th scope="col">ストライク</th><th scope="col"><span class="sr">操作</span></th></tr></thead><tbody>${Q.rows.map(tr).join("")}</tbody></table></div>`
-      + `<p class="note small">レイアウトはデュアルアングル（ドリル角・PIN から PAP までの距離・VAL 角）で、VAL 角は 45° に揃えています。ドリル後の RG・ディファレンシャルは、穴の位置と深さから計算した値です。ストライク率は物理シミュレーションの計算値で、同じ投げ方（${fmt(S.speed, 1)} mph・${S.rpm} rpm・${left ? "左" : "右"}投げ）を前提にしています。</p>`;
+      + `<p class="note small">レイアウトはデュアルアングル（ドリル角・PIN から PAP までの距離・VAL 角）で、VAL 角は 45° に揃えています。ドリル後の RG・ディファレンシャルは、穴の位置と深さから計算した値です。ストライク率は物理シミュレーションの計算値で、同じ投げ方（${fmt(kmh(S.speed), 1)} km/h・${S.rpm} rpm・${left ? "左" : "右"}投げ）を前提にしています。</p>`;
   }
   $("recLay") || $("recBody").insertAdjacentHTML("afterend", `<section class="reclay" id="recLay" hidden></section>`);
   $("recLay").addEventListener("click", (e) => {
@@ -946,7 +960,7 @@
     const stale = R && !R.busy && R.key !== recKey();
     $("recGo").textContent = R && !stale ? "計算し直す" : "おすすめを計算する";
     $("recGo").disabled = !!(R && R.busy);
-    $("recCond").innerHTML = p ? `<b>${esc(p.name)}</b>・${p.distance} ft${st ? `・${fmt(st.ml, 1)} mL・レシオ ${Number.isFinite(st.ratio) ? fmt(Math.min(st.ratio, 99), 1) + "：1" : "–"}` : ""}<br>${handNow() === "left" ? "左" : "右"}投げ・${fmt(S.speed, 1)} mph・${S.rpm} rpm${run.worn ? `・${run.worn} 投後のレーン` : "・メンテ直後のレーン"}` : "パターンを選んでください";
+    $("recCond").innerHTML = p ? `<b>${esc(p.name)}</b>・${p.distance} ft${st ? `・${fmt(st.ml, 1)} mL・レシオ ${Number.isFinite(st.ratio) ? fmt(Math.min(st.ratio, 99), 1) + "：1" : "–"}` : ""}<br>${handNow() === "left" ? "左" : "右"}投げ・${fmt(kmh(S.speed), 1)} km/h・${S.rpm} rpm${run.worn ? `・${run.worn} 投後のレーン` : "・メンテ直後のレーン"}` : "パターンを選んでください";
     const note = p ? RC.noteFor(p.name, N) : null;
     const vs = R && !R.busy && R.list[0] ? RC.versusNote(R.list[0], note) : null;
     const noteHtml = note ? `<div class="recnote"><h3>資料：${esc(note.name)}の攻め方</h3><p>${esc(note.say)}</p>${note.pro ? `<p>${esc(note.pro)}</p>` : ""}${vs ? `<p class="vs">${esc(vs)}</p>` : ""}
@@ -1031,5 +1045,6 @@
   function last() { try { return JSON.parse(localStorage.getItem(LAST_KEY) || "null"); } catch (e) { return null; } }
   /** The latest recommendation, for the home page: { pattern, label, p } or null. */
   const lastRec = () => (run.rec && !run.rec.busy && run.rec.list[0] ? { key: run.rec.key, fresh: run.rec.key === recKey(), label: run.rec.list[0].label, p: run.rec.list[0].best.p } : null);
+  if (window.BallObserve) window.BallObserve.mount();
   window.BallApp = { refresh, state: S, last, lastRec, recommend };
 })();

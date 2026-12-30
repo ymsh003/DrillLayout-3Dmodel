@@ -726,3 +726,24 @@ p.h-st b { color: var(--text); font-weight: 600; }
 .play3d { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .play3d .btn { min-height: 44px; }
 .play3d .note { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--text); }
+
+/* ボールの動きを観察 */
+.ob-wrap { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: 16px; align-items: start; }
+.ob-left { display: grid; gap: 8px; }
+#obBall { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; background: #181c23; display: block; }
+.ob-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ob-ctl .btn { min-height: 44px; min-width: 44px; }
+.ob-t { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+.ob-t input { width: 100%; min-height: 32px; }
+.ob-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin: 0; }
+.ob-grid > div { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); }
+.ob-grid dt { font-size: 11px; color: var(--muted); }
+.ob-grid dd { margin: 0; font-variant-numeric: tabular-nums; }
+.ob-grid dd b { font-size: 17px; }
+.ob-grid dd small { margin-left: 3px; font-size: 11px; color: var(--muted); }
+.ob-grid dd.ob-h { font-size: 10.5px; color: var(--muted); line-height: 1.35; }
+.ob-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+.ob-ch { width: 100%; height: auto; display: block; background: var(--field); border: 1px solid var(--line); border-radius: 8px; cursor: crosshair; touch-action: none; }
+.ob-ch text { font-size: 9px; fill: var(--muted); }
+.ob-ch .ob-l { font-size: 10px; font-weight: 700; }
+@media (max-width: 760px) { .ob-wrap { grid-template-columns: 1fr; } .ob-charts { grid-template-columns: 1fr; } }

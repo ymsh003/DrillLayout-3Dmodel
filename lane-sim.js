@@ -310,7 +310,7 @@
         board: (hand === "left" ? LANE.width - st.p[1] / IN : st.p[1] / IN) / BOARD,
         vx: st.v[0], vy: st.v[1], speedMph: speed / MPH,
         rpm: wmag * 60 / (2 * Math.PI),
-        slip: Math.hypot(d.u[0], d.u[1]),
+        slip: Math.hypot(d.u[0], d.u[1]), ux: d.u[0], uy: d.u[1],
         slipRatio: Math.hypot(d.u[0], d.u[1]) / Math.max(1e-6, speed),
         mu: d.mu, laneOil: d.uLane, ballOil,
         latAcc: s * d.F[1] / M, // toward the hook side (+y for RH, −y for LH) → positive

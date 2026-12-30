@@ -90,7 +90,7 @@
       launchAngle: ang, entryBoard: s + 0.5, entryAngle, offsetIn: offIn, strike: reached ? strikeProb(offIn, entryAngle) : 0,
       gutter, reached, rollFt: ev.rollStart, breakpoint: { ft: ev.breakpoint.x, board: ev.breakpoint.board + 0.5 },
       speedAtPins: ev.atPins ? ev.atPins.speedMph : null, hookBoards: ev.totalHookBoards,
-      path: opt.path ? r.samples.map((q) => ({ t: q.t, mph: q.speedMph, ft: q.x, board: q.board + 0.5, slip: q.slipRatio < 0.03 ? 0 : q.slip, acc: q.latAcc, mu: q.mu, oil: q.laneOil, ballOil: q.ballOil })) : null
+      path: opt.path ? r.samples.map((q, i) => ({ ...(opt.detail ? { q: q.q, track: r.track[i], axis: r.axisPath[i], rpm: q.rpm, rot: q.axisRotation, tilt: q.axisTilt, ux: q.ux, uy: q.uy, vx: q.vx, vy: q.vy, sr: q.slipRatio } : {}), t: q.t, mph: q.speedMph, ft: q.x, board: q.board + 0.5, slip: q.slipRatio < 0.03 ? 0 : q.slip, acc: q.latAcc, mu: q.mu, oil: q.laneOil, ballOil: q.ballOil })) : null
     };
   }
 
