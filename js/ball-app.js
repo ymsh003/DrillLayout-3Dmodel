@@ -667,18 +667,38 @@
   const RC = window.Recommend;
   run.rec = null; run.recToken = 0; run.keepLine = false;
   /** The customer's drilled balls (up to 6) and the four typical strengths. */
+  /** How strong a cover the pattern asks for (0–1), from its oil volume and length. */
+  const recTarget = () => { const p = LA.current(), st = LA.stats ? LA.stats() : null; return RC.targetStrength({ ml: st && st.ml, distance: p && p.distance }); };
+  const jaOf = (b) => { const cat = PS() && PS().store.catalog, j = cat && cat.jaNames ? cat.jaNames(b.brand, b.name) : []; return j.length ? j[0].ja : ""; };
+  const csLabel = (cs) => cs.src === "storm" ? `カバー ${cs.name}（Storm の表で ${cs.of} 種中 ${cs.rank} 番目）${cs.core ? `・コア ${cs.core.name}（${cs.core.of} 種中 ${cs.core.rank} 番目）` : ""}`
+    : cs.src === "roto" ? `カバー ${cs.name}（Roto Grip の表で ${cs.of} 種中 ${cs.rank} 番目）` : `カバー ${cs.name}（900 Global の RB 番号）`;
+  /**
+   * The balls to compare: the customer's drilled balls, then current catalog balls whose cover strength (maker chart)
+   * suits the pattern; the typical strengths only when no catalog ball qualifies.
+   */
   function recCandidates() {
-    const ps = PS(), out = [];
+    const ps = PS(), out = [], CS = window.COVER_STRENGTH, target = recTarget();
+    const cat = ps && ps.store.catalog, BC = window.BallCatalog;
+    const items = cat && BC && CS ? cat.list().map((b) => ({ b, sp: BC.specAt(b, 15), ja: jaOf(b) })).filter((x) => x.sp) : [];
+    const scale = CS ? RC.brandScale(items, CS) : () => null;
     for (const it of arsenal().slice(0, 6)) {
       try {
         const ctx = ps.store.itemContext(it), b = ctx.ball;
         const st = { ...window.DesignerAPI.getState(), ...window.ProStore.toDesignerState(ctx) };
         const dr = drilledFrom(window.Evaluate.core(st));
+        const cs0 = RC.coverStrength(b, CS), cs = cs0 && { ...cs0, lineup: scale(b, cs0) };
         out.push({ id: `item:${it.id}`, label: ballName(b), sub: `${dr.layout}・RG ${fmt(dr.rg, 3)}・Diff ${fmt(dr.diff, 3)}`, mine: true,
-          ball: { body: dr.body }, surf: SURF_OF_COVER[b && b.coverType] || S.surf, left: dr.hand === "left" });
+          ball: { body: dr.body }, surf: RC.surfFor(b, cs, SURF_OF_COVER[b && b.coverType] || S.surf), cs, fit: RC.fitOf(cs, target), left: dr.hand === "left" });
       } catch (e) { console.error(e); }
     }
-    for (const t of RC.TYPICAL) out.push({ ...t, ball: { rg: t.rg, diff: t.diff, pinPap: t.pinPap }, left: handNow() === "left" });
+    const picks = items.length ? RC.pickCatalog(items, CS, target) : [];
+    for (const x of picks) {
+      const pinPap = x.b.coreType === "asymmetric" ? 4 : 4.5;
+      out.push({ id: `cat:${x.b.key}`, label: x.ja, sub: `${x.b.brand} ${x.b.name}・${x.b.cover}・${x.b.surface || ""}・RG ${fmt(x.sp.rgLow, 2)}・Diff ${fmt(x.sp.diff, 3)}`, catalog: true,
+        rg: x.sp.rgLow, diff: x.sp.diff, pinPap, ball: { rg: x.sp.rgLow, diff: x.sp.diff, pinPap },
+        surf: RC.surfFor(x.b, x.cs, SURF_OF_COVER[x.b.coverType] || 0.2), cs: x.cs, fit: x.fit, date: x.date, src: x.b.sourceUrl, left: handNow() === "left" });
+    }
+    if (!picks.length) for (const t of RC.TYPICAL) out.push({ ...t, ball: { rg: t.rg, diff: t.diff, pinPap: t.pinPap }, left: handNow() === "left" });
     return out;
   }
   /** Maker-catalog balls of the Japanese distributors closest to a typical strength (RG / differential at 15 lb). */
@@ -708,7 +728,9 @@
       if (my !== run.recToken) return;
       const more = await Promise.all(cands.map((c, i) => { const s0 = RC.summarize(rows[i]); return s0.best ? runRows(c, RC.refineAround(s0.best.laydown)) : []; }));
       if (my !== run.recToken) return;
-      run.rec.list = RC.rank(cands.map((c, i) => ({ ...c, ...RC.summarize([...rows[i], ...more[i]]) })));
+      // the simulation's score, weighted by how well the cover's strength (maker chart) suits the pattern
+      run.rec.target = recTarget();
+      run.rec.list = RC.rank(cands.map((c, i) => { const sm = RC.summarize([...rows[i], ...more[i]]); return { ...c, ...sm, sim: sm.score, score: RC.weigh(sm.score, c.fit) }; }));
     } catch (err2) {
       if (my !== run.recToken) return;
       if (err2.message !== "cancelled") console.error(err2);
@@ -728,7 +750,7 @@
     const noteHtml = note ? `<div class="recnote"><h3>資料：${esc(note.name)}の攻め方</h3><p>${esc(note.say)}</p>${note.pro ? `<p>${esc(note.pro)}</p>` : ""}${vs ? `<p class="vs">${esc(vs)}</p>` : ""}
       <p class="src"><a href="${esc(note.source.url)}" target="_blank" rel="noopener">${esc(note.source.label)}</a>・<a href="${esc(note.video)}" target="_blank" rel="noopener">解説動画（USBC）</a>　当時の長さ ${note.ft} ft</p></div>` : "";
     if (!R || (!R.busy && !R.list.length)) {
-      box.innerHTML = (R && !R.busy ? `<p class="note">このパターンでポケットに届くラインが見つかりませんでした。球速や回転数を見直してください。</p>` : `<p class="note">お客様のボール${arsenal().length ? `（${arsenal().length} 個）` : ""}と標準的な強さのボール 4 種類について、どこに立ってどこを狙うとストライク率が最も高いかを計算します。</p>`) + noteHtml;
+      box.innerHTML = (R && !R.busy ? `<p class="note">このパターンでポケットに届くラインが見つかりませんでした。球速や回転数を見直してください。</p>` : `<p class="note">お客様のボール${arsenal().length ? `（${arsenal().length} 個）` : ""}と、現行カタログからこのパターンに合うカバーの強さのボール（最大 6 個）について、どこに立ってどこを狙うとストライク率が最も高いかを計算します。</p>`) + noteHtml;
       return;
     }
     if (R.busy) { box.innerHTML = noteHtml; return; }
@@ -736,17 +758,19 @@
     const left = handNow() === "left", side = left ? "左" : "右";
     const row = (c, i) => {
       const b = c.best, tgt = angleToTarget(b.laydown, b.angle);
-      const near = c.mine ? [] : nearCatalog(c);
+      const near = c.mine || c.catalog ? [] : nearCatalog(c);
+      const cover = c.cs ? `<p class="rr-cov">強さ：${esc(csLabel(c.cs))}・パターンとの合い方 <b>${fmt(c.fit * 100, 0)}%</b></p>` : (c.mine || c.catalog ? `<p class="rr-cov">強さ：メーカーの強さ表がないため重み付けなし</p>` : "");
       return `<li class="recrow${i === 0 ? " top" : ""}">
         <div class="rr-h"><span class="rr-n">${i + 1}</span><span class="rr-name"><b>${esc(c.label)}</b><small>${esc(c.sub || "")}${c.mine ? "" : near.length ? `<br>近い市販品：${esc(near.join("、"))}` : ""}</small></span><span class="rr-p"><b>${fmt(b.p * 100, 0)}%</b><small>ストライク</small></span></div>
         <dl class="rr-line"><dt>スライド足</dt><dd>${RC.footBoard(b.laydown)} 枚目</dd><dt>リリース</dt><dd>${b.laydown} 枚目</dd><dt>スパット</dt><dd>${fmt(tgt, 1)} 枚目</dd><dt>ブレイク</dt><dd>${fmt(b.breakpoint.board, 1)} 枚目・${fmt(b.breakpoint.ft, 0)} ft</dd><dt>入射角</dt><dd>${fmt(b.entryAngle, 1)}°</dd><dt>許容範囲</dt><dd>リリース ${c.range[0]}〜${c.range[1]} 枚目</dd></dl>
-        <button type="button" class="btn" data-recuse="${i}">このボールとラインで見る</button></li>`;
+        ${cover}<button type="button" class="btn" data-recuse="${i}">このボールとラインで見る</button></li>`;
     };
     const why = RC.reasons(top, ctx, N);
     box.innerHTML = (stale ? `<p class="note warn">条件が変わりました。計算し直してください。</p>` : "")
-      + `<p class="note small">ストライク率と、ずれても崩れにくいか（許容範囲の広さ）で並べています。</p><ol class="reclist">${R.list.slice(0, 4).map(row).join("")}</ol>`
+      + `<p class="note small">${R.list.some((c) => c.catalog) ? `現行カタログ（2024 年以降発売・国内代理店の取扱い・メーカーの強さ表に載っているもの）から、このパターンに合う強さ（各メーカーの現行品のうち、いちばん弱いものを 0%・いちばん強いものを 100% として ${fmt(R.target * 100, 0)}% あたり）のボールを選んで計算しました。` : ""}ストライク率と、ずれても崩れにくいか（許容範囲）を計算し、メーカーの表での強さがパターンに合うほど高く（±10% まで）評価して並べています。</p><ol class="reclist">${R.list.slice(0, 4).map(row).join("")}</ol>`
       + `<div class="recwhy"><h3>1 位の理由</h3><ul>${why.map((w) => `<li>${esc(w.text)}${w.src ? ` <a href="${esc(w.src.url)}" target="_blank" rel="noopener">出典</a>` : ""}</li>`).join("")}</ul></div>`
       + noteHtml
+      + (R.list.some((c) => c.cs) ? `<p class="note small">カバーの強さの出典：<a href="${esc(window.COVER_STRENGTH.sources.storm.url)}" target="_blank" rel="noopener">Storm・Roto Grip のコア・カバー強さ表（ハイスポーツ掲載）</a>・<a href="${esc(window.COVER_STRENGTH.sources.g900.url)}" target="_blank" rel="noopener">900 Global の RB 番号</a>。Storm はカバーとコアの順位の平均、Roto Grip はカバーの順位（同じ種類の中）、900 Global は RB 番号で強さとします。各メーカーの中での順位で、メーカーをまたいだ比較ではありません。Hammer などは表が手に入らないため重み付けしていません。</p>` : "")
       + `<p class="note small">板の番号は${side}の溝から数えます。スライド足はリリースの約 5 枚内側の目安です（多くのボウラーはスライド足の 4〜8 枚外でボールを離します：Kegel）。ストライク率は物理シミュレーションの計算値で、学習した AI の予測ではありません。</p>`;
   }
   $("recGo").addEventListener("click", recommend);

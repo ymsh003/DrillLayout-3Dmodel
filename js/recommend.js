@@ -1,7 +1,9 @@
 /*
  * おすすめ: which ball on which line, worked backwards from the oil pattern.
  *
- * Not a trained AI model. For each candidate ball (the customer's drilled balls, and four typical ball strengths)
+ * Not a trained AI model. For each candidate ball (the customer's drilled balls, and balls of the current catalogs —
+ * reactive, released since 2024, sold by a Japanese distributor, closest in cover strength to what the pattern asks
+ * for on the maker's own cover chart; the four typical strengths when no catalog ball qualifies)
  * the trajectory physics (ball-motion.js) aims every laydown at the pocket and scores the expected strike rate with
  * the bowler's spread; the ball and line with the best rate (and the widest room for a miss) come first. Published
  * pattern reviews (js/data/pattern-notes.js) are shown next to it as references, never mixed into the numbers.
@@ -94,5 +96,118 @@
   /** Where the sliding foot goes: most bowlers release 4–8 boards outside of it (Kegel), so about 5 boards inside. */
   const footBoard = (laydown) => Math.min(39, Math.round(laydown + 5));
 
-  return { TYPICAL, COARSE, refineAround, summarize, rank, reasons, versusNote, noteFor, footBoard, lengthClass };
+  // ------------------------------------------------------------ current catalog balls and maker cover charts
+  const key = (t) => String(t || "").toUpperCase().replace(/[^A-Z0-9+]/g, "");
+  /** Longest chart name the cover name starts with (both without spaces, dashes or ™). */
+  function longestPrefix(list, cover) {
+    const c = key(cover); let best = -1, len = 0;
+    list.forEach((n, i) => { const k = key(n); if (k && c.startsWith(k) && k.length > len) { best = i; len = k.length; } });
+    return best;
+  }
+  const coreKey = (t) => { let k = key(t).replace(/\+/g, ""); for (let o; o !== k;) { o = k; k = k.replace(/(CORE|TECHNOLOGY|TECH|WEIGHTBLOCK|AI)$/, ""); } return k; };
+  /** The core's place on Storm's chart (same name once "Core", "A.I.", "Tech" are dropped), or null. */
+  function stormCore(core, CS) {
+    if (!core || !CS.stormCores) return null;
+    const want = coreKey((CS.coreAlias || {})[coreKey(core)] || core);
+    const i = CS.stormCores.findIndex((n) => coreKey(n) === want);
+    return i < 0 ? null : { s: 1 - i / (CS.stormCores.length - 1), rank: i + 1, of: CS.stormCores.length, name: CS.stormCores[i] };
+  }
+  const typeOf = (b) => { const c = String(b.cover || "").toLowerCase(); return /solid/.test(c) ? "solid" : /hybrid/.test(c) ? "hybrid" : /pearl/.test(c) ? "pearl" : b.coverType || ""; };
+  /**
+   * Where the ball's coverstock sits on its maker's chart: { s: 0 weakest … 1 strongest within the brand, rank, of,
+   * src } or null when the maker publishes no chart or the cover is not on it.
+   */
+  function coverStrength(b, CS) {
+    if (!b || !CS || !b.cover) return null;
+    const brand = b.brand;
+    if (brand === "Storm") {
+      const i = longestPrefix(CS.storm, b.cover); if (i < 0) return null;
+      const cov = 1 - i / (CS.storm.length - 1), core = stormCore(b.core, CS);
+      // Storm ranks cores on the same chart: the ball's strength is the mean of its cover's and its core's place
+      return { s: core ? (cov + core.s) / 2 : cov, cover: cov, rank: i + 1, of: CS.storm.length, name: CS.storm[i], src: "storm", core };
+    }
+    if (brand === "Roto Grip") {
+      const t = typeOf(b), list = CS.roto[t]; if (!list) return null;
+      const i = longestPrefix(list, b.cover); if (i < 0) return null;
+      return { s: 1 - i / (list.length - 1), rank: i + 1, of: list.length, name: `${list[i]} ${({ solid: "Solid", hybrid: "Hybrid", pearl: "Pearl" })[t]}`, src: "roto", type: t };
+    }
+    if (brand === "900 Global") {
+      const m = String(b.cover).match(/(?:^|RB\s*|Reserve Blend\s*)(\d{2})(?=[\s_]|$)/i), rb = m ? +m[1] : NaN;
+      if (!(rb >= CS.g900.min && rb <= CS.g900.max)) return null;
+      return { s: (rb - CS.g900.min) / (CS.g900.max - CS.g900.min), rank: null, of: null, name: `RB${rb}`, src: "g900" };
+    }
+    return null;
+  }
+  /** Polished, gloss or compound finishes read the lane later than a sanded one (Storm / Hammer finish names). */
+  const shiny = (surface) => /polish|gloss|power edge|compound|shine/i.test(String(surface || ""));
+  /**
+   * Friction on the dry lane for the simulation: from the cover's place on its maker's chart, a little lower for a
+   * shiny finish; covers with no chart keep the cover-type value (`fallback`).
+   */
+  function surfFor(b, cs, fallback) {
+    if (!cs) return fallback;
+    const ure = /urethane/i.test(b.cover || "") || b.coverType === "urethane";
+    const c = cs.cover != null ? cs.cover : cs.s;   // friction is the cover's; the core does not change it
+    const base = ure ? 0.13 + 0.03 * c : 0.15 + 0.09 * c;
+    return +(base - (shiny(b.surface) ? 0.02 : 0)).toFixed(3);
+  }
+  /**
+   * How strong a cover the pattern asks for, 0 … 1: more oil asks for more (Kegel, "Length vs. Volume": volume decides
+   * how much friction is left), a long pattern a little more, a short one a little less.
+   */
+  function targetStrength(ctx) {
+    const ml = ctx && ctx.ml, d = ctx && ctx.distance;
+    let t = ml > 0 ? (ml - 18) / 12 : 0.5;
+    if (d >= 43) t += 0.1; else if (d <= 35) t -= 0.1;
+    return Math.max(0, Math.min(1, t));
+  }
+  /** 1 = the ball's place (0 … 1, `lineup` when scaled to its brand's current balls) is exactly what the pattern asks for. */
+  const fitOf = (cs, target) => (cs ? 1 - Math.abs((cs.lineup != null ? cs.lineup : cs.s) - target) : null);
+  /** Release date "11/28/25", "May 16, 2024" or "2024-05-16" → "2024-05-16" (or ""). */
+  function isoDate(t) {
+    const s = String(t || "").trim(); let m;
+    if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/))) { const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return `${y}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`; }
+    if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return m[0];
+    const d = Date.parse(s); return isNaN(d) ? "" : new Date(d).toISOString().slice(0, 10);
+  }
+  /**
+   * Catalog balls to simulate: reactive, released since `since`, sold by a Japanese distributor, with a place on their
+   * maker's cover chart; closest to the strength the pattern asks for first, one colour of a model, at most `n`.
+   * items: [{ b (catalog ball), sp (spec at 15 lb), ja }].
+   */
+  const eligible = (items, CS, since) => items.map((x) => ({ ...x, cs: coverStrength(x.b, CS), date: isoDate(x.b.releaseDate) }))
+    .filter((x) => x.cs && x.ja && x.date >= since && !/poly|plastic|clear/i.test(x.b.cover || ""));
+  /**
+   * The makers' scales differ (Storm: cover and core; Roto Grip and 900 Global: cover only), so each brand's strengths
+   * are spread over 0 … 1 across its own current balls: 1 = the strongest current ball of that brand, 0 = the weakest.
+   * Returns (ball, cs) → that place, or the raw place for a brand without current balls.
+   */
+  function brandScale(items, CS, { since = "2024-01-01" } = {}) {
+    const span = {};
+    for (const x of eligible(items, CS, since)) { const r = span[x.b.brand] || (span[x.b.brand] = [1, 0]); r[0] = Math.min(r[0], x.cs.s); r[1] = Math.max(r[1], x.cs.s); }
+    return (b, cs) => { const r = cs && span[b.brand]; return !cs ? null : r && r[1] > r[0] ? Math.max(0, Math.min(1, (cs.s - r[0]) / (r[1] - r[0]))) : cs.s; };
+  }
+  function pickCatalog(items, CS, target, { since = "2024-01-01", n = 6 } = {}) {
+    const seen = new Map(), scale = brandScale(items, CS, { since });
+    return eligible(items, CS, since)
+      .map((x) => { const cs = { ...x.cs, lineup: scale(x.b, x.cs) }; return { ...x, cs, fit: 1 - Math.abs(cs.lineup - target) }; })
+      .sort((a, c) => c.fit - a.fit || c.date.localeCompare(a.date))
+      .filter((x) => {
+        // one of each model (colours and same-spec variants count once), at most three of one brand
+        const model = `${x.b.brand}|${String(x.b.name).split(/\s*[-–]\s*/)[0].replace(/\s+(B\/C\/P|BLACK|WHITE|BLUE|RED|PINK|PURPLE|TEAL|GOLD|KIWI)\b.*$/i, "").toUpperCase()}`;
+        const spec = `${x.b.brand}|${key(x.b.cover)}|${x.sp && x.sp.rgLow}|${x.sp && x.sp.diff}`;
+        const brand = `#${x.b.brand}`, nb = seen.get(brand) || 0;
+        if (seen.has(model) || seen.has(spec) || nb >= 3) return false;
+        seen.set(model, 1); seen.set(spec, 1); seen.set(brand, nb + 1); return true;
+      })
+      .slice(0, n);
+  }
+  /**
+   * The value the list is ordered by: the simulation's score, weighted by how well the cover's strength (maker chart)
+   * suits the pattern — ×0.9 for the worst fit up to ×1.1 for an exact one; balls with no chart are left as computed.
+   */
+  const weigh = (score, fit) => (fit == null ? score : score * (0.9 + 0.2 * fit));
+
+  return { TYPICAL, COARSE, refineAround, summarize, rank, reasons, versusNote, noteFor, footBoard, lengthClass,
+    coverStrength, surfFor, targetStrength, fitOf, isoDate, pickCatalog, brandScale, weigh };
 });

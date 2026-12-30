@@ -625,3 +625,5 @@ body[data-ws="login"] #appbar { display: none; }
   .ad-row label:not(.btn):not(.sw) { flex: 1 1 100%; }
   .ad-row input, .ad-row select { width: 100%; }
 }
+.rr-cov { margin: 6px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.rr-cov b { color: var(--text); }
