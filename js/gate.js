@@ -4,6 +4,8 @@
  * except #admin: the admin page is its own sign-in path (masters only) and asks a signed-in master for the password
  * again before it opens (admin mode, js/auth.js). Elements marked data-perm="<permission>" are shown only to those who
  * hold it.
+ * Service mode (js/service.js): the same screens with accounts on the server — sign-in by shop ID, name and password,
+ * a new shop can register when the operator allows it, and the shop's data is loaded on sign-in (LabSync).
  */
 (() => {
   "use strict";
@@ -13,7 +15,9 @@
   const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
   const usable = (s) => { try { const k = "__t"; s.setItem(k, "1"); s.removeItem(k); return s; } catch (e) { return null; } };
   const secure = !!(window.crypto && window.crypto.subtle);
-  const auth = A.createLocal({
+  const SV = window.LabService, SERVICE = !!(SV && SV.on), SYNC = window.LabSync;
+  const firstWs = location.hash.slice(1);   // the shell may send it to #login before the server answers
+  const auth = SERVICE ? SV.createAuth() : A.createLocal({
     storage: usable(window.localStorage) || mem(),
     session: usable(window.sessionStorage) || mem(),
     subtle: secure ? window.crypto.subtle : null,
@@ -31,13 +35,15 @@
     listeners.forEach((f) => { try { f(user); } catch (e) { console.error(e); } });
   }
   const startWs = () => { let s = "home"; try { s = localStorage.getItem("lab.start") || "home"; } catch (e) { /* ignore */ } if (s !== "last") return "home"; let w = "home"; try { w = localStorage.getItem("lab.ws") || "home"; } catch (e) { /* ignore */ } return w; };
-  function enter(u) {
+  function enter(u, ws) {
     user = u; lastInput = Date.now(); changed();
     $("lgPw").value = ""; $("suPw").value = ""; $("suPw2").value = "";
-    if (window.LabShell) window.LabShell.go(startWs());
+    if (SERVICE) SYNC.start();
+    if (window.LabShell) window.LabShell.go(ws || startWs());
   }
   function signOut(msg) {
     auth.signOut(); user = null;
+    if (SERVICE) SYNC.stop();
     if (window.ProShop) window.ProShop.selectCustomer(null);   // the next person does not see the last customer
     const m = $("menu"); if (m && m.open) m.close();
     changed(); renderLogin();
@@ -46,8 +52,21 @@
   }
 
   // ---------------------------------------------------------------- sign-in screen
-  let pick = null;
+  let pick = null, signupOpen = false;
+  function renderLoginService() {
+    const cfg = auth.config(), canSignup = cfg.signup !== "closed";
+    if (!canSignup) signupOpen = false;
+    document.querySelectorAll("#wsLogin .svc").forEach((el) => { el.hidden = false; });
+    $("lgShop").hidden = true; $("lgUsersF").hidden = true; $("lgPwL").hidden = false; $("lgGo").disabled = false;
+    $("lgSetup").hidden = !signupOpen; $("lgForm").hidden = signupOpen; $("lgAdmin").hidden = signupOpen;
+    $("lgSignup").hidden = !canSignup; $("suSignupL").hidden = cfg.signup !== "code";
+    $("lgH").textContent = signupOpen ? "新しい店舗を登録" : "サインイン";
+    document.querySelector("#lgSetup h2").textContent = "店舗と最初の管理者を登録します";
+    document.querySelector("#lgSetup .lg-note").textContent = "店舗 ID はサインインのたびに使います。管理者はスタッフのアカウントを作り、お客様の削除やデータの書き出しができます。";
+    if (!$("lgCode").value) $("lgCode").value = auth.lastShopCode();
+  }
   function renderLogin() {
+    if (SERVICE) { renderLoginService(); return; }
     const shop = auth.shop.name;
     $("lgShop").textContent = shop || "";
     $("lgShop").hidden = !shop;
@@ -67,19 +86,24 @@
     pick = e.target.value; $("lgMsg").textContent = ""; $("lgPwL").hidden = false; $("lgGo").disabled = false; $("lgPw").focus();
   });
   $("lgForm").addEventListener("submit", async (e) => {
-    e.preventDefault(); if (!pick) return;
+    e.preventDefault(); if (!SERVICE && !pick) return;
     $("lgGo").disabled = true; $("lgMsg").textContent = "";
-    try { enter(await auth.signIn(pick, $("lgPw").value)); }
+    try { enter(SERVICE ? await auth.signIn($("lgCode").value, $("lgName").value, $("lgPw").value) : await auth.signIn(pick, $("lgPw").value)); }
     catch (err) { $("lgMsg").textContent = err.message; $("lgPw").select(); }
-    finally { $("lgGo").disabled = !pick; }
+    finally { $("lgGo").disabled = !SERVICE && !pick; }
   });
   $("lgSetup").addEventListener("submit", async (e) => {
     e.preventDefault();
     const msg = $("suMsg"); msg.textContent = "";
     if ($("suPw").value !== $("suPw2").value) { msg.textContent = "確認のパスワードが一致しません"; return; }
-    try { enter(await auth.setup({ shopName: $("suShop").value, name: $("suName").value, password: $("suPw").value })); }
+    try {
+      if (SERVICE) { enter(await auth.signup({ shopCode: $("suCode").value, shopName: $("suShop").value, name: $("suName").value, password: $("suPw").value, signupCode: $("suSignup").value })); signupOpen = false; }
+      else enter(await auth.setup({ shopName: $("suShop").value, name: $("suName").value, password: $("suPw").value }));
+    }
     catch (err) { msg.textContent = err.message; }
   });
+  $("lgSignup").addEventListener("click", (e) => { e.preventDefault(); signupOpen = true; renderLogin(); $("suCode").focus(); });
+  $("suBack").addEventListener("click", (e) => { e.preventDefault(); signupOpen = false; renderLogin(); $("lgCode").focus(); });
 
   // ---------------------------------------------------------------- idle sign-out (the shop's setting, 30 min by default)
   let lastInput = Date.now(), lastTouch = 0;
@@ -151,7 +175,16 @@
       : me ? `${user.name} さん、管理者ページに入るためにパスワードをもう一度入れてください。このページで ${A.ELEV_MS / 60000} 分操作がないと、もう一度聞きます。`
       : user ? `このページは管理者だけが使えます。いまは ${user.name}（${A.ROLES[user.role]}）でサインインしています。管理者でサインインすると、そのアカウントに切り替わります。`
       : "アカウントの管理、店舗の設定、データの書き出し・読み込み、操作の記録は、管理者のアカウントでここから行います。";
-    $("adGateUsersF").hidden = me || setup;
+    $("adGateUsersF").hidden = me || setup || SERVICE;
+    $("adGateSvc").hidden = me || !SERVICE;
+    if (SERVICE && !me) {
+      if (!$("adGateCode").value) $("adGateCode").value = auth.shop.code || auth.lastShopCode();
+      $("adGatePwL").hidden = false; $("adGateGo").hidden = false; $("adGateGo").disabled = false;
+      $("adGateMsg").textContent = msg || "";
+      $("adGateLinks").innerHTML = user ? '<a href="#home">‹ ホームへ戻る</a>' : '<a href="#login">‹ スタッフのサインインへ</a>';
+      $("adGatePw").value = "";
+      return;
+    }
     if (!me) {
       if (adPick && !masters.some((u) => u.id === adPick)) adPick = null;
       if (!adPick && masters.length === 1) adPick = masters[0].id;
@@ -169,17 +202,20 @@
   $("adGateForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const me = !!user && user.role === "master", pw = $("adGatePw").value;
-    if (!me && !adPick) return;
+    if (!me && !adPick && !SERVICE) return;
     $("adGateGo").disabled = true; $("adGateMsg").textContent = "";
     try {
       if (me) await auth.elevate(pw);
       else {
         const switching = !!user;
-        user = await auth.signIn(adPick, pw, { admin: true }); lastInput = Date.now();
+        if (switching && SERVICE) { auth.signOut(); SYNC.stop(); }
+        user = SERVICE ? await auth.signIn($("adGateCode").value, $("adGateName").value, pw, { admin: true }) : await auth.signIn(adPick, pw, { admin: true });
+        lastInput = Date.now();
         if (switching && window.ProShop) window.ProShop.selectCustomer(null);   // the last person's customer is not carried over
         changed();
+        if (SERVICE) SYNC.start();
       }
-      renderAdmin(); const t = document.querySelector("#adTabs [aria-pressed=true]"); if (t) t.focus();
+      await renderAdmin(); const t = document.querySelector("#adTabs [aria-pressed=true]"); if (t) t.focus();
     } catch (err) { $("adGateMsg").textContent = err.message; $("adGatePw").select(); }
     finally { $("adGateGo").disabled = false; }
   });
@@ -193,14 +229,16 @@
     document.querySelectorAll("#adTabs [data-adtab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.adtab === adTab)));
     document.querySelectorAll("#adBody [data-adpane]").forEach((p) => { p.hidden = p.dataset.adpane !== adTab; });
   }
-  function renderAdmin(msg) {
+  async function renderAdmin(msg) {
     const el = auth.elevated();
     wasElevated = el;
     $("adGate").hidden = el; $("adBody").hidden = !el; $("adMode").hidden = !el;
     $("adShopLbl").textContent = auth.shop.name || "";
     if (!el) { renderGate(msg); return; }
     $("adWho").innerHTML = `<b>${esc(user.name)}</b>（管理者）`; tick(); showTab();
-    const us = auth.users();
+    let us = auth.users(), log = [];
+    try { if (SERVICE) us = await auth.loadUsers(); log = await auth.log(); }
+    catch (err) { if (!auth.elevated()) { renderAdmin(err.message); return; } adMsg("adMsg", err.message, false); }
     $("adUsers").innerHTML = `<thead><tr><th scope="col">名前</th><th scope="col">権限</th><th scope="col">最後のサインイン</th><th scope="col"><span class="sr">操作</span></th></tr></thead><tbody>${us.map((u) => `
       <tr data-uid="${esc(u.id)}"${u.disabled ? ' class="off"' : ""}>
         <th scope="row">${esc(u.name)}${u.id === user.id ? " <small>（自分）</small>" : ""}${u.disabled ? " <small>（停止中）</small>" : ""}</th>
@@ -210,13 +248,13 @@
       </tr>`).join("")}</tbody>`;
     $("adPerms").innerHTML = Object.values(A.MASTER_ONLY).map((t) => `<li>${esc(t)}</li>`).join("");
     $("adShopName").value = auth.shop.name || ""; $("adIdle").value = auth.shop.idleMin || 30;
-    $("adLog").innerHTML = `<thead><tr><th scope="col">日時</th><th scope="col">だれが</th><th scope="col">内容</th></tr></thead><tbody>${auth.log().slice(0, 100).map((l) => `<tr><td>${fmt(l.at)}</td><td>${esc(l.by)}</td><td>${esc(l.action)}${l.detail ? `：${esc(l.detail)}` : ""}</td></tr>`).join("")}</tbody>`;
+    $("adLog").innerHTML = `<thead><tr><th scope="col">日時</th><th scope="col">だれが</th><th scope="col">内容</th></tr></thead><tbody>${log.slice(0, 100).map((l) => `<tr><td>${fmt(l.at)}</td><td>${esc(l.by)}</td><td>${esc(l.action)}${l.detail ? `：${esc(l.detail)}` : ""}</td></tr>`).join("")}</tbody>`;
   }
   const adMsg = (id, t, ok = true) => { $(id).textContent = t; $(id).className = "msg " + (ok ? "ok" : "err"); };
-  $("adUsers").addEventListener("change", (e) => {
+  $("adUsers").addEventListener("change", async (e) => {
     const s = e.target.closest("[data-act=role]"); if (!s) return;
     const id = s.closest("tr").dataset.uid;
-    try { auth.setRole(id, s.value); user = auth.current(); adMsg("adMsg", "権限を変えました"); changed(); if (!A.can(user, "users.manage")) { auth.leaveAdmin(); window.LabShell.go("home"); return; } }
+    try { await auth.setRole(id, s.value); user = auth.current(); adMsg("adMsg", "権限を変えました"); changed(); if (!A.can(user, "users.manage")) { auth.leaveAdmin(); window.LabShell.go("home"); return; } }
     catch (err) { adMsg("adMsg", err.message, false); }
     renderAdmin();
   });
@@ -224,8 +262,8 @@
     const b = e.target.closest("[data-act]"); if (!b || b.tagName === "SELECT") return;
     const tr = b.closest("tr"), id = tr.dataset.uid, u = auth.users().find((x) => x.id === id);
     try {
-      if (b.dataset.act === "off") { auth.setDisabled(id, !u.disabled); adMsg("adMsg", u.disabled ? `${u.name} を再開しました` : `${u.name} を停止しました`); renderAdmin(); }
-      if (b.dataset.act === "del") twice(b, "del" + id, "もう一度押すと削除", () => { try { auth.removeUser(id); adMsg("adMsg", `${u.name} を削除しました`); } catch (err) { adMsg("adMsg", err.message, false); } renderAdmin(); });
+      if (b.dataset.act === "off") { await auth.setDisabled(id, !u.disabled); adMsg("adMsg", u.disabled ? `${u.name} を再開しました` : `${u.name} を停止しました`); renderAdmin(); }
+      if (b.dataset.act === "del") twice(b, "del" + id, "もう一度押すと削除", async () => { try { await auth.removeUser(id); adMsg("adMsg", `${u.name} を削除しました`); } catch (err) { adMsg("adMsg", err.message, false); } renderAdmin(); });
       if (b.dataset.act === "pw") {
         const cell = b.closest(".acts");
         if (cell.querySelector("form")) return;
@@ -241,14 +279,34 @@
     try { const u = await auth.addUser({ name: $("adName").value, role: $("adRole").value, password: $("adPw").value }); adMsg("adMsg", `${u.name}（${A.ROLES[u.role]}）を追加しました`); $("adName").value = ""; $("adPw").value = ""; renderAdmin(); }
     catch (err) { adMsg("adMsg", err.message, false); }
   });
-  $("adShop").addEventListener("submit", (e) => {
+  $("adShop").addEventListener("submit", async (e) => {
     e.preventDefault();
-    try { auth.setShop({ name: $("adShopName").value, idleMin: $("adIdle").value }); adMsg("adShopMsg", "保存しました"); renderAdmin(); renderMenu(); }
+    try { await auth.setShop({ name: $("adShopName").value, idleMin: $("adIdle").value }); adMsg("adShopMsg", "保存しました"); renderAdmin(); renderMenu(); }
     catch (err) { adMsg("adShopMsg", err.message, false); }
   });
-  $("adExport").addEventListener("click", () => { try { window.ProShop.exportData(); auth.record("全データを書き出し"); renderAdmin(); } catch (err) { adMsg("adDataMsg", err.message, false); } });
+  $("adExport").addEventListener("click", async () => {
+    try {
+      if (SERVICE) {   // the server's copy (all of the shop's data), recorded there
+        const data = await auth.exportData(), a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+        a.download = `bowling-lab-${auth.shop.code}-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        toast("書き出しました（個人情報を含むので取り扱いに注意）");
+      } else { window.ProShop.exportData(); auth.record("全データを書き出し"); }
+      renderAdmin();
+    } catch (err) { adMsg("adDataMsg", err.message, false); }
+  });
   $("adImp").addEventListener("change", async (e) => {
     const f = e.target.files[0]; if (!f) return;
+    if (SERVICE) {
+      try {
+        let data; try { data = JSON.parse(await f.text()); } catch (err) { throw new Error("読み込めませんでした（JSON の形式を確認してください）"); }
+        const r = await auth.importData(data, $("adImpReplace").checked);
+        await SYNC.reload();
+        adMsg("adDataMsg", `読み込みました：お客様 ${r.customers}・ボール ${r.balls}・アーセナル ${r.arsenal}・パターン ${r.patterns}`); renderAdmin();
+      } catch (err) { adMsg("adDataMsg", err.message, false); }
+      e.target.value = ""; return;
+    }
     try { const r = await window.ProShop.importData(f, $("adImpReplace").checked); auth.record($("adImpReplace").checked ? "データを読み込んで入れ替え" : "データを読み込み", `お客様 ${r.customers}`); adMsg("adDataMsg", `読み込みました：お客様 ${r.customers}・ボール ${r.balls}・アーセナル ${r.arsenal}`); renderAdmin(); }
     catch (err) { adMsg("adDataMsg", err.message || "読み込めませんでした（JSON の形式を確認してください）", false); }
     e.target.value = "";
@@ -270,4 +328,25 @@
   };
   renderLogin();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", changed, { once: true }); else changed();
+
+  // ---------------------------------------------------------------- service mode: the session is on the server
+  if (SERVICE) {
+    document.documentElement.classList.add("booting");   // no flash of the sign-in screen while the server answers
+    const ready = () => document.documentElement.classList.remove("booting");
+    setTimeout(ready, 4000);
+    SV.onUnauthorized(() => { if (user) signOut("サインインの期限が切れました。もう一度サインインしてください"); });
+    SYNC.onState((st) => {
+      const el = $("abSync"); if (!el) return;
+      el.hidden = st === "idle"; el.dataset.s = st;
+      el.textContent = { pending: "保存待ち", saving: "保存中…", saved: "保存済み", offline: "未保存・再接続中" }[st] || "";
+    });
+    const boot = async () => {
+      const u = await auth.boot();
+      renderLogin();
+      if (u) enter(u, firstWs && firstWs !== "login" ? firstWs : startWs());
+      else if (firstWs === "admin" && window.LabShell) window.LabShell.go("admin");
+      ready();
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true }); else setTimeout(boot, 0);
+  }
 })();

@@ -329,6 +329,21 @@
       },
 
 
+      // ======================================================= service (js/service.js)
+      /** The whole data from the server (sign-in) or nothing (sign-out); no permission check: it is not a user's edit. */
+      load(next) { db = next ? migrate(next) : emptyDb(); commit(); },
+      /** Changes made on other devices: [{ kind: customers | balls | arsenal, id, data | null }]. */
+      applyRemote(changes) {
+        for (const c of changes) {
+          const list = db[c.kind]; if (!list) continue;
+          const i = list.findIndex(x => x.id === c.id);
+          if (c.data == null) { if (i >= 0) list.splice(i, 1); continue; }
+          const rec = migrate({ version: VERSION, customers: [], balls: [], arsenal: [], [c.kind]: [c.data] })[c.kind][0];
+          if (i >= 0) list[i] = rec; else list.push(rec);
+        }
+        commit();
+      },
+
       // ======================================================= backup
       exportJson() { guard("data.export"); return JSON.stringify({ app: "DrillLayout3D", exportedAt: nowIso(), ...db }, null, 2); },
       importJson(text, mode = "merge") {

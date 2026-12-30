@@ -1,0 +1,64 @@
+/*
+ * Storage of the service: one SQLite file (node:sqlite, WAL), every row tagged with its shop.
+ *
+ *   shops     a pro shop (tenant): its sign-in ID (code), name, idle time, whether it is stopped
+ *   users     accounts of a shop: name (unique in the shop), role master / general, PBKDF2 hash, lock state
+ *   sessions  signed-in browsers: only the SHA-256 of the cookie token is kept; last input; admin mode start
+ *   records   the shop's data as documents: kind (customers / balls / arsenal / patterns), id, JSON, revision,
+ *             the shop's change sequence number (for the other devices to catch up), deleted flag (tombstone)
+ *   audit     who did what, per shop
+ */
+"use strict";
+const { DatabaseSync } = require("node:sqlite");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const SCHEMA = `
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+PRAGMA busy_timeout = 5000;
+CREATE TABLE IF NOT EXISTS shops (
+  id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, idle_min INTEGER NOT NULL DEFAULT 30,
+  disabled INTEGER NOT NULL DEFAULT 0, seq INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY, shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE, name TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('master','general')), salt TEXT NOT NULL, hash TEXT NOT NULL, iter INTEGER NOT NULL,
+  disabled INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, lock_until INTEGER NOT NULL DEFAULT 0,
+  last_login TEXT, created TEXT NOT NULL, UNIQUE (shop_id, name));
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, shop_id TEXT NOT NULL,
+  created INTEGER NOT NULL, last_seen INTEGER NOT NULL, elevated_at INTEGER);
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id);
+CREATE TABLE IF NOT EXISTS records (
+  shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE, kind TEXT NOT NULL, id TEXT NOT NULL, data TEXT,
+  rev INTEGER NOT NULL, seq INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL, updated_by TEXT,
+  PRIMARY KEY (shop_id, kind, id));
+CREATE INDEX IF NOT EXISTS records_seq ON records (shop_id, seq);
+CREATE TABLE IF NOT EXISTS audit (
+  n INTEGER PRIMARY KEY AUTOINCREMENT, shop_id TEXT NOT NULL, at TEXT NOT NULL, by_name TEXT, action TEXT NOT NULL,
+  detail TEXT, ip TEXT);
+CREATE INDEX IF NOT EXISTS audit_shop ON audit (shop_id, n);
+`;
+
+function open(file) {
+  if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
+  const db = new DatabaseSync(file);
+  db.exec(SCHEMA);
+  const q = new Map();
+  /** Prepared statement, cached. */
+  const st = (sql) => { let s = q.get(sql); if (!s) { s = db.prepare(sql); q.set(sql, s); } return s; };
+  /** Runs fn in one write transaction (BEGIN IMMEDIATE: one writer at a time, no lost updates). */
+  function tx(fn) {
+    db.exec("BEGIN IMMEDIATE");
+    try { const r = fn(); db.exec("COMMIT"); return r; } catch (e) { db.exec("ROLLBACK"); throw e; }
+  }
+  /** A consistent copy of the whole database (VACUUM INTO), for backups. */
+  function backupTo(dest) {
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    if (fs.existsSync(dest)) fs.unlinkSync(dest);
+    db.exec(`VACUUM INTO '${dest.replace(/'/g, "''")}'`);
+  }
+  return { db, st, tx, backupTo, close: () => db.close() };
+}
+
+module.exports = { open, SCHEMA };

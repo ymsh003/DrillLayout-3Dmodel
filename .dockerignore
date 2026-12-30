@@ -1,0 +1,10 @@
+.git
+data
+node_modules
+reports
+research_notes
+tests
+tools
+docs
+*.png
+*.md

@@ -763,7 +763,7 @@ body[data-ws="admin"] #appbar { display: none; }
 .ad-gate .lg-card { width: min(440px, 100%); }
 .ad-gate .lg-card h2:focus { outline: none; }
 .ad-gate .btn.wide { width: 100%; min-height: 52px; font-size: 16px; font-weight: 600; }
-.ad-gate .lg-note a, .lg-admin a { color: var(--brand); }
+.ad-gate .lg-note a, .lg-admin a, #lgSetup .lg-note a { color: var(--brand); }
 .lg-admin { margin: 14px 0 0; text-align: right; font-size: 14px; }
 .ad-tabs { flex-wrap: wrap; justify-self: start; }
 .ad-tabs button { min-height: 44px; }
@@ -776,3 +776,11 @@ body[data-ws="admin"] #appbar { display: none; }
   .ad-tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
   .ad-tabs button { flex: none; }
 }
+/* service mode (js/service.js) */
+.lg-fields { display: flex; flex-direction: column; gap: 12px; }
+.lg-admin { display: flex; justify-content: space-between; gap: 12px; }
+.lg-admin a:only-child, .lg-admin a[hidden] + a { margin-left: auto; }
+.ab-sync { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.ab-sync[data-s="offline"] { color: var(--warn, #f2b84b); font-weight: 600; }
+html.booting body > * { visibility: hidden; }
+@media (max-width: 760px) { .ab-sync { font-size: 11px; } }

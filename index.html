@@ -26,6 +26,7 @@
       <button type="button" class="ctxchip" data-ws="drill" id="ctxCustomer"></button>
       <button type="button" class="ctxchip" data-ws="lane" id="ctxPattern"><canvas id="ctxThumb" aria-hidden="true"></canvas><span></span></button>
     </div>
+    <span class="ab-sync" id="abSync" role="status" hidden></span>
     <button type="button" class="ab-user" id="abUser" aria-haspopup="dialog" title="アカウント"></button>
     <button type="button" class="ab-menu" id="btnMenu" aria-haspopup="dialog" aria-label="設定" title="設定"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
@@ -78,21 +79,26 @@
     <form id="lgSetup" class="lg-card" novalidate hidden>
       <h2>最初に管理者を登録します</h2>
       <p class="lg-note">この端末で最初のアカウントです。管理者はスタッフのアカウントを作り、お客様の削除やデータの書き出しができます。</p>
+      <label class="svc" hidden>店舗 ID（サインインで使います。半角英小文字・数字・ハイフン 3〜32 文字）<input id="suCode" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url" placeholder="例：aoi-bowl"></label>
       <label>店名<input id="suShop" autocomplete="organization" placeholder="例：〇〇ボウル プロショップ"></label>
       <label>管理者の名前<input id="suName" autocomplete="name" required></label>
       <label>パスワード（8 文字以上）<input id="suPw" type="password" autocomplete="new-password" minlength="8" required></label>
       <label>パスワード（確認）<input id="suPw2" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label class="svc" id="suSignupL" hidden>登録コード（運営者から受け取ったもの）<input id="suSignup" autocomplete="off"></label>
       <button type="submit" class="btn primary wide">登録してはじめる</button>
       <p class="lg-msg" id="suMsg" role="alert"></p>
+      <p class="lg-note svc" hidden><a href="#login" id="suBack">‹ サインインへ戻る</a></p>
     </form>
     <form id="lgForm" class="lg-card" novalidate hidden>
-      <fieldset class="lg-users"><legend>だれが使いますか</legend><div id="lgUsers" class="lg-ulist"></div></fieldset>
+      <fieldset class="lg-users" id="lgUsersF"><legend>だれが使いますか</legend><div id="lgUsers" class="lg-ulist"></div></fieldset>
+      <label class="svc" hidden>店舗 ID<input id="lgCode" autocomplete="organization" autocapitalize="none" spellcheck="false"></label>
+      <label class="svc" hidden>名前<input id="lgName" autocomplete="username"></label>
       <label id="lgPwL" hidden>パスワード<input id="lgPw" type="password" autocomplete="current-password"></label>
       <button type="submit" class="btn primary wide" id="lgGo" disabled>サインイン</button>
       <p class="lg-msg" id="lgMsg" role="alert"></p>
       <p class="lg-note">パスワードを忘れたときは、管理者に再設定してもらってください。</p>
     </form>
-    <p class="lg-admin" id="lgAdmin" hidden><a href="#admin">管理者ページ ›</a></p>
+    <p class="lg-admin" id="lgAdmin" hidden><a href="#login" class="svc" id="lgSignup" hidden>新しい店舗を登録</a><a href="#admin">管理者ページ ›</a></p>
   </div>
 </section>
 
@@ -110,6 +116,10 @@
       <h2 id="adGateH" tabindex="-1">管理者サインイン</h2>
       <p class="lg-note" id="adGateNote"></p>
       <fieldset class="lg-users" id="adGateUsersF"><legend>管理者</legend><div id="adGateUsers" class="lg-ulist"></div></fieldset>
+      <div class="lg-fields" id="adGateSvc" hidden>
+        <label>店舗 ID<input id="adGateCode" autocomplete="organization" autocapitalize="none" spellcheck="false"></label>
+        <label>管理者の名前<input id="adGateName" autocomplete="username"></label>
+      </div>
       <label id="adGatePwL">パスワード<input id="adGatePw" type="password" autocomplete="current-password"></label>
       <button type="submit" class="btn primary wide" id="adGateGo">管理者ページに入る</button>
       <p class="lg-msg" id="adGateMsg" role="alert"></p>
@@ -582,6 +592,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
 <script src="js/sheet-ui.js"></script>
 <script src="js/furigana.js"></script>
 <script src="js/auth.js"></script>
+<script src="js/service.js"></script>
 <script src="js/gate.js"></script>
 <script src="js/manager.js"></script>
 <script src="kegel-patterns.js"></script>

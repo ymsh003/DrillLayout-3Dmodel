@@ -1115,6 +1115,12 @@ const store = {
   kind: "local", db: null, base: null, items: [],
   key: "oilpattern3d.saved.v1",
   async init() {
+    if (window.LabSync && window.LabSync.on) {   // service mode: the shop's saved patterns, on the server (js/service.js)
+      this.kind = "service";
+      const sync = () => { this.items = window.LabSync.patterns.list().sort((a, b) => String(b.saved).localeCompare(String(a.saved))); this.render(); };
+      window.LabSync.patterns.onChange(sync); sync();
+      return;
+    }
     this.items = this.readLocal(); this.render();
     if (!window.claude || !window.claude.use) return;
     try {
@@ -1128,6 +1134,12 @@ const store = {
   readLocal() { try { return JSON.parse(localStorage.getItem(this.key) || "[]"); } catch (e) { return []; } },
   writeLocal() { try { localStorage.setItem(this.key, JSON.stringify(this.items)); return true; } catch (e) { return false; } },
   docId: (name) => encodeURIComponent(name).replace(/[%.]/g, "_").slice(0, 120) || "pattern",
+  /** Record id on the service: the name, kept to the characters ids may have. */
+  serviceId(name) {
+    const bytes = new TextEncoder().encode(String(name));
+    let h = 0x811c9dc5; for (const b of bytes) h = Math.imul(h ^ b, 0x01000193) >>> 0;   // FNV-1a, so long names that share a beginning differ
+    return `p_${Array.from(bytes.slice(0, 28), (b) => b.toString(16).padStart(2, "0")).join("")}_${h.toString(16)}`;
+  },
   async reload() {
     if (this.kind !== "db") return;
     const snap = await Promise.race([this.db.collection(this.base).get(),
@@ -1139,12 +1151,14 @@ const store = {
     const rec = { name: p.name, distance: p.distance, reverseBrushDrop: p.reverseBrushDrop ?? p.distance, machine: p.machine || "kegel",
       loads: p.loads.map((l) => ({ dir: l.dir, b0: l.b0, b1: l.b1, loads: l.loads, ul: l.ul, d0: l.d0, d1: l.d1 })), saved: new Date().toISOString() };
     if (this.kind === "db") { await this.db.doc(`${this.base}/${this.docId(p.name)}`).set(rec); await this.reload(); return; }
+    if (this.kind === "service") { window.LabSync.patterns.put({ id: this.serviceId(p.name), ...rec }); return; }
     this.items = [rec, ...this.items.filter((x) => x.name !== p.name)];
     if (!this.writeLocal()) throw new Error("このブラウザでは保存できません");
     this.render();
   },
   async remove(name) {
     if (this.kind === "db") { await this.db.doc(`${this.base}/${this.docId(name)}`).delete(); await this.reload(); return; }
+    if (this.kind === "service") { const it = this.items.find((x) => x.name === name); if (it) window.LabSync.patterns.remove(it.id); return; }
     this.items = this.items.filter((x) => x.name !== name); this.writeLocal(); this.render();
   },
   render() {

@@ -1,0 +1,32 @@
+# docker compose up -d   (fill in .env first: cp .env.example .env)
+# Caddy takes the certificate for DOMAIN from Let's Encrypt and renews it; the app is reachable only through it.
+services:
+  lab:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PUBLIC_ORIGIN: https://${DOMAIN}
+      TRUST_PROXY: "1"
+    volumes:
+      - lab-data:/data
+    expose:
+      - "8080"
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [lab]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+volumes:
+  lab-data:
+  caddy-data:
+  caddy-config:

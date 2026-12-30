@@ -20,7 +20,10 @@
   const FS = window.FitStats;
   const S = window.ProStore, E = window.Evaluate, L = window.DrillLayout, MS = window.MeasureSheet, BC = window.BallCatalog;
   const API = window.DesignerAPI;
-  const store = S.createStore(null, { guard: p => (window.LabGate ? window.LabGate.assert(p) : true) });
+  // service mode (js/service.js): the shop's data lives on the server and only in memory here — nothing personal is
+  // written to this device; otherwise localStorage on the device
+  const SERVICE = !!(window.LabSync && window.LabSync.on);
+  const store = S.createStore(SERVICE ? S.memoryBackend() : null, { guard: p => (window.LabGate ? window.LabGate.assert(p) : true) });
   const CAT = store.catalog;
   const $ = sel => document.querySelector(sel);
   const G = () => window.LabGate;
@@ -845,6 +848,11 @@
   $("#btnList").addEventListener("click", () => { selectCustomer(null); window.UIShell.go("customer"); });
   renderAll();
   if (window.LabGate) window.LabGate.onChange(() => renderAll());   // delete buttons follow the signed-in role
+  if (SERVICE) window.LabSync.attach(store, () => {   // data changed on the server (sign-in, another device)
+    if (ui.customerId && !store.customer(ui.customerId)) { ui.customerId = null; ui.itemId = null; }
+    if (ui.itemId && !store.db.arsenal.some(a => a.id === ui.itemId)) ui.itemId = null;
+    renderAll();
+  });
   window.ProShop = {
     store, ui, selectCustomer, loadItem,
     /** Fill in the sample customer and balls (the home page's "見本のデータで試す"). */

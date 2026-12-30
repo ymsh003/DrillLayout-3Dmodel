@@ -1,0 +1,12 @@
+# HTTPS for {$DOMAIN} (certificate obtained and renewed automatically); http:// is redirected to https://.
+{$DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 64MB
+	}
+	reverse_proxy lab:8080
+	log {
+		output stdout
+		format console
+	}
+}
