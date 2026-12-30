@@ -1221,6 +1221,8 @@ window.LaneApp = {
   drawLane: (cv, view, grid, overlays) => drawLaneView(cv, view, grid, overlays),
   redraw: () => { if (state.pattern) { drawLaneView(); renderLength(); } },
   onPattern: (f) => listeners.push(f),
-  current: () => state.pattern, currentKey: () => currentKey
+  current: () => state.pattern, currentKey: () => currentKey,
+  /** Oil volume (mL) and side-to-side ratio of the pattern open now. */
+  stats: () => (state.pattern && state.grid ? patternStats(state.pattern, state.grid) : null)
 };
 })();

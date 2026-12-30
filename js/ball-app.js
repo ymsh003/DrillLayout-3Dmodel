@@ -269,7 +269,8 @@
     }
     run.lines = L; run.searching = false;
     $("bBusy").textContent = ""; $("bSearch").disabled = false;
-    if (L.best.angle != null) { S.lay = L.best.laydown; S.tgt = +angleToTarget(L.best.laydown, L.best.angle).toFixed(1); savePrefs(); }
+    if (run.keepLine) run.keepLine = false;
+    else if (L.best.angle != null) { S.lay = L.best.laydown; S.tgt = +angleToTarget(L.best.laydown, L.best.angle).toFixed(1); savePrefs(); }
     simulate(true);
   }
   const shotsTotal = () => (S.wear || 0) + (S.others || []).reduce((a, o) => a + (o.shots || 0), 0);
@@ -662,6 +663,103 @@
   $("bSearch").addEventListener("click", searchLines);
   $("bPatChange").addEventListener("click", () => window.LabShell && window.LabShell.go("lane"));
 
+  // ---------- おすすめ: the ball and line, worked backwards from the pattern (js/recommend.js) ----------
+  const RC = window.Recommend;
+  run.rec = null; run.recToken = 0; run.keepLine = false;
+  /** The customer's drilled balls (up to 6) and the four typical strengths. */
+  function recCandidates() {
+    const ps = PS(), out = [];
+    for (const it of arsenal().slice(0, 6)) {
+      try {
+        const ctx = ps.store.itemContext(it), b = ctx.ball;
+        const st = { ...window.DesignerAPI.getState(), ...window.ProStore.toDesignerState(ctx) };
+        const dr = drilledFrom(window.Evaluate.core(st));
+        out.push({ id: `item:${it.id}`, label: ballName(b), sub: `${dr.layout}・RG ${fmt(dr.rg, 3)}・Diff ${fmt(dr.diff, 3)}`, mine: true,
+          ball: { body: dr.body }, surf: SURF_OF_COVER[b && b.coverType] || S.surf, left: dr.hand === "left" });
+      } catch (e) { console.error(e); }
+    }
+    for (const t of RC.TYPICAL) out.push({ ...t, ball: { rg: t.rg, diff: t.diff, pinPap: t.pinPap }, left: handNow() === "left" });
+    return out;
+  }
+  /** Maker-catalog balls of the Japanese distributors closest to a typical strength (RG / differential at 15 lb). */
+  function nearCatalog(t, n = 2) {
+    const ps = PS(), cat = ps && ps.store.catalog, BC = window.BallCatalog; if (!cat || !BC) return [];
+    const jp = new Set(BC.DISTRIBUTORS.filter((d) => !d.past).flatMap((d) => d.brands.map(([b]) => b)));
+    return cat.list().filter((b) => jp.has(b.brand)).map((b) => ({ b, sp: BC.specAt(b, 15) })).filter((x) => x.sp)
+      .map((x) => ({ ...x, d: Math.hypot((x.sp.rgLow - t.rg) / 0.03, (x.sp.diff - t.diff) / 0.01) + (t.id === "t:urethane" && x.b.coverType !== "urethane" ? 3 : 0) }))
+      .sort((a, b) => a.d - b.d || (b.b.releaseDate || "").localeCompare(a.b.releaseDate || "")).slice(0, n)
+      .map((x) => { const j = cat.jaNames ? cat.jaNames(x.b.brand, x.b.name) : []; return j.length ? j[0].ja : `${x.b.brand} ${x.b.name}`; });
+  }
+  const recKey = () => { const p = LA.current(), c = customer(); return JSON.stringify([p && p.name, p && p.distance, c && c.id, S.speed, S.rpm, S.rot, S.tilt, S.skill, handNow(), run.worn, arsenal().map((a) => a.id)]); };
+  async function recommend() {
+    if (!LA.state.grid || !RC) return;
+    const my = ++run.recToken;
+    const g = lane(), base = bowler(), e = err(), cands = recCandidates();
+    run.rec = { key: recKey(), busy: true, list: [] }; renderRec();
+    const jobs = cands.length * RC.COARSE.length; let done = 0;
+    const prog = () => { if (my === run.recToken) $("recBusy").textContent = `${cands.length} 個のボールで、リリース位置ごとに計算しています（${Math.round(done / jobs * 100)}%）`; };
+    // each ball with its own surface: friction on the dry lane from the ball's cover
+    const runRows = (c, lays) => Promise.all(lays.map((L) => calc("bestLines", [g, { ...base, left: c.left, ball: c.ball },
+      { friction: { ...frictionOf(run.calib.sd, run.calib.su), muDry: c.surf * run.calib.sd }, err: e, angleMax: 6, laydowns: [L] }])
+      .then((r) => { done++; prog(); return r.rows[0]; })));
+    try {
+      prog();
+      const rows = await Promise.all(cands.map((c) => runRows(c, RC.COARSE)));
+      if (my !== run.recToken) return;
+      const more = await Promise.all(cands.map((c, i) => { const s0 = RC.summarize(rows[i]); return s0.best ? runRows(c, RC.refineAround(s0.best.laydown)) : []; }));
+      if (my !== run.recToken) return;
+      run.rec.list = RC.rank(cands.map((c, i) => ({ ...c, ...RC.summarize([...rows[i], ...more[i]]) })));
+    } catch (err2) {
+      if (my !== run.recToken) return;
+      if (err2.message !== "cancelled") console.error(err2);
+      run.rec = null; $("recBusy").textContent = err2.message === "cancelled" ? "ほかの計算が始まったため中断しました。" : "計算できませんでした。"; renderRec(); return;
+    }
+    run.rec.busy = false; $("recBusy").textContent = ""; renderRec();
+  }
+  function renderRec() {
+    const box = $("recBody"); if (!box) return;
+    const p = LA.current(), st = LA.stats ? LA.stats() : null, R = run.rec, N = window.PATTERN_NOTES;
+    const stale = R && !R.busy && R.key !== recKey();
+    $("recGo").textContent = R && !stale ? "計算し直す" : "おすすめを計算する";
+    $("recGo").disabled = !!(R && R.busy);
+    $("recCond").innerHTML = p ? `<b>${esc(p.name)}</b>・${p.distance} ft${st ? `・${fmt(st.ml, 1)} mL・レシオ ${Number.isFinite(st.ratio) ? fmt(Math.min(st.ratio, 99), 1) + "：1" : "–"}` : ""}<br>${handNow() === "left" ? "左" : "右"}投げ・${fmt(S.speed, 1)} mph・${S.rpm} rpm${run.worn ? `・${run.worn} 投後のレーン` : "・メンテ直後のレーン"}` : "パターンを選んでください";
+    const note = p ? RC.noteFor(p.name, N) : null;
+    const vs = R && !R.busy && R.list[0] ? RC.versusNote(R.list[0], note) : null;
+    const noteHtml = note ? `<div class="recnote"><h3>資料：${esc(note.name)}の攻め方</h3><p>${esc(note.say)}</p>${note.pro ? `<p>${esc(note.pro)}</p>` : ""}${vs ? `<p class="vs">${esc(vs)}</p>` : ""}
+      <p class="src"><a href="${esc(note.source.url)}" target="_blank" rel="noopener">${esc(note.source.label)}</a>・<a href="${esc(note.video)}" target="_blank" rel="noopener">解説動画（USBC）</a>　当時の長さ ${note.ft} ft</p></div>` : "";
+    if (!R || (!R.busy && !R.list.length)) {
+      box.innerHTML = (R && !R.busy ? `<p class="note">このパターンでポケットに届くラインが見つかりませんでした。球速や回転数を見直してください。</p>` : `<p class="note">お客様のボール${arsenal().length ? `（${arsenal().length} 個）` : ""}と標準的な強さのボール 4 種類について、どこに立ってどこを狙うとストライク率が最も高いかを計算します。</p>`) + noteHtml;
+      return;
+    }
+    if (R.busy) { box.innerHTML = noteHtml; return; }
+    const top = R.list[0], ctx = { distance: p ? p.distance : 40, ml: st && st.ml, ratio: st && st.ratio };
+    const left = handNow() === "left", side = left ? "左" : "右";
+    const row = (c, i) => {
+      const b = c.best, tgt = angleToTarget(b.laydown, b.angle);
+      const near = c.mine ? [] : nearCatalog(c);
+      return `<li class="recrow${i === 0 ? " top" : ""}">
+        <div class="rr-h"><span class="rr-n">${i + 1}</span><span class="rr-name"><b>${esc(c.label)}</b><small>${esc(c.sub || "")}${c.mine ? "" : near.length ? `<br>近い市販品：${esc(near.join("、"))}` : ""}</small></span><span class="rr-p"><b>${fmt(b.p * 100, 0)}%</b><small>ストライク</small></span></div>
+        <dl class="rr-line"><dt>スライド足</dt><dd>${RC.footBoard(b.laydown)} 枚目</dd><dt>リリース</dt><dd>${b.laydown} 枚目</dd><dt>スパット</dt><dd>${fmt(tgt, 1)} 枚目</dd><dt>ブレイク</dt><dd>${fmt(b.breakpoint.board, 1)} 枚目・${fmt(b.breakpoint.ft, 0)} ft</dd><dt>入射角</dt><dd>${fmt(b.entryAngle, 1)}°</dd><dt>許容範囲</dt><dd>リリース ${c.range[0]}〜${c.range[1]} 枚目</dd></dl>
+        <button type="button" class="btn" data-recuse="${i}">このボールとラインで見る</button></li>`;
+    };
+    const why = RC.reasons(top, ctx, N);
+    box.innerHTML = (stale ? `<p class="note warn">条件が変わりました。計算し直してください。</p>` : "")
+      + `<p class="note small">ストライク率と、ずれても崩れにくいか（許容範囲の広さ）で並べています。</p><ol class="reclist">${R.list.slice(0, 4).map(row).join("")}</ol>`
+      + `<div class="recwhy"><h3>1 位の理由</h3><ul>${why.map((w) => `<li>${esc(w.text)}${w.src ? ` <a href="${esc(w.src.url)}" target="_blank" rel="noopener">出典</a>` : ""}</li>`).join("")}</ul></div>`
+      + noteHtml
+      + `<p class="note small">板の番号は${side}の溝から数えます。スライド足はリリースの約 5 枚内側の目安です（多くのボウラーはスライド足の 4〜8 枚外でボールを離します：Kegel）。ストライク率は物理シミュレーションの計算値で、学習した AI の予測ではありません。</p>`;
+  }
+  $("recGo").addEventListener("click", recommend);
+  $("recBody").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-recuse]"); if (!b || !run.rec) return;
+    const c = run.rec.list[+b.dataset.recuse]; if (!c) return;
+    if (c.mine) { S.ball = c.id; resolveBall(); } else { S.ball = "std"; resolveBall(); S.rg = c.rg; S.diff = c.diff; S.pinPap = c.pinPap; }
+    S.surf = c.surf; S.lay = c.best.laydown; S.tgt = +angleToTarget(c.best.laydown, c.best.angle).toFixed(1);
+    savePrefs(); renderInputs(); run.dirty = false; run.keepLine = true;
+    if (window.LabShell) window.LabShell.sub("ball", "result");
+    searchLines();
+  });
+
   // ---------- result strip (phone: stays on top while the inputs are changed) ----------
   function renderStrip() {
     const r = run.shot, busy = $("bBusy").textContent;
@@ -685,7 +783,7 @@
     const prevBody = run.body;
     resolveBall();
     if (run.body !== prevBody && (run.body || prevBody)) run.dirty = true;
-    renderInputs(); renderThrows();
+    renderInputs(); renderThrows(); renderRec();
     if (run.dirty) { run.dirty = false; searchLines(); } else if (run.shot) renderOutputs(true);
   }
   let rs = 0;
@@ -700,5 +798,7 @@
     try { localStorage.setItem(LAST_KEY, JSON.stringify(v)); } catch (e) { /* private mode */ }
   }
   function last() { try { return JSON.parse(localStorage.getItem(LAST_KEY) || "null"); } catch (e) { return null; } }
-  window.BallApp = { refresh, state: S, last };
+  /** The latest recommendation, for the home page: { pattern, label, p } or null. */
+  const lastRec = () => (run.rec && !run.rec.busy && run.rec.list[0] ? { key: run.rec.key, fresh: run.rec.key === recKey(), label: run.rec.list[0].label, p: run.rec.list[0].best.p } : null);
+  window.BallApp = { refresh, state: S, last, lastRec, recommend };
 })();

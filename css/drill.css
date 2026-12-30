@@ -361,6 +361,9 @@
     #wsDrill .acc-b { padding: 0 14px 14px; }
     #wsDrill .ballcard { margin-top: 12px; padding: 12px; border: 1px solid var(--brand-b); border-radius: 10px; background: var(--sel); color: var(--text); }
     #wsDrill .bc-name { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+    #wsDrill .bc-name:has(+ .bc-ja) { margin-bottom: 2px; }
+    #wsDrill .bc-ja { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    #wsDrill .bc-ja small { font-size: 11px; }
     #wsDrill .bc-grid { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; }
     #wsDrill .bc-grid > span { color: var(--muted); } #wsDrill .bc-grid > b { font-weight: 500; }
     #wsDrill ul.warnings:empty { display: none; }

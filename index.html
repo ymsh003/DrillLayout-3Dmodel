@@ -53,16 +53,30 @@
 <section id="wsHome" class="ws home" aria-label="ホーム" hidden>
   <div class="home-in">
     <button type="button" class="btn primary h-demo" id="hDemo" hidden>見本のデータで試す</button>
-    <ol class="h-steps">
-      <li><a class="h-step" href="#drill">
-        <span class="h-n">1</span>
-        <span class="h-b"><b>お客様・ドリル</b><span class="h-st" id="hsDrill"></span></span>
-        <span class="h-go" aria-hidden="true">›</span></a></li>
-      <li><a class="h-step" href="#ball">
-        <span class="h-n">2</span>
-        <span class="h-b"><b>軌道予測</b><span class="h-st" id="hsLane"><canvas id="hsLaneThumb" aria-hidden="true"></canvas><span></span></span><span class="h-st" id="hsBall"></span></span>
-        <span class="h-go" aria-hidden="true">›</span></a></li>
-    </ol>
+    <div class="h-tasks">
+      <section class="h-task" aria-labelledby="hT1">
+        <a class="h-top" href="#drill"><span class="h-n">1</span><span class="h-tt"><b id="hT1">お客様・ドリル</b><small>手を測り、ボールを選んで穴の位置を決めます</small></span><span class="h-go" aria-hidden="true">›</span></a>
+        <dl class="h-st" id="hsDrill"></dl>
+        <div class="h-acts" role="group" aria-label="お客様・ドリルの操作">
+          <button type="button" class="btn" data-hgo="customer">お客様一覧</button>
+          <button type="button" class="btn" data-hgo="measure">メジャー</button>
+          <button type="button" class="btn" data-hgo="arsenal">ボール</button>
+        </div>
+      </section>
+      <section class="h-task" aria-labelledby="hT2">
+        <a class="h-top" href="#ball"><span class="h-n">2</span><span class="h-tt"><b id="hT2">軌道予測</b><small>オイルの上でボールがどう曲がるかを計算し、合うボールとラインを探します</small></span><span class="h-go" aria-hidden="true">›</span></a>
+        <dl class="h-st" id="hsBall"></dl>
+        <div class="h-acts" role="group" aria-label="軌道予測の操作">
+          <button type="button" class="btn" data-hgo="lane">パターン</button>
+          <button type="button" class="btn" data-hgo="result">結果</button>
+          <button type="button" class="btn" data-hgo="rec">おすすめ</button>
+        </div>
+      </section>
+    </div>
+    <section class="h-recent" id="hRecent" aria-labelledby="hRecentT" hidden>
+      <h2 id="hRecentT">最近のお客様</h2>
+      <ul id="hRecentList"></ul>
+    </section>
   </div>
 </section>
 
@@ -309,6 +323,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
 <section id="wsBall" class="ws lx" aria-label="軌道予測" hidden>
   <nav class="subnav" aria-label="軌道予測の画面">
     <button type="button" data-subgo="result">結果</button>
+    <button type="button" data-subgo="rec">おすすめ</button>
     <button type="button" data-subgo="bowler"><span class="step">A</span>ボウラー</button>
     <button type="button" data-subgo="ball"><span class="step">B</span>ボール</button>
     <button type="button" data-subgo="lane"><span class="step">C</span>レーン</button>
@@ -376,8 +391,17 @@ R,2L,2R,4,50,15.8,7.96</pre>
       </section>
     </div>
 
-    <div class="b-out" data-sub="result">
-      <section class="card kpis waiting" id="kpis">
+    <div class="b-out" data-sub="result rec">
+      <section class="card rec" id="cardRec" data-sub="rec">
+        <div class="head">
+          <h2>おすすめのボールとライン</h2>
+          <button type="button" class="btn primary" id="recGo">おすすめを計算する</button>
+        </div>
+        <p class="reccond" id="recCond"></p>
+        <p class="busy" id="recBusy" aria-live="polite"></p>
+        <div id="recBody"></div>
+      </section>
+      <section class="card kpis waiting" id="kpis" data-sub="result">
         <p class="kwait" aria-live="polite">計算しています…</p>
         <div class="kpi ring" id="kStrike"></div>
         <figure class="kpi"><svg id="kPocket" viewBox="0 0 150 150" role="img" aria-label="ポケットへの入り方"></svg><figcaption id="kPocketT"></figcaption></figure>
@@ -385,7 +409,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
         <div class="facts" id="kFacts"></div>
       </section>
 
-      <section class="card">
+      <section class="card" data-sub="result">
         <div class="head">
           <h2>ライン</h2>
           <div class="row tight">
@@ -404,7 +428,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
         <p class="gtip draghint">○ リリースと ◇ スパットはドラッグで動かせます</p>
       </section>
 
-      <div class="b-pair">
+      <div class="b-pair" data-sub="result">
         <section class="card">
           <h2>リリース位置ごとのストライク率</h2>
           <svg id="ballLines" role="img" aria-label="リリース位置ごとの期待ストライク率"></svg>
@@ -424,7 +448,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
         </section>
       </div>
 
-      <section class="card">
+      <section class="card" data-sub="result">
         <details id="calib">
           <summary>実際の投球で補正する</summary>
           
@@ -439,6 +463,8 @@ R,2L,2R,4,50,15.8,7.96</pre>
 
 <script src="js/data/ball-spec-catalog.js"></script>
 <script src="js/data/usbc-approved-ball-catalog.js"></script>
+<script src="js/data/ball-names-ja.js"></script>
+<script src="js/data/pattern-notes.js"></script>
 <script src="js/data/core-shapes.js"></script>
 <script src="js/measure.js"></script>
 <script src="js/catalog.js"></script>
@@ -458,6 +484,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
 <script src="lane-sim.js"></script>
 <script src="ball-motion.js"></script>
 <script src="js/lane-app.js"></script>
+<script src="js/recommend.js"></script>
 <script src="js/ball-app.js"></script>
 <script src="js/shell.js"></script>
 <script src="js/home.js"></script>

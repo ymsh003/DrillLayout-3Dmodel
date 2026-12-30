@@ -342,7 +342,8 @@
   }
   const hitList = hits => hits.map(h => {
     const jp = CAT.jpBrand(h.brand);
-    return `<button type="button" class="cathit" data-hit="${esc(JSON.stringify([h.brand, h.key]))}"><b>${esc(h.name)}</b><span>${esc(jp ? jp.ja : h.brand)}${h.approved ? `・${esc(h.approved.slice(0, 4))}年` : ""}${h.hasSpec ? "・メーカー値あり" : ""}</span></button>`;
+    const meta = [h.ja ? h.name : "", jp ? jp.ja : h.brand, h.approved ? `${h.approved.slice(0, 4)}年` : "", h.hasSpec ? "メーカー値あり" : "", h.jpOnly ? "国内発売・USBC一覧に未掲載" : ""].filter(Boolean).join("・");
+    return `<button type="button" class="cathit" data-hit="${esc(JSON.stringify([h.brand, h.key]))}"><b>${esc(h.ja || h.name)}</b><span>${esc(meta)}</span></button>`;
   }).join("");
   function drawCatalog(box) {
     const st = API.getState();
@@ -359,7 +360,7 @@
     const usbc = cur ? CAT.usbc(cur.brand, cur.name) : null;
     box.innerHTML = `
       <div class="field txt"><div class="row"><label for="catFind">ボール名で探す</label></div>
-        <input id="catFind" type="search" value="${esc(ui.catFind || "")}" placeholder="例：ファントム、Phaze" autocomplete="off">
+        <input id="catFind" type="search" value="${esc(ui.catFind || "")}" placeholder="例：ブラックウィドー、ファントム、Phaze" autocomplete="off">
         <div class="cathits" id="catHits">${hitList(hits)}</div></div>
       <div class="field txt"><div class="row"><label for="catBrand">メーカーから選ぶ</label></div>
         <select id="catBrand"><option value="">— メーカー —</option>
@@ -372,6 +373,7 @@
         <input id="catQ" type="search" value="${esc(ui.catQ)}" placeholder="名前で絞り込み" autocomplete="off" style="margin-top:6px"></div>` : ""}
       ${cur ? `<div class="ballcard">
           <div class="bc-name">${esc(ballName(cur))}</div>
+          ${(() => { const j = CAT.jaNames ? CAT.jaNames(cur.brand, cur.name) : []; return j.length ? `<div class="bc-ja">${j.map(x => `${esc(x.ja)}<small>（${esc(x.dist)}）</small>`).join(" ／ ")}</div>` : ""; })()}
           <div class="bc-grid">
             <span>コア</span><b>${LABEL.core[st.coreType]}${cur.core ? `・${esc(cur.core)}` : ""}</b>
             <span>カバー</span><b>${coverLine(cur)}</b>

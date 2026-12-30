@@ -25,11 +25,15 @@
    * hi-sp.co.jp (STORM日本正規販売代理店; brand pages STORM, ROTOGRIP, HI-SP), sunbridge-group.com (取扱ブランド),
    * absbowling.co.jp (ball menu: 900GLOBAL, ABS, MOTIV, NANODESU, PRO-am). Shown first, in this order; other brands
    * of the USBC list come after them as imports without a Japanese distributor.
+   * レジェンドスター (legend-star.com: "エボナイト、ハンマー、エイジーオー、レジェンドスターをはじめ各種ブランドのボーリング用品を
+   * 輸入・製造販売") brought in Hammer, Ebonite, Track and Columbia 300 before サンブリッジ; its own brand and Columbia 300
+   * are kept as a "past" group, and the Japanese names it gave Hammer / Ebonite / Track balls are searchable (BALL_NAMES_JA).
    */
   const DISTRIBUTORS = [
     { name: "ハイスポーツ", brands: [["Storm", "ストーム"], ["Roto Grip", "ロトグリップ"], ["High-Sports", "ハイスポーツ"]] },
     { name: "サンブリッジ", brands: [["Brunswick", "ブランズウィック"], ["DV8", "ディーブイエイト"], ["Radical", "ラディカル"], ["Hammer", "ハンマー"], ["Track Inc.", "トラック"], ["Ebonite", "エボナイト"]] },
-    { name: "ABS", brands: [["ABS", "エービーエス"], ["900 Global", "900グローバル"], ["Motiv", "モーティブ"]] }
+    { name: "ABS", brands: [["ABS", "エービーエス"], ["900 Global", "900グローバル"], ["Motiv", "モーティブ"]] },
+    { name: "レジェンドスター（以前の取扱い）", past: true, brands: [["Columbia 300", "コロンビア300"], ["MoRich", "モーリッチ"], ["Legend Star", "レジェンドスター"]] }
   ];
   const JA_BRAND = new Map(DISTRIBUTORS.flatMap(d => d.brands.map(([b, ja]) => [norm(b), { ja, dist: d.name }])));
 
@@ -52,13 +56,32 @@
       const c = h[i];
       if (c === "っ") { const n = KANA[h[i + 1]]; if (n) out += n[0]; continue; }
       if (c === "ー") continue;
-      if ("ぃぇぉ".includes(c) && h[i - 1] === "う") { out = out.replace(/u$/, "w") + KANA[c]; continue; }   // ウィ ウェ ウォ
+      if ("ぃぇぉいえお".includes(c) && h[i - 1] === "う") { out = out.replace(/u$/, "w") + KANA[c]; continue; }   // ウィ ウェ ウォ (ウイ too)
       if ("ぁぃぅぇぉゃゅょ".includes(c) && out) { out = out.replace(/[aiueo]$/, "") + (c === "ゃ" ? "ya" : c === "ゅ" ? "yu" : c === "ょ" ? "yo" : KANA[c]); continue; }
       out += KANA[c] != null ? KANA[c] : c;
     }
     return out.replace(/shy/g, "sh").replace(/chy/g, "ch").replace(/jy/g, "j").replace(/fy/g, "f");
   }
   const hasKana = t => /[\u3041-\u30ff]/.test(t);
+  /**
+   * Katakana spelled one way: full-width, hiragana as katakana, ヴァ→バ, no ー・ spaces or marks, ウィドウ = ウィドー,
+   * roman numerals and full-width digits as digits (フェイズII = フェイズ2), スリー/ツー… left as typed.
+   */
+  const LETTER = { a: "エー", b: "ビー", c: "シー", d: "ディー", e: "イー", f: "エフ", g: "ジー", h: "エイチ", i: "アイ", j: "ジェー", k: "ケー", l: "エル", m: "エム",
+    n: "エヌ", o: "オー", p: "ピー", q: "キュー", r: "アール", s: "エス", t: "ティー", u: "ユー", v: "ブイ", w: "ダブリュー", x: "エックス", y: "ワイ", z: "ゼット" };
+  function kanaKey(t) {
+    let s = String(t || "").normalize("NFKC").toLowerCase()
+      .replace(/(^|[\s・･])ジ[・･\s]?(?=[ア-ン])/g, "$1ザ")   // ジ・ワン = ザ・ワン
+      .replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))
+      .replace(/ⅱ/g, "2").replace(/ⅲ/g, "3").replace(/(^|[^a-z])(iii|ii|iv)(?![a-z])/g, (m, p, r) => p + ({ ii: 2, iii: 3, iv: 4 })[r])
+      .replace(/ヴァ/g, "バ").replace(/ヴィ/g, "ビ").replace(/ヴェ/g, "ベ").replace(/ヴォ/g, "ボ").replace(/ヴ/g, "ブ")
+      .replace(/([オコソトノホモヨロゴゾドボポョ])ウ/g, "$1ー")   // ウィドウ ~ ウィドー
+      .replace(/ヂ/g, "ジ").replace(/ヅ/g, "ズ")
+      .replace(/[ァィゥェォ]/g, c => String.fromCharCode(c.charCodeAt(0) + 1))   // ウィ = ウイ, フェ = フエ
+      .replace(/([エケセテネヘメレゲゼデベペ])イ/g, "$1ー")   // ブレイカー = ブレーカー
+      .replace(/[a-z]+/g, w => w.length <= 3 && !/[aeiou]{2}/.test(w) ? [...w].map(c => LETTER[c]).join("") : w);   // IQ = アイキュー, X = エックス
+    return s.replace(/[ー\s・･\-_/.,'’"“”()（）［］\[\]&＆+＋!！?？:：。、™®]/g, "");
+  }
   function skeleton(t) {
     let s = String(t || "").toLowerCase();
     if (hasKana(s)) s = kanaToRomaji(s.replace(/(^|[\s・])ザ[・\s]?/g, "$1the "));
@@ -148,7 +171,7 @@
   }
 
   /** Catalog over a raw BALL_SPEC_CATALOG object (and optionally the USBC list). */
-  function createCatalog(raw, usbcRaw) {
+  function createCatalog(raw, usbcRaw, jaRaw) {
     const list = ((raw && raw.balls) || []).map(entry)
       .sort((a, b) => `${a.brand} ${a.name}`.localeCompare(`${b.brand} ${b.name}`, "en"));
     const byKey = new Map(list.map(b => [b.key, b]));
@@ -159,6 +182,16 @@
       if (!usbcIndex.has(k)) usbcIndex.set(k, u);
     }
     let brandCache = null;
+    // Japanese names the distributors use: brand|name → [{ja, d}], and the models sold in Japan that are not on the lists
+    const jaNames = (jaRaw && jaRaw.names) || [];
+    const jaOf = new Map(), jaOnly = new Map();
+    for (const j of jaNames) {
+      const k = norm(j.b) + "|" + norm(j.n);
+      if (!jaOf.has(k)) jaOf.set(k, []);
+      if (!jaOf.get(k).some(x => x.ja === j.ja)) jaOf.get(k).push({ ja: j.ja, d: j.d, key: kanaKey(j.ja), sk: j.ja.split(/[\s・･/()（）]+/).map(skeleton).filter(Boolean) });
+      if (j.x) { const b = norm(j.b); if (!jaOnly.has(b)) jaOnly.set(b, new Map()); if (!jaOnly.get(b).has(norm(j.n))) jaOnly.get(b).set(norm(j.n), j); }
+    }
+    const DIST_LABEL = { hisp: "ハイスポーツ", sunbridge: "サンブリッジ", abs: "ABS", legendstar: "レジェンドスター" };
     return {
       updated: raw ? raw.updated : null,
       sources: raw ? raw.sources || [] : [],
@@ -221,39 +254,61 @@
           out.push({ key: keyOf(u.brand, name), name, approved: usbcYm(u.approvedDate), hasSpec: false,
             ball: { key: keyOf(u.brand, name), source: "usbc", brand: u.brand, name, coreType: "symmetric", core: "", cover: "", coverType: "unknown", surface: "", hardness: "", specsByWeight: {} } });
         }
+        // sold in Japan under this name but not (yet) on the USBC list or the maker catalog
+        for (const [k, j] of jaOnly.get(nb) || []) {
+          if (seen.has(k)) continue; seen.add(k);
+          const brandName = out[0] ? out[0].ball.brand : j.b, ym = /^(\d{4})年(\d{1,2})月/.exec(j.t || "");
+          out.push({ key: keyOf(brandName, j.n), name: j.n, approved: ym ? `${ym[1]}-${ym[2].padStart(2, "0")}` : "", hasSpec: false, jpOnly: true,
+            ball: { key: keyOf(brandName, j.n), source: "usbc", brand: brandName, name: j.n, coreType: "symmetric", core: "", cover: "", coverType: "unknown", surface: "", hardness: "", specsByWeight: {} } });
+        }
         return out.sort((a, b) => (b.approved || "").localeCompare(a.approved || "") || a.name.localeCompare(b.name, "en"));
       },
       /** Japanese name and distributor of a brand, or null for a brand without a Japanese distributor. */
       jpBrand: (brand) => JA_BRAND.get(norm(brand)) || null,
+      /** The Japanese names a distributor gives this model: [{ja, dist}] (several when two distributors named it differently). */
+      jaNames: (brand, name) => (jaOf.get(norm(brand) + "|" + norm(name)) || []).map(x => ({ ja: x.ja, dist: DIST_LABEL[x.d] || x.d })),
+      jaInfo: jaRaw ? { updated: jaRaw.updated, sources: jaRaw.sources || [], count: jaNames.length } : null,
       /**
        * Search the Japanese distributors' balls by name, in English or katakana: [{brand, ...product}],
        * maker-spec models and the newest first.
        */
       searchJa(q, limit = 60) {
         const raw = String(q || "").trim(); if (!raw) return [];
-        const t = norm(raw), sk = skeleton(raw), kana = hasKana(raw), out = [];
-        // match quality: 3 = the spelling, 2 = the sound from the start of a word, 1 = the sound anywhere
-        const score = (name) => {
-          if (!kana && norm(name).includes(t)) return 3;
-          if (sk.length < (kana ? 2 : 3)) return 0;
-          const ws = String(name).split(/[\s\-/()]+/).map(skeleton).filter(Boolean);
-          for (let i = 0; i < ws.length; i++) if (sk.length <= 2 ? ws[i] === sk : ws.slice(i).join("").startsWith(sk)) return 2;
-          return sk.length >= 4 && ws.join("").includes(sk) ? 1 : 0;
-        };
-        for (const d of DISTRIBUTORS) for (const [brand, ja] of d.brands) {
-          const brandHit = raw.length >= 2 && (ja.startsWith(raw) || (!kana && norm(brand).startsWith(t)));
-          for (const p of this.products(brand)) {
-            const sc = Math.max(brandHit ? 2 : 0, score(p.name));
-            if (sc) out.push({ brand, sc, ...p });
+        const t = norm(raw), sk = skeleton(raw), kana = hasKana(raw), qk = kanaKey(raw);
+        const qWords = raw.normalize("NFKC").split(/[\s・･]+/).map(kanaKey).filter(Boolean);
+        if (!this._jaIndex) this._jaIndex = DISTRIBUTORS.flatMap(d => d.brands.flatMap(([brand, bja]) => this.products(brand).map(p => {
+          const ja = jaOf.get(norm(brand) + "|" + norm(p.name)) || [];
+          return { brand, bk: kanaKey(bja), bn: norm(brand), p, ja, n: norm(p.name), ws: String(p.name).split(/[\s\-/()]+/).map(skeleton).filter(Boolean) };
+        })));
+        // match quality: 6 = the official Japanese name, 5 = its start, 4 = inside it (or every typed word in it),
+        // 3 = the English spelling, 2 = the sound from the start of a word, 1 = the sound anywhere
+        const words = (ws) => { for (let i = 0; i < ws.length; i++) if (sk.length <= 2 ? ws[i] === sk : ws.slice(i).join("").startsWith(sk)) return true; return false; };
+        const score = (x) => {
+          let best = 0;
+          if (kana && qk) for (const j of x.ja) {
+            if (j.key === qk) return 6;
+            if (j.key.startsWith(qk)) best = 5;
+            else if (best < 4 && (j.key.includes(qk) || (qWords.length > 1 && qWords.every(w => j.key.includes(w))))) best = 4;
           }
+          if (best) return best;
+          if (!kana && x.n.includes(t)) return 3;
+          if (sk.length < (kana ? 2 : 3)) return 0;
+          if (words(x.ws) || x.ja.some(j => words(j.sk))) return 2;
+          return sk.length >= 4 && (x.ws.join("").includes(sk) || x.ja.some(j => j.sk.join("").includes(sk))) ? 1 : 0;
+        };
+        const out = [];
+        for (const x of this._jaIndex) {
+          const brandHit = raw.length >= 2 && (kana ? x.bk.startsWith(qk) : x.bn.startsWith(t));
+          const sc = Math.max(brandHit ? 2 : 0, score(x));
+          if (sc) out.push({ brand: x.brand, sc, ja: x.ja.length ? x.ja[0].ja : "", ...x.p });
         }
         const top = out.reduce((m, x) => Math.max(m, x.sc), 0);
         return out.filter(x => x.sc >= Math.min(top, 2))
-          .sort((a, b) => (b.sc - a.sc) || (b.hasSpec - a.hasSpec) || (b.approved || "").localeCompare(a.approved || "")).slice(0, limit);
+          .sort((a, b) => (b.sc - a.sc) || (!!b.ja - !!a.ja) || (b.hasSpec - a.hasSpec) || (b.approved || "").localeCompare(a.approved || "")).slice(0, limit);
       },
       usbcInfo: usbcRaw ? { updated: usbcRaw.updated, source: usbcRaw.source, sourceUrl: usbcRaw.sourceUrl, count: usbc.length } : null
     };
   }
 
-  return { keyOf, usbcYm, relYm, DISTRIBUTORS, skeleton, kanaToRomaji, COVER_TYPES, coverTypeOf, clean, entry, specAt, createCatalog };
+  return { keyOf, usbcYm, relYm, DISTRIBUTORS, skeleton, kanaToRomaji, kanaKey, COVER_TYPES, coverTypeOf, clean, entry, specAt, createCatalog };
 });

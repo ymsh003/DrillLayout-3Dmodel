@@ -173,7 +173,7 @@
   const displayName = c => (c ? `${c.familyName || ""} ${c.givenName || ""}`.trim() : "");
   /** Catalog object from the browser globals (when loaded). */
   function defaultCatalog() {
-    if (typeof window !== "undefined" && window.BALL_SPEC_CATALOG) return BC.createCatalog(window.BALL_SPEC_CATALOG, window.USBC_APPROVED_BALL_CATALOG);
+    if (typeof window !== "undefined" && window.BALL_SPEC_CATALOG) return BC.createCatalog(window.BALL_SPEC_CATALOG, window.USBC_APPROVED_BALL_CATALOG, window.BALL_NAMES_JA);
     return BC.createCatalog(null);
   }
 
