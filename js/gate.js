@@ -89,7 +89,7 @@
   function renderChip() {
     const b = $("abUser"); if (!b) return;
     b.hidden = !user;
-    if (user) { b.innerHTML = `<span class="lg-av" aria-hidden="true">${esc(user.name.slice(0, 1))}</span><span class="t"><b>${esc(user.name)}</b><small>${A.ROLES[user.role]}</small></span>`; b.setAttribute("aria-label", `${user.name} ${A.ROLES[user.role]} の設定`); }
+    if (user) { b.innerHTML = `<span class="lg-av" aria-hidden="true">${esc(user.name.slice(0, 1))}</span><span class="t"><b>${esc(user.name)}</b><small>${A.ROLES[user.role]}</small></span><span class="sr">の設定</span>`; b.removeAttribute("aria-label"); }
   }
   function renderMenu() {
     if (!$("mWho")) return;

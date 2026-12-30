@@ -143,31 +143,27 @@
 
 <section id="wsHome" class="ws home" aria-label="ホーム" hidden>
   <div class="home-in">
-    <p class="h-hello" id="hHello"></p>
     <section class="h-pick" aria-labelledby="hPickH">
-      <div class="h-pick-head"><h2 id="hPickH"><span class="h-n">1</span>お客様を選ぶ</h2>
-        <div class="h-pick-btns"><button type="button" class="btn primary" id="hNewCust">＋ 新しいお客様</button><button type="button" class="btn" id="hNoCust">選ばずに進む</button></div></div>
+      <div class="h-head"><h2 id="hPickH">お客様</h2><button type="button" class="btn primary" id="hNewCust">＋ 新しいお客様</button></div>
       <input type="search" id="hCustQ" placeholder="名前・ふりがな・会員番号で探す" autocomplete="off" aria-label="お客様を探す">
-      <ul class="h-clist" id="hCustList"></ul>
-      <button type="button" class="btn primary h-demo" id="hDemo" hidden>見本のデータで試す</button>
+      <ul class="h-clist" id="hCustList" aria-label="お客様（もう一度押すと選択を外します）"></ul>
+      <button type="button" class="btn h-demo" id="hDemo" hidden>見本のデータで試す</button>
     </section>
-    <h2 class="h-step2"><span class="h-n">2</span>作業を選ぶ</h2>
-    <div class="h-tasks">
-      <section class="h-task" aria-labelledby="hT1">
-        <a class="h-top" href="#drill"><span class="h-ic" aria-hidden="true">D</span><span class="h-tt"><b id="hT1">お客様・ドリル</b><small>手を測り、ボールを選んで穴の位置を決めます</small></span><span class="h-go" aria-hidden="true">›</span></a>
-        <dl class="h-st" id="hsDrill"></dl>
-        <div class="h-acts" role="group" aria-label="お客様・ドリルの操作">
-          <button type="button" class="btn" data-hgo="customer">お客様一覧</button>
-          <button type="button" class="btn" data-hgo="measure">メジャー</button>
+    <h2 class="h-sec" id="hTaskH">作業</h2>
+    <div class="h-tasks" role="list" aria-labelledby="hTaskH">
+      <section class="h-task" role="listitem" aria-labelledby="hT1">
+        <a class="h-top" href="#drill"><span class="h-n" aria-hidden="true">1</span><span class="h-tt"><b id="hT1">お客様・ドリル</b><small>手を測り、ボールを選んで穴の位置を決めます</small></span><span class="h-go" aria-hidden="true">›</span></a>
+        <p class="h-st" id="hsDrill"></p>
+        <div class="h-acts" role="group" aria-label="お客様・ドリルの画面">
+          <button type="button" class="btn" data-hgo="measure">メジャーシート</button>
           <button type="button" class="btn" data-hgo="arsenal">ボール</button>
         </div>
       </section>
-      <section class="h-task" aria-labelledby="hT2">
-        <a class="h-top" href="#ball"><span class="h-ic" aria-hidden="true">T</span><span class="h-tt"><b id="hT2">軌道予測</b><small>オイルの上でボールがどう曲がるかを計算し、合うボールとラインを探します</small></span><span class="h-go" aria-hidden="true">›</span></a>
+      <section class="h-task" role="listitem" aria-labelledby="hT2">
+        <a class="h-top" href="#ball"><span class="h-n" aria-hidden="true">2</span><span class="h-tt"><b id="hT2">軌道予測</b><small>オイルの上でボールがどう曲がるかを計算し、合うボールとラインを探します</small></span><span class="h-go" aria-hidden="true">›</span></a>
         <dl class="h-st" id="hsBall"></dl>
-        <div class="h-acts" role="group" aria-label="軌道予測の操作">
-          <button type="button" class="btn" data-hgo="lane">パターン</button>
-          <button type="button" class="btn" data-hgo="result">結果</button>
+        <div class="h-acts" role="group" aria-label="軌道予測の画面">
+          <button type="button" class="btn" data-hgo="lane">パターンを変える</button>
           <button type="button" class="btn" data-hgo="rec">おすすめ</button>
         </div>
       </section>

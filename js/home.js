@@ -1,6 +1,8 @@
 /*
- * Home, the screen after sign-in: ① choose the customer (recent ones first, or search), ② choose the work — the two
- * tasks, each saying what it does and what is chosen now (NN/g "Recognition rather than recall"), with shortcuts.
+ * Home, the screen after sign-in: the customer (recent ones first, or search; pressing the chosen one again lets go of
+ * it), then the work — the two tasks, each saying what it does and what it holds now (NN/g "Recognition rather than
+ * recall"), with the screens inside it that are not its first screen. Everything appears once: who is signed in is in
+ * the app bar, the customer and pattern chips of the app bar are hidden here because this page shows both.
  * The sample-data button shows only while there is no customer. Settings live in the app-bar menu (#menu).
  */
 (() => {
@@ -18,12 +20,13 @@
 
     $("hDemo").hidden = n > 0;
 
-    // 1 customer and drill: who, how many balls, the ball open now
+    // 1 customer and drill: the chosen customer's balls (the customer is marked in the list above); its screens need one
     const balls = c && st ? st.arsenalOf(c.id).length : 0;
     const b = it && st ? st.resolveBall(it) : null;
     $("hsDrill").innerHTML = c
-      ? row("お客様", `<b>${esc(ST.displayName(c) || "新しいお客様")} 様</b>`) + row("ボール", balls ? `${balls} 個${b ? `（開いている：${esc([b.brand, b.name].filter(Boolean).join(" "))}）` : ""}` : "まだありません")
-      : row("お客様", n ? `選んでいません（登録 ${n} 名）` : "まだ登録がありません");
+      ? (balls ? `ボール <b>${balls} 個</b>${b ? `・開いているボール <b>${esc([b.brand, b.name].filter(Boolean).join(" "))}</b>` : ""}` : "ボールはまだありません")
+      : "お客様を選ぶと、メジャーシートとボールを開けます";
+    document.querySelector("#hsDrill + .h-acts").hidden = !c;
 
     // 2 trajectory: the pattern, the last result, the last recommendation (only when they are for this customer and pattern)
     const r = BA && BA.last ? BA.last() : null;
@@ -34,13 +37,10 @@
       + (rec && rec.fresh ? row("おすすめ", `<b>${esc(rec.label)}</b>（${Math.round(rec.p * 100)}%）`) : "");
     if (p && LA) LA.drawThumb($("hsLaneThumb"), LA.state.grid, p.distance);
 
-    // greeting: who is signed in, at which shop
-    const G = window.LabGate, u = G && G.user(), shop = G ? G.shop().name : "";
-    $("hHello").innerHTML = u ? `<b>${esc(u.name)}</b> さん（${u.role === "master" ? "管理者" : "スタッフ"}）${shop ? `・${esc(shop)}` : ""}` : "";
     renderPick();
   }
 
-  // ① the customer: with no search, the eight touched last; with a search, every match (up to 30)
+  // the customer: with no search, the eight touched last; with a search, every match (up to 30)
   function renderPick() {
     const PS = window.ProShop, ST = window.ProStore, st = PS ? PS.store : null; if (!st) return;
     const q = $("hCustQ").value.trim(), cur = PS.current().customer;
@@ -49,16 +49,18 @@
       : named.slice().sort((x, y) => String(y.updatedAt || "").localeCompare(String(x.updatedAt || ""))).slice(0, 8);
     $("hCustQ").hidden = named.length < 2 && !q;
     $("hCustList").innerHTML = list.map((x) => {
-      const n = st.arsenalOf(x.id).length, on = cur && cur.id === x.id;
-      return `<li><button type="button" class="h-cust${on ? " on" : ""}" data-cid="${esc(x.id)}" aria-pressed="${!!on}"><b>${esc(ST.displayName(x))} 様</b><small>${[esc(x.kana || ""), n ? `ボール ${n} 個` : "", esc(String(x.updatedAt || "").slice(0, 10).replace(/-/g, "/"))].filter(Boolean).join("・")}</small></button></li>`;
+      const on = cur && cur.id === x.id;
+      return `<li><button type="button" class="h-cust${on ? " on" : ""}" data-cid="${esc(x.id)}" aria-pressed="${!!on}"><b>${esc(ST.displayName(x))} 様</b><small>${[esc(x.kana || ""), esc(String(x.updatedAt || "").slice(0, 10).replace(/-/g, "/"))].filter(Boolean).join("・")}</small></button></li>`;
     }).join("") + (q && !list.length ? `<li class="h-none">見つかりません</li>` : "")
-      + (!q && !named.length ? `<li class="h-none">まだお客様がいません。「＋ 新しいお客様」から登録します。</li>` : "");
+      + (!q && !named.length ? `<li class="h-none">まだお客様がいません</li>` : "");
   }
   $("hCustQ").addEventListener("input", renderPick);
-  const toStep2 = () => { const h = document.querySelector(".h-step2"); if (h) { h.tabIndex = -1; h.scrollIntoView({ block: "start", behavior: "smooth" }); h.focus({ preventScroll: true }); } };
+  // choosing a customer keeps the focus on that button (the work cards are right below); the chosen one again lets go
   $("hCustList").addEventListener("click", (e) => {
     const t = e.target.closest("[data-cid]"); if (!t || !window.ProShop) return;
-    window.ProShop.selectCustomer(t.dataset.cid); render(); toStep2();
+    const PS = window.ProShop, cur = PS.current().customer, id = t.dataset.cid;
+    PS.selectCustomer(cur && cur.id === id ? null : id); render();
+    const again = $("hCustList").querySelector(`[data-cid="${CSS.escape(id)}"]`); if (again) again.focus();
   });
   $("hNewCust").addEventListener("click", () => {
     const PS = window.ProShop; if (!PS) return;
@@ -66,13 +68,11 @@
     window.LabShell.go("drill"); window.UIShell.go("customer");
     requestAnimationFrame(() => { const f = document.getElementById("pm_familyName"); if (f) f.focus(); });
   });
-  $("hNoCust").addEventListener("click", () => { if (window.ProShop) window.ProShop.selectCustomer(null); render(); toStep2(); });
 
   // shortcuts: straight to a screen inside a task
   document.querySelector(".h-tasks").addEventListener("click", (e) => {
     const t = e.target.closest("[data-hgo]"); if (!t) return;
     const k = t.dataset.hgo, LS = window.LabShell;
-    if (k === "customer") { if (window.ProShop) window.ProShop.selectCustomer(null); LS.go("drill"); window.UIShell.go("customer"); return; }
     if (k === "measure" || k === "arsenal") { LS.go("drill"); window.UIShell.go(k); return; }
     if (k === "lane") { LS.go("lane"); return; }
     LS.go("ball"); LS.sub("ball", k, { scroll: false });
