@@ -728,9 +728,10 @@ p.h-st b { color: var(--text); font-weight: 600; }
 .play3d .note { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--text); }
 
 /* ボールの動きを観察 */
-.ob-wrap { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: 16px; align-items: start; }
+.ob-wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+#cardObs #ballLane { height: 560px; }
+@media (max-width: 760px) { #cardObs #ballLane { height: 460px; } }
 .ob-left { display: grid; gap: 8px; }
-#obBall { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; background: #181c23; display: block; }
 .ob-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ob-ctl .btn { min-height: 44px; min-width: 44px; }
 .ob-t { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }

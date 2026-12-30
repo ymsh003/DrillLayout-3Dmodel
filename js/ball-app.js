@@ -527,58 +527,70 @@
     const s = P({ board: r.breakpoint.board, ft: r.breakpoint.ft });
     if (s) { ctx.beginPath(); ctx.arc(s[0], s[1], 6, 0, Math.PI * 2); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke(); }
   }
-  function drawLane3D() { if (play3d.active) { lane3dDirty = true; return; } lane3dDirty = false; LA.drawLane($("ballLane"), view3d, lane(), [overlay]); }
   /**
-   * The shot replayed on the 3D lane: the lane is drawn once (without the shot) and kept, then each frame lays it down
-   * again with the path so far and the ball at the sample whose time has come (samples are 5 ms apart; rate 1 = real time).
+   * 立って見た軌道とボールの動き: the lane is drawn once per camera / shot (with the spread of shots) and kept; each frame
+   * of the close-up (js/ball-observe.js) lays it down again with the path up to the sample shown, coloured by phase,
+   * and the ball itself at that sample — its size and the direction it is seen from taken from the lane camera there.
    */
-  function play3d(rate) {
-    const r = run.shot, cv = $("ballLane"); if (!r || !r.path || !r.path.length) return;
-    play3d.active = false;
+  const LS = { C: null, T: null, base: null };
+  function fanOverlay(ctx, C) {
+    const r = run.shot; if (!r) return;
+    const left = handNow() === "left", P = (q) => C.pt([LA.boardX(left ? q.board : NB + 1 - q.board), q.ft, 0.6]);
+    ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    for (const f of run.fan) if (f.path) { ctx.beginPath(); let pen = false; for (const q of f.path) { const s = P(q); if (!s) { pen = false; continue; } if (pen) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); pen = true; } ctx.stroke(); }
+    ctx.restore();
+  }
+  function drawLane3D() {
+    lane3dDirty = false;
+    const cv = $("ballLane"), OB = window.BallObserve;
+    if (!OB || !OB.state.P) { LA.drawLane(cv, view3d, lane(), [overlay]); LS.C = null; return; }
     let C = null, T = null;
-    LA.drawLane(cv, view3d, lane(), [(ctx, cam) => { C = cam; T = ctx.getTransform(); }]);
+    LA.drawLane(cv, view3d, lane(), [(ctx, cam) => { C = cam; T = ctx.getTransform(); fanOverlay(ctx, cam); }]);
     if (!C) return;
-    const tok = (play3d.tok = (play3d.tok || 0) + 1); play3d.active = true;
-    const base = document.createElement("canvas"); base.width = cv.width; base.height = cv.height; base.getContext("2d").drawImage(cv, 0, 0);
-    const ctx = cv.getContext("2d"), left = handNow() === "left", P = r.path.filter((q) => q.ft <= 60.05), ph = phases(r);
-    const h = ph.hookFt ?? 60, ro = ph.rollFt ?? 60, tOf = (k) => (P[k].t != null ? P[k].t : k * 0.005), tEnd = tOf(P.length - 1);
-    const at = (q, dz = 0.6, db = 0) => C.pt([LA.boardX((left ? q.board : NB + 1 - q.board) + db), Math.min(60, q.ft), dz]);
+    if (!LS.base) LS.base = document.createElement("canvas");
+    LS.base.width = cv.width; LS.base.height = cv.height; LS.base.getContext("2d").drawImage(cv, 0, 0);
+    Object.assign(LS, { C, T });
+    laneScene(OB.state.k);
+  }
+  /** The camera at a point of the lane, as a basis in the simulation's frame (x down the lane, y across, z up). */
+  function camBasis(C, X, Y, Z) {
+    const e = 0.05, p0 = C.pt([X, Y, Z]), sx = C.pt([X, Y + e, Z]), sy = C.pt([X - e, Y, Z]), sz = C.pt([X, Y, Z + e]);
+    if (!p0 || !sx || !sy || !sz) return null;
+    const d = (a) => [(a[0] - p0[0]) / e, (a[1] - p0[1]) / e];
+    const Dx = d(sx), Dy = d(sy), Dz = d(sz);
+    const nrm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return a.map((v) => v / l); };
+    const r = nrm([Dx[0], Dy[0], Dz[0]]); let u = nrm([-Dx[1], -Dy[1], -Dz[1]]);
+    const ru = r[0] * u[0] + r[1] * u[1] + r[2] * u[2]; u = nrm(u.map((v, i) => v - ru * r[i]));
+    const f = [u[1] * r[2] - u[2] * r[1], u[2] * r[0] - u[0] * r[2], u[0] * r[1] - u[1] * r[0]];
+    return { r, u, f, scale: Math.hypot(Dy[0], Dy[1]) };
+  }
+  function laneScene(k) {
+    const OB = window.BallObserve, P = OB && OB.state.P, r = run.shot, cv = $("ballLane");
+    if (!LS.C || !P || !P.length || !r) return;
+    const ctx = cv.getContext("2d"), C = LS.C, left = handNow() === "left";
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(LS.base, 0, 0); ctx.setTransform(LS.T);
+    const ph = phases(r), h = ph.hookFt ?? 60, ro = ph.rollFt ?? 60;
+    const X = (q) => LA.boardX(left ? q.board : NB + 1 - q.board), at = (q) => C.pt([X(q), Math.min(60, q.ft), 0.6]);
     const col = (ft) => (ft < h ? "#ffb347" : ft < ro ? "#ff7a3d" : "#ff3355");
-    const phaseName = (ft) => (ft < h ? "スキッド" : ft < ro ? "フック" : "ロール");
-    const hud = $("bPlayHud"); let k = 0; const t0 = performance.now();
-    const frame = (now) => {
-      if (tok !== play3d.tok) return;
-      const t = Math.max(0, now - t0) / 1000 * rate;
-      while (k < P.length - 1 && tOf(k + 1) <= t) k++;
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(base, 0, 0); ctx.setTransform(T);
-      // the path so far, coloured by phase
-      ctx.lineWidth = 3.5; ctx.lineCap = "round";
-      for (let i = 1; i <= k; i++) { const a = at(P[i - 1]), b = at(P[i]); if (!a || !b) continue; ctx.strokeStyle = col(P[i].ft); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
-      // the ball: 8.5 in across = 8 boards, its size from the camera at that distance
-      const q = P[k], s = at(q, 0.6), e = at(q, 0.6, 4);
-      if (s && e) {
-        const rad = Math.max(3, Math.hypot(e[0] - s[0], e[1] - s[1]));
-        const g = ctx.createRadialGradient(s[0] - rad * 0.35, s[1] - rad * 0.35, rad * 0.1, s[0], s[1], rad);
-        g.addColorStop(0, "#9fd0ff"); g.addColorStop(0.55, "#2b6fd6"); g.addColorStop(1, "#0c2350");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(s[0], s[1], rad, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 1; ctx.stroke();
-      }
-      hud.textContent = `${fmt(q.ft, 0)} ft・${q.mph != null ? fmt(kmh(q.mph), 1) + " km/h・" : ""}${phaseName(q.ft)}`;
-      if (t < tEnd) requestAnimationFrame(frame);
-      else setTimeout(() => { if (tok === play3d.tok) { play3d.active = false; drawLane3D(); hud.textContent = `ピンまで ${fmt(tEnd, 2)} 秒・${r.speedAtPins ? fmt(kmh(r.speedAtPins), 1) + " km/h" : ""}`; } }, 700);
-    };
-    requestAnimationFrame(frame);
+    ctx.lineWidth = 3.5; ctx.lineCap = "round";
+    for (let i = 1; i <= k; i++) { const a = at(P[i - 1]), b = at(P[i]); if (!a || !b) continue; ctx.strokeStyle = col(P[i].ft); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+    if (P[k].ft >= r.breakpoint.ft) { const s = at({ board: r.breakpoint.board, ft: r.breakpoint.ft }); if (s) { ctx.beginPath(); ctx.arc(s[0], s[1], 6, 0, Math.PI * 2); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke(); } }
+    // the ball: its centre 4.25″ above the lane
+    const q = P[k], Rft = 4.25 / 12, B = camBasis(C, X(q), Math.min(60, q.ft), Rft), s = C.pt([X(q), Math.min(60, q.ft), Rft]);
+    if (!B || !s) return;
+    const rad = Math.max(2.5, B.scale * Rft), W = cv.clientWidth, bw = Math.min(240, Math.max(150, W * 0.42));
+    OB.drawOnLane(ctx, s, rad, B, { x: W - bw - 10, y: 10, w: bw }, LS.T.a || 1);
   }
   /** The close-up of the ball (js/ball-observe.js) for the current shot. */
   function observe() {
-    const OB = window.BallObserve, r = run.shot; if (!OB || !$("obBall")) return;
+    const OB = window.BallObserve, r = run.shot; if (!OB || !$("obNums")) return;
     if (!r || !r.path || !r.path[0] || !r.path[0].q) { OB.clear("計算すると表示します"); return; }
     const left = handNow() === "left", body = run.body || BM.ballBody(ballForShot(), left);
     $("obMsg").textContent = run.body ? "" : "標準のボール（RG・ディファレンシャルから）です。指穴は一般的な位置の目安です。";
     const pat = LA.current();
     OB.setData(r.path, body, left, { ...phases(r), oilFt: pat && pat.distance });
+    drawLane3DLazy();
   }
-  for (const id of ["bPlay", "bPlaySlow"]) $(id).addEventListener("click", (e) => { $("ballLane").scrollIntoView({ block: "nearest" }); play3d(+e.currentTarget.dataset.rate); });
   // the 3D lane is the slowest drawing (≈0.2 s on a phone): only when it is on screen, else once it scrolls into view
   let lane3dDirty = true, lane3dSeen = false;
   if ("IntersectionObserver" in window) new IntersectionObserver((es) => { lane3dSeen = es.some((x) => x.isIntersecting); if (lane3dSeen && lane3dDirty) drawLane3D(); }, { rootMargin: "200px" }).observe($("ballLane"));
@@ -586,10 +598,10 @@
   const drawLane3DLazy = () => { if (lane3dSeen) drawLane3D(); else lane3dDirty = true; };
   if ($("bMuBox")) $("bMuBox").addEventListener("toggle", drawMu);
   LA.laneControls($("ballLane"), () => view3d, () => requestAnimationFrame(drawLane3D), () => {
-    const b = document.querySelector('#wsBall [data-bview][aria-pressed="true"]');
+    const b = document.querySelector('#cardObs [data-bview][aria-pressed="true"]');
     Object.assign(view3d, BALL_VIEWS[b ? b.dataset.bview : Object.keys(BALL_VIEWS)[0]]);
   });
-  document.querySelectorAll("#wsBall [data-bview]").forEach((b, i, all) => {
+  document.querySelectorAll("#cardObs [data-bview]").forEach((b, i, all) => {
   if (!i) b.setAttribute("aria-pressed", "true");
   b.addEventListener("click", () => { all.forEach((x) => x.setAttribute("aria-pressed", String(x === b))); Object.assign(view3d, BALL_VIEWS[b.dataset.bview]); drawLane3D(); });
 });
@@ -1045,6 +1057,6 @@
   function last() { try { return JSON.parse(localStorage.getItem(LAST_KEY) || "null"); } catch (e) { return null; } }
   /** The latest recommendation, for the home page: { pattern, label, p } or null. */
   const lastRec = () => (run.rec && !run.rec.busy && run.rec.list[0] ? { key: run.rec.key, fresh: run.rec.key === recKey(), label: run.rec.list[0].label, p: run.rec.list[0].best.p } : null);
-  if (window.BallObserve) window.BallObserve.mount();
+  if (window.BallObserve) { window.BallObserve.mount(); window.BallObserve.setScene((k) => laneScene(k)); }
   window.BallApp = { refresh, state: S, last, lastRec, recommend };
 })();

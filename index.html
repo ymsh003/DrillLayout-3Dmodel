@@ -521,39 +521,19 @@ R,2L,2R,4,50,15.8,7.96</pre>
         <p class="gtip draghint">○ リリースと ◇ スパットはドラッグで動かせます</p>
       </section>
 
-      <div class="b-pair" data-sub="result">
-        <section class="card">
-          <h2>リリース位置ごとのストライク率</h2>
-          <svg id="ballLines" role="img" aria-label="リリース位置ごとの期待ストライク率"></svg>
-          
-        </section>
-        <section class="card">
-          <div class="head">
-            <h2>立って見た軌道</h2>
-            <div class="seg small" role="group" aria-label="視点">
-              <button type="button" data-bview="behind">後ろ</button>
-              <button type="button" data-bview="low">低く</button>
-              <button type="button" data-bview="over">斜め</button>
-            </div>
-          </div>
-          <canvas id="ballLane" aria-label="ボウラー目線のレーンと軌道"></canvas>
-          <div class="play3d"><button type="button" class="btn primary" id="bPlay" data-rate="1">▶ 再生</button><button type="button" class="btn" id="bPlaySlow" data-rate="0.25">▶ スロー（1/4）</button><span class="note" id="bPlayHud" aria-live="off"></span></div>
-          
-        </section>
-      </div>
       <section class="card obs" id="cardObs" data-sub="result">
         <div class="head">
-          <h2>ボールの動きを観察</h2>
-          <div class="seg small" id="obViews" role="group" aria-label="ボールを見る向き">
-            <button type="button" data-oview="behind" aria-pressed="true">後ろから</button>
-            <button type="button" data-oview="top" aria-pressed="false">上から</button>
-            <button type="button" data-oview="side" aria-pressed="false">横から</button>
+          <h2>立って見た軌道とボールの動き</h2>
+          <div class="seg small" role="group" aria-label="レーンの視点">
+            <button type="button" data-bview="behind">後ろ</button>
+            <button type="button" data-bview="low">低く</button>
+            <button type="button" data-bview="over">斜め</button>
           </div>
         </div>
-        <p class="note small">計算した 1 投を、ボールそのものの向き・回転で再現します。赤＝PIN、白い輪＝PAP、黄＝CG、黒＝指穴。琥珀色の線は接点がオイルの上を通った跡（オイルトラック）です。1 回転ごとに 1 本の輪ができ、回転軸が動くと輪が少しずつずれて帯になります（フレア）。黄の矢印＝回転軸、緑＝進む向き、赤＝接点の摩擦（滑っている間だけ）。</p>
+        <p class="note small">計算した 1 投を、レーンの上のボールそのものの向き・回転で再現します（ボールは実際の大きさ）。右上はボールの拡大です。赤＝PIN、白い輪＝PAP、黄＝CG、黒＝指穴。琥珀色の線は接点がオイルの上を通った跡（オイルトラック）で、1 回転ごとに 1 本の輪ができ、回転軸が動くと輪がずれて帯になります（フレア）。拡大の矢印：黄＝回転軸、緑＝進む向き、赤＝接点の摩擦（滑っている間だけ）。</p>
         <div class="ob-wrap">
           <div class="ob-left">
-            <canvas id="obBall" width="480" height="480" role="img" aria-label="ボールの向きと回転、オイルトラック"></canvas>
+            <canvas id="ballLane" aria-label="立って見たレーンと軌道、転がるボール"></canvas>
             <div class="ob-ctl">
               <button type="button" class="btn primary" id="obPlay">▶ 再生</button>
               <button type="button" class="btn" id="obBack" aria-label="少し戻す">◀</button>
@@ -565,6 +545,14 @@ R,2L,2R,4,50,15.8,7.96</pre>
               </div>
             </div>
             <label class="ob-t"><span>時間</span><input type="range" id="obT" min="0" max="0" step="1" value="0"></label>
+            <div class="ob-ctl"><span class="note small">拡大の向き</span>
+              <div class="seg small" id="obViews" role="group" aria-label="拡大の向き">
+                <button type="button" data-oview="stand" aria-pressed="true">立った位置</button>
+                <button type="button" data-oview="behind" aria-pressed="false">後ろ</button>
+                <button type="button" data-oview="top" aria-pressed="false">上</button>
+                <button type="button" data-oview="side" aria-pressed="false">横</button>
+              </div>
+            </div>
             <p class="note small" id="obMsg"></p>
           </div>
           <div class="ob-right">
@@ -573,6 +561,11 @@ R,2L,2R,4,50,15.8,7.96</pre>
             <p class="note small">グラフを押すとその地点へ移ります。色の帯はスキッド・フック・ロールの区間。</p>
           </div>
         </div>
+      </section>
+      <section class="card" data-sub="result">
+          <h2>リリース位置ごとのストライク率</h2>
+          <svg id="ballLines" role="img" aria-label="リリース位置ごとの期待ストライク率"></svg>
+          
       </section>
 
       <section class="card" data-sub="result">

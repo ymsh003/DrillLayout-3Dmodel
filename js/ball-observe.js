@@ -42,12 +42,20 @@
     let holes = (body.holes || []).map((h) => ({ c: norm(h.c), r: h.dia / 2 / RIN }));
     let typical = false;
     if (!holes.length) {
-      // a typical grip round the grip centre: fingers toward the PIN side, thumb away, 4 1/4″ span
+      // A typical grip for a ball without drilled holes: the PAP 5 3/8″ over and 1/2″ up from the grip centre (the usual
+      // measurement), toward the direction the model's grip lies in; the PAP on the bowler's hand side of the grip line;
+      // a right-hander's middle finger on the left; finger centres 1.6″ above and the thumb 2.6″ below the grip centre.
       typical = true;
-      const up = norm(cross(cross(gc, pin), gc)), side = norm(cross(gc, up));
-      const at = (u, s) => norm([gc[0] + (up[0] * u + side[0] * s) / RIN, gc[1] + (up[1] * u + side[1] * s) / RIN, gc[2] + (up[2] * u + side[2] * s) / RIN]);
+      const w = norm(cross(cross(pap, gc), pap));                          // tangent at the PAP toward the model's grip
+      const a = 5.375 / RIN;
+      let G0 = norm([pap[0] * Math.cos(a) + w[0] * Math.sin(a), pap[1] * Math.cos(a) + w[1] * Math.sin(a), pap[2] * Math.cos(a) + w[2] * Math.sin(a)]);
+      let up = norm(cross(pap, G0));
+      const right = (u) => cross(u, G0);                                   // seen from outside with the fingers up
       const sd = left ? -1 : 1;
-      holes = [{ c: at(1.6, -0.55 * sd), r: 0.5 / RIN }, { c: at(1.6, 0.55 * sd), r: 0.48 / RIN }, { c: at(-2.5, 0), r: 0.55 / RIN }];
+      if (dot(right(up), pap) * sd < 0) up = up.map((v) => -v);             // the PAP on the hand side
+      const at = (c, u, s2) => { const r = right(up); return norm([c[0] + (up[0] * u + r[0] * s2) / RIN, c[1] + (up[1] * u + r[1] * s2) / RIN, c[2] + (up[2] * u + r[2] * s2) / RIN]); };
+      G0 = at(G0, -0.5, 0);                                                 // the PAP sits 1/2″ above the grip centre
+      holes = [{ c: at(G0, 1.6, -0.61 * sd), r: 0.485 / RIN }, { c: at(G0, 1.6, 0.61 * sd), r: 0.485 / RIN }, { c: at(G0, -2.6, 0), r: 0.5 / RIN }];
     }
     return { pin, pap, cg, holes, typical };
   }
@@ -97,16 +105,16 @@
   }
 
   // ---------- state ----------
-  const O = { P: null, body: null, left: false, marks: null, k: 0, playing: false, rate: 0.25, view: "behind", tex: null, painted: -1, phases: null, raf: 0, t0: 0, tStart: 0 };
+  const O = { scene: null, standB: null, P: null, body: null, left: false, marks: null, k: 0, playing: false, rate: 0.25, view: "stand", tex: null, painted: -1, phases: null, raf: 0, t0: 0, tStart: 0 };
 
   function setData(path, body, left, phases) {
     O.P = path.filter((p) => p.ft <= 60.05 && p.q); O.body = body; O.left = left; O.phases = phases || {};
     O.marks = marksOf(body, left);
-    O.tex = new Float32Array(TW * TH); O.painted = -1; O.k = 0; stop();
-    const sl = $("obT"); sl.max = String(O.P.length - 1); sl.value = "0";
+    O.tex = new Float32Array(TW * TH); O.painted = -1; O.k = O.P.length - 1; stop();   // opens on the whole shot, ball at the pins
+    const sl = $("obT"); sl.max = String(O.P.length - 1); sl.value = String(O.k);
     drawCharts(); render();
   }
-  function clear(msg) { O.P = null; stop(); const c = $("obBall"); if (c) c.getContext("2d").clearRect(0, 0, c.width, c.height); $("obNums").innerHTML = ""; $("obCharts").innerHTML = ""; $("obMsg").textContent = msg || ""; }
+  function clear(msg) { O.P = null; stop(); $("obNums").innerHTML = ""; $("obCharts").innerHTML = ""; $("obMsg").textContent = msg || ""; }
 
   function paintTo(k) {
     if (k < O.painted) { O.tex.fill(0); O.painted = -1; }
@@ -115,11 +123,11 @@
   }
 
   /** The sphere, pixel by pixel: camera ray → point on the ball (world) → the same point in the ball's frame. */
-  function drawBall(p) {
-    const cv = $("obBall"), N = cv.width, ctx = cv.getContext("2d");
+  function drawBall(cv, p, B, opt) {
+    const N = cv.width, ctx = cv.getContext("2d");
     const img = ctx.createImageData(N, N), D = img.data;
-    const B = basis(VIEWS[O.view]), Q = qToM(p.q), M = O.marks;
-    const R = N * 0.36, cx = N / 2, cy = N * 0.46;
+    const Q = qToM(p.q), M = O.marks, U = opt.u || N / 300;   // U: canvas pixels per CSS pixel of the label sizes
+    const R = N * opt.rf, cx = N / 2, cy = N * opt.cy;
     const L = norm([-0.45, 0.6, 0.66]);                                 // light in camera coordinates (upper left, front)
     const pinR = Math.cos(0.09), papR0 = Math.cos(0.07), papR1 = Math.cos(0.12), cgR = Math.cos(0.06);
     const holes = M.holes.map((h) => ({ c: h.c, cr: Math.cos(h.r), cr2: Math.cos(h.r * 1.18) }));
@@ -130,6 +138,7 @@
     const y0 = hr ? (p.board - 0.5) * BW : LW - (p.board - 0.5) * BW;        // the ball's centre across the lane (inches, sim frame)
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const o = (y * N + x) * 4, sx = (x + 0.5 - cx) / R, sy = -(y + 0.5 - cy) / R, rr = sx * sx + sy * sy;
+      if (rr > 1 && !opt.ground) { D[o + 3] = 0; continue; }
       if (rr > 1) {
         // the lane under the ball: the camera ray meets the lane surface (z = −1 ball radius); boards, arrows, foul line, gutters
         const O3 = [B.r[0] * sx + B.u[0] * sy, B.r[1] * sx + B.u[1] * sy, B.r[2] * sx + B.u[2] * sy];
@@ -181,6 +190,7 @@
       D[o] = Math.min(255, col[0] * sh + 255 * spec); D[o + 1] = Math.min(255, col[1] * sh + 255 * spec); D[o + 2] = Math.min(255, col[2] * sh + 255 * spec); D[o + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
+    if (!opt.arrows) return;
     // arrows: rotation axis (through the ball, PAP end solid), travel, friction at the contact
     const toS = (v, len) => [cx + dot(v, B.r) * R * len, cy - dot(v, B.u) * R * len];
     const depth = (v) => -dot(v, B.f);
@@ -188,44 +198,57 @@
     const arrow = (a, b2, col, wd, dash) => {
       ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = wd; ctx.setLineDash(dash || []);
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b2[0], b2[1]); ctx.stroke(); ctx.setLineDash([]);
-      const an = Math.atan2(b2[1] - a[1], b2[0] - a[0]), hl = 9 * N / 300;
+      const an = Math.atan2(b2[1] - a[1], b2[0] - a[0]), hl = 9 * U;
       ctx.beginPath(); ctx.moveTo(b2[0], b2[1]); ctx.lineTo(b2[0] - hl * Math.cos(an - 0.45), b2[1] - hl * Math.sin(an - 0.45)); ctx.lineTo(b2[0] - hl * Math.cos(an + 0.45), b2[1] - hl * Math.sin(an + 0.45)); ctx.closePath(); ctx.fill(); ctx.restore();
     };
-    const fs = Math.round(11 * N / 300);
+    const fs = Math.round(12 * U);
     ctx.font = `700 ${fs}px system-ui, sans-serif`;
     // axis: behind half dashed
     const a1 = toS(ax, 1.42), a0 = toS([-ax[0], -ax[1], -ax[2]], 1.42);
-    arrow(a0, [cx, cy], "rgba(255,214,80,.9)", 2.2 * N / 300, depth(ax) < 0 ? [] : [5, 4]);
-    arrow([cx, cy], a1, "#ffd650", 2.6 * N / 300, depth(ax) >= 0 ? [] : [5, 4]);
+    arrow(a0, [cx, cy], "rgba(255,214,80,.9)", 2.2 * U, depth(ax) < 0 ? [] : [5, 4]);
+    arrow([cx, cy], a1, "#ffd650", 2.6 * U, depth(ax) >= 0 ? [] : [5, 4]);
     ctx.fillStyle = "#ffd650"; ctx.fillText("回転軸", a1[0] + 6, a1[1]);
     // travel (on the lane plane, from the centre)
-    const v = norm([p.vx || 1, p.vy || 0, 0]), vl = O.view === "top" ? 1.2 : 1.55, vs = toS(v, vl);
-    arrow(toS(v, O.view === "top" ? 0.55 : 1.02), vs, "#5fd3ad", 3 * N / 300);
+    const v = norm([p.vx || 1, p.vy || 0, 0]), topish = Math.abs(dot(v, B.f)) < 0.5 && Math.abs(B.f[2]) > 0.8, vl = topish ? 1.2 : 1.55, vs = toS(v, vl);
+    arrow(toS(v, topish ? 0.55 : 1.02), vs, "#5fd3ad", 3 * U);
     ctx.fillStyle = "#5fd3ad"; ctx.fillText("進む向き", vs[0] + 6, vs[1] + 4);
     // friction at the contact: against the slip, length by the slip ratio
     const slip = Math.hypot(p.ux || 0, p.uy || 0);
     if (slip > 0.02) {
       const fdir = norm([-(p.ux || 0), -(p.uy || 0), 0]), c0 = toS([0, 0, -1], 1), len = 0.25 + Math.min(0.6, (p.sr || 0) * 1.2);
       const c1 = [c0[0] + dot(fdir, B.r) * R * len, c0[1] - dot(fdir, B.u) * R * len];
-      arrow(c0, c1, "#ff5d6c", 3 * N / 300);
+      arrow(c0, c1, "#ff5d6c", 3 * U);
       ctx.fillStyle = "#ff5d6c"; ctx.fillText("摩擦", c1[0] + 4, c1[1] + fs + 2);
     }
   }
 
-  /** Where the ball is on the whole lane: a strip with the path so far (bowler's view, foul line at the bottom). */
-  function drawStrip(ctx, N) {
-    const x0 = N - 44 * N / 300, y0 = 10 * N / 300, w = 30 * N / 300, h = N * 0.62;
-    const X = (b) => x0 + w * (1 - (b - 0.5) / 39) , Y = (ft) => y0 + h * (1 - ft / 60);
-    const Xb = O.left ? (b) => x0 + w * ((b - 0.5) / 39) : X;
-    ctx.save(); ctx.fillStyle = "rgba(12,14,18,.72)"; ctx.fillRect(x0 - 5, y0 - 5, w + 10, h + 26 * N / 300);
-    ctx.fillStyle = "#cdb084"; ctx.fillRect(x0, y0, w, h);
-    const oilEnd = O.phases.oilFt; if (oilEnd) { ctx.fillStyle = "rgba(110,170,235,.45)"; ctx.fillRect(x0, Y(oilEnd), w, h - (Y(oilEnd) - y0)); ctx.save(); ctx.fillStyle = "#0d2440"; ctx.font = `700 ${Math.round(8 * N / 300)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.fillText("オイル", x0 + w / 2, Y(oilEnd) + 11 * N / 300); ctx.restore(); }
-    ctx.strokeStyle = "#ff7a3d"; ctx.lineWidth = 1.6 * N / 300; ctx.beginPath();
-    for (let i = 0; i <= O.k; i += 2) { const q = O.P[i]; i ? ctx.lineTo(Xb(q.board), Y(q.ft)) : ctx.moveTo(Xb(q.board), Y(q.ft)); }
-    ctx.stroke();
-    const q = O.P[O.k]; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(Xb(q.board), Y(q.ft), 3 * N / 300, 0, 7); ctx.fill();
-    ctx.fillStyle = "#e8ecf1"; ctx.font = `${Math.round(9 * N / 300)}px system-ui, sans-serif`; ctx.textAlign = "center";
-    ctx.fillText("レーン", x0 + w / 2, y0 + h + 15 * N / 300); ctx.restore();
+  /**
+   * On the lane view (立って見た軌道): the ball itself at its place and size, seen from the lane camera (B from the
+   * camera at the ball), and a magnified view in a corner from the chosen direction (立った位置から = the same camera).
+   */
+  const sprite = document.createElement("canvas"), inset = document.createElement("canvas");
+  function drawOnLane(ctx, s, rad, B, box, dpr) {
+    if (!O.P) return;
+    const p = O.P[O.k];
+    O.standB = B;
+    const n = Math.max(8, Math.ceil(rad * 2 * dpr));
+    if (sprite.width !== n) { sprite.width = n; sprite.height = n; }
+    drawBall(sprite, p, B, { rf: 0.5, cy: 0.5, ground: false, arrows: false });
+    ctx.drawImage(sprite, s[0] - rad, s[1] - rad, rad * 2, rad * 2);
+    if (!box) return;
+    const N = Math.round(box.w * dpr);
+    if (inset.width !== N) { inset.width = N; inset.height = N; }
+    drawBall(inset, p, O.view === "stand" ? B : basis(VIEWS[O.view]), { rf: 0.33, cy: 0.5, ground: true, arrows: true, u: dpr });
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(box.x, box.y, box.w, box.w, 10); ctx.clip();
+    ctx.drawImage(inset, box.x, box.y, box.w, box.w);
+    ctx.restore();
+    ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(box.x, box.y, box.w, box.w, 10); ctx.stroke();
+    ctx.fillStyle = "rgba(12,14,18,.75)"; ctx.fillRect(box.x + 6, box.y + 6, 62, 18);
+    ctx.fillStyle = "#fff"; ctx.font = "700 11px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.fillText("ボール拡大", box.x + 10, box.y + 19);
+    // a thin line from the inset to the ball on the lane
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(box.x + box.w / 2, box.y + box.w); ctx.lineTo(s[0], s[1] - rad); ctx.stroke();
+    ctx.restore();
   }
   function phaseOf(ft) { const h = O.phases.hookFt ?? 99, ro = O.phases.rollFt ?? 99; return ft < h ? "スキッド（滑る）" : ft < ro ? "フック（曲がる）" : "ロール（転がる）"; }
   function angleDeg(a, b) { return Math.acos(Math.max(-1, Math.min(1, dot(norm(a), norm(b))))) * 180 / Math.PI; }
@@ -282,7 +305,7 @@
   function render() {
     if (!O.P) return;
     const p = O.P[O.k];
-    paintTo(O.k); drawBall(p); drawStrip($("obBall").getContext("2d"), $("obBall").width); renderNums(p); moveCursor(p);
+    paintTo(O.k); if (O.scene) O.scene(O.k); renderNums(p); moveCursor(p);
     $("obT").value = String(O.k);
     $("obPlay").textContent = O.playing ? "❚❚ 一時停止" : O.k >= O.P.length - 1 ? "↻ 最初から" : "▶ 再生";
   }
@@ -324,5 +347,5 @@
       svg.addEventListener("pointermove", mvH); svg.addEventListener("pointerup", up);
     });
   }
-  window.BallObserve = { mount, setData, clear, marksOf, minAxis, get state() { return O; } };
+  window.BallObserve = { mount, setData, clear, marksOf, minAxis, drawOnLane, setScene: (f) => { O.scene = f; }, render, get state() { return O; } };
 })();
