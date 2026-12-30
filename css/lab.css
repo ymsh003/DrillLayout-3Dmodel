@@ -723,3 +723,6 @@ p.h-st b { color: var(--text); font-weight: 600; }
 .ar-st .chip[aria-pressed="true"]::before { content: "✓ "; }
 .ar-st .chip:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 #arsenalActions .ar-rec { margin-top: 0; }
+.play3d { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.play3d .btn { min-height: 44px; }
+.play3d .note { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--text); }

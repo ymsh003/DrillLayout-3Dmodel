@@ -639,57 +639,129 @@
     window.addEventListener("afterprint", done);
     setTimeout(() => { try { window.print(); } catch (e) { toast("この環境では印刷できません"); } setTimeout(done, 500); }, 50);
   }
-  const row = (k, v) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`;
-  const pitch = (f, l) => `${L.formatInches(+f || 0, { plus: true })} / ${L.formatInches(+l || 0, { plus: true })}`;
-  /** Double drill on the sheet: the main bit to the bottom, then each larger bit and its depth. */
-  const ddRow = (n, z) => !z.dd ? "" : row(`${n} ダブルドリル`, z.dd.bits.map((b, i) => `${i ? `${i + 1}本目` : "メイン"} ${f64(b.dia)}・深さ ${i ? f64(b.to) : `${f64(b.to)}（底まで）`}`).join(" ／ ")
-    + (z.dd.align !== "center" ? `（${(MS.DD_ALIGN.find(x => x.value === z.dd.align) || {}).label || ""}）` : ""));
-  function holeRows(m, profile) {
-    let out = "";
-    if (MS.hasThumbHole(profile)) {
-      const t = MS.holeSizing(m, "thumb");
-      out += row("サム", `${t.label}　内径 ${f64(t.innerDia)}${m.thumbSolid !== "no" ? `・ソリッド外径 ${f64(t.drillDia)}` : ""}・深さ ${f64(m.thumbDepth)}`)
-        + ddRow("サム", t) + row("サム ピッチ 前後 / 左右", pitch(m.thumbPitchFwd, m.thumbPitchLat));
-    }
-    for (const [f, n] of [["middle", "中指"], ["ring", "薬指"]]) {
-      const z = MS.holeSizing(m, f);
-      out += row(n, `${z.label}　${MS.isBare(z.type) ? `素掘り径 ${f64(z.drillDia)}` : `外径 ${f64(z.drillDia)}・内径 ${f64(z.innerDia)}`}・深さ ${f64(m[f + "Depth"])}`)
-        + ddRow(n, z) + row(`${n} ピッチ 前後 / 左右`, pitch(m[f + "PitchFwd"], m[f + "PitchLat"]));
-    }
-    return out;
-  }
-  function measureRows(m, c) {
-    const thumb = MS.hasThumbHole(c);
-    return row("測定日", m.date)
-      + (thumb ? row("メインスパン / 薬指スパン", `${f64(m.middleSpan)} / ${f64(m.middleSpan + m.ringSpanOffset)}（${L.formatInches(m.ringSpanOffset, { plus: true })}）`)
-        : row("基準線オフセット 中指 / 薬指", `${f64(m.middleNoThumbOffset)} / ${f64(m.ringNoThumbOffset)}`))
-      + row("ブリッジ", f64(m.bridge)) + holeRows(m, c)
-      + row("PAP", `${f64(m.papOver)} ${c.handedness === "left" ? "←" : "→"} × ${f64(Math.abs(m.papUp))} ${m.papUp >= 0 ? "↑" : "↓"}`)
-      + (m.notes ? row("メモ", m.notes) : "");
-  }
-  function measureSheetHtml(c, m) {
-    return `<h1>メジャーシート</h1><p>${esc(nameOf(c))} 様${c.code ? "（登録番号 " + esc(c.code) + "）" : ""} · ${LABEL.hand[c.handedness]} · ${esc(LABEL.style[c.bowlingStyle] || "")}</p><table>${measureRows(m, c)}</table>`;
-  }
+  function measureSheetHtml(c, m) { return `<style>${FORM_CSS}</style>${measureFormSvg(c, m, null)}`; }
   function drillSheetHtml(it) {
-    const { customer: c, measure: m, ball: b } = store.itemContext(it);
-    let ev = null;
-    try { ev = E.core(itemState(it)); } catch (e) { console.error(e); }
-    const d = ev && ev.layout.derived, spec = S.ballSpec(b, it.weightLb);
-    const warns = ev ? [...ev.layout.warnings, ...ev.drill.warnings].filter(w => w.level === "warn").map(w => w.text) : [];
-    return `<h1>メジャーシート</h1><p>${esc(nameOf(c))} 様${c.code ? "（登録番号 " + esc(c.code) + "）" : ""} · ${LABEL.hand[c.handedness]} · 作成日 ${esc(S.today())}</p>
-      <div class="cols"><div><h2>ボール</h2><table>${row("ボール", ballName(b))}${row("重量 / シリアル", `${it.weightLb} lb / ${it.serial || "—"}`)}
-        ${row("コア", `${b ? LABEL.core[b.coreType] : "—"}${b && b.core ? "・" + b.core : ""}`)}
-        ${row("RG / Diff / 中間Diff", spec ? `${fx(spec.rgLow, 3)} / ${fx(spec.diff, 3)} / ${fx(spec.intDiff, 3)}（${spec.weight} lb${spec.exact ? "" : " の値で代用"}）` : "—")}
-        ${row("カバー", `${b ? (COVER[coverTypeOf(b)] || "") + (b.cover ? "・" + b.cover : "") : "—"}`)}${row("表面（箱出し / 現在）", `${(b && b.surface) || "—"} / ${it.surface || "—"}`)}${b && b.hardness ? row("硬度", b.hardness) : ""}
-        ${row("出典", b && b.source === "maker" ? (b.sourceLabel || "メーカー公式") : "この店で登録")}
-        ${row("PIN–CG / CGの向き / PIN–MB", `${fi(it.pinToCg)} / ${Math.round(it.cgAngle)}° / ${fi(it.pinToMb)}`)}${row("トップウェイト", `${it.topWeight} oz`)}</table>
-        <h2>レイアウト（Dual Angle）</h2><table>${row("レイアウト", layoutText(it))}
-        ${d ? row("ピンバッファ / PIN–GC", `${fi(d.pinBuffer)} / ${fi(d.pinToGc)}`) : ""}</table></div>
-        <div><h2>スパン・指穴</h2><table>${m ? measureRows(m, c) : ""}</table></div></div>
-      ${ev ? `<h2>チェック</h2><p>${esc(warns.join(" / ") || "USBC規定の範囲内")}</p>` : ""}
-      ${it.notes ? `<h2>メモ</h2><p>${esc(it.notes)}</p>` : ""}
-      <p class="sign">ドリル担当 ＿＿＿＿＿＿　　確認 ＿＿＿＿＿＿　　ドリル日 ${esc(it.drilledAt || "＿＿＿＿")}</p>`;
+    const { customer: c, measure: m } = store.itemContext(it);
+    return `<style>${FORM_CSS}</style>${measureFormSvg(c, m, it)}`;
   }
+
+  // ===================================================================== the paper measure sheet
+  // The shop's paper form (landscape A4) drawn on the same 1024 × 630 grid as the original, values in blue ink.
+  const NAME_JA = { middle: "中指", ring: "薬指" };
+  const FORM_GRIP = { conventional: "Conventional", semi: "Semi Finger", fingertip: "Finger" };
+  function measureFormSvg(c, m, it) {
+    const INK = "#1747a6", K = "#000";
+    const t = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.fs || 12}"${o.a ? ` text-anchor="${o.a}"` : ""}${o.b ? ' font-weight="700"' : ""} fill="${o.ink ? INK : K}">${esc(s)}</text>`;
+    const v = (x, y, s, o = {}) => (s === "" || s == null ? "" : t(x, y, s, { ...o, ink: true, fs: o.fs || 13 }));
+    const ln = (x1, y1, x2, y2, w = 1) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${K}" stroke-width="${w}"/>`;
+    const rc = (x, y, w, h, sw = 1) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="${K}" stroke-width="${sw}"/>`;
+    const radio = (x, y, on) => `<circle cx="${x}" cy="${y}" r="5" fill="${on ? INK : "#fff"}" stroke="${K}" stroke-width="1"/>`;
+    const opt = (x, y, label, on, fs = 11) => radio(x, y - 4, on) + t(x + 10, y, label, { fs });
+    const legendBox = (x, y, w, h, label) => rc(x, y, w, h) + `<rect x="${x + 10}" y="${y - 7}" width="${label.length * 6.2 + 8}" height="12" fill="#fff"/>` + t(x + 14, y + 3, label, { fs: 11 });
+    const arrowHead = (x1, y1, x2, y2) => { const a = Math.atan2(y2 - y1, x2 - x1), L = 8, s = 0.45; return `<path d="M${x2},${y2}L${x2 - L * Math.cos(a - s)},${y2 - L * Math.sin(a - s)}L${x2 - L * Math.cos(a + s)},${y2 - L * Math.sin(a + s)}Z" fill="${K}"/>`; };
+    const arrow = (x1, y1, x2, y2, both) => ln(x1, y1, x2, y2, 2) + arrowHead(x1, y1, x2, y2) + (both ? arrowHead(x2, y2, x1, y1) : "");
+    const brk = (cx, cy, w = 34, h = 24) => `<path d="M${cx - w / 2 + 5},${cy - h / 2}Q${cx - w / 2},${cy - h / 2} ${cx - w / 2},${cy}Q${cx - w / 2},${cy + h / 2} ${cx - w / 2 + 5},${cy + h / 2}M${cx + w / 2 - 5},${cy - h / 2}Q${cx + w / 2},${cy - h / 2} ${cx + w / 2},${cy}Q${cx + w / 2},${cy + h / 2} ${cx + w / 2 - 5},${cy + h / 2}" fill="none" stroke="${K}" stroke-width="1.2"/>` + ln(cx - 9, cy, cx + 9, cy, 1.2);
+    const F = x => (x == null || !Number.isFinite(+x) ? "" : f64(+x).replace(/″$/, ""));
+    const left = c.handedness === "left", hand = left ? -1 : 1, thumbHole = MS.hasThumbHole(c) && MS.hasThumbHole({ ...c, ...m });
+    // pitch: forward = toward the palm (fingers: down on the sheet, thumb: up), + lateral = toward the handed side
+    const pitchBoxes = (h) => {
+      const f = +m[h + "PitchFwd"] || 0, l = +m[h + "PitchLat"] || 0, o = {};
+      if (f) o[(h === "thumb") === (f > 0) ? "up" : "down"] = F(Math.abs(f)); else o.up = "0";
+      if (l) o[(l > 0) === (hand > 0) ? "right" : "left"] = F(Math.abs(l)); else o.right = "0";
+      return o;
+    };
+    const cross = (cx, cy, h) => {
+      const pb = m ? pitchBoxes(h) : {};
+      const box = (x, y, val) => brk(x, y) + (val ? `<rect x="${x - 12}" y="${y - 9}" width="24" height="16" fill="#fff"/>` + v(x, y + 5, val, { a: "middle", fs: 12 }) : "");
+      return box(cx, cy - 50, pb.up) + box(cx - 38, cy, pb.left) + box(cx + 38, cy, pb.right) + box(cx, cy + 48, pb.down)
+        + arrow(cx, cy, cx, cy - 22) + arrow(cx, cy, cx, cy + 22) + arrow(cx, cy, cx - 20, cy) + arrow(cx, cy, cx + 20, cy);
+    };
+    const depth = (x, y, bx, val) => t(x, y, "Depth", { fs: 12 }) + `<path d="M${bx + 6},${y - 15}Q${bx},${y - 15} ${bx},${y - 3}Q${bx},${y + 10} ${bx + 6},${y + 10}M${bx + 40},${y - 15}Q${bx + 46},${y - 15} ${bx + 46},${y - 3}Q${bx + 46},${y + 10} ${bx + 40},${y + 10}" fill="none" stroke="${K}" stroke-width="1.2"/>`
+      + (val ? v(bx + 23, y + 1, val, { a: "middle" }) : ln(bx + 14, y - 3, bx + 32, y - 3, 1.2));
+    const hole = (cx, cy, r, h) => {
+      if (!m || (h === "thumb" && !thumbHole)) return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="${K}" stroke-width="2"/>` + ln(cx - 22, cy, cx + 22, cy, 1.5);
+      const z = MS.holeSizing(m, h);
+      const big = h === "thumb" ? F(z.innerDia) : F(z.drillDia), sub = h === "thumb" ? "" : MS.isBare(z.type) ? "" : `${z.label} ${F(z.innerDia)}`;
+      return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="${K}" stroke-width="2"/>` + v(cx, cy + 6, big, { a: "middle", fs: 17, b: true })
+        + (sub ? v(cx, cy + 24, sub, { a: "middle", fs: 10 }) : "") + v(cx, cy - 18, h === "thumb" ? "" : NAME_JA[h], { a: "middle", fs: 10 });
+    };
+    // the item's ball, weights and balance (only on a ball's sheet)
+    let ev = null, b = null;
+    if (it) { b = store.resolveBall(it); try { ev = E.core(itemState(it)); } catch (e) { console.error(e); } }
+    const lbsOz = (oz) => (oz == null ? ["", ""] : [String(Math.floor(oz / 16 + 1e-9)), (oz - 16 * Math.floor(oz / 16 + 1e-9)).toFixed(1)]);
+    const [bLb, bOz] = ev ? lbsOz(ev.drill.massBefore) : ["", ""], [aLb, aOz] = ev ? lbsOz(ev.drill.massAfter) : ["", ""];
+    const sw = ev ? ev.drill.staticWeights : null;
+    const bal = (y, a, bLabel, val, aLabel) => rc(540, y, 140, 22) + opt(550, y + 15, aLabel, val != null && val >= 0.005) + opt(612, y + 15, bLabel, val != null && val <= -0.005)
+      + ln(680, y + 21, 720, y + 21) + (val != null ? v(700, y + 17, Math.abs(val).toFixed(2), { a: "middle", fs: 12 }) : "") + t(725, y + 15, "OZ", { fs: 12 });
+    const midL = left ? "ring" : "middle", midR = left ? "middle" : "ring";
+    const ringSpan = m ? m.middleSpan + m.ringSpanOffset : null;
+    const spanL = m && thumbHole ? F(midL === "middle" ? m.middleSpan : ringSpan) : "", spanR = m && thumbHole ? F(midR === "middle" ? m.middleSpan : ringSpan) : "";
+    const solid = m && thumbHole ? (m.thumbSolid === "no" ? "none" : Math.abs(m.thumbSolidOuter - 1.25) < 1e-6 ? "125" : Math.abs(m.thumbSolidOuter - 1.125) < 1e-6 ? "1125" : "other") : "";
+    const grip = m && FORM_GRIP[m.gripStyle];
+    const extra = [];
+    if (m) for (const [h, n] of [["thumb", "サム"], ["middle", "中指"], ["ring", "薬指"]]) { const z = MS.holeSizing(m, h); if (z.dd) extra.push(`${n} ダブルドリル ${z.dd.bits.map((x, i) => `${f64(x.dia)}×${f64(x.to)}${i ? "" : "（底まで）"}`).join(" / ")}`); }
+    if (m && thumbHole && m.thumbOval === "yes") extra.push(`サム オーバル ${m.thumbOvalMm} mm・${m.thumbOvalAngle}°`);
+    if (m && m.pinky === "yes") extra.push(`小指 スパン ${f64(m.pinkySpan)}・径 ${f64(m.pinkyBareDia)}・深さ ${f64(m.pinkyDepth)}`);
+    const memo = [...extra, m && m.notes, it && it.notes].filter(Boolean).join("　/　");
+    const date = (it && it.drilledAt) || (m && m.date) || S.today();
+    const lay = it && it.layoutKnown !== false ? it : null;
+
+    return `<svg class="mform" viewBox="0 0 1024 630" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, 'Hiragino Sans', 'Yu Gothic', sans-serif">
+      <rect x="0" y="0" width="1024" height="630" fill="#fff"/>
+      ${rc(4, 4, 1016, 622, 3)}
+      ${ln(4, 38, 1020, 38)}${ln(4, 72, 1020, 72, 1.5)}${ln(305, 4, 305, 72)}${ln(762, 4, 762, 72)}
+      ${t(8, 25, "Name", { fs: 14 })}${t(310, 25, "Address", { fs: 14 })}${t(770, 25, "TEL", { fs: 14 })}${t(8, 61, "Initial", { fs: 14 })}${t(764, 61, "DATE", { fs: 14 })}
+      ${v(60, 27, `${nameOf(c)} 様`, { fs: 15 })}${v(808, 27, c.phone || "")}${v(812, 61, date)}${v(380, 61, c.code ? `会員番号 ${c.code}` : "", { fs: 12 })}
+      ${ln(520, 72, 520, 626, 1.5)}
+      ${ln(4, 530, 520, 530)}${ln(255, 530, 255, 578)}${ln(4, 578, 520, 578)}
+      ${legendBox(200, 88, 128, 34, "Dominant  Hand")}
+      ${opt(218, 113, "Left", left)}${opt(276, 113, "Right", !left)}
+      ${cross(66, 187, midL)}${depth(24, 290, 75, m ? F(m[midL + "Depth"]) : "")}
+      ${cross(459, 187, midR)}${depth(415, 290, 466, m ? F(m[midR + "Depth"]) : "")}
+      ${hole(180, 235, 50, midL)}${hole(345, 235, 50, midR)}
+      ${arrow(234, 235, 291, 235, true)}
+      <path d="M216,190L232,170L292,170L308,190" fill="none" stroke="${K}" stroke-width="1.2"/>
+      ${m ? v(262, 165, F(m.bridge), { a: "middle", fs: 12 }) : ""}
+      ${arrow(198, 312, 188, 284)}${arrow(306, 312, 318, 282)}
+      ${ln(192, 334, 230, 334, 1.2)}${ln(305, 334, 343, 334, 1.2)}
+      ${v(211, 329, spanL, { a: "middle" })}${v(324, 329, spanR, { a: "middle" })}
+      ${arrow(220, 350, 230, 390)}${arrow(292, 350, 280, 390)}
+      ${cross(104, 407, "thumb")}${depth(62, 511, 108, m && thumbHole ? F(m.thumbDepth) : "")}
+      ${hole(255, 440, 60, "thumb")}
+      ${legendBox(384, 404, 118, 98, "Thumb Solid")}
+      ${opt(398, 430, "1 1/4 Solid", solid === "125")}${opt(398, 451, "1 1/8 Solid", solid === "1125")}${opt(398, 472, "", solid === "other")}${solid === "other" ? v(412, 472, `${F(m.thumbSolidOuter)} Solid`, { fs: 11 }) : ""}${opt(398, 493, "なし", solid === "none")}
+      ${t(10, 549, "Pin—", { fs: 13 })}${t(24, 570, "PAP", { fs: 13 })}${t(72, 559, "0", { fs: 18 })}${ln(92, 560, 130, 560, 1.2)}${t(134, 572, "in", { fs: 13 })}
+      ${t(158, 560, "(", { fs: 22 })}${t(208, 545, "°", { fs: 14 })}${t(220, 560, ")", { fs: 22 })}${t(246, 545, "0", { fs: 10 })}
+      ${lay ? v(111, 556, F(lay.pinPap), { a: "middle" }) + v(190, 556, `${Math.round(lay.drill)}×${Math.round(lay.val)}`, { a: "middle", fs: 11 }) + t(190, 574, "ドリル角×VAL", { a: "middle", fs: 7 }) : ""}
+      ${t(262, 560, "PAP", { fs: 15 })}${ln(330, 560, 370, 560, 1.2)}${t(377, 560, "×", { fs: 14 })}${ln(418, 560, 455, 560, 1.2)}
+      ${m ? v(350, 556, F(m.papOver), { a: "middle" }) + v(436, 556, F(Math.abs(m.papUp)), { a: "middle" }) : ""}
+      ${rc(458, 532, 60, 44)}${opt(468, 551, "upper", m && m.papUp >= 0, 10)}${opt(468, 571, "lower", m && m.papUp < 0, 10)}
+      ${t(10, 600, "Memo", { fs: 13 })}
+      <foreignObject x="60" y="584" width="455" height="40"><div xmlns="http://www.w3.org/1999/xhtml" style="font:10px/1.35 'Hiragino Sans','Yu Gothic',sans-serif;color:${INK};overflow:hidden;height:40px">${esc(memo)}</div></foreignObject>
+      ${ln(803, 72, 803, 138)}${ln(803, 104, 1020, 104)}${ln(520, 138, 1020, 138)}
+      ${t(530, 91, "Ball Name", { fs: 13 })}${t(807, 89, "Ball No.", { fs: 12 })}${t(807, 121, "Hardness", { fs: 12 })}
+      ${b ? v(534, 123, ballName(b), { fs: 15, b: true }) : ""}${it ? v(870, 89, it.serial || "", { fs: 12 }) : ""}${b ? v(875, 121, b.hardness || "", { fs: 12 }) : ""}
+      ${it ? v(790, 123, `${it.weightLb} lb`, { a: "end", fs: 12 }) : ""}
+      ${legendBox(540, 155, 180, 155, "Grip")}
+      ${["Conventional", "Modified Conventional", "Semi", "Semi Finger", "Finger", "Full Finger Tip", ""].map((g, i) => opt(554, 181 + i * 19.4, g, g && g === grip)).join("")}
+      ${legendBox(782, 155, 115, 105, "Rolling Type")}
+      ${opt(797, 182, "Full Roller", false)}${opt(797, 205, "Semi  Roller", false)}${opt(797, 228, "Spinner", false)}${opt(797, 249, "", false)}
+      ${rc(790, 289, 12, 12)}${t(808, 300, "Center  Focus", { fs: 11 })}
+      ${t(807, 327, "Finger", { fs: 13 })}${ln(863, 330, 940, 330)}${t(918, 328, "in", { fs: 11 })}
+      ${t(807, 352, "Thumb", { fs: 13 })}${ln(863, 355, 940, 355)}${t(918, 353, "in", { fs: 11 })}
+      <rect x="545" y="341" width="10" height="10" fill="${K}"/>${t(564, 351, "Ball Weight", { fs: 13 })}
+      ${t(565, 379, "Befor", { fs: 13 })}${ln(600, 382, 640, 382)}${t(650, 379, "LBS", { fs: 12 })}${ln(690, 382, 720, 382)}${t(725, 379, "OZ", { fs: 12 })}
+      ${t(565, 403, "After", { fs: 13 })}${ln(600, 406, 640, 406)}${t(650, 403, "LBS", { fs: 12 })}${ln(690, 406, 720, 406)}${t(725, 403, "OZ", { fs: 12 })}
+      ${v(620, 378, bLb, { a: "middle" })}${v(705, 378, bOz, { a: "middle", fs: 12 })}${v(620, 402, aLb, { a: "middle" })}${v(705, 402, aOz, { a: "middle", fs: 12 })}
+      <rect x="545" y="414" width="10" height="10" fill="${K}"/>${t(564, 424, "Ball Balance", { fs: 13 })}
+      ${bal(432, "", "Thumb", sw ? sw.finger : null, "Finger")}${bal(458, "", "N. Side", sw ? sw.side : null, "P. Side")}${bal(484, "", "Bottom", sw ? sw.top : null, "Top")}
+      ${rc(760, 382, 244, 124, 2.5)}${[407, 432, 456, 481].map(y => ln(760, y, 1004, y, 1.5)).join("")}${ln(893, 382, 893, 506, 1.5)}
+      ${["Measuring Fee", "Drilling Fee", "Ball Price", "Plugging Fee", "Total Fee"].map((s, i) => t(827, 400 + i * 24.7, s, { a: "middle", fs: 14 }) + t(900, 401 + i * 24.7, "¥", { fs: 13 })).join("")}
+      <rect x="568" y="538" width="12" height="12" fill="${K}"/>${t(590, 551, "Measured by", { fs: 16 })}${ln(722, 556, 895, 556)}
+      <rect x="568" y="586" width="12" height="12" fill="${K}"/>${t(590, 599, "Drilled by", { fs: 16 })}${ln(722, 604, 895, 604)}
+    </svg>`;
+  }
+  const FORM_CSS = `@page{size:A4 landscape;margin:6mm}.mform{display:block;width:100%;height:auto;max-height:190mm}`;
 
   // ===================================================================== wiring
   const changeListeners = new Set();
