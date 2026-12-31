@@ -956,36 +956,90 @@
     const box = $("recLay"); if (box && run.recLay && !run.recLay.busy) box.querySelector("h3").focus();
   }
   run.layToken = 0;
+  /**
+   * One arsenal ball: its decided layout and its candidate layouts (検討中の案), each drilled for this
+   * customer with the ball's own weight and marks, thrown from the current release board on this pattern.
+   */
+  async function compareItem(itemId) {
+    const ps = PS(), it = ps && ps.store.item(itemId); if (!it) return;
+    const ctx = ps.store.itemContext(it), b = ctx.ball;
+    const pick = (o) => ({ drill: +o.drill, pinPap: +o.pinPap, val: +o.val });
+    const sets = [{ L: pick(it), name: it.status === "owned" ? "ドリル済み" : "決めたレイアウト", main: true, note: it.layoutNote || "" },
+      ...(it.status === "owned" ? [] : (it.candidates || []).map((x, k) => ({ L: pick(x), name: `案 ${k + 1}`, note: x.note || "", cid: x.id })))];
+    const co = { surf: SURF_OF_COVER[b && b.coverType] || S.surf, gr: SF.ratio(b && b.surface, SF.parse(it.surface) || "box") };
+    const my = ++run.layToken, g = lane(), e = err(), lay = S.lay;
+    run.recLay = { mode: "item", itemId, i: null, label: ballName(b), busy: true, done: 0, total: sets.length, rows: [], lay, weight: it.weightLb };
+    renderLay();
+    const box0 = $("recLay"); if (box0) box0.scrollIntoView({ block: "start", behavior: reduceMotion() ? "auto" : "smooth" });
+    if (!g) { run.recLay = { ...run.recLay, busy: false, noLane: true }; renderLay(); return; }
+    try {
+      const rows = await Promise.all(sets.map(async (set) => {
+        const st = { ...window.DesignerAPI.getState(), ...window.ProStore.toDesignerState(ps.store.itemContext({ ...it, ...set.L })) };
+        const dr = drilledFrom(window.Evaluate.core(st)), shot = { ...bowler(), left: dr.hand === "left", ball: { body: dr.body }, laydown: lay };
+        const a = await calc("aimAt", [g, shot, recOpt(co, { angleMax: 6 })]);
+        if (!a) { if (my === run.layToken) { run.recLay.done++; renderLay(); } return { ...set, dr, miss: true }; }
+        const s1 = { ...shot, angle: a.a };
+        const [r, p] = await Promise.all([calc("simulate", [g, s1, recOpt(co, { path: true })]), calc("expectedStrike", [g, s1, e, recOpt(co)])]);
+        if (my === run.layToken) { run.recLay.done++; renderLay(); }
+        return { ...set, dr, angle: a.a, r, p };
+      }));
+      if (my !== run.layToken) return;
+      run.recLay.rows = rows; run.recLay.busy = false;
+    } catch (err2) {
+      if (my !== run.layToken) return;
+      if (err2.message !== "cancelled") console.error(err2);
+      run.recLay = null;
+    }
+    renderLay();
+    const box = $("recLay"); if (box && run.recLay && !run.recLay.busy) { box.querySelector("h3").focus({ preventScroll: true }); if (!reduceMotion()) rollBalls(box, laneLines(run.recLay)); }
+  }
+  const laneLines = (Q) => Q.rows.filter((r) => !r.miss).slice(0, 4).map((r) => ({ path: r.r.path, shot: r.r }));
   function renderLay() {
     const box = $("recLay"); if (!box) return;
     const Q = run.recLay; if (!Q) { box.hidden = true; box.innerHTML = ""; return; }
     box.hidden = false;
-    const c0 = customer(), F = window.DrillLayout.formatInches, left = handNow() === "left";
-    const head = `<h3 tabindex="-1">レイアウトの比較：${esc(Q.label)}</h3><p class="note small">${c0 ? `${esc(window.ProStore.displayName(c0) || "お客様")} 様の手（メジャーシートの PAP）でドリルした場合` : "お客様を選んでいないため、標準の手（PAP）でドリルした場合"}を、15 ポンド・リリース ${Q.lay} 枚目・このパターンで計算します。各レイアウトでポケットに入る狙い（スパット）を探し直してから比べます。</p>`;
+    const c0 = customer(), F = window.DrillLayout.formatInches, left = handNow() === "left", IM = Q.mode === "item", N = Q.total || LAY_GRID.length;
+    const head = IM ? `<h3 tabindex="-1">レイアウトの比較：${esc(Q.label)}</h3><p class="note small">このボールの${Q.rows.length || Q.total > 1 ? "決めたレイアウトと検討中の案" : "レイアウト"}を、${c0 ? `${esc(window.ProStore.displayName(c0) || "お客様")} 様の手（メジャーシートの PAP）・` : ""}${Q.weight} ポンド・刻印の値でドリルし、リリース ${Q.lay} 枚目・このパターンで投げ比べます。各レイアウトでポケットに入る狙い（スパット）を探し直してから比べます。</p>`
+      : `<h3 tabindex="-1">レイアウトの比較：${esc(Q.label)}</h3><p class="note small">${c0 ? `${esc(window.ProStore.displayName(c0) || "お客様")} 様の手（メジャーシートの PAP）でドリルした場合` : "お客様を選んでいないため、標準の手（PAP）でドリルした場合"}を、15 ポンド・リリース ${Q.lay} 枚目・このパターンで計算します。各レイアウトでポケットに入る狙い（スパット）を探し直してから比べます。</p>`;
+    if (Q.noLane) { box.innerHTML = head + `<p class="note warn">パターンを選ぶと計算できます。</p>`; return; }
     if (Q.busy) {
-      const pct = Math.round(Q.done / LAY_GRID.length * 100);
-      box.innerHTML = head + `<div class="rp"><div class="rp-bar" role="progressbar" aria-label="レイアウトの計算" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div><p class="rp-t"><b>${Q.done} / ${LAY_GRID.length}</b><span>レイアウトを 1 つずつドリルして投げています</span></p></div>`;
+      const pct = Math.round(Q.done / N * 100);
+      box.innerHTML = head + `<div class="rp"><div class="rp-bar" role="progressbar" aria-label="レイアウトの計算" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div><p class="rp-t"><b>${Q.done} / ${N}</b><span>レイアウトを 1 つずつドリルして投げています</span></p></div>`;
       return;
     }
     const ok = Q.rows.filter((r) => !r.miss), ps = ok.map((r) => r.p), spread = ps.length ? (Math.max(...ps) - Math.min(...ps)) * 100 : 0;
     const hk = ok.map((r) => r.r.hookBoards || 0), bpf = ok.map((r) => r.r.breakpoint.ft);
     const bar = (v, lo, hi) => `<span class="lc-bar" style="--v:${hi > lo ? ((v - lo) / (hi - lo)).toFixed(3) : 0.5}"></span>`;
     const hLo = Math.min(...hk), hHi = Math.max(...hk), bLo = Math.min(...bpf), bHi = Math.max(...bpf);
-    const tr = (r, k) => r.miss ? `<tr><th scope="row">${r.L.drill}° × ${F(r.L.pinPap)} × ${r.L.val}°</th><td colspan="6">ポケットに届く狙いが見つかりません</td><td></td></tr>`
-      : `<tr class="${k === 0 ? "best" : ""}"><th scope="row">${r.L.drill}° × ${F(r.L.pinPap)} × ${r.L.val}°</th>
+    const pBest = Math.max(...ok.map((r) => r.p || 0));
+    const nameOf = (r, k) => IM ? `<span class="lc-name"${k < 4 && !r.miss ? ` style="--rc:${REC_COL[ok.indexOf(r)]}"` : ""}>${ok.indexOf(r) >= 0 && ok.indexOf(r) < 4 ? `<i>${ok.indexOf(r) + 1}</i>` : ""}${esc(r.name)}</span><br>` : "";
+    const act = (r, k) => IM ? (r.cid ? `<button type="button" class="btn sm" data-laypick="${esc(r.cid)}">この案に決める</button>` : "") : (c0 ? `<button type="button" class="btn sm" data-layadd="${k}">予定に加える</button>` : "");
+    const tr = (r, k) => r.miss ? `<tr><th scope="row">${nameOf(r, k)}${r.L.drill}° × ${F(r.L.pinPap)} × ${r.L.val}°</th><td colspan="6">ポケットに届く狙いが見つかりません</td><td></td></tr>`
+      : `<tr class="${(IM ? r.p === pBest : k === 0) ? "best" : ""}"><th scope="row">${nameOf(r, k)}${r.L.drill}° × ${F(r.L.pinPap)} × ${r.L.val}°</th>
         <td data-l="ドリル後 RG / Diff">${fmt(r.dr.rg, 3)}<br><small>${fmt(r.dr.diff, 3)}</small></td>
         <td data-l="スパット">${fmt(angleToTarget(Q.lay, r.angle), 1)} 枚目</td>
         <td data-l="ブレイク">${fmt(r.r.breakpoint.board, 1)} 枚目<br><small>${fmt(r.r.breakpoint.ft, 0)} ft</small>${bar(r.r.breakpoint.ft, bLo, bHi)}</td>
         <td data-l="曲がり幅">${fmt(r.r.hookBoards, 1)} 枚${bar(r.r.hookBoards || 0, hLo, hHi)}</td>
         <td data-l="入射角">${r.r.entryAngle == null ? "–" : fmt(r.r.entryAngle, 1) + "°"}</td>
         <td data-l="ストライク" class="lc-p"><b>${fmt(r.p * 100, 0)}%</b></td>
-        <td class="lc-a">${c0 ? `<button type="button" class="btn sm" data-layadd="${k}">予定に加える</button>` : ""}</td></tr>`;
+        <td class="lc-a">${act(r, k)}</td></tr>`;
     const close = spread < 3 ? `<p class="note warn">ストライク率の差は ${fmt(spread, 1)} ポイントで、計算の上ではどれを選んでも大きくは変わりません。下の「ブレイク」（曲がり始める距離）と「曲がり幅」の違いで選んでください。</p>` : "";
-    box.innerHTML = head + close + `<div class="wrap"><table class="lc"><thead><tr><th scope="col">レイアウト<br><small>ドリル角 × PIN–PAP × VAL</small></th><th scope="col">ドリル後 RG<br><small>Diff</small></th><th scope="col">スパット</th><th scope="col">ブレイク<br><small>短い ← → 長い</small></th><th scope="col">曲がり幅<br><small>小 ← → 大</small></th><th scope="col">入射角</th><th scope="col">ストライク</th><th scope="col"><span class="sr">操作</span></th></tr></thead><tbody>${Q.rows.map(tr).join("")}</tbody></table></div>`
-      + `<p class="note small">レイアウトはデュアルアングル（ドリル角・PIN から PAP までの距離・VAL 角）で、VAL 角は 45° に揃えています。ドリル後の RG・ディファレンシャルは、穴の位置と深さから計算した値です。ストライク率は物理シミュレーションの計算値で、同じ投げ方（${fmt(kmh(S.speed), 1)} km/h・${S.rpm} rpm・${left ? "左" : "右"}投げ）を前提にしています。</p>`;
+    const laneFig = IM && ok.length ? `<figure class="rl lc-lane">${laneSvg(laneLines(Q), { grid: lane(), label: `${esc(Q.label)} のレイアウトごとの軌道。手前がファウルライン、奥がピン` })}<figcaption><ul class="rl-key">${ok.slice(0, 4).map((r, i) => `<li><svg viewBox="0 0 34 10" aria-hidden="true"><rect width="34" height="10" rx="3" fill="#1b1e24"/><line x1="4" y1="5" x2="30" y2="5" stroke="${REC_COL[i]}" stroke-width="3" stroke-dasharray="${REC_DASH[i]}"/></svg>${i + 1}. ${esc(r.name)}　${r.L.drill}° × ${F(r.L.pinPap)} × ${r.L.val}°</li>`).join("")}</ul><button type="button" class="btn" id="layRoll">▶ 転がして見る</button><span>○ はブレイクポイント（曲がり始める所）</span></figcaption></figure>` : "";
+    box.innerHTML = head + close + laneFig + `<div class="wrap"><table class="lc"><thead><tr><th scope="col">レイアウト<br><small>ドリル角 × PIN–PAP × VAL</small></th><th scope="col">ドリル後 RG<br><small>Diff</small></th><th scope="col">スパット</th><th scope="col">ブレイク<br><small>短い ← → 長い</small></th><th scope="col">曲がり幅<br><small>小 ← → 大</small></th><th scope="col">入射角</th><th scope="col">ストライク</th><th scope="col"><span class="sr">操作</span></th></tr></thead><tbody>${Q.rows.map(tr).join("")}</tbody></table></div>`
+      + `<p class="note small">レイアウトはデュアルアングル（ドリル角・PIN から PAP までの距離・VAL 角）${IM ? "" : "で、VAL 角は 45° に揃えています"}。ドリル後の RG・ディファレンシャルは、穴の位置と深さから計算した値です。ストライク率は物理シミュレーションの計算値で、同じ投げ方（${fmt(kmh(S.speed), 1)} km/h・${S.rpm} rpm・${left ? "左" : "右"}投げ）を前提にしています。</p>`;
   }
   $("recLay") || $("recBody").insertAdjacentHTML("afterend", `<section class="reclay" id="recLay" hidden></section>`);
   $("recLay").addEventListener("click", (e) => {
+    if (e.target.closest("#layRoll") && run.recLay) { rollBalls($("recLay"), laneLines(run.recLay)); return; }
+    const pk = e.target.closest("[data-laypick]");
+    if (pk && run.recLay && run.recLay.mode === "item") {
+      const ps = PS(); if (!ps) return;
+      ps.store.chooseCandidate(run.recLay.itemId, pk.dataset.laypick);
+      const it = ps.store.item(run.recLay.itemId);
+      pk.disabled = true; pk.textContent = "決めました";
+      const t = $("toast"); if (t && it) { t.textContent = `ドリルレイアウトを ${it.drill}° × ${window.DrillLayout.formatInches(it.pinPap)} × ${it.val}° に決めて保存しました`; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2600); }
+      return;
+    }
     const b = e.target.closest("[data-layadd]"); if (!b || !run.recLay) return;
     const Q = run.recLay, r = Q.rows[+b.dataset.layadd], c = run.rec && run.rec.list[Q.i], cu = customer(), ps = PS();
     if (!r || !c || !cu || !ps) return;
@@ -1086,5 +1140,5 @@
   /** The latest recommendation, for the home page: { pattern, label, p } or null. */
   const lastRec = () => (run.rec && !run.rec.busy && run.rec.list[0] ? { key: run.rec.key, fresh: run.rec.key === recKey(), label: run.rec.list[0].label, p: run.rec.list[0].best.p } : null);
   if (window.BallObserve) { window.BallObserve.mount(); window.BallObserve.setScene((k) => laneScene(k)); }
-  window.BallApp = { refresh, state: S, last, lastRec, recommend };
+  window.BallApp = { refresh, state: S, last, lastRec, recommend, compareItem };
 })();

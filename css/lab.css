@@ -880,3 +880,34 @@ html.booting body > * { visibility: hidden; }
 .fav-tag{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid #e0a640;color:#e0a640;font-size:.75rem;font-weight:600;white-space:nowrap}
 .lyt-cur b{font-variant-numeric:tabular-nums}
 [data-theme="light"] .fav-tag{border-color:#8a5a00;color:#8a5a00}
+/* the ball's saved layout, read back from the store */
+.lyt-saved{margin:10px 0 4px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);display:grid;gap:2px}
+.lyt-saved.ok{border-color:#2f8f62;box-shadow:inset 4px 0 0 #2f8f62}
+.lyt-saved.off{border-color:#c98a1d;box-shadow:inset 4px 0 0 #c98a1d}
+.lyt-saved .ls-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.lyt-saved .ls-k{color:var(--muted);font-size:.85rem}
+.lyt-saved .ls-v{font-size:1.25rem;font-variant-numeric:tabular-nums}
+.lyt-saved small{color:var(--muted)}
+.lyt-saved .ls-diff{margin:4px 0 0;font-size:.85rem;color:#e0a640}
+[data-theme="light"] .lyt-saved .ls-diff{color:#8a5a00}
+.ls-badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:700}
+#wsDrill .ls-badge.ok{background:#1f6f4a;color:#fff}
+#wsDrill .ls-badge.warn{background:#8a5a00;color:#fff}
+.lyt-saved.flash{animation:arflash 1.6s ease-out 1}
+/* candidate layouts of a ball not yet drilled */
+.cand{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.cand-h{font-weight:700;font-size:.9rem;margin-bottom:6px}
+.cand-h small{color:var(--muted);font-weight:500}
+.cand-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
+.cand-row{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.cand-row.cur{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.cand-n{font-weight:700;color:var(--muted);font-size:.85rem}
+.cand-row b{font-variant-numeric:tabular-nums}
+.cand-row small{grid-column:2;color:var(--muted)}
+.cand-a{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.cand .btnrow{flex-wrap:wrap}
+/* trajectory: comparing one ball's layouts */
+.rl.lc-lane{position:static;max-width:340px;margin:8px 0 12px}
+.lc-name{font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.lc-name i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--rc,#888);color:#111;font-size:.7rem;box-shadow:0 0 0 1px #0006}
+.cand .btn.sm{min-height:44px;padding:4px 12px;font-size:13px}

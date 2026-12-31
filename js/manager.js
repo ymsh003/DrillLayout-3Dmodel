@@ -479,7 +479,8 @@
         ${when || a.surface ? `<span class="ac-meta">${[when, a.surface ? `表面 ${esc(a.surface)}` : ""].filter(Boolean).join("・")}</span>` : ""}
         <span class="ac-row"><em>カバー</em>${coverLine(b, { surface: a.surface })}</span>
         <span class="ac-row"><em>コア</em>${b ? LABEL.core[b.coreType] : "—"}${b && b.core ? "・" + esc(b.core) : ""}${sp ? `　RG ${sp.rgLow.toFixed(3)} / ΔRG ${sp.diff.toFixed(3)}` : `　<span class="warn">RG・ΔRG 未入力</span>`}</span>
-        <span class="ac-row"><em>${a.status === "owned" ? "ドリル済み" : "レイアウト"}</em>${a.layoutKnown !== false ? `${esc(layoutText(a))}${fav ? ` <span class="fav-tag">★ お気に入り</span>` : ""}　<small>シート ${esc(m ? m.date : "—")}</small>` : "不明"}</span>
+        <span class="ac-row"><em>${a.status === "owned" ? "ドリル済み" : "レイアウト"}</em>${a.layoutKnown !== false ? `${esc(layoutText(a))}${fav ? ` <span class="fav-tag">★ お気に入り</span>` : ""}　<small>${a.layoutSavedAt ? `${esc(savedAt(a.layoutSavedAt))} 保存・` : ""}シート ${esc(m ? m.date : "—")}</small>` : "不明"}</span>
+        ${a.status === "planned" && (a.candidates || []).length ? `<span class="ac-row"><em>検討中の案</em>${a.candidates.map(x => esc(layoutText(x))).join("、")}</span>` : ""}
         ${miss.length ? `<span class="ac-miss">未記録：${miss.join("・")}</span>` : ""}
         </span></button>
         <button type="button" class="btn ac-lyt" data-lyt="${a.id}">${a.status === "owned" ? "ドリルレイアウトを見る →" : "ドリルレイアウトを決める →"}</button>
@@ -734,11 +735,31 @@
       bindModelSel(); bindFav(c); return;
     }
     const u = unsaved(cur), owned = cur.status === "owned", name = ballName(itemBall(cur));
-    box.innerHTML = sel + `<div class="kv lyt-cur"><span>${owned ? "このボールの穴（ドリル済み）" : "このボールのドリルレイアウト"}</span><b>${cur.layoutKnown === false ? "記録なし" : esc(layoutText(cur))}</b></div>` + favRow;
+    const saved = store.item(cur.id);   // read back from the store: what is really kept
+    const when = savedAt(saved.layoutSavedAt);
+    const diff = LK().filter(k => saved.layoutKnown !== false && !near(st[k], saved[k]));
+    const LBL = { drill: "ドリル角", pinPap: "PIN–PAP", val: "VAL" };
+    const cands = owned ? [] : (saved.candidates || []);
+    box.innerHTML = sel + `<div class="lyt-saved${u.layout ? " off" : " ok"}" role="status" aria-live="polite">
+        <div class="ls-h">${u.layout ? `<span class="ls-badge warn">未保存の変更あり</span>` : `<span class="ls-badge ok">✓ 保存済み</span>`}<span class="ls-k">${owned ? "このボールの穴（ドリル済み）" : "このボールのドリルレイアウト"}</span></div>
+        <b class="ls-v">${saved.layoutKnown === false ? "記録なし" : esc(layoutText(saved))}</b>
+        <small>${when ? `${when} に保存` : ""}${saved.layoutNote ? `${when ? "・" : ""}${esc(saved.layoutNote)}` : ""}</small>
+        ${u.layout && saved.layoutKnown !== false ? `<p class="ls-diff">表示中：<b>${esc(layoutText(st))}</b>（${diff.map(k => LBL[k]).join("・") || "—"} が違います）</p>` : ""}
+      </div>` + favRow
+      + (owned ? "" : `<div class="cand" role="group" aria-label="検討中の案">
+        <div class="cand-h"><span>検討中の案 <small>${cands.length} / ${S.MAX_CANDIDATES}</small></span></div>
+        ${cands.length ? `<ul class="cand-list">${cands.map((x, i) => `<li class="cand-row${sameLayout(x, st) ? " cur" : ""}">
+            <span class="cand-n">案 ${i + 1}</span><b>${esc(layoutText(x))}</b>${x.note ? `<small>${esc(x.note)}</small>` : ""}
+            <span class="cand-a"><button type="button" class="btn sm" data-cshow="${x.id}"${sameLayout(x, st) ? " aria-pressed=\"true\"" : ""}>表示</button><button type="button" class="btn sm" data-cpick="${x.id}">この案に決める</button><button type="button" class="btn sm bad" data-cdel="${x.id}">削除</button></span></li>`).join("")}</ul>`
+          : `<p class="note small">ドリルする前に、いくつかのレイアウトを案として残して比べられます。</p>`}
+        <div class="btnrow"><button type="button" class="btn" id="candAdd"${cands.length >= S.MAX_CANDIDATES || cands.some(x => sameLayout(x, st)) || (sameLayout(saved, st) && saved.layoutKnown !== false) ? " disabled" : ""}>＋ 表示中のレイアウトを案に加える</button>
+          <button type="button" class="btn primary" id="candSim">軌道予測で比べる →</button></div>
+        <p class="note small">「軌道予測で比べる」は、決めたレイアウト${cands.length ? `と案 ${cands.length} 件` : ""}を、このお客様の手と投げ方・選んでいるパターンで投げ比べます。</p>
+      </div>`);
     if (ls) ls.innerHTML = `<div class="lyt-save" role="group" aria-label="ドリルレイアウトの保存">
-        <p class="lyt-state${u.layout || u.marks ? " dirty" : ""}" role="status">${u.layout || u.marks
-          ? `${u.layout ? `「${esc(name)}」のレイアウトから変更しています（未保存）` : `「${esc(name)}」の刻印の変更が未保存です`}`
-          : `「${esc(name)}」に保存済みのレイアウトです`}</p>
+        <p class="lyt-state${u.layout || u.marks ? " dirty" : ""}">${u.layout || u.marks
+          ? `${u.layout ? `「${esc(name)}」に保存したレイアウトと違います（未保存）` : `刻印の変更が未保存です`}`
+          : `表示中のレイアウトは「${esc(name)}」に保存済みです`}</p>
         <div class="btnrow lyt-act">
           ${u.layout || u.marks ? `<button class="btn${owned && u.layout ? "" : " primary"}" id="lytSave" type="button">${owned && u.layout ? "ドリル済みの記録を書き換える" : `「${esc(name)}」に保存`}</button>
           <button class="btn" id="lytRevert" type="button">保存した値に戻す</button>` : ""}
@@ -753,13 +774,50 @@
         const s2 = API.getState();
         store.updateItem(cur.id, marksOf(s2));
         if (u.layout) store.saveLayout(cur.id, layOf(s2));
-        renderArsenal(); renderModelBall(); toast(`「${name}」に保存しました`);
+        renderArsenal(); renderModelBall();
+        const back = store.item(cur.id);
+        toast(`保存しました：「${name}」${layoutText(back)}`);
+        const box2 = document.querySelector("#modelBall .lyt-saved"); if (box2) { box2.classList.add("flash");
+          // below whatever stays pinned at the top (the app bar, the tabs, the 3D view on a phone)
+          const pinned = [...document.querySelectorAll("#appbar, #wsDrill .tabs, #wsDrill .viewport")].filter(el => getComputedStyle(el).position === "sticky").reduce((m, el) => Math.max(m, el.getBoundingClientRect().bottom), 0);
+          const r = box2.getBoundingClientRect();
+          if (r.top < pinned + 8 || r.bottom > innerHeight - 70) window.scrollBy({ top: r.top - pinned - 12, behavior: "auto" }); }
       };
       sv.addEventListener("click", e => (owned && u.layout ? armed(e.currentTarget, "lytsave", "もう一度押すと書き換えます", doSave) : doSave()));
     }
-    const rv = $("#lytRevert"); if (rv) rv.addEventListener("click", () => { API.apply({ ...layOf(cur), ...marksOf(cur) }); renderModelBall(); toast("保存した値に戻しました"); });
+    const rv = $("#lytRevert"); if (rv) rv.addEventListener("click", () => { API.apply({ ...layOf(saved), ...marksOf(saved) }); renderModelBall(); toast("保存した値に戻しました"); });
     const nt = document.querySelector("#layoutSave [data-k='lytNote'], #lytNote");
-    if (nt) nt.addEventListener("change", () => { store.updateItem(cur.id, { layoutNote: nt.value.trim() }); nt.blur(); renderModelBall(); });
+    if (nt) nt.addEventListener("change", () => { store.updateItem(cur.id, { layoutNote: nt.value.trim() }); nt.blur(); renderModelBall(); toast("メモを保存しました"); });
+    if (owned) return;
+    const ca = $("#candAdd"); if (ca) ca.addEventListener("click", () => {
+      const k = store.addCandidate(cur.id, layOf(API.getState()));
+      renderArsenal(); renderModelBall(); toast(k ? `案に加えました：${layoutText(k)}` : "加えられませんでした（同じ案があるか、5 件まで）");
+    });
+    box.querySelectorAll("[data-cshow]").forEach(bt => bt.addEventListener("click", () => {
+      const x = (store.item(cur.id).candidates || []).find(y => y.id === bt.dataset.cshow); if (!x) return;
+      API.apply(layOf(x)); renderModelBall(); toast(`案を表示しました：${layoutText(x)}（ボールのレイアウトはまだ変わっていません）`);
+    }));
+    box.querySelectorAll("[data-cpick]").forEach(bt => bt.addEventListener("click", () => {
+      const x = (store.item(cur.id).candidates || []).find(y => y.id === bt.dataset.cpick); if (!x) return;
+      store.chooseCandidate(cur.id, x.id); API.apply(layOf(store.item(cur.id)));
+      renderArsenal(); renderModelBall(); toast(`このボールのドリルレイアウトを ${layoutText(x)} に決めて保存しました（前のレイアウトは案に残しました）`);
+    }));
+    box.querySelectorAll("[data-cdel]").forEach(bt => bt.addEventListener("click", e => armed(e.currentTarget, "cdel" + bt.dataset.cdel, "もう一度押すと削除", () => {
+      store.removeCandidate(cur.id, bt.dataset.cdel); renderArsenal(); renderModelBall(); toast("案を削除しました");
+    })));
+    $("#candSim").addEventListener("click", () => {
+      if (!window.BallApp || !window.BallApp.compareItem) { toast("軌道予測を開けませんでした"); return; }
+      window.LabShell.go("ball"); if (window.LabShell.sub) window.LabShell.sub("ball", "rec");
+      window.BallApp.compareItem(cur.id);
+    });
+  }
+  /** "12/31 14:05" (today: "今日 14:05"). */
+  function savedAt(iso) {
+    if (!iso) return "";
+    const d = new Date(iso); if (isNaN(d)) return "";
+    const p2 = n => String(n).padStart(2, "0"), t = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+    const now = new Date();
+    return d.toDateString() === now.toDateString() ? `今日 ${t}` : `${d.getFullYear() !== now.getFullYear() ? d.getFullYear() + "/" : ""}${d.getMonth() + 1}/${d.getDate()} ${t}`;
   }
   function bindFav(c) {
     if (!c) return;

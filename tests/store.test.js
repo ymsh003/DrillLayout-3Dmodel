@@ -253,3 +253,27 @@ test("v3 data: the adopted saved layout becomes the ball's one layout", () => {
   st.applyRemote([{ kind: "arsenal", id: "a3", data: { id: "a3", customerId: "c1", status: "owned", drill: 30, pinPap: 3, val: 70 } }]);
   assert.equal(st.item("a3").drill, 30);
 });
+
+test("planned ball: candidate layouts, choosing one, save time", () => {
+  const be = S.memoryBackend(), st = S.createStore(be, { catalog: CATALOG });
+  const c = st.addCustomer({ familyName: "A" }, {});
+  const it = st.addItem(c.id, { ballKey: "x" }, { status: "planned" });
+  assert.ok(it.layoutSavedAt, "a new ball records when its layout was saved");
+  const k1 = st.addCandidate(it.id, { drill: 70, pinPap: 5, val: 30 }, "強め");
+  assert.equal(st.addCandidate(it.id, { drill: 70, pinPap: 5, val: 30 }), null, "no duplicate");
+  assert.equal(st.addCandidate(it.id, { drill: 999, pinPap: 5, val: 30 }), null, "invalid rejected");
+  for (let i = 0; i < 4; i++) st.addCandidate(it.id, { drill: 20 + i, pinPap: 3, val: 40 });
+  assert.equal(st.item(it.id).candidates.length, S.MAX_CANDIDATES);
+  assert.equal(st.addCandidate(it.id, { drill: 10, pinPap: 3, val: 40 }), null, "at most MAX_CANDIDATES");
+  const before = st.item(it.id).layoutSavedAt;
+  st.removeCandidate(it.id, st.item(it.id).candidates[4].id);
+  st.chooseCandidate(it.id, k1.id);
+  const x = st.item(it.id);
+  assert.deepEqual([x.drill, x.pinPap, x.val, x.layoutNote], [70, 5, 30, "強め"]);
+  assert.ok(x.candidates.some((y) => y.drill === 50 && y.pinPap === 4.5), "the replaced layout stays as a candidate");
+  assert.ok(!x.candidates.some((y) => y.id === k1.id));
+  assert.ok(x.layoutSavedAt >= before);
+  // survives a reload
+  const st2 = S.createStore(be, { catalog: CATALOG });
+  assert.equal(st2.item(it.id).candidates.length, x.candidates.length);
+});

@@ -70,25 +70,37 @@
    * the holes for an owned ball, the layout to drill for a planned one (layoutNote: a note
    * on it). The marks (weight, PIN–CG, CG angle, PIN–MB, top weight) belong to the ball.
    * A customer can keep a favourite layout (customer.favLayout); a new ball starts from it.
+   * A ball not yet drilled can also keep candidate layouts to compare (candidates
+   * [{id, drill, pinPap, val, note}], at most MAX_CANDIDATES); one becomes the layout to drill.
+   * layoutSavedAt: when the ball's layout was last saved (shown as the proof that it was).
    */
+  const MAX_CANDIDATES = 5;
   const LAYOUT_KEYS = ["drill", "pinPap", "val"];
   const MARK_KEYS = ["weightLb", "pinToCg", "cgAngle", "pinToMb", "topWeight"];
   const ITEM_DEFAULTS = {
     ballKey: null, ballId: null, ball: null, status: "planned", measureId: null,
     weightLb: 15, serial: "", pinToCg: 3, cgAngle: 30, pinToMb: 6.75, topWeight: 2.5,
-    drill: 50, pinPap: 4.5, val: 45, layoutKnown: true, layoutNote: "",
+    drill: 50, pinPap: 4.5, val: 45, layoutKnown: true, layoutNote: "", layoutSavedAt: "", candidates: [],
     surface: "", drilledAt: "", acquiredAt: "", notes: "", photo: ""
   };
-  /** v4: the v3 list of saved layouts collapses to the adopted one (its values were already on the item). */
+  /**
+   * v4: the v3 list of saved layouts becomes the ball's one layout (the adopted one, whose values
+   * were already on the item); for a ball not yet drilled the others become its candidates.
+   */
   function migrateLayouts(x) {
     if (Array.isArray(x.layouts)) {
       const ad = x.layouts.find(l => l && l.id === x.layoutId) || x.layouts[0];
-      if (ad) { for (const k of LAYOUT_KEYS) if (Number.isFinite(+ad[k])) x[k] = +ad[k]; if (ad.note && !x.layoutNote) x.layoutNote = ad.note; }
+      if (ad) { for (const k of LAYOUT_KEYS) if (Number.isFinite(+ad[k])) x[k] = +ad[k]; if (ad.note && !x.layoutNote) x.layoutNote = ad.note; if (!x.layoutSavedAt) x.layoutSavedAt = ad.updatedAt || ""; }
+      if (x.status === "planned" && !(x.candidates && x.candidates.length))
+        x.candidates = x.layouts.filter(l => l && l !== ad && validLayout(l)).slice(0, MAX_CANDIDATES).map(l => ({ id: l.id, ...validLayout(l), note: l.note || l.name || "" }));
     }
     delete x.layouts; delete x.layoutId;
+    x.candidates = (Array.isArray(x.candidates) ? x.candidates : []).filter(c => c && validLayout(c)).slice(0, MAX_CANDIDATES).map(c => ({ id: c.id || uid("L"), ...validLayout(c), note: String(c.note || "") }));
     return x;
   }
-  const validLayout = v => (v && LAYOUT_KEYS.every(k => Number.isFinite(+v[k])) ? Object.fromEntries(LAYOUT_KEYS.map(k => [k, +v[k]])) : null);
+  /** Plausible dual-angle values: drill angle 0–180°, PIN–PAP 0–8 in, VAL angle 0–180°. */
+  const LAYOUT_RANGE = { drill: [0, 180], pinPap: [0, 8], val: [0, 180] };
+  const validLayout = v => (v && LAYOUT_KEYS.every(k => Number.isFinite(+v[k]) && +v[k] >= LAYOUT_RANGE[k][0] && +v[k] <= LAYOUT_RANGE[k][1]) ? Object.fromEntries(LAYOUT_KEYS.map(k => [k, +v[k]])) : null);
 
   const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
   function emptyDb() {
@@ -331,7 +343,7 @@
           id: uid("a"), customerId, createdAt: nowIso(), updatedAt: nowIso(), ...ITEM_DEFAULTS,
           measureId: (api.currentMeasure(c) || {}).id || null,
           ...(validLayout(c.favLayout) || {}),   // a new ball starts from the favourite layout
-          ...fields,
+          ...fields, layoutSavedAt: nowIso(),
           ballKey: ballRef && ballRef.ballKey ? ballRef.ballKey : null,
           ballId: ballRef && ballRef.ballId ? ballRef.ballId : null,
           ball: b ? snapshot(b) : null
@@ -341,7 +353,7 @@
       updateItem(id, patch) {
         const a = find("arsenal", id); if (!a) return null;
         Object.assign(a, patch, { updatedAt: nowIso() });
-        if (LAYOUT_KEYS.some(k => k in patch) && !("layoutKnown" in patch)) a.layoutKnown = true;
+        if (LAYOUT_KEYS.some(k => k in patch)) { if (!("layoutKnown" in patch)) a.layoutKnown = true; a.layoutSavedAt = a.updatedAt; }
         commit(); return a;
       },
 
@@ -350,6 +362,33 @@
       saveLayout(id, vals, note) {
         const v = validLayout(vals); if (!v) return null;
         return api.updateItem(id, { ...v, layoutKnown: true, ...(note !== undefined ? { layoutNote: note } : {}) });
+      },
+      /** Candidate layouts of a ball not yet drilled. */
+      addCandidate(id, vals, note = "") {
+        const a = find("arsenal", id), v = validLayout(vals); if (!a || !v) return null;
+        const list = a.candidates || [];
+        if (list.length >= MAX_CANDIDATES || list.some(c => LAYOUT_KEYS.every(k => Math.abs(c[k] - v[k]) < 1e-6))) return null;
+        const c = { id: uid("L"), ...v, note: String(note || "") };
+        api.updateItem(id, { candidates: [...list, c] }); return c;
+      },
+      updateCandidate(id, cid, patch) {
+        const a = find("arsenal", id); if (!a) return null;
+        const list = (a.candidates || []).map(c => (c.id === cid ? { ...c, ...(validLayout({ ...c, ...patch }) || {}), ...(patch.note !== undefined ? { note: String(patch.note) } : {}) } : c));
+        api.updateItem(id, { candidates: list }); return list.find(c => c.id === cid) || null;
+      },
+      removeCandidate(id, cid) {
+        const a = find("arsenal", id); if (!a) return false;
+        const list = (a.candidates || []).filter(c => c.id !== cid);
+        if (list.length === (a.candidates || []).length) return false;
+        api.updateItem(id, { candidates: list }); return true;
+      },
+      /** Drill this candidate: it becomes the ball's layout, the layout it replaces becomes a candidate. */
+      chooseCandidate(id, cid) {
+        const a = find("arsenal", id), c = a && (a.candidates || []).find(x => x.id === cid); if (!c) return null;
+        const old = a.layoutKnown !== false ? { id: uid("L"), ...validLayout(a), note: a.layoutNote || "" } : null;
+        const list = a.candidates.filter(x => x.id !== cid);
+        if (old && !list.some(x => LAYOUT_KEYS.every(k => Math.abs(x[k] - old[k]) < 1e-6))) list.push(old);
+        api.updateItem(id, { ...validLayout(c), layoutNote: c.note || "", candidates: list.slice(0, MAX_CANDIDATES) }); return a;
       },
       favLayout: customerId => { const c = find("customers", customerId); return c ? validLayout(c.favLayout) : null; },
       /** Set (or with null clear) the customer's favourite layout. */
@@ -434,7 +473,7 @@
 
   return {
     KEY, VERSION, CUSTOMER_DEFAULTS, CUSTOMER_KEYS, CUSTOMER_MODEL_KEYS,
-    MEASURE_DEFAULTS, SHEET_MODEL_KEYS, BALL_DEFAULTS, ITEM_DEFAULTS, ITEM_STATUS, ITEM_LAYOUT_KEYS, LAYOUT_KEYS, MARK_KEYS, validLayout,
+    MEASURE_DEFAULTS, SHEET_MODEL_KEYS, BALL_DEFAULTS, ITEM_DEFAULTS, ITEM_STATUS, ITEM_LAYOUT_KEYS, LAYOUT_KEYS, MARK_KEYS, MAX_CANDIDATES, validLayout,
     createStore, memoryBackend, migrate, toDesignerState, itemFieldsFromDesigner, sheetFieldsFromDesigner,
     ballSpec, displayName, today
   };
