@@ -911,3 +911,17 @@ html.booting body > * { visibility: hidden; }
 .lc-name{font-weight:700;display:inline-flex;align-items:center;gap:6px}
 .lc-name i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--rc,#888);color:#111;font-size:.7rem;box-shadow:0 0 0 1px #0006}
 .cand .btn.sm{min-height:44px;padding:4px 12px;font-size:13px}
+/* the one save button of the layout tab */
+#wsDrill .save-btn{display:block;width:100%;min-height:52px;font-size:17px;font-weight:700;margin:0 0 6px}
+#wsDrill .save-btn.done{background:transparent;border:2px solid #2f8f62;color:#8fe3a0;cursor:default}
+[data-theme="light"] #wsDrill .save-btn.done{color:#1f6f4a}
+#wsDrill .save-btn.flash{animation:arflash 1.6s ease-out 1}
+#wsDrill .linkbtn{background:none;border:0;padding:4px 2px;margin-left:6px;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;min-height:24px}
+/* one column (the 3D pinned above the inputs): an unsaved change floats 保存 above the bottom of the screen */
+@media (max-width: 1199px) {
+  #wsDrill section.tab.active[data-tab="layout"] .save-btn.primary { position: fixed; left: 12px; right: 12px; bottom: 12px; width: auto; max-width: 736px; margin: 0 auto; z-index: 45; box-shadow: 0 6px 20px #0008; }
+  #wsDrill section.tab.active[data-tab="layout"] .lyt-save:has(.save-btn.primary) { padding-bottom: 64px; }
+}
+@media (max-width: 760px) {
+  #wsDrill section.tab.active[data-tab="layout"] .save-btn.primary { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+}

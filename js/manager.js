@@ -711,7 +711,21 @@
   }
   const marksOf = st => Object.fromEntries(MK().map(k => [k, st[k]]));
   const layOf = st => Object.fromEntries(LK().map(k => [k, st[k]]));
+  /** Ctrl/⌘+S on the layout tab saves the ball's layout. */
+  let saveShortcut = null;
+  document.addEventListener("keydown", e => {
+    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "s" || e.shiftKey || e.altKey) return;
+    const tab = document.querySelector('#wsDrill section.tab[data-tab="layout"]');
+    if (!saveShortcut || !tab || !tab.classList.contains("active") || document.body.dataset.ws !== "drill") return;
+    e.preventDefault(); saveShortcut();
+  });
   function renderModelBall() {
+    const ae0 = document.activeElement, refocus = ae0 && ae0.matches("button[id]") && ae0.closest("#layoutSave") ? ae0.id : null;
+    renderModelBall0();
+    if (refocus) { const b = document.getElementById(refocus); if (b) b.focus({ preventScroll: true }); }
+  }
+  function renderModelBall0() {
+    saveShortcut = null;
     const box = $("#modelBall"); if (!box) return;
     const ae = document.activeElement;
     if (ae && ae.matches("input") && ae.closest("#modelBall, #layoutSave")) return; // typing a note
@@ -756,35 +770,26 @@
           <button type="button" class="btn primary" id="candSim">軌道予測で比べる →</button></div>
         <p class="note small">「軌道予測で比べる」は、決めたレイアウト${cands.length ? `と案 ${cands.length} 件` : ""}を、このお客様の手と投げ方・選んでいるパターンで投げ比べます。</p>
       </div>`);
+    const dirty = !!(u.layout || u.marks);
     if (ls) ls.innerHTML = `<div class="lyt-save" role="group" aria-label="ドリルレイアウトの保存">
-        <p class="lyt-state${u.layout || u.marks ? " dirty" : ""}">${u.layout || u.marks
-          ? `${u.layout ? `「${esc(name)}」に保存したレイアウトと違います（未保存）` : `刻印の変更が未保存です`}`
-          : `表示中のレイアウトは「${esc(name)}」に保存済みです`}</p>
-        <div class="btnrow lyt-act">
-          ${u.layout || u.marks ? `<button class="btn${owned && u.layout ? "" : " primary"}" id="lytSave" type="button">${owned && u.layout ? "ドリル済みの記録を書き換える" : `「${esc(name)}」に保存`}</button>
-          <button class="btn" id="lytRevert" type="button">保存した値に戻す</button>` : ""}
-          ${favBtns}
-        </div>
+        <button class="btn save-btn${dirty ? " primary" : " done"}" id="lytSave" type="button" aria-disabled="${!dirty}">${dirty ? "保存" : "✓ 保存済み"}</button>
+        <p class="lyt-state${dirty ? " dirty" : ""}">${dirty ? `変更は「${esc(name)}」にまだ保存されていません` : `「${esc(name)}」に保存されています${when ? `（${when}）` : ""}`}
+          ${dirty ? `<button class="linkbtn" id="lytRevert" type="button">変更を取り消す</button>` : ""}</p>
         ${txt("lytNote", "メモ", cur.layoutNote || "", { ph: "例：オイル多めのとき用" })}
+        <div class="btnrow lyt-act">${favBtns}</div>
       </div>`;
     bindModelSel(); bindFav(c);
-    const sv = $("#lytSave");
-    if (sv) {
-      const doSave = () => {
-        const s2 = API.getState();
-        store.updateItem(cur.id, marksOf(s2));
-        if (u.layout) store.saveLayout(cur.id, layOf(s2));
-        renderArsenal(); renderModelBall();
-        const back = store.item(cur.id);
-        toast(`保存しました：「${name}」${layoutText(back)}`);
-        const box2 = document.querySelector("#modelBall .lyt-saved"); if (box2) { box2.classList.add("flash");
-          // below whatever stays pinned at the top (the app bar, the tabs, the 3D view on a phone)
-          const pinned = [...document.querySelectorAll("#appbar, #wsDrill .tabs, #wsDrill .viewport")].filter(el => getComputedStyle(el).position === "sticky").reduce((m, el) => Math.max(m, el.getBoundingClientRect().bottom), 0);
-          const r = box2.getBoundingClientRect();
-          if (r.top < pinned + 8 || r.bottom > innerHeight - 70) window.scrollBy({ top: r.top - pinned - 12, behavior: "auto" }); }
-      };
-      sv.addEventListener("click", e => (owned && u.layout ? armed(e.currentTarget, "lytsave", "もう一度押すと書き換えます", doSave) : doSave()));
-    }
+    const doSave = () => {
+      if (!dirty) return;
+      const s2 = API.getState();
+      store.updateItem(cur.id, marksOf(s2));
+      if (u.layout) store.saveLayout(cur.id, layOf(s2));
+      renderArsenal(); renderModelBall();
+      toast(`保存しました：「${name}」${layoutText(store.item(cur.id))}`);
+      const b2 = $("#lytSave"); if (b2) { b2.classList.add("flash"); b2.focus({ preventScroll: true }); }
+    };
+    $("#lytSave").addEventListener("click", doSave);
+    saveShortcut = doSave;
     const rv = $("#lytRevert"); if (rv) rv.addEventListener("click", () => { API.apply({ ...layOf(saved), ...marksOf(saved) }); renderModelBall(); toast("保存した値に戻しました"); });
     const nt = document.querySelector("#layoutSave [data-k='lytNote'], #lytNote");
     if (nt) nt.addEventListener("change", () => { store.updateItem(cur.id, { layoutNote: nt.value.trim() }); nt.blur(); renderModelBall(); toast("メモを保存しました"); });
@@ -1072,7 +1077,9 @@
     syncTimer = setTimeout(() => {
       const changed = syncToStore();
       const a = document.activeElement;
-      if (a && (a.closest("#customerBody") || a.closest("#sheetBox") || a.closest("#arsenalBody") || a.closest("#arsenalActions") || a.closest("#catalogBox") || a.closest("#modelBall") || a.closest("#layoutSave"))) return; // don't redraw under the cursor
+      if (a && (a.closest("#customerBody") || a.closest("#sheetBox") || a.closest("#arsenalBody") || a.closest("#arsenalActions") || a.closest("#catalogBox") || a.closest("#modelBall"))) return; // don't redraw under the cursor
+      // the save area always shows the current state (a focused button is focused again after the redraw; a note being typed is kept)
+      if (a && a.matches("input, textarea, select") && a.closest("#layoutSave")) return;
       if (changed) { renderCustomer(); renderSheetBox(); }
       renderArsenal(); renderModelBall();
       if (ui.ballRef) renderCatalog();
