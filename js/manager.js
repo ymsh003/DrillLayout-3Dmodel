@@ -269,7 +269,7 @@
   function selectCustomer(id, quiet) {
     const prev = customer();
     if (prev && prev.id !== id && isBlank(prev)) store.removeCustomer(prev.id, { blank: true });
-    ui.customerId = id; ui.measureId = null; ui.itemId = null; ui.adding = false;
+    ui.customerId = id; ui.measureId = null; ui.itemId = null; ui.adding = false; ui.arView = "list";
     const c = customer();
     if (c) loadSheet();
     renderAll();
@@ -527,41 +527,83 @@
     for (const a of items) { const t = coverTypeOf(itemBall(a)); n[t] = (n[t] || 0) + 1; }
     return Object.entries(n).map(([t, k]) => `${(COVER[t] || t).replace(/（.*）/, "")} ${k}`).join("・");
   }
+  /*
+   * The ball tab has three screens, never mixed:
+   *   list — the customer's arsenal (chart + cards) and「＋ ボールを登録」
+   *   add  — register a ball: choose it, weight and values, marks, then planned or owned
+   *   item — one ball: status, record, photo, its layouts, weight and marks
+   * ui.arView picks the screen; every screen but the list has「← アーセナル」.
+   */
+  function arView() {
+    if (ui.arView === "add") return "add";
+    if (ui.arView === "item" && item()) return "item";
+    return "list";
+  }
+  function goArsenal(view, scroll = true) {
+    ui.arView = view;
+    if (view === "add") { ui.adding = true; ui.itemId = null; ui.layoutId = null; ui.ballRef = null; ui.catBrand = ""; ui.catQ = ""; ui.catFind = ""; resetBall(); }
+    else ui.adding = false;
+    const toCard = !!ui.flashItem;   // the list scrolls to the ball just registered instead
+    renderAll();
+    if (scroll && !toCard) { const t = document.querySelector('section.tab[data-tab="arsenal"]'); if (t) t.scrollIntoView({ block: "start" }); window.scrollTo({ top: 0 }); }
+    const h = $("#arHead h2"); if (h && view !== "list") h.focus({ preventScroll: true });
+  }
   function drawArsenal(box) {
     const c = customer();
-    const act = $("#arsenalActions");
+    const act = $("#arsenalActions"), head = $("#arHead");
     if (!c) {
-      $("#ballEditor").hidden = false;
+      $("#ballEditor").hidden = true; $("#cardArsenal").hidden = false; head.innerHTML = "";
       $("#hintArsenal").textContent = "";
       box.innerHTML = `<div class="btnrow"><button class="btn" type="button" data-go="customer">お客様を選ぶ</button></div>`;
       act.innerHTML = "";
       return;
     }
     const owned = store.arsenalOf(c.id, "owned"), planned = store.arsenalOf(c.id, "planned"), retired = store.arsenalOf(c.id, "retired");
-    const it = item(), m = sheet();
+    const view = arView();
+    const it = view === "item" ? item() : null, m = sheet();
     $("#hintArsenal").textContent = "";   // the counts are in the group headings
-    const st = API.getState();
     const itB = it ? itemBall(it) : null;
-    const curBall = store.resolveBall(ui.ballRef);
-    // the ball form only while adding a ball or editing one; otherwise the list stays short
-    const editing = !!it || ui.adding || !(owned.length + planned.length + retired.length);
-    $("#ballEditor").hidden = !editing;
-    box.innerHTML = `
-      ${arsenalChart([...owned, ...planned], !it && curBall ? curBall : null)}
+    const curBall = view === "add" ? store.resolveBall(ui.ballRef) : null;
+    const total = owned.length + planned.length + retired.length;
+    $("#cardArsenal").hidden = view !== "list";
+    $("#ballEditor").hidden = view === "list";
+    head.innerHTML = view === "list" ? "" : `<div class="ar-head">
+        <button class="btn back" id="arBack" type="button">← アーセナル</button>
+        ${view === "add" ? `<h2 tabindex="-1">ボールを登録</h2>` : `<span class="ac-pic" aria-hidden="true">${ballPic(it, 44)}</span><h2 tabindex="-1">${esc(ballName(itB))}<small>${esc(LABEL.status[it.status] || "")} · ${it.weightLb} lb</small></h2>`}
+      </div>`;
+    if (view === "list") {
+      const cur = ui.itemId && store.item(ui.itemId) ? ui.itemId : null;
+      box.innerHTML = `
+      <div class="btnrow ar-top"><button class="btn primary" id="arNew" type="button">＋ ボールを登録</button></div>
+      ${total ? arsenalChart([...owned, ...planned], null) : ""}
       ${owned.length ? `<h3 class="sub" aria-level="2">所持 <small>${owned.length} 個</small></h3>${arsenalTable(owned)}` : ""}
       ${planned.length ? `<h3 class="sub" aria-level="2">これから開ける <small>${planned.length} 個</small></h3>${arsenalTable(planned)}` : ""}
       ${retired.length ? `<details class="more" id="dArRetired"><summary>引退（${retired.length}）</summary>${arsenalTable(retired)}</details>` : ""}
-      ${!(owned.length + planned.length + retired.length) ? `<p class="note">まだボールがありません</p>` : ""}
-      <div class="btnrow">${editing ? "" : `<button class="btn primary" id="arNew" type="button">＋ ボールを追加</button>`}${editing && (owned.length + planned.length + retired.length) ? `<button class="btn" id="arClose" type="button">${it ? "閉じる" : "やめる"}</button>` : ""}</div>`;
+      ${total ? "" : `<p class="note">まだボールがありません。お持ちのボールや、これから開けるボールを登録してください。</p>`}`;
+      act.innerHTML = "";
+      const open = iid => { loadItem(iid, true); goArsenal("item"); };
+      box.querySelectorAll(".ac-main[data-iid]").forEach(tr => tr.addEventListener("click", () => open(tr.dataset.iid)));
+      box.querySelectorAll(".ac-pt[data-iid]").forEach(g => {
+        g.addEventListener("click", () => open(g.dataset.iid));
+        g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(g.dataset.iid); } });
+      });
+      box.querySelectorAll("[data-lyt]").forEach(b => b.addEventListener("click", () => openLayouts(b.dataset.lyt)));
+      $("#arNew").addEventListener("click", () => goArsenal("add"));
+      if (cur && ui.flashItem === cur) { ui.flashItem = null; const card = box.querySelector(`.ac-main[data-iid="${cur}"]`); if (card) { card.closest(".arcard").classList.add("flash"); card.scrollIntoView({ block: "center" }); } }
+      return;
+    }
+    $("#arBack").addEventListener("click", () => goArsenal("list"));
     // RG・Diff and marks only once a ball is chosen
     document.querySelectorAll("#ballEditor .after-pick").forEach(f => { f.hidden = !(it || curBall); });
-    // a ball already in the arsenal is not searched for again: its catalog values are on its card above
+    // a ball already in the arsenal is not searched for again
     $("#catalogBox").hidden = !!it;
     const makerVals = !!(it && itB && itB.source === "maker" && S.ballSpec(itB, it.weightLb));
     if (it && makerVals) $("#cardRgDiff").hidden = true;
-    $("#ballEditor").querySelector("#cardBall legend").textContent = it ? "重さ" : "追加するボール";
+    $("#ballEditor").querySelector("#cardBall legend").textContent = it ? "重さ" : "1. ボールを選ぶ";
+    { const lg = $("#cardRgDiff legend"); if (lg) lg.textContent = it ? "RG・Diff" : "2. RG・Diff（箱の値）"; }
+    { const mk = document.querySelector("#ballEditor fieldset.after-pick:not(#cardRgDiff) legend"); if (mk) mk.textContent = it ? "このボールの刻印" : "3. このボールの刻印（わかれば）"; }
     act.innerHTML = it ? `
-        <fieldset class="ar-rec"><legend>${esc(ballName(itB))}</legend><div id="arInfo">
+        <fieldset class="ar-rec"><legend>状態と記録</legend><div id="arInfo">
           <div class="ar-st" role="group" aria-label="このボールの状態">${Object.entries(LABEL.status).map(([v, l]) => `<button type="button" class="chip" data-st="${v}" aria-pressed="${it.status === v}">${esc(l)}</button>`).join("")}</div>
           <p class="note small">${it.status === "planned" ? "穴をあけたら「所持」を押すと、今日の日付がドリル日に入ります。" : it.status === "retired" ? "引退のボールは一覧の下にたたんで表示し、軌道予測の候補から外します。" : "使っているボールです。"}</p>
           <h4 class="ar-h" aria-level="3">管理</h4>
@@ -579,26 +621,16 @@
             ${it.photo ? `<button class="btn" id="arPhotoDel" type="button">写真をやめる</button>` : ""}
             <p class="note small">写真がないときは、カタログの色からボールの絵を描きます。</p></div></div>
         </div>
-        <div class="btnrow"><button class="btn primary" id="arLyt" type="button">レイアウト（${it.layouts.length} 件）を開く →</button>
+        <div class="btnrow"><button class="btn primary" id="arLyt" type="button">レイアウト（${it.layouts.length} 件）を決める →</button>
           <button class="btn" id="arSheet" type="button">メジャーシート印刷</button><button class="btn bad" id="arDel" type="button">削除</button></div></fieldset>`
-      : `<div class="btnrow">
-        <button class="btn primary" id="arAddPlan" type="button"${curBall ? "" : " disabled"}>＋ これから開けるボールに追加</button>
-        <button class="btn" id="arAddOwn" type="button"${curBall ? "" : " disabled"}>＋ 所持ボールに追加</button></div>`;
+      : `<fieldset class="ar-reg"><legend>4. 登録</legend>
+        ${curBall ? `<p class="note">${esc(ballName(curBall))}・${API.getState().weightLb} lb を登録します。</p>` : `<p class="note">まず 1. でボールを選んでください。</p>`}
+        <div class="btnrow">
+        <button class="btn primary" id="arAddPlan" type="button"${curBall ? "" : " disabled"}>これから開けるボールとして登録</button>
+        <button class="btn" id="arAddOwn" type="button"${curBall ? "" : " disabled"}>所持ボール（穴あけ済み）として登録</button>
+        <button class="btn" id="arCancel" type="button">やめる</button></div></fieldset>`;
     // the open ball's status and record come first, its weight and marks after
     { const ed = $("#ballEditor"); if (it) ed.prepend(act); else ed.append(act); }
-    const pickItem = iid => {
-      if (iid === ui.itemId) { ui.itemId = null; ui.adding = false; ui.ballRef = null; resetBall(); renderAll(); return; }
-      loadItem(iid);
-      const rec = $("#arsenalActions"); if (rec && window.matchMedia("(max-width: 1100px)").matches) rec.scrollIntoView({ block: "start", behavior: "smooth" });
-    };
-    box.querySelectorAll(".ac-main[data-iid]").forEach(tr => tr.addEventListener("click", () => pickItem(tr.dataset.iid)));
-    box.querySelectorAll(".ac-pt[data-iid]").forEach(g => {
-      g.addEventListener("click", () => pickItem(g.dataset.iid));
-      g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickItem(g.dataset.iid); } });
-    });
-    box.querySelectorAll("[data-lyt]").forEach(b => b.addEventListener("click", () => openLayouts(b.dataset.lyt)));
-    const cl = $("#arClose"); if (cl) cl.addEventListener("click", () => { ui.itemId = null; ui.adding = false; renderArsenal(); renderModelBall(); });
-    const nb = $("#arNew"); if (nb) nb.addEventListener("click", () => { ui.adding = true; ui.itemId = null; ui.ballRef = null; ui.catBrand = ""; ui.catQ = ""; resetBall(); renderAll(); $("#ballEditor").scrollIntoView({ behavior: "smooth", block: "start" }); });
     if (!it) {
       const add = status => {
         if (!curBall) return;
@@ -607,10 +639,12 @@
         if (ref.ball && !CAT.get(ref.ballKey)) // USBC-only model: keep the box values entered here with the item
           ref = { ...ref, ball: { ...ref.ball, coreType: s2.coreType, specsByWeight: { [s2.weightLb]: { rgLow: s2.rgLow, diff: s2.diff, intDiff: s2.coreType === "asymmetric" ? s2.intDiff : 0 } } } };
         const n = store.addItem(c.id, ref, { ...S.itemFieldsFromDesigner(s2), status, measureId: m ? m.id : null, drilledAt: status === "owned" ? S.today() : "" });
-        ui.itemId = n.id; ui.adding = false; renderArsenal(); renderModelBall(); toast(`${ballName(curBall)} を追加しました`);
+        ui.itemId = n.id; ui.layoutId = n.layoutId; ui.flashItem = n.id; toast(`${ballName(curBall)} を${status === "owned" ? "所持ボール" : "これから開けるボール"}に登録しました`);
+        goArsenal("list");
       };
       $("#arAddPlan").addEventListener("click", () => add("planned"));
       $("#arAddOwn").addEventListener("click", () => add("owned"));
+      $("#arCancel").addEventListener("click", () => goArsenal("list"));
       return;
     }
     $("#arLyt").addEventListener("click", () => openLayouts(it.id));
@@ -634,7 +668,7 @@
       if (k === "measureId") { loadItem(it.id, true); return; }
       renderArsenal(); renderModelBall();
     });
-    $("#arDel").addEventListener("click", e => armed(e.currentTarget, "deli", "もう一度押すと削除", () => { store.removeItem(it.id); ui.itemId = null; ui.ballRef = null; resetBall(); renderAll(); }));
+    $("#arDel").addEventListener("click", e => armed(e.currentTarget, "deli", "もう一度押すと削除", () => { store.removeItem(it.id); ui.itemId = null; ui.ballRef = null; resetBall(); toast("削除しました"); goArsenal("list"); }));
   }
   // Ball shown in the model: the standard ball unless one of the customer's arsenal balls is picked.
   const BALL_RESET_KEYS = ["coreType", "rgLow", "diff", "intDiff", "pinToCg", "cgAngle", "cgInput", "pinToMb", "topWeight", "pinErr", "pinErrDir", "psaErr", "psaErrDir"];
