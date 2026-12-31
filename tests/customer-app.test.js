@@ -52,13 +52,13 @@ test("customer app: invite → register → confirm the address → sign in → 
     assert.ok(inv.link.endsWith(`#join=${inv.code}`));
     assert.ok((await m("GET", "/api/customers/c_1/app")).body.invite, "an open invite is shown");
     // wrong code, no agreement, short password
-    assert.strictEqual((await c("POST", "/api/c/register", { code: "AAAA-AAAA", email: "taro@example.com", password: "password1", agree: true, termsVersion: TERMS.customer.version })).status, 400);
-    assert.strictEqual((await c("POST", "/api/c/register", { code: inv.code, email: "taro@example.com", password: "password1" })).status, 400);
-    assert.strictEqual((await c("POST", "/api/c/register", { code: inv.code, email: "taro@example.com", password: "short", agree: true, termsVersion: TERMS.customer.version })).status, 400);
+    assert.strictEqual((await c("POST", "/api/c/register", { code: "AAAA-AAAA", email: "taro@example.com", password: "password1", agree: true, termsVersion: TERMS.customer.version, familyName: "山田", givenName: "太郎" })).status, 400);
+    assert.strictEqual((await c("POST", "/api/c/register", { code: inv.code, email: "taro@example.com", password: "password1", familyName: "山田", givenName: "太郎" })).status, 400);
+    assert.strictEqual((await c("POST", "/api/c/register", { code: inv.code, email: "taro@example.com", password: "short", agree: true, termsVersion: TERMS.customer.version, familyName: "山田", givenName: "太郎" })).status, 400);
     // registered: the code is lower-case and spaced, the address upper-case
-    const reg = await c("POST", "/api/c/register", { code: inv.code.toLowerCase().replace("-", " "), email: " Taro@Example.com ", password: "password1", agree: true, termsVersion: TERMS.customer.version });
+    const reg = await c("POST", "/api/c/register", { code: inv.code.toLowerCase().replace("-", " "), email: " Taro@Example.com ", password: "password1", agree: true, termsVersion: TERMS.customer.version, familyName: "山田", givenName: "太郎" });
     assert.strictEqual(reg.status, 200, JSON.stringify(reg.body)); assert.strictEqual(reg.body.email, "taro@example.com");
-    assert.strictEqual((await c("POST", "/api/c/register", { code: inv.code, email: "x@example.com", password: "password1", agree: true, termsVersion: TERMS.customer.version })).status, 400, "the code works once");
+    assert.strictEqual((await c("POST", "/api/c/register", { code: inv.code, email: "x@example.com", password: "password1", agree: true, termsVersion: TERMS.customer.version, familyName: "山田", givenName: "太郎" })).status, 400, "the code works once");
     const st = (await m("GET", "/api/customers/c_1/app")).body;
     assert.deepStrictEqual([st.linked.email, st.linked.verified, st.invite], ["taro@example.com", false, null]);
     // not confirmed yet
@@ -74,6 +74,7 @@ test("customer app: invite → register → confirm the address → sign in → 
     assert.strictEqual((await c("POST", "/api/c/login", { email: "TARO@example.com", password: "password1" })).status, 200);
     const me = (await c("GET", "/api/c/me")).body;
     assert.deepStrictEqual(me.shops, [{ code: "shop", name: "あおいボウル" }]);
+    assert.deepStrictEqual(me.main, { code: "shop", name: "あおいボウル", state: "linked" }, "the invite's center becomes the main one");
     const d = (await c("GET", "/api/c/data")).body;
     assert.strictEqual(d.customer.id, "c_1"); assert.strictEqual(d.customer.notes, undefined); assert.strictEqual(d.customer.measures[0].notes, undefined);
     assert.strictEqual(d.customer.measures[0].middleSpan, 4.2);
@@ -94,7 +95,7 @@ test("customer app: password reset by mail ends other sessions; the same answer 
   try {
     const m = await shopWithCustomer(s), c = browser(s.base), c2 = browser(s.base);
     const code = (await m("POST", "/api/customers/c_1/app")).body.code;
-    await c("POST", "/api/c/register", { code, email: "taro@example.com", password: "password1", agree: true, termsVersion: TERMS.customer.version });
+    await c("POST", "/api/c/register", { code, email: "taro@example.com", password: "password1", agree: true, termsVersion: TERMS.customer.version, familyName: "山田", givenName: "太郎" });
     await c("POST", "/api/c/verify", { token: linkIn(s.mailer.recent()[0], "verify") });
     await c2("POST", "/api/c/login", { email: "taro@example.com", password: "password1" });
     assert.strictEqual((await c2("GET", "/api/c/me")).status, 200);
@@ -122,17 +123,72 @@ test("customer app: one account for two shops; a used address and a linked custo
   try {
     const a = await shopWithCustomer(s, "shop-a"), b = await shopWithCustomer(s, "shop-b"), c = browser(s.base);
     const codeA = (await a("POST", "/api/customers/c_1/app")).body.code, codeB = (await b("POST", "/api/customers/c_1/app")).body.code;
-    await c("POST", "/api/c/register", { code: codeA, email: "taro@example.com", password: "password1", agree: true, termsVersion: TERMS.customer.version });
-    assert.strictEqual((await c("POST", "/api/c/register", { code: codeB, email: "taro@example.com", password: "password1", agree: true, termsVersion: TERMS.customer.version })).status, 409);
+    await c("POST", "/api/c/register", { code: codeA, email: "taro@example.com", password: "password1", agree: true, termsVersion: TERMS.customer.version, familyName: "山田", givenName: "太郎" });
+    assert.strictEqual((await c("POST", "/api/c/register", { code: codeB, email: "taro@example.com", password: "password1", agree: true, termsVersion: TERMS.customer.version, familyName: "山田", givenName: "太郎" })).status, 409);
     await c("POST", "/api/c/verify", { token: linkIn(s.mailer.recent()[0], "verify") });
     await c("POST", "/api/c/login", { email: "taro@example.com", password: "password1" });
-    assert.strictEqual((await c("POST", "/api/c/link", { code: codeB })).body.shops.length, 2);
+    const after = (await c("POST", "/api/c/link", { code: codeB })).body;
+    assert.strictEqual(after.shops.length, 2); assert.strictEqual(after.main.code, "shop-a", "the first center stays the main one");
     assert.strictEqual((await c("GET", "/api/c/data?shop=shop-b")).body.shop.code, "shop-b");
     assert.strictEqual((await a("POST", "/api/customers/c_1/app")).status, 409, "already linked");
     assert.match(await (await fetch(s.base + "/dev/mail")).text(), /メールアドレスの確認/);
   } finally { await s.close(); }
   const p = await start({ env: "production" });
   try { assert.strictEqual((await fetch(p.base + "/dev/mail")).status, 404); } finally { await p.close(); }
+});
+
+test("customer app: self-registration with a main center; the center links the record, makes a new one or declines; until then no shop data", async () => {
+  const s = await start();
+  try {
+    const m = await shopWithCustomer(s), c = browser(s.base), c2 = browser(s.base), c3 = browser(s.base);
+    const reg = (b, email, extra = {}) => b("POST", "/api/c/register", { email, password: "password1", familyName: "山田", givenName: "太郎", kanaFamily: "やまだ", kanaGiven: "たろう", phone: "090-1111-2222", agree: true, termsVersion: TERMS.customer.version, ...extra });
+    const confirm = async (b, email) => { await b("POST", "/api/c/verify", { token: linkIn(s.mailer.recent().find((x) => x.to === email), "verify") }); await b("POST", "/api/c/login", { email, password: "password1" }); };
+    // the name is required; a center that does not exist is refused
+    assert.strictEqual((await c("POST", "/api/c/register", { email: "a@example.com", password: "password1", agree: true, termsVersion: TERMS.customer.version })).status, 400);
+    assert.strictEqual((await reg(c, "a@example.com", { shop: "nowhere" })).status, 400);
+    // centers are found by name or ID
+    assert.deepStrictEqual((await c("GET", "/api/c/shops?q=" + encodeURIComponent("あおい"))).body.shops, [{ code: "shop", name: "あおいボウル" }]);
+    assert.deepStrictEqual((await c("GET", "/api/c/shops?q=shop")).body.shops, [{ code: "shop", name: "あおいボウル" }]);
+    assert.deepStrictEqual((await c("GET", "/api/c/shops?q=%25")).body.shops, [], "LIKE wildcards are literal");
+    assert.strictEqual((await reg(c, "taro@example.com", { shop: "shop" })).status, 200);
+    // not shown to the center until the address is confirmed
+    assert.deepStrictEqual((await m("GET", "/api/app/requests")).body.requests, []);
+    await confirm(c, "taro@example.com");
+    let me = (await c("GET", "/api/c/me")).body;
+    assert.deepStrictEqual(me.main, { code: "shop", name: "あおいボウル", state: "waiting" });
+    assert.strictEqual(me.profile.kanaFamily, "やまだ");
+    assert.strictEqual((await c("GET", "/api/c/data")).status, 404, "no shop data while waiting");
+    const rq = (await m("GET", "/api/app/requests")).body.requests;
+    assert.deepStrictEqual(rq.map((r) => [r.email, r.familyName, r.phone]), [["taro@example.com", "山田", "090-1111-2222"]]);
+    assert.deepStrictEqual((await m("GET", "/api/app/requests")).body.linked, []);
+    // the center links the existing record
+    assert.strictEqual((await m("POST", `/api/app/requests/${rq[0].id}`, { customerId: "c_404" })).status, 404);
+    assert.strictEqual((await m("POST", `/api/app/requests/${rq[0].id}`, { customerId: "c_1" })).status, 200);
+    me = (await c("GET", "/api/c/me")).body;
+    assert.strictEqual(me.main.state, "linked");
+    assert.strictEqual((await c("GET", "/api/c/data")).body.customer.id, "c_1");
+    assert.deepStrictEqual((await m("GET", "/api/app/requests")).body, { requests: [], linked: ["c_1"] }, "the staff are told which records are already in the app");
+    assert.strictEqual((await m("GET", "/api/customers/c_1/app")).body.linked.email, "taro@example.com");
+    // a second person: the center makes a new customer from the profile; it reaches the staff as a change
+    await reg(c2, "hanako@example.com", { shop: "shop", familyName: "鈴木", givenName: "花子" }); await confirm(c2, "hanako@example.com");
+    const seq0 = (await m("GET", "/api/data")).body.seq;
+    const id2 = (await m("GET", "/api/app/requests")).body.requests[0].id;
+    const made = (await m("POST", `/api/app/requests/${id2}`, { create: true })).body;
+    const ch = (await m("GET", `/api/changes?since=${seq0}`)).body.changes.find((x) => x.id === made.customerId);
+    assert.deepStrictEqual([ch.kind, ch.data.familyName, ch.data.givenName, ch.data.email], ["customers", "鈴木", "花子", "hanako@example.com"]);
+    assert.strictEqual((await c2("GET", "/api/c/data")).body.customer.familyName, "鈴木");
+    // a third: declined, then fixes the profile and asks again
+    await reg(c3, "jiro@example.com", { shop: "shop", givenName: "次郎" }); await confirm(c3, "jiro@example.com");
+    const id3 = (await m("GET", "/api/app/requests")).body.requests[0].id;
+    await m("DELETE", `/api/app/requests/${id3}`);
+    assert.strictEqual((await c3("GET", "/api/c/me")).body.main.state, "declined");
+    assert.deepStrictEqual((await m("GET", "/api/app/requests")).body.requests, []);
+    assert.strictEqual((await c3("PATCH", "/api/c/profile", { familyName: "山田", givenName: "次郎", kanaFamily: "やまだ", kanaGiven: "じろう" })).body.profile.kanaGiven, "じろう");
+    assert.strictEqual((await c3("POST", "/api/c/main", { shop: "shop" })).body.main.state, "waiting");
+    assert.strictEqual((await m("GET", "/api/app/requests")).body.requests[0].kanaGiven, "じろう");
+    // customers cannot use the staff side
+    assert.strictEqual((await c3("GET", "/api/app/requests")).status, 401);
+  } finally { await s.close(); }
 });
 
 test("mail: SMTP with STARTTLS refused when the server does not offer it; the message is UTF-8 base64", async () => {

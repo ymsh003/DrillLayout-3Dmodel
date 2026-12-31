@@ -49,6 +49,13 @@
   <p class="msg err" id="appMsg" role="alert"></p>
   <div class="t-btns"><button type="button" class="btn" id="appClose">閉じる</button></div>
 </dialog>
+<dialog id="reqDlg" class="terms-dlg req-dlg" aria-labelledby="reqH">
+  <h2 id="reqH">アプリからの登録</h2>
+  <p class="req-lead">このセンターをメインセンターに選んだお客様です。同じ方の記録があればつなぎ、なければ新しいお客様として登録してください。つなぐと、お客様はアプリでその記録（スタッフのメモと仕入れ値を除く）を見られるようになります。</p>
+  <div id="reqBody"></div>
+  <p class="msg err" id="reqMsg" role="alert"></p>
+  <div class="t-btns"><button type="button" class="btn" id="reqClose">閉じる</button></div>
+</dialog>
 <dialog id="menu" class="menu" aria-labelledby="menuH">
   <div class="m-head"><h2 id="menuH">設定</h2><button type="button" class="m-close" id="menuClose" aria-label="閉じる">×</button></div>
   <section class="m-acct" id="mAcct" aria-labelledby="mAcctH">
@@ -207,6 +214,7 @@
 
 <section id="wsHome" class="ws home" aria-label="ホーム" hidden>
   <div class="home-in">
+    <div class="h-req" id="hReq" hidden></div>
     <div class="h-flow" role="list" aria-label="お客様の作業">
       <section class="h-tile h-t-cust" role="listitem" aria-labelledby="hT0">
         <div class="h-top"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></svg></span><span class="h-tt"><b id="hT0">お客様</b><small>登録・選択</small></span></div>

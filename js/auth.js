@@ -264,7 +264,28 @@
      */
     function localCustomers() {
       const CSKEY = "lab.csess.v1";
-      const cs = () => (st.cust || (st.cust = { accounts: [], links: [], invites: [], tokens: [], outbox: [] }));
+      const cs = () => { const c = st.cust || (st.cust = { accounts: [], links: [], invites: [], tokens: [], outbox: [] }); if (!c.requests) c.requests = []; return c; };
+      const SHOP = "local";   // the trial edition has one center: this device's shop
+      const txt = (v, n) => String(v ?? "").normalize("NFKC").trim().slice(0, n);
+      const profile = (b) => {
+        const p = { familyName: txt(b.familyName, 40), givenName: txt(b.givenName, 40), kanaFamily: txt(b.kanaFamily, 40), kanaGiven: txt(b.kanaGiven, 40), phone: txt(b.phone, 20).replace(/[^\d+\-() ]/g, "") };
+        if (!p.familyName || !p.givenName) fail("お名前（姓・名）を入れてください");
+        return p;
+      };
+      const pick = (a) => ({ familyName: a.familyName || "", givenName: a.givenName || "", kanaFamily: a.kanaFamily || "", kanaGiven: a.kanaGiven || "", phone: a.phone || "" });
+      const setMain = (acc) => {
+        acc.main = SHOP;
+        if (cs().links.some((l) => l.account === acc.id)) { cs().requests = cs().requests.filter((r) => r.account !== acc.id); return; }
+        const r = cs().requests.find((x) => x.account === acc.id);
+        if (r) { r.declinedAt = null; r.created = now(); } else cs().requests.push({ account: acc.id, created: now(), declinedAt: null });
+      };
+      const mainOf = (acc) => {
+        if (acc.main !== SHOP) return null;
+        const r = cs().requests.find((x) => x.account === acc.id);
+        return { code: SHOP, name: shopName(), state: cs().links.some((l) => l.account === acc.id) ? "linked" : r && r.declinedAt ? "declined" : "waiting" };
+      };
+      const meOf = (acc) => ({ account: { email: acc.email }, profile: pick(acc), main: mainOf(acc), shops: cs().links.filter((l) => l.account === acc.id).map((l) => ({ code: SHOP, name: shopName(), customerId: l.customerId })) });
+      const reqIn = (id) => { const r = cs().requests.find((x) => x.account === id && !x.declinedAt); const a = r && cs().accounts.find((x) => x.id === id); if (!a) fail("この登録の申し込みは見つかりません"); return a; };
       const enc = (u8) => b64(u8).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
       const digest = async (t) => b64(new Uint8Array(await env.subtle.digest("SHA-256", new TextEncoder().encode(String(t)))));
       const shopName = () => st.shop.name || "ボウリング ラボ";
@@ -323,17 +344,49 @@
           log(current, had ? "お客様のアプリ連携を解除" : "アプリの招待を取り消し", label || ""); save();
           return stateOf(customerId);
         },
+        /** Registrations that chose this center and wait (confirmed addresses only). */
+        async requests() {
+          staff();
+          return {
+            requests: cs().requests.filter((r) => !r.declinedAt).map((r) => ({ r, a: cs().accounts.find((x) => x.id === r.account) }))
+              .filter((x) => x.a && x.a.verifiedAt).map(({ r, a }) => ({ id: a.id, email: a.email, ...pick(a), asked: r.created })),
+            linked: cs().links.map((l) => l.customerId)
+          };
+        },
+        /** Link a waiting registration to a record of this shop (made by the caller when it is a new customer). */
+        async approve(id, { customerId }, label) {
+          staff();
+          const a = reqIn(id);
+          if (!customerId) fail("お客様の記録を選んでください");
+          if (linkOf(customerId)) fail("このお客様はすでに別のアカウントとつながっています");
+          cs().links.push({ account: a.id, customerId, created: now() });
+          cs().requests = cs().requests.filter((r) => r.account !== a.id);
+          log(current, "アプリの登録をお客様の記録とつなぐ", label || `${a.familyName} ${a.givenName}`); save();
+          return { customerId };
+        },
+        async decline(id) {
+          staff();
+          const a = reqIn(id);
+          cs().requests.find((r) => r.account === a.id).declinedAt = now();
+          log(current, "アプリの登録を断る", `${a.familyName} ${a.givenName}`); save();
+          return { ok: true };
+        },
         // ---- customer
         termsVersion: () => "1.0",
-        async register({ code, email: e, password, agree }) {
-          const inv = await invite(code), mailAddr = email(e); pwOk(password);
+        async shops(q) { const t = txt(q, 40).toLowerCase(); return t && (shopName().toLowerCase().includes(t) || SHOP === t) ? [{ code: SHOP, name: shopName() }] : []; },
+        async register({ code, email: e, password, agree, shop, ...rest }) {
+          const mailAddr = email(e); pwOk(password);
+          const p = profile(rest);
+          const inv = String(code || "").trim() ? await invite(code) : null;
+          if (!inv && shop && shop !== SHOP) fail("センターが見つかりません。もう一度選んでください");
           if (agree !== true) fail("利用規約とプライバシーポリシーを確認し、同意してください");
-          if (cs().accounts.some((a) => a.email === mailAddr)) fail("このメールアドレスはすでに登録されています。サインインしてから招待コードを入れてください");
-          if (linkOf(inv.customerId)) fail("このお客様はすでに別のアカウントとつながっています。お店にお問い合わせください");
-          const acc = { id: "ca_" + uid().slice(2), email: mailAddr, created: now(), termsVersion: "1.0", termsAt: now() };
+          if (cs().accounts.some((a) => a.email === mailAddr)) fail("このメールアドレスはすでに登録されています。サインインしてください（パスワードを忘れたときは再設定できます）");
+          if (inv && linkOf(inv.customerId)) fail("このお客様はすでに別のアカウントとつながっています。お店にお問い合わせください");
+          const acc = { id: "ca_" + uid().slice(2), email: mailAddr, created: now(), termsVersion: "1.0", termsAt: now(), ...p };
           await setPw(acc, password);
-          cs().accounts.push(acc); cs().links.push({ account: acc.id, customerId: inv.customerId, created: now() });
-          cs().invites = cs().invites.filter((i) => i.customerId !== inv.customerId);
+          cs().accounts.push(acc);
+          if (inv) { cs().links.push({ account: acc.id, customerId: inv.customerId, created: now() }); cs().invites = cs().invites.filter((i) => i.customerId !== inv.customerId); }
+          if (inv || shop === SHOP) setMain(acc);
           log(null, "お客様がアプリに登録", mailAddr);
           await mailToken(acc, "verify"); save();
           return { ok: true, email: mailAddr };
@@ -360,18 +413,27 @@
         async logout() { me = null; writeMe(); },
         /** The signed-in customer, or null: { account: { email }, shops: [{ code, name, customerId }] }. */
         async me() {
-          if (!me) return null;
-          const shops = cs().links.filter((l) => l.account === me.id).map((l) => ({ code: "local", name: shopName(), customerId: l.customerId }));
-          return { account: { email: me.email }, shops };
+          const a = me && cs().accounts.find((x) => x.id === me.id);
+          return a ? meOf(a) : null;
+        },
+        async setMain(code) {
+          const a = me && cs().accounts.find((x) => x.id === me.id); if (!a) fail("サインインしてください");
+          if (code !== SHOP) fail("センターが見つかりません。もう一度選んでください");
+          setMain(a); save(); return meOf(a);
+        },
+        async updateProfile(b) {
+          const a = me && cs().accounts.find((x) => x.id === me.id); if (!a) fail("サインインしてください");
+          Object.assign(a, profile(b)); save(); return meOf(a);
         },
         async link(code) {
-          if (!me) fail("サインインしてください");
+          const a = me && cs().accounts.find((x) => x.id === me.id); if (!a) fail("サインインしてください");
           const inv = await invite(code);
           if (cs().links.some((l) => l.account === me.id)) fail("このお店とはすでにつながっています");
           if (linkOf(inv.customerId)) fail("このお客様はすでに別のアカウントとつながっています。お店にお問い合わせください");
           cs().links.push({ account: me.id, customerId: inv.customerId, created: now() });
-          cs().invites = cs().invites.filter((i) => i.customerId !== inv.customerId); save();
-          return this.me();
+          cs().invites = cs().invites.filter((i) => i.customerId !== inv.customerId);
+          setMain(a); save();
+          return meOf(a);
         },
         /** The trial mailbox: what would have been mailed, newest first. */
         outbox: () => cs().outbox.slice(),

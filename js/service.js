@@ -105,7 +105,13 @@
       unlink: (id) => api("DELETE", app(id)),
       termsVersion: () => { const c = cfg(); return (c && c.customerTerms && c.customerTerms.version) || ""; },
       devMail: () => !!(cfg() && cfg().devMail),
-      register(f) { return api("POST", "/api/c/register", { code: f.code, email: f.email, password: f.password, agree: !!f.agree, termsVersion: this.termsVersion() }); },
+      requests: () => api("GET", "/api/app/requests"),
+      approve: (id, body) => api("POST", `/api/app/requests/${encodeURIComponent(id)}`, body),
+      decline: (id) => api("DELETE", `/api/app/requests/${encodeURIComponent(id)}`),
+      register(f) { return api("POST", "/api/c/register", { ...f, agree: !!f.agree, termsVersion: this.termsVersion() }); },
+      shops: async (q) => (await api("GET", `/api/c/shops?q=${encodeURIComponent(q || "")}`)).shops,
+      setMain: (code) => api("POST", "/api/c/main", { shop: code }),
+      updateProfile: (p) => api("PATCH", "/api/c/profile", p),
       verify: (token) => api("POST", "/api/c/verify", { token }),
       resend: (email) => api("POST", "/api/c/resend", { email }),
       async login(email, password) { const r = await api("POST", "/api/c/login", { email, password }); hint(true); return r; },
@@ -255,6 +261,8 @@
     pending: () => active && (inflight || pending()),
     onState(f) { statusListeners.add(f); return () => statusListeners.delete(f); },
     reload: () => load(),
+    /** Fetch other devices' (and the server's) changes now. */
+    pollNow: () => poll(),
     patterns: {
       list: () => patterns.slice(),
       put(rec) { patterns = patterns.filter((p) => p.id !== rec.id).concat([rec]); patternListeners.forEach((f) => f()); schedule(); },

@@ -1,17 +1,27 @@
 /*
- * The customer app's API (installed by server/app.js). A customer has one account (e-mail address + password) for
- * every shop they use; a shop links it to its customer record with a one-time invite code.
+ * The customer app's API (installed by server/app.js). A customer registers by themself (e-mail address, password, name)
+ * and chooses their main center (メインセンター). The center then finds their record and links it (or makes a new one, or
+ * declines): until then the customer sees no shop data. A one-time invite code from a center links at once (kept for
+ * shop-led sign-ups and perks). One account per person; several centers can be linked.
  *
  *   staff   POST   /api/customers/:id/app          an invite code for this customer (7 days, once); earlier unused codes end
  *           GET    /api/customers/:id/app          is the customer linked (address, confirmed, last sign-in)? an invite open?
  *           DELETE /api/customers/:id/app          unlink (the customer can no longer see this shop's record); open codes end
- *   public  POST   /api/c/register                 {code, email, password, agree, termsVersion} → account + link, mails the confirmation
+ *           GET    /api/app/requests                registrations that chose this center and wait for it (confirmed addresses only)
+ *           POST   /api/app/requests/:account      {customerId} link to that record, or {create: true} make a new customer from the profile
+ *           DELETE /api/app/requests/:account      decline (the customer is told to ask the center)
+ *   public  POST   /api/c/register                 {email, password, familyName, givenName, kanaFamily, kanaGiven, phone, shop?, code?,
+ *                                                   agree, termsVersion} → account (+ a request to the main center, or a link by
+ *                                                   the code), mails the confirmation
+ *           GET    /api/c/shops?q=                 centers by name or ID (for choosing the main center)
  *           POST   /api/c/verify                   {token} → the address is confirmed
  *           POST   /api/c/resend                   {email} → the confirmation again (same answer whether or not the address exists)
  *           POST   /api/c/login                    {email, password} → session (only once the address is confirmed)
  *           POST   /api/c/reset-request            {email} → mails a reset link (same answer whether or not the address exists)
  *           POST   /api/c/reset                    {token, password} → new password; every session of the account ends
- *   customer GET   /api/c/me                       the account and the shops it is linked to
+ *   customer GET   /api/c/me                       the account, its profile, its main center (linked / waiting / declined) and linked shops
+ *           POST   /api/c/main                     {shop} choose (or change) the main center: a request to it unless already linked
+ *           PATCH  /api/c/profile                  {familyName, …} fix the name / kana / phone given at registration
  *           GET    /api/c/data?shop=code           this customer's own record and arsenal in that shop (staff notes left out)
  *           POST   /api/c/link                     {code} → link one more shop to the signed-in account
  *           POST   /api/c/logout
@@ -29,8 +39,9 @@ const COOKIE = "lab_cs", IDLE_MS = 14 * 24 * 3600 * 1000, ABS_MS = 30 * 24 * 360
 const C = A.CUSTOMER;
 
 function installCustomerApi(h) {
-  const { route, st, tx, readJson, HttpError, bad, audit, hashPw, pwOk, limitIp, clock, iso, sha, newId, cfg, mailer, originOf, TERMS } = h;
+  const { route, st, tx, readJson, HttpError, bad, audit, hashPw, pwOk, limitIp, clock, iso, sha, newId, cfg, mailer, originOf, TERMS, putRecord } = h;
   const CT = TERMS.customer || { version: "0" };
+  const searches = new Map();   // center search, per IP (its own limit, apart from sign-in)
   const token = () => crypto.randomBytes(32).toString("base64url");
   const cookieOf = (req) => { const m = String(req.headers.cookie || "").match(new RegExp(`(?:^|;\\s*)${COOKIE}=([A-Za-z0-9_-]{20,})`)); return m ? m[1] : null; };
   const setCookie = (t) => `${COOKIE}=${t}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${ABS_MS / 1000}${cfg.secureCookie ? "; Secure" : ""}`;
@@ -85,7 +96,65 @@ function installCustomerApi(h) {
     audit(inv.shop_id, by, "お客様がアプリに登録", name(record(inv.shop_id, "customers", inv.customer_id)), "");
   }
 
+  // ---------------------------------------------------------------- profile and main center
+  const txt = (v, n) => String(v ?? "").normalize("NFKC").replace(/[\u0000-\u001f]/g, "").trim().slice(0, n);
+  function profile(b) {
+    const p = { familyName: txt(b.familyName, 40), givenName: txt(b.givenName, 40), kanaFamily: txt(b.kanaFamily, 40), kanaGiven: txt(b.kanaGiven, 40), phone: txt(b.phone, 20).replace(/[^\d+\-() ]/g, "") };
+    if (!p.familyName || !p.givenName) throw bad("お名前（姓・名）を入れてください");
+    return p;
+  }
+  const profileOf = (a) => ({ familyName: a.family_name, givenName: a.given_name, kanaFamily: a.kana_family, kanaGiven: a.kana_given, phone: a.phone });
+  const shopBy = (code) => { const x = st("SELECT id, code, name FROM shops WHERE code = ? AND disabled = 0").get(String(code || "").trim().toLowerCase()); if (!x) throw bad("センターが見つかりません。もう一度選んでください"); return x; };
+  /** The main center: asked to find the customer unless already linked; an earlier waiting request elsewhere ends. */
+  function setMain(accountId, shop) {
+    st("UPDATE customer_accounts SET main_shop_id = ? WHERE id = ?").run(shop.id, accountId);
+    st("DELETE FROM customer_requests WHERE account_id = ? AND shop_id <> ?").run(accountId, shop.id);
+    if (st("SELECT 1 FROM customer_links WHERE account_id = ? AND shop_id = ?").get(accountId, shop.id)) { st("DELETE FROM customer_requests WHERE account_id = ?").run(accountId); return; }
+    st("INSERT INTO customer_requests (account_id, shop_id, created) VALUES (?, ?, ?) ON CONFLICT (account_id, shop_id) DO UPDATE SET declined_at = NULL, created = excluded.created").run(accountId, shop.id, iso());
+  }
+  function mainOf(acc) {
+    if (!acc.main_shop_id) return null;
+    const sh = st("SELECT code, name FROM shops WHERE id = ? AND disabled = 0").get(acc.main_shop_id); if (!sh) return null;
+    const linked = links(acc.id).some((l) => l.code === sh.code);
+    const rq = st("SELECT declined_at FROM customer_requests WHERE account_id = ? AND shop_id = ?").get(acc.id, acc.main_shop_id);
+    return { code: sh.code, name: sh.name, state: linked ? "linked" : rq && rq.declined_at ? "declined" : "waiting" };
+  }
+
   // ---------------------------------------------------------------- staff side
+  route("GET", /^\/api\/app\/requests$/, ({ s }) => ({
+    requests: st(`SELECT a.*, r.created AS asked FROM customer_requests r JOIN customer_accounts a ON a.id = r.account_id
+                  WHERE r.shop_id = ? AND r.declined_at IS NULL AND a.verified_at IS NOT NULL AND a.disabled = 0 ORDER BY r.created`).all(s.shopId)
+      .map((a) => ({ id: a.id, email: a.email, ...profileOf(a), asked: a.asked })),
+    linked: st("SELECT customer_id FROM customer_links WHERE shop_id = ?").all(s.shopId).map((r) => r.customer_id)   // records already in the app
+  }));
+  const requestIn = (s, id) => {
+    const a = st("SELECT a.* FROM customer_requests r JOIN customer_accounts a ON a.id = r.account_id WHERE r.shop_id = ? AND r.account_id = ? AND r.declined_at IS NULL AND a.verified_at IS NOT NULL AND a.disabled = 0").get(s.shopId, id);
+    if (!a) throw new HttpError(404, "この登録の申し込みは見つかりません（ほかの端末で対応済みかもしれません）");
+    return a;
+  };
+  route("POST", /^\/api\/app\/requests\/([\w-]+)$/, async ({ req, s, m, ip }) => {
+    const b = await readJson(req);
+    return tx(() => {
+      const a = requestIn(s, m[1]);
+      let cid = String(b.customerId || "");
+      if (b.create === true) {
+        const p = profileOf(a), at = iso();
+        cid = newId("c");
+        putRecord(s.shopId, "customers", { id: cid, ...p, kana: `${p.kanaFamily} ${p.kanaGiven}`.trim(), email: a.email, createdAt: at, updatedAt: at,
+          history: [{ at, summary: "お客様アプリからの登録で作成", reason: "" }] }, s.user.name);
+      } else customerIn(s, cid);
+      link({ id: a.id }, { shop_id: s.shopId, customer_id: cid }, s.user.name);
+      st("DELETE FROM customer_requests WHERE account_id = ? AND shop_id = ?").run(a.id, s.shopId);
+      audit(s.shopId, s.user.name, b.create ? "アプリの登録から新しいお客様を作成" : "アプリの登録をお客様の記録とつなぐ", `${a.family_name} ${a.given_name}`, ip);
+      return { customerId: cid };
+    });
+  });
+  route("DELETE", /^\/api\/app\/requests\/([\w-]+)$/, ({ s, m, ip }) => {
+    const a = requestIn(s, m[1]);
+    st("UPDATE customer_requests SET declined_at = ? WHERE account_id = ? AND shop_id = ?").run(iso(), a.id, s.shopId);
+    audit(s.shopId, s.user.name, "アプリの登録を断る", `${a.family_name} ${a.given_name}`, ip);
+    return { ok: true };
+  });
   const customerIn = (s, id) => { const c = record(s.shopId, "customers", id); if (!c) throw new HttpError(404, "お客様が見つかりません"); return c; };
   function appState(shopId, customerId) {
     const l = st("SELECT a.email, a.verified_at, a.last_login, l.created FROM customer_links l JOIN customer_accounts a ON a.id = l.account_id WHERE l.shop_id = ? AND l.customer_id = ?").get(shopId, customerId);
@@ -118,13 +187,17 @@ function installCustomerApi(h) {
   const done = { ok: true };
   route("POST", /^\/api\/c\/register$/, async ({ req, ip }) => {
     limitIp(ip);
-    const b = await readJson(req), inv = invite(b.code), mail = email(b.email), pw = checkPw(b.password);
+    const b = await readJson(req), mail = email(b.email), pw = checkPw(b.password), p = profile(b);
+    const inv = String(b.code || "").trim() ? invite(b.code) : null;
+    const main = inv ? st("SELECT id, code, name FROM shops WHERE id = ?").get(inv.shop_id) : String(b.shop || "").trim() ? shopBy(b.shop) : null;
     if (b.agree !== true || String(b.termsVersion || "") !== CT.version) throw bad("利用規約とプライバシーポリシーを確認し、同意してください");
-    if (st("SELECT 1 FROM customer_accounts WHERE email = ?").get(mail)) throw new HttpError(409, "このメールアドレスはすでに登録されています。サインインしてから招待コードを入れてください");
+    if (st("SELECT 1 FROM customer_accounts WHERE email = ?").get(mail)) throw new HttpError(409, "このメールアドレスはすでに登録されています。サインインしてください（パスワードを忘れたときは再設定できます）");
     const hh = await hashPw(pw), id = newId("ca");
     tx(() => {
-      st("INSERT INTO customer_accounts (id, email, salt, hash, iter, created, terms_version, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(id, mail, hh.salt, hh.hash, hh.iter, iso(), CT.version, iso());
-      link({ id }, inv, mail);
+      st(`INSERT INTO customer_accounts (id, email, salt, hash, iter, created, terms_version, terms_at, family_name, given_name, kana_family, kana_given, phone)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, mail, hh.salt, hh.hash, hh.iter, iso(), CT.version, iso(), p.familyName, p.givenName, p.kanaFamily, p.kanaGiven, p.phone);
+      if (inv) link({ id }, inv, mail);
+      if (main) setMain(id, main);
     });
     try { await mailToken(req, { id, email: mail }, "verify"); }
     catch (e) { console.error("mail", e.message); return { ok: true, email: mail, mailFailed: true }; }   // the account stays: 確認メールを送り直す
@@ -181,12 +254,34 @@ function installCustomerApi(h) {
   // ---------------------------------------------------------------- customer side (signed in)
   route("GET", /^\/api\/c\/me$/, ({ req, res }) => {
     const s = needCustomer(req, res);
-    return { account: { email: s.email }, shops: links(s.accountId).map((l) => ({ code: l.code, name: l.name })), terms: CT };
+    return meOf(s.accountId);
+  }, { auth: false });
+  function meOf(accountId) {
+    const a = st("SELECT * FROM customer_accounts WHERE id = ?").get(accountId);
+    return { account: { email: a.email }, profile: profileOf(a), main: mainOf(a), shops: links(accountId).map((l) => ({ code: l.code, name: l.name })), terms: CT };
+  }
+  route("GET", /^\/api\/c\/shops$/, ({ req, url, ip }) => {
+    { const t = clock(), e = searches.get(ip); if (!e || t > e.reset) searches.set(ip, { n: 1, reset: t + 15 * 60000 }); else if (++e.n > 200) throw new HttpError(429, "検索が多すぎます。しばらく待ってからもう一度お試しください"); }
+    const q = txt(url.searchParams.get("q"), 40);
+    if (!q) return { shops: [] };
+    const like = `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
+    return { shops: st("SELECT code, name FROM shops WHERE disabled = 0 AND (name LIKE ? ESCAPE '\\' OR code = ?) ORDER BY name LIMIT 20").all(like, q.toLowerCase()) };
+  }, { auth: false });
+  route("POST", /^\/api\/c\/main$/, async ({ req, res }) => {
+    const s = needCustomer(req, res), b = await readJson(req), sh = shopBy(b.shop);
+    tx(() => setMain(s.accountId, sh));
+    return meOf(s.accountId);
+  }, { auth: false });
+  route("PATCH", /^\/api\/c\/profile$/, async ({ req, res }) => {
+    const s = needCustomer(req, res), p = profile(await readJson(req));
+    st("UPDATE customer_accounts SET family_name = ?, given_name = ?, kana_family = ?, kana_given = ?, phone = ? WHERE id = ?").run(p.familyName, p.givenName, p.kanaFamily, p.kanaGiven, p.phone, s.accountId);
+    return meOf(s.accountId);
   }, { auth: false });
   route("GET", /^\/api\/c\/data$/, ({ req, res, url }) => {
     const s = needCustomer(req, res), ls = links(s.accountId);
-    if (!ls.length) throw new HttpError(404, "つながっているお店がありません。お店で招待コードを受け取ってください");
-    const want = url.searchParams.get("shop"), l = ls.find((x) => x.code === want) || ls[0];
+    if (!ls.length) throw new HttpError(404, "まだセンターの記録とつながっていません");
+    const main = mainOf(st("SELECT * FROM customer_accounts WHERE id = ?").get(s.accountId));
+    const want = url.searchParams.get("shop") || (main && main.code), l = ls.find((x) => x.code === want) || ls[0];
     const c = record(l.shop_id, "customers", l.customer_id);
     const arsenal = st("SELECT data FROM records WHERE shop_id = ? AND kind = 'arsenal' AND deleted = 0").all(l.shop_id).map((r) => JSON.parse(r.data)).filter((a) => a.customerId === c.id);
     const ballIds = new Set(arsenal.map((a) => a.ballId).filter(Boolean));
@@ -196,8 +291,12 @@ function installCustomerApi(h) {
   route("POST", /^\/api\/c\/link$/, async ({ req, res, ip }) => {
     const s = needCustomer(req, res); limitIp(ip);
     const b = await readJson(req), inv = invite(b.code);
-    tx(() => link({ id: s.accountId }, inv, s.email));
-    return { shops: links(s.accountId).map((l) => ({ code: l.code, name: l.name })) };
+    tx(() => {
+      link({ id: s.accountId }, inv, s.email);
+      const a = st("SELECT main_shop_id FROM customer_accounts WHERE id = ?").get(s.accountId);
+      if (!a.main_shop_id || a.main_shop_id === inv.shop_id) setMain(s.accountId, { id: inv.shop_id });   // no main yet: this one
+    });
+    return meOf(s.accountId);
   }, { auth: false });
   route("POST", /^\/api\/c\/logout$/, ({ req, res }) => {
     const t = cookieOf(req); if (t) st("DELETE FROM customer_sessions WHERE id = ?").run(sha(t));
@@ -210,6 +309,7 @@ function installCustomerApi(h) {
     st("DELETE FROM customer_sessions WHERE created < ? OR last_seen < ?").run(clock() - ABS_MS, clock() - IDLE_MS);
     st("DELETE FROM customer_invites WHERE expires < ?").run(clock());
     st("DELETE FROM customer_tokens WHERE expires < ?").run(clock());
+    for (const [k, v] of searches) if (clock() > v.reset) searches.delete(k);
   };
 }
 

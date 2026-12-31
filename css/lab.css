@@ -1246,3 +1246,65 @@ input.ca-codein::placeholder { letter-spacing: .2em; color: #8d91a5; }
 @media (max-width: 600px) { .ca-in { padding: 28px 14px 36px; } .ca-card { padding: 18px 16px; } .app-code { font-size: 26px !important; } }
 .me-card > .me-sub { margin: 12px 0 0; }
 #caBody > .ca-card:first-child, #caBody > .ca-flash:first-child { margin-top: 18px; }
+/* self-registration: names, choosing the main center, waiting for the center */
+.ca-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ca-row label { min-width: 0; }
+.ca-row input { width: 100%; box-sizing: border-box; }
+.ca-pick { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ca-pick legend { padding: 0; margin-bottom: 6px; font-size: 14px; color: var(--muted); }
+.ca-q { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); }
+.me .ca-q input, .me .ca-prof input, .me .ca-pick input[type=search] { min-height: 48px; padding: 8px 14px; border: 1px solid rgba(255,255,255,.2); border-radius: 14px; background: rgba(0,0,0,.3); color: var(--text); font: inherit; font-size: 16px; }
+.ca-res { display: grid; gap: 8px; }
+.ca-res:empty { display: none; }
+.ca-opt { position: relative; display: flex !important; flex-direction: row !important; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.25); color: var(--text) !important; cursor: pointer; font-size: 15px !important; }
+.ca-opt input { width: 20px; height: 20px; margin: 0; accent-color: #f2c86b; flex: none; }
+.ca-opt span { display: flex; flex-direction: column; }
+.ca-opt small { color: var(--muted); font-size: 12px; }
+.ca-opt:has(input:checked) { border-color: #f2c86b; background: rgba(242,200,107,.1); box-shadow: 0 0 0 1px #f2c86b inset; }
+.ca-opt:has(input:focus-visible) { outline: 3px solid var(--gold); outline-offset: 2px; }
+.ca-none-hit { margin: 0; color: var(--muted); font-size: 14px; }
+.ca-share { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(127,90,240,.14); border: 1px solid rgba(167,139,250,.35); color: #e4dcff; font-size: 13px; line-height: 1.7; }
+.ca-card .ca-more summary, .ca-code summary { min-height: 44px; display: flex; align-items: center; color: var(--gold); cursor: pointer; font-size: 14px; }
+.ca-code label { margin-top: 4px; }
+.ca-inline { width: 100%; margin-top: 14px; }
+.me-card .ca-pick, .me-card .ca-share, .ca-more .ca-pick, .ca-more .ca-share { margin-top: 12px; }
+.ca-more > .ca-sub, .ca-prof .ca-sub { margin-top: 12px; }
+.ca-prof { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.ca-prof label { display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: var(--muted); }
+.me .ca-more { padding: 4px 18px; border-radius: 18px; border: 1px solid var(--line); background: rgba(255,255,255,.03); }
+.me .ca-more[open] { padding-bottom: 16px; }
+.me-card .ca-more { margin-top: 12px; }
+.ca-wait { border-color: rgba(242,200,107,.45); background: linear-gradient(160deg, rgba(242,200,107,.12), rgba(255,255,255,.02)); }
+.ca-wait.no { border-color: rgba(255,154,164,.45); background: linear-gradient(160deg, rgba(255,120,140,.10), rgba(255,255,255,.02)); }
+.ca-badge { display: inline-block; margin-bottom: 8px; padding: 2px 10px; border-radius: 999px; background: rgba(242,200,107,.18); border: 1px solid rgba(242,200,107,.6); color: #ffe7b0; font-size: 12px; font-weight: 700; }
+/* staff: the registrations band on home and its dialog */
+.h-req { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--brand-b); background: var(--sel, rgba(95,211,173,.1)); }
+.h-req > span:nth-child(2) { flex: 1; min-width: 180px; display: flex; flex-direction: column; }
+.h-req small { color: var(--muted); }
+.h-req-ic { font-size: 22px; }
+.h-req .btn { min-height: 44px; padding: 6px 20px; border-radius: 10px; border: 1px solid var(--brand-b); background: var(--brand-d); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.h-req .btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.req-dlg { width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 40px); overflow: auto; }
+.req-dlg .req-lead { color: var(--muted); }
+.req { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+.req h3 { margin: 0; font-size: 17px; }
+.req h3 small { margin-left: 6px; color: var(--muted); font-weight: 500; font-size: 13px; }
+.req-dlg .req-meta { margin: 2px 0 8px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.req-dlg .req-h { margin: 8px 0 4px; font-size: 13px; font-weight: 600; }
+.req-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.req-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+.req-c { display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
+.req-c small { color: var(--muted); font-size: 12px; }
+.req-why { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.req-why i { font-style: normal; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--brand-b); color: var(--text); }
+.req-find { margin-top: 8px; }
+.req-find summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; color: var(--brand); font-size: 14px; }
+.req-find label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.req-find input { min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); font: inherit; }
+.req-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.req-dlg .btn { min-height: 44px; }
+.req-dlg .btn.danger { border-color: #6a2a2a; color: #ffb4b4; }
+[data-theme="light"] .req-dlg .btn.danger { border-color: #c98080; color: #9b1c1c; }
+[data-theme="light"] .req-find summary { color: #1d6b55; }
+@media (max-width: 600px) { .req-list li { flex-direction: column; align-items: stretch; } }
+.req-taken { flex: none; font-size: 12px; color: var(--muted); padding: 4px 8px; border: 1px dashed var(--line); border-radius: 8px; }

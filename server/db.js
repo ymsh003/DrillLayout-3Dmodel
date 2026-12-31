@@ -9,7 +9,8 @@
  *             the shop's change sequence number (for the other devices to catch up), deleted flag (tombstone)
  *   audit     who did what, per shop
  *   customer_accounts  the customer app: one account per person (e-mail, PBKDF2 hash, when the address was confirmed,
- *                      which version of the customer terms was agreed to); not tied to one shop
+ *                      which version of the customer terms was agreed to, name / kana / phone, the main center they chose)
+ *   customer_requests  a customer asking a center to find (or make) their record: pending until staff link it, or declined
  *   customer_links     which customer record of which shop an account is (one per shop; a customer of two shops has two)
  *   customer_invites   one-time invite codes a shop gives a customer (only the SHA-256 is kept), with their expiry
  *   customer_tokens    the links mailed to confirm an address or reset a password (SHA-256 only), with their expiry
@@ -48,7 +49,12 @@ CREATE INDEX IF NOT EXISTS audit_shop ON audit (shop_id, n);
 CREATE TABLE IF NOT EXISTS customer_accounts (
   id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, hash TEXT NOT NULL, iter INTEGER NOT NULL,
   verified_at TEXT, disabled INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, lock_until INTEGER NOT NULL DEFAULT 0,
-  last_login TEXT, created TEXT NOT NULL, terms_version TEXT, terms_at TEXT);
+  last_login TEXT, created TEXT NOT NULL, terms_version TEXT, terms_at TEXT,
+  family_name TEXT NOT NULL DEFAULT '', given_name TEXT NOT NULL DEFAULT '', kana_family TEXT NOT NULL DEFAULT '',
+  kana_given TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', main_shop_id TEXT);
+CREATE TABLE IF NOT EXISTS customer_requests (
+  account_id TEXT NOT NULL REFERENCES customer_accounts(id) ON DELETE CASCADE, shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+  created TEXT NOT NULL, declined_at TEXT, PRIMARY KEY (account_id, shop_id));
 CREATE TABLE IF NOT EXISTS customer_links (
   account_id TEXT NOT NULL REFERENCES customer_accounts(id) ON DELETE CASCADE, shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
   customer_id TEXT NOT NULL, created TEXT NOT NULL, PRIMARY KEY (account_id, shop_id), UNIQUE (shop_id, customer_id));
@@ -70,7 +76,8 @@ function open(file) {
   db.exec(SCHEMA);
   // columns added after the first release: added to an existing database at start
   const has = (t, c) => db.prepare(`PRAGMA table_info(${t})`).all().some((r) => r.name === c);
-  for (const [t, c, def] of [["shops", "terms_version", "TEXT"], ["shops", "terms_at", "TEXT"], ["shops", "terms_by", "TEXT"], ["users", "perms", "TEXT NOT NULL DEFAULT ''"]])
+  for (const [t, c, def] of [["shops", "terms_version", "TEXT"], ["shops", "terms_at", "TEXT"], ["shops", "terms_by", "TEXT"], ["users", "perms", "TEXT NOT NULL DEFAULT ''"],
+    ...["family_name", "given_name", "kana_family", "kana_given", "phone"].map((c) => ["customer_accounts", c, "TEXT NOT NULL DEFAULT ''"]), ["customer_accounts", "main_shop_id", "TEXT"]])
     if (!has(t, c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${def}`);
   const q = new Map();
   /** Prepared statement, cached. */

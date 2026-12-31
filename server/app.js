@@ -502,7 +502,12 @@ function createApp({ store, root, config = {} }) {
 
   // ---- the customer app (server/customer-api.js)
   const mailer = cfg.mailer || createMailer({ mode: "log", log: { log() {}, error() {} } });
-  const sweepCustomers = installCustomerApi({ route, st, tx, readJson, HttpError, bad, audit, hashPw, pwOk, limitIp, clock, iso, sha, newId, cfg, mailer, originOf: expectedOrigin, TERMS });
+  /** A new record written by the server itself (a customer made from an app registration); other devices get it as a change. */
+  function putRecord(shopId, kind, data, by) {
+    const seq = nextSeq(shopId);
+    st("INSERT INTO records (shop_id, kind, id, data, rev, seq, deleted, updated_at, updated_by) VALUES (?, ?, ?, ?, 1, ?, 0, ?, ?)").run(shopId, kind, data.id, JSON.stringify(data), seq, iso(), by);
+  }
+  const sweepCustomers = installCustomerApi({ route, st, tx, readJson, HttpError, bad, audit, hashPw, pwOk, limitIp, clock, iso, sha, newId, cfg, mailer, originOf: expectedOrigin, TERMS, putRecord });
   /** Test environments with MAIL=log: the mails the server would have sent, to follow the links by hand. */
   function devMail(res) {
     const rows = mailer.recent().map((m) => `<article><p class="h"><b>${esc(m.subject)}</b><br>宛先 ${esc(m.to)}・${esc(m.at)}</p><pre>${esc(m.text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>')}</pre></article>`).join("") || "<p>まだメールはありません。</p>";
