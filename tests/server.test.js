@@ -275,3 +275,30 @@ test("a test environment says so on every page and stays out of search engines; 
     assert.notStrictEqual(after.notes, "テスターの変更");
   } finally { await s.close(); }
 });
+
+test("granted permissions on the server: fixing a layout and changing stock need them; reserving a ball does not", async () => {
+  const s = await start();
+  try {
+    const m = browser(s.base), g = browser(s.base);
+    await m("POST", "/api/signup", { agree: true, termsVersion: TERMS_V, shopCode: "shop", shopName: "店", name: "店長", password: "masterpass" });
+    const staff = (await m("POST", "/api/admin/users", { name: "スタッフ", role: "general", password: "abcd" })).body.user;
+    assert.deepStrictEqual(staff.perms, []);
+    const item = { id: "a_1", customerId: "c_1", ballKey: "storm|x", status: "planned", drill: 50, pinPap: 4.5, val: 45 };
+    const unit = { id: "s_1", ballKey: "storm|x", weightLb: 15, serial: "AB1", cost: 18000, price: 24800, status: "stock" };
+    assert.strictEqual((await m("POST", "/api/records", { changes: [{ kind: "customers", id: "c_1", data: cust("c_1"), baseRev: 0 }, { kind: "arsenal", id: "a_1", data: item, baseRev: 0 }, { kind: "stock", id: "s_1", data: unit, baseRev: 0 }] })).body.applied.length, 3);
+    await g("POST", "/api/login", { shopCode: "shop", name: "スタッフ", password: "abcd" });
+    assert.strictEqual((await g("GET", "/api/data")).body.data.stock.length, 1, "stock is synced");
+    // staff without the grant: candidates and notes yes, the layout no; reserving yes, prices no
+    assert.strictEqual((await g("POST", "/api/records", { changes: [{ kind: "arsenal", id: "a_1", data: { ...item, notes: "相談", candidates: [{ id: "L1", drill: 70, pinPap: 5, val: 30 }] }, baseRev: 1 }] })).status, 200);
+    const r1 = await g("POST", "/api/records", { changes: [{ kind: "arsenal", id: "a_1", data: { ...item, drill: 70 }, baseRev: 2 }] });
+    assert.strictEqual(r1.status, 403); assert.match(r1.body.error, /ドリラー/);
+    assert.strictEqual((await g("POST", "/api/records", { changes: [{ kind: "stock", id: "s_1", data: { ...unit, status: "reserved", customerId: "c_1", itemId: "a_1" }, baseRev: 1 }] })).status, 200);
+    assert.strictEqual((await g("POST", "/api/records", { changes: [{ kind: "stock", id: "s_1", data: { ...unit, status: "reserved", price: 1 }, baseRev: 2 }] })).status, 403);
+    assert.strictEqual((await g("POST", "/api/records", { changes: [{ kind: "stock", id: "s_2", data: { ...unit, id: "s_2", serial: "AB2" }, baseRev: 0 }] })).status, 403);
+    // the master gives the driller's permission
+    assert.strictEqual((await m("PATCH", `/api/admin/users/${staff.id}`, { perms: ["layout.confirm", "nonsense"] })).body.user.perms.join(), "layout.confirm");
+    assert.deepStrictEqual((await g("GET", "/api/me")).body.user.perms, ["layout.confirm"]);
+    assert.strictEqual((await g("POST", "/api/records", { changes: [{ kind: "arsenal", id: "a_1", data: { ...item, drill: 70 }, baseRev: 2 }] })).status, 200);
+    assert.ok((await m("GET", "/api/admin/log")).body.log.some((l) => l.action === "権限を変更" && /ドリラー/.test(l.detail)));
+  } finally { await s.close(); }
+});

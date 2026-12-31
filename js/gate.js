@@ -271,14 +271,18 @@
     let us = auth.users(), log = [];
     try { if (SERVICE) us = await auth.loadUsers(); log = await auth.log(); }
     catch (err) { if (!auth.elevated()) { renderAdmin(err.message); return; } adMsg("adMsg", err.message, false); }
-    $("adUsers").innerHTML = `<thead><tr><th scope="col">名前</th><th scope="col">権限</th><th scope="col">最後のサインイン</th><th scope="col"><span class="sr">操作</span></th></tr></thead><tbody>${us.map((u) => `
+    const permCell = (u) => u.role === "master" ? `<small>すべてできます</small>`
+      : Object.entries(A.GRANTABLE).map(([k, v]) => `<label class="ad-grant"><input type="checkbox" data-act="perm" value="${k}"${A.permsOf(u.perms).includes(k) ? " checked" : ""}> ${esc(v)}</label>`).join("");
+    $("adUsers").innerHTML = `<thead><tr><th scope="col">名前</th><th scope="col">権限</th><th scope="col">追加の権限</th><th scope="col">最後のサインイン</th><th scope="col"><span class="sr">操作</span></th></tr></thead><tbody>${us.map((u) => `
       <tr data-uid="${esc(u.id)}"${u.disabled ? ' class="off"' : ""}>
         <th scope="row">${esc(u.name)}${u.id === user.id ? " <small>（自分）</small>" : ""}${u.disabled ? " <small>（停止中）</small>" : ""}</th>
         <td><select data-act="role" aria-label="${esc(u.name)} の権限">${Object.entries(A.ROLES).map(([k, v]) => `<option value="${k}"${k === u.role ? " selected" : ""}>${v}</option>`).join("")}</select></td>
+        <td><fieldset class="ad-grants"><legend class="sr">${esc(u.name)} の追加の権限</legend>${permCell(u)}</fieldset></td>
         <td>${fmt(u.lastLogin)}</td>
         <td><div class="acts"><button type="button" class="btn" data-act="pw">パスワード再設定</button>${u.id === user.id ? "" : `<button type="button" class="btn" data-act="off">${u.disabled ? "再開" : "停止"}</button><button type="button" class="btn" data-act="del">削除</button>`}</div></td>
       </tr>`).join("")}</tbody>`;
     $("adPerms").innerHTML = Object.values(A.MASTER_ONLY).map((t) => `<li>${esc(t)}</li>`).join("");
+    $("adGrants").innerHTML = Object.values(A.GRANTABLE).map((t) => `<li>${esc(t)}</li>`).join("");
     $("adShopName").value = auth.shop.name || ""; $("adIdle").value = auth.shop.idleMin || 30;
     $("adTermsBox").hidden = !SERVICE;
     if (SERVICE) {
@@ -292,6 +296,14 @@
   }
   const adMsg = (id, t, ok = true) => { $(id).textContent = t; $(id).className = "msg " + (ok ? "ok" : "err"); };
   $("adUsers").addEventListener("change", async (e) => {
+    const pc = e.target.closest("[data-act=perm]");
+    if (pc) {
+      const tr = pc.closest("tr"), id = tr.dataset.uid, name = tr.querySelector("th").firstChild.textContent;
+      const perms = [...tr.querySelectorAll("[data-act=perm]:checked")].map((x) => x.value);
+      try { await auth.setPerms(id, perms); user = auth.current(); adMsg("adMsg", `${name} の権限を変えました`); changed(); }
+      catch (err) { adMsg("adMsg", err.message, false); }
+      renderAdmin(); return;
+    }
     const s = e.target.closest("[data-act=role]"); if (!s) return;
     const id = s.closest("tr").dataset.uid;
     try { await auth.setRole(id, s.value); user = auth.current(); adMsg("adMsg", "権限を変えました"); changed(); if (!A.can(user, "users.manage")) { auth.leaveAdmin(); window.LabShell.go("home"); return; } }
@@ -357,7 +369,7 @@
     can: (p) => A.can(user, p),
     /** Throws (and says so) when the signed-in account may not do this; the store calls it before destructive changes. */
     assert(p) {
-      const m = !A.can(user, p) ? "この操作は管理者だけができます" : A.ADMIN_PAGE[p] && !auth.elevated() ? "管理者ページでパスワードを入れ直してください" : "";
+      const m = !A.can(user, p) ? A.denyText(p) : A.ADMIN_PAGE[p] && !auth.elevated() ? "管理者ページでパスワードを入れ直してください" : "";
       if (!m) return true; toast(m); throw new Error(m);
     },
     leaveAdmin: () => auth.leaveAdmin(),

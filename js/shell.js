@@ -8,7 +8,7 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const WS = { login: "wsLogin", home: "wsHome", drill: "wsDrill", lane: "wsLane", ball: "wsBall", admin: "wsAdmin" };
+  const WS = { login: "wsLogin", home: "wsHome", drill: "wsDrill", stock: "wsStock", lane: "wsLane", ball: "wsBall", admin: "wsAdmin" };
   const G = window.LabGate;
   const bar = $("appbar");
   const setBarH = () => document.documentElement.style.setProperty("--abh", `${bar.offsetHeight}px`);
@@ -32,6 +32,7 @@
       if (ws === "lane" && window.LaneApp) window.LaneApp.redraw();
       if (ws === "ball" && window.BallApp) window.BallApp.refresh();
       if (ws === "home" && window.LabHome) window.LabHome.render();
+      if (ws === "stock" && window.StockUI) window.StockUI.render();
       if (ws === "admin" && G) G.renderAdmin();
       if (ws === "login" && G) { G.renderLogin(); const f = document.querySelector("#wsLogin input:not([type=radio]):not([hidden]), #wsLogin input[type=radio]:checked"); if (f && f.offsetParent) f.focus(); }
       window.dispatchEvent(new Event("resize"));   // anything measured while its workspace was hidden measures again
@@ -143,13 +144,13 @@
     window.addEventListener("resize", spy); spy();   // measured again when the workspace is shown (hidden, every section reads 0)
   }
 
-  // ---------- keyboard (PC): Alt+0 home, Alt+1 メジャーシート, Alt+2 アーセナル, Alt+3 軌道予測, "/" = search the pattern library ----------
+  // ---------- keyboard (PC): Alt+0 home, Alt+1 メジャーシート, Alt+2 アーセナル, Alt+3 軌道予測, Alt+4 在庫, "/" = search the pattern library ----------
   document.addEventListener("keydown", (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
     if (G && !G.user()) return;
-    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[0123]$/.test(e.code)) {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[01234]$/.test(e.code)) {
       e.preventDefault(); const k = +e.code.slice(5);
-      if (k === 1) goTab("measure"); else if (k === 2) goTab("arsenal"); else go(k === 3 ? "ball" : "home");
+      if (k === 1) goTab("measure"); else if (k === 2) goTab("arsenal"); else go(k === 3 ? "ball" : k === 4 ? "stock" : "home");
       return;
     }
     if (e.key === "/" && !typing && document.body.dataset.ws === "lane") { e.preventDefault(); $("search").focus(); }

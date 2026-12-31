@@ -78,6 +78,7 @@
       async loadUsers() { users = (await api("GET", "/api/admin/users")).users; return users; },
       async addUser(f) { const r = await api("POST", "/api/admin/users", f); await self.loadUsers(); return r.user; },
       async setRole(id, role) { await api("PATCH", `/api/admin/users/${encodeURIComponent(id)}`, { role }); setMe(await api("GET", "/api/me")); if (self.elevated()) await self.loadUsers(); },
+      async setPerms(id, perms) { await api("PATCH", `/api/admin/users/${encodeURIComponent(id)}`, { perms }); setMe(await api("GET", "/api/me")); await self.loadUsers(); },
       async setDisabled(id, off) { await api("PATCH", `/api/admin/users/${encodeURIComponent(id)}`, { disabled: !!off }); await self.loadUsers(); },
       async removeUser(id) { await api("DELETE", `/api/admin/users/${encodeURIComponent(id)}`); await self.loadUsers(); },
       async resetPassword(id, password) { await api("PATCH", `/api/admin/users/${encodeURIComponent(id)}`, { password }); await self.loadUsers(); },
@@ -92,7 +93,7 @@
   }
 
   // ------------------------------------------------------------------ data sync
-  const STORE_KINDS = ["customers", "balls", "arsenal"];
+  const STORE_KINDS = ["customers", "balls", "arsenal", "stock"];
   let store = null, refresh = () => {}, active = false, applying = false;
   let shadow = new Map();          // "kind:id" → { json, rev }: what the server has, as far as this page knows
   let seq = 0, timer = 0, pollT = 0, inflight = false, again = false, backoff = 2000;
@@ -114,7 +115,7 @@
   async function load() {
     const r = await api("GET", "/api/data");
     applying = true;
-    try { store.load({ version: 4, customers: r.data.customers, balls: r.data.balls, arsenal: r.data.arsenal }); } finally { applying = false; }
+    try { store.load({ version: 4, customers: r.data.customers, balls: r.data.balls, arsenal: r.data.arsenal, stock: r.data.stock || [] }); } finally { applying = false; }
     patterns = r.data.patterns || [];
     shadow = new Map();
     // the shadow holds the records as the page has them (after the store's migration), with the server's revisions:

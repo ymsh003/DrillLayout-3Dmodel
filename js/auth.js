@@ -44,7 +44,23 @@
   const ADMIN_PAGE = { "users.manage": 1, "shop.settings": 1, "data.export": 1, "data.import": 1, "log.view": 1 };
   const ELEV_MS = 10 * 60 * 1000;
   const MIN_LEN = { master: 8, general: 4 };
-  const can = (user, perm) => !!user && (user.role === "master" || !MASTER_ONLY[perm]);
+  /**
+   * Given to staff one account at a time on the admin page (a master always has them): what a driller does, and the
+   * shop's stock. A customer (later, the customer app) never confirms a layout: only proposes one.
+   */
+  const GRANTABLE = {
+    "layout.confirm": "ドリルレイアウトを確定する（ドリラー）",
+    "stock.manage": "在庫の登録・削除と、仕入れ値・売価の変更"
+  };
+  const permsOf = (list) => (Array.isArray(list) ? [...new Set(list.filter((p) => GRANTABLE[p]))] : []);
+  const can = (user, perm) => {
+    if (!user) return false;
+    if (user.role === "master") return true;
+    if (GRANTABLE[perm]) return permsOf(user.perms).includes(perm);
+    return !MASTER_ONLY[perm];
+  };
+  /** Why an account may not do this (for messages). */
+  const denyText = (perm) => (GRANTABLE[perm] ? `この操作には「${GRANTABLE[perm]}」の権限が要ります（管理者ページで付けられます）` : "この操作は管理者だけができます");
 
   const b64 = (u8) => { let s = ""; for (const x of u8) s += String.fromCharCode(x); return btoa(s); };
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -67,7 +83,7 @@
     const read = () => { try { return JSON.parse(env.storage.getItem(KEY) || "null"); } catch (e) { return null; } };
     let st = read() || { v: 1, shop: { name: "", idleMin: 30 }, users: [], log: [] };
     const save = () => env.storage.setItem(KEY, JSON.stringify(st));
-    const pub = (u) => (u ? { id: u.id, name: u.name, role: u.role, disabled: !!u.disabled, lastLogin: u.lastLogin || "", created: u.created } : null);
+    const pub = (u) => (u ? { id: u.id, name: u.name, role: u.role, perms: permsOf(u.perms), disabled: !!u.disabled, lastLogin: u.lastLogin || "", created: u.created } : null);
     const find = (id) => st.users.find((u) => u.id === id) || null;
     const masters = () => st.users.filter((u) => u.role === "master" && !u.disabled);
     const log = (by, action, detail = "") => { st.log.push({ at: now(), by: by ? by.name : "", action, detail }); if (st.log.length > 500) st.log = st.log.slice(-500); };
@@ -75,7 +91,7 @@
     const writeSess = () => { try { if (sess) env.session.setItem(SKEY, JSON.stringify(sess)); else env.session.removeItem(SKEY); } catch (e) { /* ignore */ } };
     const elevated = () => !!current && current.role === "master" && !!sess && !!sess.adm && clock() - sess.adm < ELEV_MS;
     const need = (actor, perm) => {
-      if (!can(actor, perm)) throw new Error("この操作は管理者だけができます");
+      if (!can(actor, perm)) throw new Error(denyText(perm));
       if (ADMIN_PAGE[perm] && !elevated()) throw new Error("管理者ページでパスワードを入れ直してください");
     };
     /** The password of u, with the lock after MAX_TRIES wrong tries. */
@@ -153,11 +169,11 @@
       touch() { if (!current || !sess) return; sess.at = clock(); writeSess(); },
       idleExpired(lastInput) { return !!current && clock() - lastInput > (st.shop.idleMin || 30) * 60000; },
       signOut() { if (current) { log(current, "サインアウト"); save(); } current = null; sess = null; writeSess(); },
-      async addUser({ name, role, password }) {
+      async addUser({ name, role, password, perms }) {
         need(current, "users.manage");
         if (!ROLES[role]) throw new Error("権限を選んでください");
         const n = checkName(name); checkPw(password, role);
-        const u = { id: uid(), name: n, role, created: now() };
+        const u = { id: uid(), name: n, role, perms: permsOf(perms), created: now() };
         await setPw(u, password); st.users.push(u); log(current, "アカウントを追加", `${n}（${ROLES[role]}）`); save();
         return pub(u);
       },
@@ -166,6 +182,14 @@
         const u = find(id); if (!u || !ROLES[role]) throw new Error("見つかりません");
         if (u.role === "master" && role !== "master" && masters().length <= 1) throw new Error("管理者が 1 人もいなくなるため変更できません");
         u.role = role; log(current, "権限を変更", `${u.name} → ${ROLES[role]}`); save();
+        if (current && current.id === id) current = pub(u);
+      },
+      /** Staff permissions given one by one (GRANTABLE). */
+      setPerms(id, perms) {
+        need(current, "users.manage");
+        const u = find(id); if (!u) throw new Error("見つかりません");
+        u.perms = permsOf(perms);
+        log(current, "権限を変更", `${u.name}：${u.perms.map((p) => GRANTABLE[p]).join("・") || "追加の権限なし"}`); save();
         if (current && current.id === id) current = pub(u);
       },
       setDisabled(id, off) {
@@ -204,5 +228,5 @@
     };
   }
 
-  return { KEY, SKEY, ITER, ROLES, MASTER_ONLY, ADMIN_PAGE, ELEV_MS, MIN_LEN, IDLE_MS, can, hashPassword, createLocal };
+  return { KEY, SKEY, ITER, ROLES, MASTER_ONLY, GRANTABLE, ADMIN_PAGE, ELEV_MS, MIN_LEN, IDLE_MS, can, permsOf, denyText, hashPassword, createLocal };
 });

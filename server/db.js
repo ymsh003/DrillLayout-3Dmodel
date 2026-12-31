@@ -47,7 +47,7 @@ function open(file) {
   db.exec(SCHEMA);
   // columns added after the first release: added to an existing database at start
   const has = (t, c) => db.prepare(`PRAGMA table_info(${t})`).all().some((r) => r.name === c);
-  for (const [t, c, def] of [["shops", "terms_version", "TEXT"], ["shops", "terms_at", "TEXT"], ["shops", "terms_by", "TEXT"]])
+  for (const [t, c, def] of [["shops", "terms_version", "TEXT"], ["shops", "terms_at", "TEXT"], ["shops", "terms_by", "TEXT"], ["users", "perms", "TEXT NOT NULL DEFAULT ''"]])
     if (!has(t, c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${def}`);
   const q = new Map();
   /** Prepared statement, cached. */

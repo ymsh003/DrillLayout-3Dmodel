@@ -116,8 +116,8 @@ test("persistence, export and import (merge keeps ids, replace swaps)", () => {
   const json = a.exportJson();
   const other = fresh();
   other.addCustomer({ familyName: "B" });
-  assert.deepEqual(other.importJson(json, "merge"), { customers: 1, balls: 0, arsenal: 0 });
-  assert.deepEqual(other.importJson(json, "merge"), { customers: 0, balls: 0, arsenal: 0 }, "same ids are not duplicated");
+  assert.deepEqual(other.importJson(json, "merge"), { customers: 1, balls: 0, arsenal: 0, stock: 0 });
+  assert.deepEqual(other.importJson(json, "merge"), { customers: 0, balls: 0, arsenal: 0, stock: 0 }, "same ids are not duplicated");
   other.importJson(json, "replace");
   assert.deepEqual(other.customers().map(x => x.familyName), ["A"]);
   assert.throws(() => other.importJson("not json"));
@@ -276,4 +276,59 @@ test("planned ball: candidate layouts, choosing one, save time", () => {
   // survives a reload
   const st2 = S.createStore(be, { catalog: CATALOG });
   assert.equal(st2.item(it.id).candidates.length, x.candidates.length);
+});
+
+test("stock: one record per ball with its USBC No.; reserve → planned ball, drilled → sold, removed → back on the shelf", () => {
+  const st = fresh();
+  const b = CATALOG.list().find((x) => x.brand === "Storm");
+  const c = st.addCustomer({ familyName: "A" });
+  const units = st.addStock({ ballKey: b.key }, { weightLb: 15, serials: ["ab-123 45", "AB12346"], cost: 18000, price: "24800" });
+  assert.equal(units.length, 2);
+  assert.equal(units[0].serial, "AB12345", "USBC No. normalised (upper case, no spaces or hyphens)");
+  assert.equal(units[1].price, 24800);
+  assert.throws(() => st.addStock({ ballKey: b.key }, { serials: ["AB12345"] }), /すでに/, "the same USBC No. is not counted twice");
+  assert.throws(() => st.addStock({ ballKey: b.key }, {}), /個数/);
+  assert.equal(st.addStock({ ballKey: b.key }, { weightLb: 14, count: 2 }).length, 2, "units without a USBC No. yet");
+  const g = st.stockGroups().find((x) => x.weightLb === 15);
+  assert.deepEqual([g.stock, g.reserved, g.sold, g.price], [2, 0, 0, [24800, 24800]]);
+
+  const it = st.reserveStock(units[0].id, c.id);
+  assert.equal(it.status, "planned"); assert.equal(it.serial, "AB12345"); assert.equal(it.stockId, units[0].id); assert.equal(it.weightLb, 15);
+  assert.equal(st.stockUnit(units[0].id).status, "reserved");
+  assert.throws(() => st.reserveStock(units[0].id, c.id), /もう/);
+  assert.throws(() => st.removeStock(units[0].id), /削除できません/);
+
+  st.markDrilled(it.id, "2026-12-30");
+  assert.deepEqual([st.stockUnit(units[0].id).status, st.stockUnit(units[0].id).soldAt], ["sold", "2026-12-30"]);
+  st.updateItem(it.id, { status: "planned" });
+  assert.equal(st.stockUnit(units[0].id).status, "reserved", "back to planned → reserved again");
+
+  st.removeItem(it.id);
+  const u = st.stockUnit(units[0].id);
+  assert.deepEqual([u.status, u.customerId, u.itemId], ["stock", null, null], "a removed planned ball goes back on the shelf");
+  const it2 = st.reserveStock(units[1].id, c.id); st.markDrilled(it2.id);
+  st.removeCustomer(c.id);
+  assert.equal(st.stockUnit(units[1].id).status, "sold", "a sold ball stays sold (sales record)");
+
+  st.updateStock(units[0].id, { serial: "zz 9", price: "" });
+  assert.deepEqual([st.stockUnit(units[0].id).serial, st.stockUnit(units[0].id).price], ["ZZ9", null]);
+  assert.throws(() => st.updateStock(units[0].id, { serial: "AB12346" }), /別のボール/);
+  assert.ok(st.removeStock(units[0].id));
+  // kept through export / import
+  const json = st.exportJson(), other = fresh();
+  assert.equal(other.importJson(json, "merge").stock, st.stock().length);
+});
+
+test("permissions: fixing a drill layout and managing stock need the granted permission", () => {
+  const denied = new Set(["layout.confirm", "stock.manage"]);
+  const st = S.createStore(S.memoryBackend(), { catalog: CATALOG, guard: (p) => { if (denied.has(p)) throw new Error("no " + p); return true; } });
+  const c = st.addCustomer({ familyName: "A" });
+  const b = CATALOG.list()[0];
+  const it = st.addItem(c.id, { ballKey: b.key }, { status: "planned" });
+  assert.ok(st.addCandidate(it.id, { drill: 70, pinPap: 5, val: 30 }), "proposing a candidate is open to everyone");
+  assert.throws(() => st.saveLayout(it.id, { drill: 70, pinPap: 5, val: 30 }), /layout\.confirm/);
+  assert.throws(() => st.chooseCandidate(it.id, st.item(it.id).candidates[0].id), /layout\.confirm/);
+  assert.doesNotThrow(() => st.updateItem(it.id, { notes: "x", weightLb: 14 }), "other values are not guarded");
+  assert.doesNotThrow(() => st.updateItem(it.id, { drill: st.item(it.id).drill }), "the same layout again is not a change");
+  assert.throws(() => st.addStock({ ballKey: b.key }, { count: 1 }), /stock\.manage/);
 });

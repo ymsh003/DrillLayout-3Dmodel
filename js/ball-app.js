@@ -1031,7 +1031,8 @@
     const hLo = Math.min(...hk), hHi = Math.max(...hk), bLo = Math.min(...bpf), bHi = Math.max(...bpf);
     const pBest = Math.max(...ok.map((r) => r.p || 0));
     const nameOf = (r, k) => IM ? `<span class="lc-name"${k < 4 && !r.miss ? ` style="--rc:${REC_COL[ok.indexOf(r)]}"` : ""}>${ok.indexOf(r) >= 0 && ok.indexOf(r) < 4 ? `<i>${ok.indexOf(r) + 1}</i>` : ""}${esc(r.name)}</span><br>` : "";
-    const act = (r, k) => IM ? (r.cid ? `<button type="button" class="btn sm" data-laypick="${esc(r.cid)}">この案に決める</button>` : "") : (c0 ? `<button type="button" class="btn sm" data-layadd="${k}">予定に加える</button>` : "");
+    const canFix = !window.LabGate || window.LabGate.can("layout.confirm");
+    const act = (r, k) => IM ? (r.cid ? (canFix ? `<button type="button" class="btn sm" data-laypick="${esc(r.cid)}">この案に決める</button>` : `<small>確定はドリラー</small>`) : "") : (c0 ? `<button type="button" class="btn sm" data-layadd="${k}">予定に加える</button>` : "");
     const tr = (r, k) => r.miss ? `<tr><th scope="row">${nameOf(r, k)}${r.L.drill}° × ${F(r.L.pinPap)} × ${r.L.val}°</th><td colspan="6">ポケットに届く狙いが見つかりません</td><td></td></tr>`
       : `<tr class="${(IM ? r.p === pBest : k === 0) ? "best" : ""}"><th scope="row">${nameOf(r, k)}${r.L.drill}° × ${F(r.L.pinPap)} × ${r.L.val}°</th>
         <td data-l="ドリル後 RG / Diff">${fmt(r.dr.rg, 3)}<br><small>${fmt(r.dr.diff, 3)}</small></td>

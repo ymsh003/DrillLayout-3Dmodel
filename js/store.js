@@ -81,8 +81,28 @@
     ballKey: null, ballId: null, ball: null, status: "planned", measureId: null,
     weightLb: 15, serial: "", pinToCg: 3, cgAngle: 30, pinToMb: 6.75, topWeight: 2.5,
     drill: 50, pinPap: 4.5, val: 45, layoutKnown: true, layoutNote: "", layoutSavedAt: "", candidates: [],
-    surface: "", drilledAt: "", acquiredAt: "", notes: "", photo: ""
+    surface: "", drilledAt: "", acquiredAt: "", notes: "", photo: "", stockId: null
   };
+  /**
+   * The shop's stock, one record per ball (unit): the ball and weight, its USBC No. (the serial engraved on the ball,
+   * needed to register a ball for a tournament), purchase cost and selling price (yen), and where it is:
+   * stock (on the shelf) → reserved (a customer's planned ball) → sold (drilled for the customer).
+   */
+  const STOCK_STATUS = { stock: "在庫", reserved: "押さえ済み", sold: "販売済み" };
+  const STOCK_DEFAULTS = {
+    ballKey: null, ballId: null, ball: null, weightLb: 15, serial: "", cost: null, price: null,
+    status: "stock", customerId: null, itemId: null, receivedAt: "", soldAt: "", note: ""
+  };
+  /** A USBC No. as typed: letters and digits, upper case, no spaces or hyphens. */
+  const normSerial = v => String(v || "").normalize("NFKC").toUpperCase().replace(/[\s\-‐－ー_]/g, "");
+  const yen = v => (v === "" || v == null || !Number.isFinite(+v) || +v < 0 ? null : Math.round(+v));
+  function cleanStock(u) {
+    const x = { ...STOCK_DEFAULTS, ...u };
+    x.serial = normSerial(x.serial); x.cost = yen(x.cost); x.price = yen(x.price);
+    if (!STOCK_STATUS[x.status]) x.status = "stock";
+    x.weightLb = Number.isFinite(+x.weightLb) ? +x.weightLb : 15;
+    return x;
+  }
   /**
    * v4: the v3 list of saved layouts becomes the ball's one layout (the adopted one, whose values
    * were already on the item); for a ball not yet drilled the others become its candidates.
@@ -104,7 +124,7 @@
 
   const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
   function emptyDb() {
-    return { version: VERSION, customers: [], balls: [], arsenal: [] };
+    return { version: VERSION, customers: [], balls: [], arsenal: [], stock: [] };
   }
 
   // ------------------------------------------------------------- storage backends
@@ -196,6 +216,7 @@
       if (v1) { x.status = a.status === "drilled" ? "owned" : a.status || "planned"; x.ballKey = null; }
       return migrateLayouts(x);
     });
+    out.stock = (db.stock || []).map(cleanStock);
     delete out.settings;
     out.version = VERSION;
     return out;
@@ -230,6 +251,17 @@
     const find = (list, id) => db[list].find(x => x.id === id) || null;
     const sheetFields = f => { const o = {}; for (const k of [...Object.keys(MEASURE_DEFAULTS), "date"]) if (f[k] !== undefined) o[k] = f[k]; return o; };
 
+    /** The arsenal ball's status moved: its stock unit follows (planned → reserved, owned → sold, retired stays sold). */
+    function syncStock(a) {
+      const u = a.stockId && db.stock.find(x => x.id === a.stockId); if (!u) return;
+      if (a.status === "planned") Object.assign(u, { status: "reserved", soldAt: "" });
+      else if (u.status !== "sold") Object.assign(u, { status: "sold", soldAt: a.drilledAt || today() });
+      u.updatedAt = nowIso();
+    }
+    /** Units reserved by arsenal balls that go away return to the shelf (sold ones stay as the sales record). */
+    function releaseStock(test) {
+      for (const u of db.stock) if (u.status === "reserved" && test(u)) Object.assign(u, { status: "stock", customerId: null, itemId: null, updatedAt: nowIso() });
+    }
     const api = {
       get db() { return db; },
       get persisted() { return persisted; },
@@ -272,6 +304,7 @@
       removeCustomer(id, { blank = false } = {}) {
         if (!blank) guard("customers.delete");
         db.customers = db.customers.filter(c => c.id !== id);
+        releaseStock(u => u.customerId === id);
         db.arsenal = db.arsenal.filter(a => a.customerId !== id);
         commit();
       },
@@ -352,8 +385,12 @@
       },
       updateItem(id, patch) {
         const a = find("arsenal", id); if (!a) return null;
+        // fixing the ball's drill layout is a driller's (or a granted account's) decision; candidates are not
+        if (LAYOUT_KEYS.some(k => k in patch && +patch[k] !== +a[k])) guard("layout.confirm");
+        const was = a.status;
         Object.assign(a, patch, { updatedAt: nowIso() });
         if (LAYOUT_KEYS.some(k => k in patch)) { if (!("layoutKnown" in patch)) a.layoutKnown = true; a.layoutSavedAt = a.updatedAt; }
+        if (a.status !== was) syncStock(a);
         commit(); return a;
       },
 
@@ -396,7 +433,74 @@
         const c = find("customers", customerId); if (!c) return null;
         c.favLayout = vals ? validLayout(vals) : null; c.updatedAt = nowIso(); commit(); return c.favLayout;
       },
-      removeItem(id) { db.arsenal = db.arsenal.filter(a => a.id !== id); commit(); },
+      removeItem(id) { releaseStock(a => a.itemId === id); db.arsenal = db.arsenal.filter(a => a.id !== id); commit(); },
+
+      // ======================================================= the shop's stock (one record per ball)
+      STOCK_STATUS,
+      normSerial,
+      stock: () => db.stock,
+      stockUnit: id => find("stock", id),
+      /** The stock unit with this USBC No. (or null). */
+      stockBySerial(serial) { const n = normSerial(serial); return n ? db.stock.find(u => u.serial === n) || null : null; },
+      /**
+       * Receive balls: one unit per USBC No. in `serials` (or `count` units without one yet). A USBC No. already in stock
+       * is refused, so the same ball is never counted twice.
+       */
+      addStock(ballRef, { weightLb = 15, serials = [], count = 0, cost = null, price = null, receivedAt = "", note = "" } = {}) {
+        guard("stock.manage");
+        const b = api.resolveBall(ballRef); if (!b) throw new Error("ボールを選んでください");
+        const list = serials.map(normSerial).filter(Boolean);
+        const dup = list.filter((x, i) => list.indexOf(x) !== i || api.stockBySerial(x));
+        if (dup.length) throw new Error(`同じ USBC No. がすでにあります：${[...new Set(dup)].join("、")}`);
+        const n = list.length || Math.max(0, Math.round(+count || 0)); if (!n) throw new Error("USBC No. か個数を入れてください");
+        const out = [];
+        for (let i = 0; i < n; i++) {
+          const u = cleanStock({ id: uid("s"), createdAt: nowIso(), updatedAt: nowIso(), ballKey: ballRef.ballKey || null, ballId: ballRef.ballId || null, ball: snapshot(b),
+            weightLb, serial: list[i] || "", cost, price, receivedAt: receivedAt || today(), note });
+          db.stock.push(u); out.push(u);
+        }
+        commit(); return out;
+      },
+      /** Edit a unit: its USBC No., prices, weight, note (the shop's stock manager). Status changes go through the arsenal. */
+      updateStock(id, patch) {
+        guard("stock.manage");
+        const u = find("stock", id); if (!u) return null;
+        const p = pick(patch, ["serial", "cost", "price", "weightLb", "receivedAt", "note"]);
+        if (p.serial !== undefined) { const n = normSerial(p.serial), o = api.stockBySerial(n); if (n && o && o.id !== id) throw new Error(`USBC No. ${n} は別のボールに付いています`); }
+        Object.assign(u, cleanStock({ ...u, ...p }), { updatedAt: nowIso() });
+        const it = u.itemId && find("arsenal", u.itemId); if (it && p.serial !== undefined) it.serial = u.serial;
+        commit(); return u;
+      },
+      /** Only a ball on the shelf can be deleted (a reserved one is let go first; a sold one is the customer's record). */
+      removeStock(id) {
+        guard("stock.manage");
+        const u = find("stock", id); if (!u) return false;
+        if (u.status !== "stock") throw new Error("押さえ済み・販売済みのボールは削除できません");
+        db.stock = db.stock.filter(x => x.id !== id); commit(); return true;
+      },
+      /** Reserve a unit on the shelf for a customer: it becomes their planned ball (their favourite layout, its USBC No.). */
+      reserveStock(id, customerId) {
+        const u = find("stock", id); if (!u) throw new Error("見つかりません");
+        if (u.status !== "stock") throw new Error("このボールはもう押さえられています");
+        const ref = u.ballId ? { ballId: u.ballId } : { ballKey: u.ballKey, ball: u.ball };
+        const it = api.addItem(customerId, ref, { status: "planned", weightLb: u.weightLb, serial: u.serial, stockId: u.id });
+        if (!it) throw new Error("お客様が見つかりません");
+        if (!it.ball && u.ball) it.ball = u.ball;
+        Object.assign(u, { status: "reserved", customerId, itemId: it.id, updatedAt: nowIso() });
+        commit(); return it;
+      },
+      /** Counts by ball and weight: [{ key, ball, weightLb, units, stock, reserved, sold, price: [min, max] }]. */
+      stockGroups() {
+        const m = new Map();
+        for (const u of db.stock) {
+          const key = `${u.ballId || u.ballKey}|${u.weightLb}`;
+          const ref = u.ballId ? { ballId: u.ballId } : { ballKey: u.ballKey, ball: u.ball };
+          if (!m.has(key)) m.set(key, { key, ref, ball: api.resolveBall(ref) || u.ball, weightLb: u.weightLb, units: [], stock: 0, reserved: 0, sold: 0 });
+          const g = m.get(key); g.units.push(u); g[u.status]++;
+        }
+        for (const g of m.values()) { const ps = g.units.filter(u => u.status === "stock" && u.price != null).map(u => u.price); g.price = ps.length ? [Math.min(...ps), Math.max(...ps)] : null; }
+        return [...m.values()];
+      },
       /** Planned → owned (drilled today unless a date is given). */
       markDrilled(id, date) { return api.updateItem(id, { status: "owned", drilledAt: date || today() }); },
       /** Everything needed to model an item: customer, its sheet, ball. */
@@ -416,7 +520,7 @@
           const list = db[c.kind]; if (!list) continue;
           const i = list.findIndex(x => x.id === c.id);
           if (c.data == null) { if (i >= 0) list.splice(i, 1); continue; }
-          const rec = migrate({ version: VERSION, customers: [], balls: [], arsenal: [], [c.kind]: [c.data] })[c.kind][0];
+          const rec = migrate({ version: VERSION, customers: [], balls: [], arsenal: [], stock: [], [c.kind]: [c.data] })[c.kind][0];
           if (i >= 0) list[i] = rec; else list.push(rec);
         }
         commit();
@@ -427,9 +531,9 @@
       importJson(text, mode = "merge") {
         guard("data.import");
         const inc = migrate(JSON.parse(text));
-        if (mode === "replace") { db = inc; commit(); return { customers: inc.customers.length, balls: inc.balls.length, arsenal: inc.arsenal.length }; }
+        if (mode === "replace") { db = inc; commit(); return { customers: inc.customers.length, balls: inc.balls.length, arsenal: inc.arsenal.length, stock: inc.stock.length }; }
         const merge = (list) => { const ids = new Set(db[list].map(x => x.id)); let n = 0; for (const x of inc[list]) if (!ids.has(x.id)) { db[list].push(x); n++; } return n; };
-        const r = { customers: merge("customers"), balls: merge("balls"), arsenal: merge("arsenal") };
+        const r = { customers: merge("customers"), balls: merge("balls"), arsenal: merge("arsenal"), stock: merge("stock") };
         commit(); return r;
       }
     };
@@ -474,6 +578,7 @@
   return {
     KEY, VERSION, CUSTOMER_DEFAULTS, CUSTOMER_KEYS, CUSTOMER_MODEL_KEYS,
     MEASURE_DEFAULTS, SHEET_MODEL_KEYS, BALL_DEFAULTS, ITEM_DEFAULTS, ITEM_STATUS, ITEM_LAYOUT_KEYS, LAYOUT_KEYS, MARK_KEYS, MAX_CANDIDATES, validLayout,
+    STOCK_STATUS, STOCK_DEFAULTS, normSerial,
     createStore, memoryBackend, migrate, toDesignerState, itemFieldsFromDesigner, sheetFieldsFromDesigner,
     ballSpec, displayName, today
   };

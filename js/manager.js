@@ -297,6 +297,15 @@
     if (asym) store.addItem(c.id, { ballKey: asym.key }, { status: "owned", drill: 70, pinPap: 5, val: 50, pinToCg: 2.5, drilledAt: S.today() });
     if (sym) store.addItem(c.id, { ballKey: sym.key }, { status: "owned", drill: 45, pinPap: 4, val: 40, pinToCg: 3 });
     if (other) store.addItem(c.id, { ballKey: other.key }, { status: "planned", drill: 50, pinPap: 4.5, val: 45, pinToCg: 3 });
+    // a few balls on the shelf (fictitious USBC Nos. and prices), when this account may add stock
+    if (!window.LabGate || window.LabGate.can("stock.manage")) {
+      const sh = [pick("Storm", "PHAZE II"), sym, CAT.list().find(b => b.brand === "Roto Grip" && b.specsByWeight["15"])].filter(Boolean);
+      try {
+        if (sh[0]) store.addStock({ ballKey: sh[0].key }, { weightLb: 15, serials: ["DEMO0001", "DEMO0002"], cost: 17000, price: 24800, note: "見本（架空の番号）" });
+        if (sh[1]) store.addStock({ ballKey: sh[1].key }, { weightLb: 14, serials: ["DEMO0101"], cost: 15500, price: 22000, note: "見本（架空の番号）" });
+        if (sh[2]) store.addStock({ ballKey: sh[2].key }, { weightLb: 15, count: 1, price: 26400, note: "見本・番号は入荷後に入力" });
+      } catch (e) { /* the sample shelf is optional */ }
+    }
     selectCustomer(c.id);
   }
   /** Admin screen (js/gate.js): the store refuses both without the permission. */
@@ -549,6 +558,30 @@
     if (scroll && !toCard) { const t = document.querySelector('section.tab[data-tab="arsenal"]'); if (t) t.scrollIntoView({ block: "start" }); window.scrollTo({ top: 0 }); }
     const h = $("#arHead h2"); if (h && view !== "list") h.focus({ preventScroll: true });
   }
+  /** Registering a ball: the shop's stock first. Reserving one makes it this customer's planned ball at once. */
+  function drawStockPick(c) {
+    const box = $("#arStock"); if (!box) return;
+    const groups = c ? store.stockGroups().filter(g => g.stock > 0) : [];
+    if (!c || !groups.length) { box.innerHTML = ""; return; }
+    const label = g => { const b = g.ball, ja = b && CAT.jaNames ? CAT.jaNames(b.brand, b.name) : []; return ja.length ? ja[0].ja : ballName(b); };
+    box.innerHTML = `<fieldset class="ar-stockpick"><legend>店の在庫から選ぶ（${groups.reduce((n, g) => n + g.stock, 0)} 個）</legend>
+      <ul class="asp-list">${groups.map(g => {
+        const us = g.units.filter(u => u.status === "stock");
+        return `<li><span class="asp-n"><b>${esc(label(g))}</b><small>${esc(ballName(g.ball))}・${g.weightLb} lb・在庫 ${g.stock}${g.price ? `・¥${g.price[0].toLocaleString("ja-JP")}${g.price[1] !== g.price[0] ? "〜" : ""}` : ""}</small></span>
+          <select aria-label="${esc(label(g))} ${g.weightLb} lb の USBC No.">${us.map((u, i) => `<option value="${esc(u.id)}">${u.serial ? `USBC No. ${esc(u.serial)}` : `番号なし（${i + 1}）`}</option>`).join("")}</select>
+          <button type="button" class="btn" data-reserve>押さえて登録</button></li>`;
+      }).join("")}</ul>
+      <p class="note small">押さえたボールは、このお客様の「これから開けるボール」になります（お気に入りのレイアウトから始まります）。在庫にないボールは下の 1. から選びます。</p></fieldset>`;
+    box.querySelectorAll("[data-reserve]").forEach(b => b.addEventListener("click", () => {
+      const id = b.parentElement.querySelector("select").value;
+      try {
+        const it = store.reserveStock(id, c.id), u = store.stockUnit(id);
+        ui.itemId = it.id; ui.flashItem = it.id;
+        toast(`${ballName(store.resolveBall(it))}${u.serial ? `（USBC No. ${u.serial}）` : ""} を押さえて、これから開けるボールに登録しました`);
+        goArsenal("list");
+      } catch (e) { toast(e.message); }
+    }));
+  }
   function drawArsenal(box) {
     const c = customer();
     const act = $("#arsenalActions"), head = $("#arHead");
@@ -603,13 +636,16 @@
     $("#ballEditor").querySelector("#cardBall legend").textContent = it ? "重さ" : "1. ボールを選ぶ";
     { const lg = $("#cardRgDiff legend"); if (lg) lg.textContent = it ? "RG・Diff" : "2. RG・Diff（箱の値）"; }
     { const mk = document.querySelector("#ballEditor fieldset.after-pick:not(#cardRgDiff) legend"); if (mk) mk.textContent = it ? "このボールの刻印" : "3. このボールの刻印（わかれば）"; }
+    drawStockPick(it ? null : c);
+    const su = it && it.stockId ? store.stockUnit(it.stockId) : null;
     act.innerHTML = it ? `
         <fieldset class="ar-rec"><legend>状態と記録</legend><div id="arInfo">
+          ${su ? `<p class="ar-stock">店の在庫から：${su.serial ? `USBC No. <code>${esc(su.serial)}</code>・` : ""}${esc(store.STOCK_STATUS[su.status])}${su.price != null ? `・売価 ¥${su.price.toLocaleString("ja-JP")}` : ""}${su.receivedAt ? `・入荷 ${esc(su.receivedAt)}` : ""}</p>` : ""}
           <div class="ar-st" role="group" aria-label="このボールの状態">${Object.entries(LABEL.status).map(([v, l]) => `<button type="button" class="chip" data-st="${v}" aria-pressed="${it.status === v}">${esc(l)}</button>`).join("")}</div>
           <p class="note small">${it.status === "planned" ? "穴をあけたら「所持」を押すと、今日の日付がドリル日に入ります。" : it.status === "retired" ? "引退のボールは一覧の下にたたんで表示し、軌道予測の候補から外します。" : "使っているボールです。"}</p>
           <h4 class="ar-h" aria-level="3">管理</h4>
           <div class="ar-grid">${txt("drilledAt", "ドリル日", it.drilledAt, { type: "date" })}${txt("acquiredAt", "購入日", it.acquiredAt, { type: "date" })}
-          ${txt("surface", "現在の表面", it.surface, { ph: "例：2000 Grit" })}${txt("serial", "シリアル", it.serial)}</div>
+          ${txt("surface", "現在の表面", it.surface, { ph: "例：2000 Grit" })}${su ? `<div class="field txt"><div class="row"><span class="lbl">USBC No.（シリアル）</span></div><p class="ro">${esc(it.serial || "未入力")} <small>在庫の画面で変えます</small></p></div>` : txt("serial", "USBC No.（シリアル）", it.serial)}</div>
           <h4 class="ar-h" aria-level="3">ドリルの記録</h4>
           <div class="ar-grid">${txt("measureId", "使ったメジャーシート", it.measureId || "", { opts: store.sheets(c).map(x => [x.id, sheetLabel(x)]) })}
           ${txt("layoutKnown", "レイアウト", it.layoutKnown === false ? "no" : "yes", { opts: [["yes", "記録あり"], ["no", "不明"]] })}
@@ -770,20 +806,29 @@
       </div>` + favRow
       + (owned ? `<div class="btnrow"><button type="button" class="btn" id="lytTraj">このボールを軌道予測で見る</button></div>` : "")
       + (owned ? "" : `<div class="cand" role="group" aria-label="検討中の案">
-        <div class="cand-h"><span>検討中の案 <small>${cands.length} / ${S.MAX_CANDIDATES}</small></span></div>
+        <div class="cand-h"><span>検討中の案 <small>${cands.length} / ${S.MAX_CANDIDATES}</small></span>${!window.LabGate || window.LabGate.can("layout.confirm") ? "" : `<small class="cand-who">案はだれでも残せます。決めるのはドリラーです。</small>`}</div>
         ${cands.length ? `<ul class="cand-list">${cands.map((x, i) => `<li class="cand-row${sameLayout(x, st) ? " cur" : ""}">
             <span class="cand-n">案 ${i + 1}</span><b>${esc(layoutText(x))}</b>${x.note ? `<small>${esc(x.note)}</small>` : ""}
-            <span class="cand-a"><button type="button" class="btn sm" data-cshow="${x.id}"${sameLayout(x, st) ? " aria-pressed=\"true\"" : ""}>表示</button><button type="button" class="btn sm" data-cpick="${x.id}">この案に決める</button><button type="button" class="btn sm bad" data-cdel="${x.id}">削除</button></span></li>`).join("")}</ul>`
+            <span class="cand-a"><button type="button" class="btn sm" data-cshow="${x.id}"${sameLayout(x, st) ? " aria-pressed=\"true\"" : ""}>表示</button>${!window.LabGate || window.LabGate.can("layout.confirm") ? `<button type="button" class="btn sm" data-cpick="${x.id}">この案に決める</button>` : ""}<button type="button" class="btn sm bad" data-cdel="${x.id}">削除</button></span></li>`).join("")}</ul>`
           : `<p class="note small">ドリルする前に、いくつかのレイアウトを案として残して比べられます。</p>`}
         <div class="btnrow"><button type="button" class="btn" id="candAdd"${cands.length >= S.MAX_CANDIDATES || cands.some(x => sameLayout(x, st)) || (sameLayout(saved, st) && saved.layoutKnown !== false) ? " disabled" : ""}>＋ 表示中のレイアウトを案に加える</button>
           <button type="button" class="btn primary" id="candSim">軌道予測で比べる →</button></div>
         <p class="note small">「軌道予測で比べる」は、決めたレイアウト${cands.length ? `と案 ${cands.length} 件` : ""}を、このお客様の手と投げ方・選んでいるパターンで投げ比べます。</p>
       </div>`);
-    const dirty = !!(u.layout || u.marks);
+    // fixing the layout is a driller's decision (layout.confirm); others leave it as a candidate (相談) for the driller
+    const canFix = !window.LabGate || window.LabGate.can("layout.confirm");
+    const asCand = u.layout && !canFix && !owned, inCands = asCand && cands.some(x => sameLayout(x, st));
+    const blocked = u.layout && !canFix && owned;
+    const dirty = !!(u.layout || u.marks) && !inCands && !blocked;
+    const label = !dirty ? (inCands ? "✓ 案に残してあります" : blocked ? "ドリル済みの穴は書き換えられません" : "✓ 保存済み") : asCand ? "案として残す" : "保存";
+    const line = inCands ? "このレイアウトは検討中の案にあります。ボールのレイアウトにするのはドリラーです。"
+      : blocked ? "ドリル済みの穴の記録は、ドリラー（レイアウトを確定する権限のある人）だけが書き換えられます。"
+      : asCand ? "あなたのアカウントではレイアウトを確定できません。案として残すと、ドリラーが確定します。"
+      : dirty ? `変更は「${esc(name)}」にまだ保存されていません` : `「${esc(name)}」に保存されています${when ? `（${when}）` : ""}`;
     if (ls) ls.innerHTML = `<div class="lyt-save" role="group" aria-label="ドリルレイアウトの保存">
-        <button class="btn save-btn${dirty ? " primary" : " done"}" id="lytSave" type="button" aria-disabled="${!dirty}">${dirty ? "保存" : "✓ 保存済み"}</button>
-        <p class="lyt-state${dirty ? " dirty" : ""}">${dirty ? `変更は「${esc(name)}」にまだ保存されていません` : `「${esc(name)}」に保存されています${when ? `（${when}）` : ""}`}
-          ${dirty ? `<button class="linkbtn" id="lytRevert" type="button">変更を取り消す</button>` : ""}</p>
+        <button class="btn save-btn${dirty ? " primary" : " done"}${blocked ? " blocked" : ""}" id="lytSave" type="button" aria-disabled="${!dirty}">${label}</button>
+        <p class="lyt-state${dirty || blocked ? " dirty" : ""}">${line}
+          ${u.layout || u.marks ? `<button class="linkbtn" id="lytRevert" type="button">変更を取り消す</button>` : ""}</p>
         ${txt("lytNote", "メモ", cur.layoutNote || "", { ph: "例：オイル多めのとき用" })}
         <div class="btnrow lyt-act">${favBtns}</div>
       </div>`;
@@ -791,7 +836,13 @@
     const doSave = () => {
       if (!dirty) return;
       const s2 = API.getState();
-      store.updateItem(cur.id, marksOf(s2));
+      if (u.marks) store.updateItem(cur.id, marksOf(s2));
+      if (asCand) {
+        const k = store.addCandidate(cur.id, layOf(s2));
+        renderArsenal(); renderModelBall();
+        toast(k ? `案として残しました：${layoutText(k)}（確定はドリラーが行います）` : "案に加えられませんでした（5 件まで）");
+        return;
+      }
       if (u.layout) store.saveLayout(cur.id, layOf(s2));
       renderArsenal(); renderModelBall();
       toast(`保存しました：「${name}」${layoutText(store.item(cur.id))}`);

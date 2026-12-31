@@ -22,6 +22,7 @@
       <button type="button" data-ws="home" class="ws-home" title="ホーム（Alt+0）"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5.5h4V20" class="thin"/></svg><span class="l">ホーム</span><span class="ls">ホーム</span></button>
       <button type="button" data-ws="drill" data-tab="measure" title="メジャーシート（Alt+1）"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17H6z"/><path d="M9 8h6M9 12h6M9 16h3" class="thin"/></svg><span class="l">メジャーシート</span><span class="ls">メジャー</span></button>
       <button type="button" data-ws="drill" data-tab="arsenal" title="アーセナル（Alt+2）"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1.6"/><circle cx="14" cy="8.5" r="1.6"/><circle cx="12.5" cy="14.5" r="2"/></svg><span class="l">アーセナル</span><span class="ls">アーセナル</span></button>
+      <button type="button" data-ws="stock" title="在庫（Alt+4）"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5 12 4l8.5 4.5v9L12 22l-8.5-4.5z"/><path d="M3.5 8.5 12 13l8.5-4.5M12 13v9" class="thin"/></svg><span class="l">在庫</span><span class="ls">在庫</span></button>
       <span class="ws-sep" aria-hidden="true"></span>
       <button type="button" data-ws="ball" class="ws-sub" title="軌道予測（Alt+3）：ボールとレイアウトの確認に使う計算ツール"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21.5C8 14 9 8 16 3"/><circle cx="16" cy="3.5" r="1.8" class="fill"/><path d="M5 21.5h14" class="thin"/></svg><span class="l">軌道予測</span><span class="ls">軌道予測</span></button>
     </nav>
@@ -164,8 +165,10 @@
     </section>
     <section class="card" data-adpane="perm" aria-labelledby="adPermH">
       <h2 id="adPermH">権限</h2>
-      <p class="note lead">スタッフはお客様の登録と編集、メジャーシート、ドリル、軌道予測、印刷ができます。次の操作は管理者だけができます。</p>
+      <p class="note lead">スタッフはお客様の登録と編集、メジャーシート、ボールの登録とレイアウトの案、軌道予測、印刷ができます。次の操作は管理者だけができます。</p>
       <ul class="ad-perms" id="adPerms"></ul>
+      <p class="note lead">次の操作は、管理者のほか、アカウントの一覧の「追加の権限」で付けたスタッフができます（ドリラーなど）。</p>
+      <ul class="ad-perms" id="adGrants"></ul>
     </section>
     <section class="card" data-adpane="shop" aria-labelledby="adShopH">
       <h2 id="adShopH">店舗の設定</h2>
@@ -291,6 +294,7 @@
         <div id="arsenalBody"></div>
       </fieldset>
       <div id="ballEditor">
+      <div id="arStock"></div>
       <fieldset id="cardBall">
         <legend>ボール</legend>
         <div id="catalogBox"></div>
@@ -329,6 +333,35 @@
   </div>
   <div class="toast" id="toast" role="status"></div>
   <div id="printSheet" class="print-sheet"></div>
+</section>
+
+<section id="wsStock" class="ws stockws lx" aria-labelledby="skH" hidden>
+  <div class="sk-in">
+    <div class="sk-head"><h1 id="skH">在庫</h1><button type="button" class="btn primary" id="skAddBtn" aria-controls="skAdd">＋ 入荷を登録</button></div>
+    <form class="sk-add" id="skAdd" novalidate hidden aria-labelledby="skAddH">
+      <h2 id="skAddH">入荷を登録</h2>
+      <div class="sk-f"><span class="sk-l" id="skPickL">ボール</span><div id="skPick" role="group" aria-labelledby="skPickL"></div></div>
+      <div class="sk-row">
+        <label class="sk-f">重さ<select id="skWeight"><option value="10">10 lb</option><option value="11">11 lb</option><option value="12">12 lb</option><option value="13">13 lb</option><option value="14">14 lb</option><option value="15" selected>15 lb</option><option value="16">16 lb</option></select></label>
+        <label class="sk-f">売価（円・税込）<input type="number" id="skPrice" min="0" step="100" inputmode="numeric"></label>
+        <label class="sk-f">仕入れ値（円）<input type="number" id="skCost" min="0" step="100" inputmode="numeric"></label>
+        <label class="sk-f">入荷日<input type="date" id="skDate"></label>
+      </div>
+      <label class="sk-f">USBC No.（1 行に 1 個。ボールに刻まれたシリアル番号）<textarea id="skSerials" rows="3" spellcheck="false" autocomplete="off" placeholder="例：AB12345&#10;AB12346"></textarea></label>
+      <div class="sk-row"><label class="sk-f">番号がまだわからないときの個数<input type="number" id="skCount" min="1" max="50" value="1"></label>
+        <label class="sk-f sk-grow">メモ<input type="text" id="skNote" placeholder="例：棚 A-3、取り寄せ分"></label></div>
+      <p class="note small">USBC No. を入れると、その数だけ 1 個ずつ登録します（同じ番号は 2 度登録できません）。大会でのボール登録にも使う番号です。</p>
+      <div class="btnrow"><button type="submit" class="btn primary">在庫に登録</button><button type="button" class="btn" id="skAddCancel">やめる</button></div>
+      <p class="msg err" id="skMsg" role="alert"></p>
+    </form>
+    <div id="skCust"></div>
+    <div class="sk-tools">
+      <input type="search" id="skQ" placeholder="ボール名・USBC No. で探す" autocomplete="off" aria-label="在庫を探す">
+      <div class="seg" id="skShow" role="group" aria-label="表示するボール"><button type="button" data-show="stock">在庫・押さえ済み</button><button type="button" data-show="sold">販売済み</button><button type="button" data-show="all">すべて</button></div>
+    </div>
+    <p class="sk-sum" id="skSum" role="status"></p>
+    <div id="skList"></div>
+  </div>
 </section>
 
 <section id="wsLane" class="ws lx" aria-label="軌道予測：オイルパターン" hidden>
@@ -629,6 +662,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
 <script src="js/ball-observe.js"></script>
 <script src="js/surface.js"></script>
 <script src="js/ball-app.js"></script>
+<script src="js/stock-ui.js"></script>
 <script src="js/shell.js"></script>
 <script src="js/home.js"></script>
 </body>

@@ -137,3 +137,14 @@ test("admin mode survives a reload of the tab, not a new tab", async () => {
   const b = mk(); assert.ok(b.resume()); assert.ok(b.elevated());
   const c = A.createLocal({ ...env(storage, t), session: store() }); assert.strictEqual(c.resume(), null); assert.ok(!c.elevated());
 });
+
+test("grantable permissions: a master has them; staff only when given", () => {
+  const A = require("../js/auth.js");
+  const m = { role: "master" }, g = { role: "general" }, d = { role: "general", perms: ["layout.confirm", "bogus"] };
+  assert.ok(A.can(m, "layout.confirm") && A.can(m, "stock.manage"));
+  assert.ok(!A.can(g, "layout.confirm") && !A.can(g, "stock.manage"));
+  assert.ok(A.can(d, "layout.confirm") && !A.can(d, "stock.manage"));
+  assert.deepEqual(A.permsOf(d.perms), ["layout.confirm"], "unknown permissions are dropped");
+  assert.ok(!A.can(d, "users.manage"), "a grant does not open master-only actions");
+  assert.match(A.denyText("layout.confirm"), /ドリラー/);
+});

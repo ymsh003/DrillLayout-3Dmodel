@@ -21,7 +21,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const A = require("../js/auth.js");
 
-const KINDS = new Set(["customers", "balls", "arsenal", "patterns"]);
+const KINDS = new Set(["customers", "balls", "arsenal", "patterns", "stock"]);
+/** Staff permissions are kept as a comma-separated list. */
+const permsIn = (txt) => A.permsOf(String(txt || "").split(",").filter(Boolean));
 const ID_RE = /^[A-Za-z0-9_.:-]{1,80}$/;
 const SHOP_RE = /^[a-z0-9][a-z0-9-]{2,31}$/;
 const ELEV_MS = A.ELEV_MS, MAX_TRIES = 5, LOCK_MS = 30000, ABS_MS = 12 * 3600 * 1000;
@@ -165,7 +167,7 @@ function createApp({ store, root, config = {} }) {
   function audit(shopId, by, action, detail, ip) {
     st("INSERT INTO audit (shop_id, at, by_name, action, detail, ip) VALUES (?, ?, ?, ?, ?, ?)").run(shopId, iso(), by || "", action, detail || "", ip || "");
   }
-  const pubUser = (u) => ({ id: u.id, name: u.name, role: u.role, disabled: !!u.disabled, lastLogin: u.last_login || "", created: u.created });
+  const pubUser = (u) => ({ id: u.id, name: u.name, role: u.role, perms: permsIn(u.perms), disabled: !!u.disabled, lastLogin: u.last_login || "", created: u.created });
   const pubShop = (s) => ({ code: s.code, name: s.name, idleMin: s.idle_min });
   const checkName = (n) => { const s = String(n || "").trim(); if (!s) throw bad("名前を入れてください"); if (s.length > 40) throw bad("名前は 40 文字までにしてください"); return s; };
   const checkPw = (pw, role) => { const s = String(pw || ""); if (s.length < A.MIN_LEN[role]) throw bad(`パスワードは ${A.MIN_LEN[role]} 文字以上にしてください`); if (s.length > 200) throw bad("パスワードが長すぎます"); return s; };
@@ -184,18 +186,18 @@ function createApp({ store, root, config = {} }) {
   function sessionOf(req) {
     const token = cookieOf(req); if (!token) return null;
     const id = sha(token);
-    const s = st("SELECT s.*, u.name, u.role, u.disabled AS udis, sh.code, sh.name AS shop_name, sh.idle_min, sh.disabled AS sdis, sh.terms_version, sh.terms_at, sh.terms_by FROM sessions s JOIN users u ON u.id = s.user_id JOIN shops sh ON sh.id = s.shop_id WHERE s.id = ?").get(id);
+    const s = st("SELECT s.*, u.name, u.role, u.perms, u.disabled AS udis, sh.code, sh.name AS shop_name, sh.idle_min, sh.disabled AS sdis, sh.terms_version, sh.terms_at, sh.terms_by FROM sessions s JOIN users u ON u.id = s.user_id JOIN shops sh ON sh.id = s.shop_id WHERE s.id = ?").get(id);
     if (!s) return null;
     const t = clock();
     if (s.udis || s.sdis || t - s.last_seen > s.idle_min * 60000 || t - s.created > ABS_MS) { st("DELETE FROM sessions WHERE id = ?").run(id); return null; }
     if (t - s.last_seen > 15000) st("UPDATE sessions SET last_seen = ? WHERE id = ?").run(t, id);
-    return { id, userId: s.user_id, shopId: s.shop_id, user: { id: s.user_id, name: s.name, role: s.role }, shop: { code: s.code, name: s.shop_name, idleMin: s.idle_min }, elevatedAt: s.elevated_at,
+    return { id, userId: s.user_id, shopId: s.shop_id, user: { id: s.user_id, name: s.name, role: s.role, perms: permsIn(s.perms) }, shop: { code: s.code, name: s.shop_name, idleMin: s.idle_min }, elevatedAt: s.elevated_at,
       terms: { version: s.terms_version || null, at: s.terms_at || null, by: s.terms_by || null } };
   }
   const elevated = (s) => !!s && s.user.role === "master" && !!s.elevatedAt && clock() - s.elevatedAt < ELEV_MS;
   function need(s, perm) {
     if (!s) throw new HttpError(401, "サインインしてください");
-    if (!A.can(s.user, perm)) throw new HttpError(403, "この操作は管理者だけができます");
+    if (!A.can(s.user, perm)) throw new HttpError(403, A.denyText(perm));
     if (A.ADMIN_PAGE[perm]) {
       if (!elevated(s)) throw new HttpError(403, "管理者ページでパスワードを入れ直してください");
       st("UPDATE sessions SET elevated_at = ? WHERE id = ?").run(clock(), s.id);   // input on the admin page keeps it open
@@ -216,11 +218,21 @@ function createApp({ store, root, config = {} }) {
   function nextSeq(shopId) { st("UPDATE shops SET seq = seq + 1 WHERE id = ?").run(shopId); return st("SELECT seq FROM shops WHERE id = ?").get(shopId).seq; }
   const isBlankCustomer = (d) => !!d && BLANK_CUSTOMER_KEYS.every((k) => !String(d[k] ?? "").trim());
   function allData(shopId) {
-    const out = { customers: [], balls: [], arsenal: [], patterns: [] }, revs = {};
+    const out = { customers: [], balls: [], arsenal: [], patterns: [], stock: [] }, revs = {};
     for (const r of st("SELECT kind, id, data, rev FROM records WHERE shop_id = ? AND deleted = 0 ORDER BY kind, id").all(shopId)) {
       out[r.kind].push(JSON.parse(r.data)); revs[`${r.kind}:${r.id}`] = r.rev;
     }
     return { data: out, revs, seq: st("SELECT seq FROM shops WHERE id = ?").get(shopId).seq };
+  }
+  /**
+   * What only a granted account may change, checked here as well as in the page: an arsenal ball's drill layout once
+   * it exists (a new ball starts from the customer's favourite), and the stock's balls, USBC No. and prices
+   * (reserving and selling a ball only moves its status).
+   */
+  const LAYOUT_KEYS = ["drill", "pinPap", "val"], STOCK_KEYS = ["ballKey", "ballId", "weightLb", "serial", "cost", "price"];
+  function guardWrite(s, kind, before, after) {
+    if (kind === "arsenal" && before && LAYOUT_KEYS.some((k) => +before[k] !== +after[k])) need(s, "layout.confirm");
+    if (kind === "stock" && (!before || STOCK_KEYS.some((k) => JSON.stringify(before[k] ?? null) !== JSON.stringify(after[k] ?? null)))) need(s, "stock.manage");
   }
   /** Applies changes [{kind, id, data | deleted, baseRev}] for a session. A change whose baseRev is not the stored one
    *  is not applied: it comes back in conflicts with the stored version, for the page to take. */
@@ -240,11 +252,13 @@ function createApp({ store, root, config = {} }) {
           const d = JSON.parse(cur.data);
           if (c.kind === "customers" && !isBlankCustomer(d)) { need(s, "customers.delete"); delC++; }
           if (c.kind === "balls") { need(s, "balls.delete"); delB++; }
+          if (c.kind === "stock" && d.status === "stock") need(s, "stock.manage");
           seq = nextSeq(s.shopId);
           st("UPDATE records SET data = NULL, deleted = 1, rev = ?, seq = ?, updated_at = ?, updated_by = ? WHERE shop_id = ? AND kind = ? AND id = ?").run(curRev + 1, seq, iso(), s.user.name, s.shopId, c.kind, c.id);
           applied.push({ kind: c.kind, id: c.id, rev: curRev + 1 });
         } else {
           if (!c.data || typeof c.data !== "object" || c.data.id !== c.id) throw bad("データの中身が正しくありません");
+          guardWrite(s, c.kind, cur && !cur.deleted ? JSON.parse(cur.data) : null, c.data);
           const json = JSON.stringify(c.data);
           if (json.length > LIMIT_RECORD) throw new HttpError(413, "1 件のデータが大きすぎます");
           seq = nextSeq(s.shopId);
@@ -380,7 +394,7 @@ function createApp({ store, root, config = {} }) {
     const name = checkName(b.name), h = await hashPw(checkPw(b.password, b.role)), id = newId("u");
     tx(() => {
       if (st("SELECT 1 FROM users WHERE shop_id = ? AND name = ?").get(s.shopId, name)) throw new HttpError(409, "同じ名前のアカウントがあります");
-      st("INSERT INTO users (id, shop_id, name, role, salt, hash, iter, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(id, s.shopId, name, b.role, h.salt, h.hash, h.iter, iso());
+      st("INSERT INTO users (id, shop_id, name, role, perms, salt, hash, iter, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(id, s.shopId, name, b.role, A.permsOf(b.perms).join(","), h.salt, h.hash, h.iter, iso());
       audit(s.shopId, s.user.name, "アカウントを追加", `${name}（${A.ROLES[b.role]}）`, ip);
     });
     return { user: pubUser(st("SELECT * FROM users WHERE id = ?").get(id)) };
@@ -396,6 +410,11 @@ function createApp({ store, root, config = {} }) {
         st("UPDATE users SET role = ? WHERE id = ?").run(b.role, u.id);
         if (b.role !== "master") st("UPDATE sessions SET elevated_at = NULL WHERE user_id = ?").run(u.id);
         audit(s.shopId, s.user.name, "権限を変更", `${u.name} → ${A.ROLES[b.role]}`, ip);
+      }
+      if (b.perms != null) {
+        const ps = A.permsOf(b.perms);
+        st("UPDATE users SET perms = ? WHERE id = ?").run(ps.join(","), u.id);
+        audit(s.shopId, s.user.name, "権限を変更", `${u.name}：${ps.map((p) => A.GRANTABLE[p]).join("・") || "追加の権限なし"}`, ip);
       }
       if (b.disabled != null) {
         if (b.disabled && u.id === s.userId) throw new HttpError(409, "自分のアカウントは止められません");
@@ -446,7 +465,7 @@ function createApp({ store, root, config = {} }) {
     const b = await readJson(req, LIMIT_IMPORT), inc = b.data || {}, replace = b.mode === "replace";
     for (const k of KINDS) if (inc[k] != null && !Array.isArray(inc[k])) throw bad(`${k} の形式が正しくありません`);
     const r = tx(() => {
-      const n = { customers: 0, balls: 0, arsenal: 0, patterns: 0 };
+      const n = { customers: 0, balls: 0, arsenal: 0, patterns: 0, stock: 0 };
       if (replace) {
         for (const row of st("SELECT kind, id, rev FROM records WHERE shop_id = ? AND deleted = 0").all(s.shopId)) {
           st("UPDATE records SET data = NULL, deleted = 1, rev = ?, seq = ?, updated_at = ?, updated_by = ? WHERE shop_id = ? AND kind = ? AND id = ?").run(row.rev + 1, nextSeq(s.shopId), iso(), s.user.name, s.shopId, row.kind, row.id);
