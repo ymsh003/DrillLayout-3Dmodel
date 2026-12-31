@@ -40,12 +40,35 @@
     $("lgPw").value = ""; $("suPw").value = ""; $("suPw2").value = "";
     if (SERVICE) SYNC.start();
     if (window.LabShell) window.LabShell.go(ws || startWs());
+    checkTerms();
   }
+
+  // ---------------------------------------------------------------- terms (service): a master agrees to each new version
+  function checkTerms() {
+    if (!SERVICE || !auth.termsDue()) return;
+    const t = auth.terms(), d = $("termsDlg");
+    const eff = /^\d{4}-\d{2}-\d{2}$/.test(t.effective || "") ? `${+t.effective.slice(0, 4)}年${+t.effective.slice(5, 7)}月${+t.effective.slice(8, 10)}日` : "";
+    $("termsP").textContent = t.agreed
+      ? `利用規約とプライバシーポリシーが第 ${t.current} 版に改定されました${eff ? `（${eff}施行）` : ""}。内容を確認し、店舗の管理者として同意してください。`
+      : `この店舗では、まだ利用規約とプライバシーポリシー（第 ${t.current} 版）への同意が記録されていません。内容を確認し、店舗の管理者として同意してください。`;
+    $("termsMsg").textContent = "";
+    if (!d.open) d.showModal();
+    $("termsOk").focus();
+  }
+  $("termsDlg").addEventListener("cancel", (e) => e.preventDefault());   // agree or sign out: Esc does not skip it
+  $("termsOk").addEventListener("click", async () => {
+    $("termsOk").disabled = true;
+    try { await auth.agreeTerms(); $("termsDlg").close(); toast("同意を記録しました"); if (document.body.dataset.ws === "admin") renderAdmin(); }
+    catch (err) { $("termsMsg").textContent = err.message; }
+    finally { $("termsOk").disabled = false; }
+  });
+  $("termsOut").addEventListener("click", () => { $("termsDlg").close(); signOut(); });
   function signOut(msg) {
     auth.signOut(); user = null;
     if (SERVICE) SYNC.stop();
     if (window.ProShop) window.ProShop.selectCustomer(null);   // the next person does not see the last customer
     const m = $("menu"); if (m && m.open) m.close();
+    const td = $("termsDlg"); if (td && td.open) td.close();
     changed(); renderLogin();
     if (window.LabShell) window.LabShell.go("login");
     if (msg) $("lgMsg").textContent = msg;
@@ -97,7 +120,11 @@
     const msg = $("suMsg"); msg.textContent = "";
     if ($("suPw").value !== $("suPw2").value) { msg.textContent = "確認のパスワードが一致しません"; return; }
     try {
-      if (SERVICE) { enter(await auth.signup({ shopCode: $("suCode").value, shopName: $("suShop").value, name: $("suName").value, password: $("suPw").value, signupCode: $("suSignup").value })); signupOpen = false; }
+      if (SERVICE) {
+        if (!$("suAgree").checked) { msg.textContent = "利用規約とプライバシーポリシーを確認し、同意のチェックを入れてください"; $("suAgree").focus(); return; }
+        enter(await auth.signup({ shopCode: $("suCode").value, shopName: $("suShop").value, name: $("suName").value, password: $("suPw").value, signupCode: $("suSignup").value, agree: true }));
+        signupOpen = false; $("suAgree").checked = false;
+      }
       else enter(await auth.setup({ shopName: $("suShop").value, name: $("suName").value, password: $("suPw").value }));
     }
     catch (err) { msg.textContent = err.message; }
@@ -135,6 +162,7 @@
     const shop = auth.shop.name;
     $("mWho").innerHTML = `<b>${esc(user.name)}</b>（${A.ROLES[user.role]}）${shop ? `<br><small>${esc(shop)}</small>` : ""}`;
     $("mAdmin").hidden = !A.can(user, "users.manage");
+    $("mLegal").hidden = !SERVICE;
     let s = "home"; try { s = localStorage.getItem("lab.start") || "home"; } catch (e) { /* ignore */ }
     $("mStart").querySelectorAll("[data-start]").forEach((x) => { const on = x.dataset.start === s; x.setAttribute("aria-checked", on); x.tabIndex = on ? 0 : -1; });
   }
@@ -157,7 +185,11 @@
   });
 
   // ---------------------------------------------------------------- admin screen
-  const fmt = (iso) => (iso ? iso.slice(0, 16).replace("T", " ").replace(/-/g, "/") : "—");
+  const fmt = (iso) => {   // the device's local time (records are kept in UTC)
+    const d = iso ? new Date(iso) : null; if (!d || isNaN(d)) return "—";
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
   const armedAt = new Map();
   /** Two presses within 4 s for anything that cannot be undone (sandboxed viewers may block confirm()). */
   function twice(btn, key, label, act) {
@@ -213,7 +245,7 @@
         lastInput = Date.now();
         if (switching && window.ProShop) window.ProShop.selectCustomer(null);   // the last person's customer is not carried over
         changed();
-        if (SERVICE) SYNC.start();
+        if (SERVICE) { SYNC.start(); checkTerms(); }
       }
       await renderAdmin(); const t = document.querySelector("#adTabs [aria-pressed=true]"); if (t) t.focus();
     } catch (err) { $("adGateMsg").textContent = err.message; $("adGatePw").select(); }
@@ -248,6 +280,14 @@
       </tr>`).join("")}</tbody>`;
     $("adPerms").innerHTML = Object.values(A.MASTER_ONLY).map((t) => `<li>${esc(t)}</li>`).join("");
     $("adShopName").value = auth.shop.name || ""; $("adIdle").value = auth.shop.idleMin || 30;
+    $("adTermsBox").hidden = !SERVICE;
+    if (SERVICE) {
+      const t = auth.terms() || {};
+      $("adTerms").textContent = t.agreed
+        ? `第 ${t.agreed} 版に、${fmt(t.agreedAt)} ${t.agreedBy || ""} さんが同意しています。${t.agreed !== t.current ? `（最新は第 ${t.current} 版です）` : ""}`
+        : "同意の記録がありません。";
+      $("adDataNote").textContent = "お客様・メジャーシート・ボールのデータはサーバーに保存され、毎日バックアップされます。書き出したファイルは個人情報を含むので、取り扱いに注意してください。";
+    }
     $("adLog").innerHTML = `<thead><tr><th scope="col">日時</th><th scope="col">だれが</th><th scope="col">内容</th></tr></thead><tbody>${log.slice(0, 100).map((l) => `<tr><td>${fmt(l.at)}</td><td>${esc(l.by)}</td><td>${esc(l.action)}${l.detail ? `：${esc(l.detail)}` : ""}</td></tr>`).join("")}</tbody>`;
   }
   const adMsg = (id, t, ok = true) => { $(id).textContent = t; $(id).className = "msg " + (ok ? "ok" : "err"); };
@@ -331,6 +371,8 @@
 
   // ---------------------------------------------------------------- service mode: the session is on the server
   if (SERVICE) {
+    const envM = document.querySelector('meta[name="lab-env"]');   // a test environment (server: APP_ENV)
+    if (envM) { const b = $("envBand"); b.textContent = `${envM.content}：実在のお客様の情報は入れないでください。データは予告なく初期化されます。`; b.hidden = false; }
     document.documentElement.classList.add("booting");   // no flash of the sign-in screen while the server answers
     const ready = () => document.documentElement.classList.remove("booting");
     setTimeout(ready, 4000);

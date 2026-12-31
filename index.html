@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="css/themes.css">
 </head>
 <body data-tab="customer" data-ws="drill">
+<p class="env-band" id="envBand" role="note" hidden></p>
 <header id="appbar">
   <div class="ab-row">
     <a class="brand" href="#home" title="ホームへ">ボウリング ラボ</a>
@@ -32,6 +33,13 @@
   </div>
 </header>
 
+<dialog id="termsDlg" class="terms-dlg" aria-labelledby="termsH" aria-describedby="termsP">
+  <h2 id="termsH">利用規約への同意のお願い</h2>
+  <p id="termsP"></p>
+  <p class="t-links"><a href="legal/terms.html" target="_blank" rel="noopener">利用規約を読む</a><a href="legal/privacy.html" target="_blank" rel="noopener">プライバシーポリシーを読む</a></p>
+  <div class="t-btns"><button type="button" class="btn primary" id="termsOk">同意して続ける</button><button type="button" class="btn" id="termsOut">サインアウト</button></div>
+  <p class="msg err" id="termsMsg" role="alert"></p>
+</dialog>
 <dialog id="menu" class="menu" aria-labelledby="menuH">
   <div class="m-head"><h2 id="menuH">設定</h2><button type="button" class="m-close" id="menuClose" aria-label="閉じる">×</button></div>
   <section class="m-acct" id="mAcct" aria-labelledby="mAcctH">
@@ -42,6 +50,7 @@
       <button type="button" class="btn" id="mPwBtn" aria-expanded="false" aria-controls="mPw">パスワードを変える</button>
       <button type="button" class="btn" id="mSignOut">サインアウト</button>
     </div>
+    <p class="m-legal" id="mLegal" hidden><a href="legal/terms.html" target="_blank" rel="noopener">利用規約</a><a href="legal/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a></p>
     <form class="m-pw" id="mPw" novalidate hidden>
       <label>今のパスワード<input type="password" id="mPwOld" autocomplete="current-password" required></label>
       <label>新しいパスワード<input type="password" id="mPwNew" autocomplete="new-password" required></label>
@@ -85,6 +94,7 @@
       <label>パスワード（8 文字以上）<input id="suPw" type="password" autocomplete="new-password" minlength="8" required></label>
       <label>パスワード（確認）<input id="suPw2" type="password" autocomplete="new-password" minlength="8" required></label>
       <label class="svc" id="suSignupL" hidden>登録コード（運営者から受け取ったもの）<input id="suSignup" autocomplete="off"></label>
+      <div class="lg-agree svc" hidden><input type="checkbox" id="suAgree"><label for="suAgree"><a href="legal/terms.html" target="_blank" rel="noopener">利用規約<span class="sr">（新しいタブで開きます）</span></a>と<a href="legal/privacy.html" target="_blank" rel="noopener">プライバシーポリシー<span class="sr">（新しいタブで開きます）</span></a>に同意します</label></div>
       <button type="submit" class="btn primary wide">登録してはじめる</button>
       <p class="lg-msg" id="suMsg" role="alert"></p>
       <p class="lg-note svc" hidden><a href="#login" id="suBack">‹ サインインへ戻る</a></p>
@@ -99,6 +109,7 @@
       <p class="lg-note">パスワードを忘れたときは、管理者に再設定してもらってください。</p>
     </form>
     <p class="lg-admin" id="lgAdmin" hidden><a href="#login" class="svc" id="lgSignup" hidden>新しい店舗を登録</a><a href="#admin">管理者ページ ›</a></p>
+    <p class="lg-legal svc" hidden><a href="legal/terms.html" target="_blank" rel="noopener">利用規約</a><a href="legal/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a></p>
   </div>
 </section>
 
@@ -162,6 +173,11 @@
         <button type="submit" class="btn">保存</button>
       </form>
       <p class="msg" id="adShopMsg" role="status"></p>
+      <div class="ad-terms" id="adTermsBox" hidden>
+        <h3>利用規約</h3>
+        <p id="adTerms"></p>
+        <p><a href="legal/terms.html" target="_blank" rel="noopener">利用規約</a>・<a href="legal/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>・<a href="legal/shop-notice.html" target="_blank" rel="noopener">お客様向け掲示の雛形（利用目的のお知らせ）</a></p>
+      </div>
     </section>
     <section class="card" data-adpane="data" aria-labelledby="adDataH">
       <h2 id="adDataH">データの保存・移動</h2>

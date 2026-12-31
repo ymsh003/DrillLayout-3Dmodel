@@ -34,7 +34,9 @@ lab（Node 22、npm パッケージなし：node:http / node:sqlite / node:crypt
 - `server/db.js` スキーマ
 - `server/cli.js` 運営者用ツール
 - `js/service.js` ブラウザ側（サインイン・同期）
-- `Dockerfile` / `compose.yaml` / `deploy/Caddyfile` / `.env.example`
+- `Dockerfile` / `compose.yaml` / `deploy/Caddyfile`（本番だけ）/ `deploy/Caddyfile.staging`（本番＋テスト環境）/ `.env.example`
+- `legal/` 利用規約・プライバシーポリシー・お客様向け掲示の雛形（第 10 章）
+- `server/demo.js` / `server/testenv.js` / `tests/e2e/` / `.github/workflows/ci.yml` テスト環境（第 11 章）
 
 ## 2. はじめて立ち上げる
 
@@ -46,7 +48,7 @@ lab（Node 22、npm パッケージなし：node:http / node:sqlite / node:crypt
 
 ```sh
 git clone … && cd DrillLayout-3Dmodel
-cp .env.example .env        # DOMAIN などを書き換える
+cp .env.example .env        # DOMAIN と運営者の情報（OPERATOR_…）を書き換える
 docker compose up -d --build
 docker compose ps           # lab が (healthy) になれば起動完了
 # 最初の店舗を作る（SIGNUP=closed のとき）
@@ -56,8 +58,7 @@ docker compose exec lab node --disable-warning=ExperimentalWarning server/cli.js
 `https://<DOMAIN>/` を開き、店舗 ID・名前・パスワードでサインインします。
 スタッフのアカウントは、管理者が「管理者ページ」で作ります。
 
-手元で試すだけなら、Docker なしで `npm run dev` を実行して http://localhost:8080 を開きます。
-このとき HTTP のままで、店舗の登録は誰でもできます。
+手元で試すだけなら、Docker なしで `npm run testenv` を実行します（第 11 章）。
 
 ## 3. 設定（.env）
 
@@ -70,6 +71,9 @@ docker compose exec lab node --disable-warning=ExperimentalWarning server/cli.js
 | `TZ` | Asia/Tokyo | 時刻の表示とバックアップの時刻 |
 | `COOKIE_SECURE` | 1 | 0 にすると HTTP でもサインインできる。手元の確認専用 |
 | `TRUST_PROXY` | 1（Docker） | 接続元の IP を X-Forwarded-For から取る。前に Caddy があるときだけ 1 にする |
+| `OPERATOR_NAME` ほか | — | 利用規約とプライバシーポリシーに入る運営者の情報（第 10 章）。未設定の項目は文書に〔未設定〕と出て、起動時に警告が出る |
+| `APP_ENV` | production | `staging` または `development` にするとテスト環境として動く（第 11 章） |
+| `DEMO_SEED` / `DEMO_RESET_HOUR` | — | テスト環境のデモ店を用意する（1）／毎日この時刻に初期状態に戻す。`production` では無視される |
 
 ## 4. セキュリティの方針
 
@@ -117,7 +121,10 @@ docker compose exec lab node --disable-warning=ExperimentalWarning server/cli.js
 | `shop:list` | 店舗の一覧（アカウント数・お客様数・状態） |
 | `shop:disable <店舗ID>` / `shop:enable <店舗ID>` | 店舗を止める（全員のセッションが切れ、サインインできなくなる）・再開する |
 | `user:reset <店舗ID> <名前> <新しいパスワード>` | 管理者がパスワードを忘れて店舗に入れないとき。ロックも解除する |
+| `shop:export <店舗ID> <ファイル>` | 店舗の全データを JSON で書き出す（契約終了時の引き渡し。利用規約第 11 条） |
+| `shop:delete <店舗ID> --confirm` | 店舗とそのアカウント・データをすべて削除する（返還期間の経過後。利用規約第 11 条） |
 | `backup <ファイル>` | その場でバックアップ |
+| `demo:reset` | テスト環境のデモ店を初期状態に戻す（`APP_ENV=production` では使えない） |
 
 運営者の操作も、その店舗の操作の記録に「運営者」として残ります。
 
@@ -127,8 +134,9 @@ docker compose exec lab node --disable-warning=ExperimentalWarning server/cli.js
 - ログは `docker compose logs -f` で見ます。毎日のバックアップの成否もここに出ます。
 - 更新の手順は次のとおりです。
   1. `git pull` を実行する。
-  2. 念のため、上の手動バックアップを取る。
-  3. `docker compose up -d --build` を実行する。
+  2. テスト環境があれば、先にそちらだけ更新して確かめる（`docker compose --profile staging up -d --build lab-staging`）。
+  3. 念のため、上の手動バックアップを取る。
+  4. 本番を更新する（`docker compose up -d --build lab`）。
   
   セッションはデータベースにあるので、更新しても店の人はサインインし直さなくて済みます。
 - Node と Caddy のセキュリティ更新は、ベースイメージを取り直して反映します（`docker compose build --pull && docker compose up -d`）。月に一度を目安にしてください。
@@ -153,7 +161,7 @@ docker compose exec lab node --disable-warning=ExperimentalWarning server/cli.js
 
 運営者がすること
 
-- 店舗と、委託の範囲・安全管理・再委託・事故時の連絡・契約終了時のデータ削除を定めた**利用規約（データ処理の条件）**を結ぶ。店舗には委託先を監督する義務があるので、その材料として本書の第 4 章・第 5 章を示す。
+- 店舗と、委託の範囲・安全管理・再委託・事故時の連絡・契約終了時のデータ削除を定めた**利用規約（データ処理の条件）**を結ぶ。`legal/terms.html` の別紙がこれに当たり、店舗の登録時の同意で契約になる（第 10 章）。店舗には委託先を監督する義務があるので、その材料として本書の第 4 章・第 5 章を示す。
 - 安全管理措置をとる。
   - 技術的な措置：第 4 章。
   - 組織的な措置：データベースに触れる人を限る、サーバーへのログインは鍵認証にする、作業を記録する。
@@ -168,12 +176,68 @@ docker compose exec lab node --disable-warning=ExperimentalWarning server/cli.js
 
 各店舗がすること
 
-- お客様に利用目的を示す。例：「ボールのドリル・レイアウトの作成と、その後のご提案のため」。店頭の掲示かプライバシーポリシーで示す。
+- お客様に利用目的を示す。例：「ボールのドリル・レイアウトの作成と、その後のご提案のため」。店頭の掲示かプライバシーポリシーで示す。管理者ページの「店舗の設定」から、店名の入った掲示の雛形（`legal/shop-notice.html`）を開いて印刷できる。
 - スタッフのアカウントを人ごとに分け、辞めた人のアカウントは止める。
 - 書き出したファイルは個人情報なので、保管と廃棄に気をつける。
 
 上の内容は設計上の整理です。
 規約とプライバシーポリシーの文面は、公開前に専門家に確認してもらってください。
+
+## 10. 利用規約とプライバシーポリシー
+
+| 文書 | ファイル | 内容 |
+|---|---|---|
+| 利用規約 | `legal/terms.html`（`/legal/terms.html`） | 定型約款（民法第 548 条の 2）としての利用条件。料金、顧客データの帰属（店舗のもの）、計算結果の性質（推定値であり、ドリルの判断は店舗が行う）、禁止事項、停止・解除、契約終了後 30 日間の引き渡しと削除、責任の上限、規約の変更（民法第 548 条の 4）、管轄 |
+| 別紙 個人データの取扱いに関する条件 | 利用規約の末尾（`#dpa`） | 店舗から運営者への委託の内容：目的・項目・場所・期間、受託者の義務、再委託（基盤事業者）、漏えい時の 72 時間以内の通知、報告、本人からの請求への協力、返還と削除 |
+| プライバシーポリシー | `legal/privacy.html` | 運営者自身が持つ個人情報（アカウント名・操作の記録・通信の記録・担当者の連絡先）の利用目的など、個人情報保護法第 32 条で公表が求められる事項（事業者の名称・住所・代表者、利用目的、開示等の請求の手続、安全管理のために講じた措置、苦情の申出先）。お客様の情報は店舗からの委託として扱うことも明記 |
+| お客様向け掲示の雛形 | `legal/shop-notice.html` | 店舗がお客様に利用目的を示すための掲示。サインイン中の店舗の店名が入る。住所などは〔　〕を書き換えて印刷 |
+
+運営者の名称・住所・代表者・連絡先・サーバーの所在国・基盤事業者・管轄裁判所・料金は、`.env` の `OPERATOR_NAME` などからサーバーが文書に差し込みます。
+未設定のまま公開しないでください。未設定の項目は文書に〔未設定〕と目立つように出て、本番では起動時に警告が出ます。
+
+同意の記録
+
+- 店舗の登録画面では、規約とプライバシーポリシーへの同意のチェックがないと登録できません。同意した版・日時・管理者の名前を店舗ごとに保存し、操作の記録にも残します。
+- 運営者が CLI で作った店舗には同意の記録がありません。その店舗の管理者が初めてサインインしたときに同意の画面が出ます（スタッフには出ません）。
+- 記録は管理者ページの「店舗の設定」と、`shop:list` の「規約」の列で確かめられます。
+
+文書を改定するとき
+
+1. `legal/terms.html` と `legal/privacy.html` を書き換え、`legal/version.json` の `version`（例 `1.1`）と `effective`（施行日）を上げる。
+2. 店舗に不利益な変更は、施行日の 30 日以上前に周知する（利用規約第 17 条）。届け出のある連絡先にメールで知らせ、改定後の文書を見られるようにしておく。
+3. 施行日に本番を更新する。各店舗の管理者は次のサインインで新しい版への同意を求められ、その記録が残る。
+
+## 11. テスト環境
+
+目的に応じて 3 つ用意しています。どれも本番とはデータを分けます。
+
+| 環境 | 起動 | 用途 |
+|---|---|---|
+| 手元のテスト環境 | `npm run testenv` → http://localhost:8080 | 開発・動作の確認。HTTP、店舗の登録は自由、データは `data/testenv`（`npm run testenv:reset` で消える） |
+| ステージング（サーバー） | `docker compose --profile staging up -d --build` | 店舗の人や関係者に試してもらう、本番に出す前の最終確認。本番と同じサーバー・同じ構成で、別のドメイン・別のデータ |
+| 自動テスト（CI） | GitHub に push・PR するたびに自動で実行 | 単体テスト（`npm test`）、ブラウザでの確認（`npm run e2e`）、Docker イメージを本番とテスト環境の設定で起動しての確認 |
+
+どのテスト環境にも、次の共通点があります（`APP_ENV=staging` または `development`）。
+
+- すべての画面の上に「テスト環境：実在のお客様の情報は入れないでください」と出て、タブの名前に［テスト環境］が付く。文書にも確認用であることが出る。
+- 検索エンジンに載らない（`X-Robots-Tag: noindex`）。
+- デモ店がある：店舗 ID `demo`、管理者 `店長`／`demo-master`、スタッフ `スタッフ`／`demo-staff`。架空のお客様 2 人とボール（`tests/fixtures/demo-shop.json`）。ステージングでは毎日 `DEMO_RESET_HOUR` 時（既定 4 時）に初期状態に戻る。すぐ戻すには `docker compose exec lab-staging node --disable-warning=ExperimentalWarning server/cli.js demo:reset`。
+
+ステージングを立ち上げる手順
+
+1. ステージング用のドメイン（例 `staging.lab.example.com`）の DNS を同じサーバーに向ける。
+2. `.env` に次を書く。
+   ```
+   STAGING_DOMAIN=staging.lab.example.com
+   CADDYFILE=./deploy/Caddyfile.staging
+   STAGING_SIGNUP=code
+   STAGING_SIGNUP_CODE=（試してもらう人に渡すコード）
+   ```
+3. `docker compose --profile staging up -d --build` を実行する。Caddy が両方のドメインの証明書を取ります。
+
+ステージングのデータは毎日の初期化の対象外（デモ店以外）ですが、バックアップは 3 日分だけです。実在のお客様の情報は入れないでください。
+
+E2E テストを手元で走らせるには、Playwright と Chromium が必要です（`npm install --no-save playwright@1.63.0 && npx playwright install chromium` の後に `npm run e2e`）。
 
 ## 参考
 
@@ -186,3 +250,6 @@ docker compose exec lab node --disable-warning=ExperimentalWarning server/cli.js
 - 個人情報保護委員会 Q&A 7-53（クラウドサービスの利用と提供・委託）— https://www.ppc.go.jp/all_faq_index/faq1-q7-53/
 - 個人情報保護委員会 Q&A 6-22 — https://www.ppc.go.jp/all_faq_index/faq1-q6-22_
 - 個人情報保護委員会「漏えい等報告について」— https://www.ppc.go.jp/personalinfo/legal/leakAction
+- 個人情報保護委員会「個人情報の保護に関する法律についてのガイドライン（通則編）」— https://www.ppc.go.jp/personalinfo/legal/guidelines_tsusoku/
+- 個人情報の保護に関する法律施行令（第 10 条）— https://www.japaneselawtranslation.go.jp/ja/laws/view/5224
+- 民法第 548 条の 4（定型約款の変更）の解説 — https://www.businesslawyers.jp/practices/1160

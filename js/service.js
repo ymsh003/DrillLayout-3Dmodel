@@ -35,7 +35,8 @@
   // ------------------------------------------------------------------ accounts (same interface as createLocal)
   function createAuth() {
     let current = null, shop = { code: "", name: "", idleMin: 30 }, elevLeft = 0, elevAt = 0, users = [], cfg = { signup: "closed" }, lastTouch = 0;
-    const setMe = (m) => { current = m.user; shop = { ...m.shop }; elevLeft = m.elevatedLeft || 0; elevAt = Date.now(); return current; };
+    let terms = null;   // { current, effective, agreed, agreedAt, agreedBy } of the shop
+    const setMe = (m) => { current = m.user; shop = { ...m.shop }; elevLeft = m.elevatedLeft || 0; elevAt = Date.now(); if (m.terms) terms = m.terms; return current; };
     const left = () => Math.max(0, elevLeft - (Date.now() - elevAt));
     const remember = (code) => { try { localStorage.setItem("lab.shopCode", code); } catch (e) { /* ignore */ } };
     const self = {
@@ -52,8 +53,12 @@
         try { cfg = await api("GET", "/api/config"); } catch (e) { /* offline: sign-in says so */ }
         try { return setMe(await api("GET", "/api/me")); } catch (e) { current = null; return null; }
       },
+      /** The terms the shop agreed to, and whether a master must agree to a newer version before going on. */
+      terms: () => terms,
+      termsDue: () => !!current && current.role === "master" && !!terms && terms.agreed !== terms.current,
+      async agreeTerms() { setMe(await api("POST", "/api/terms/agree", { version: terms && terms.current })); },
       async signup(f) {
-        await api("POST", "/api/signup", { shopCode: f.shopCode, shopName: f.shopName, name: f.name, password: f.password, signupCode: f.signupCode });
+        await api("POST", "/api/signup", { shopCode: f.shopCode, shopName: f.shopName, name: f.name, password: f.password, signupCode: f.signupCode, agree: !!f.agree, termsVersion: cfg.terms && cfg.terms.version });
         remember(String(f.shopCode).trim().toLowerCase());
         return setMe(await api("GET", "/api/me"));
       },

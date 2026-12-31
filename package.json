@@ -2,11 +2,15 @@
   "name": "drilllayout-3dmodel",
   "private": true,
   "description": "Dual Angle bowling-ball layout geometry and 3D visualization",
-  "engines": { "node": ">=22.5" },
+  "engines": {
+    "node": ">=22.5"
+  },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server/index.js",
-    "dev": "COOKIE_SECURE=0 SIGNUP=open node --disable-warning=ExperimentalWarning server/index.js",
+    "testenv": "node --disable-warning=ExperimentalWarning server/testenv.js",
+    "testenv:reset": "node server/testenv.js --reset",
     "ops": "node --disable-warning=ExperimentalWarning server/cli.js",
-    "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.js"
+    "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.js",
+    "e2e": "node --disable-warning=ExperimentalWarning --test tests/e2e/*.e2e.js"
   }
 }

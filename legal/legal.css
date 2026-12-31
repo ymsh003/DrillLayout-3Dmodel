@@ -1,0 +1,23 @@
+/* 利用規約・プライバシーポリシー・お客様向け掲示（印刷にも対応） */
+:root { color-scheme: light; }
+body { margin: 0; background: #f6f7f9; color: #1c232b; font: 16px/1.85 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; background: #fff; }
+header p { margin: 0; color: #46525f; font-size: 14px; }
+h1 { font-size: 26px; line-height: 1.4; margin: 8px 0 4px; }
+h2 { font-size: 18px; margin: 36px 0 8px; padding-top: 12px; border-top: 1px solid #d9dee4; }
+h3 { font-size: 16px; margin: 22px 0 6px; }
+ol, ul { padding-left: 1.6em; }
+li { margin: 4px 0; }
+ol.paren { list-style: none; counter-reset: p; padding-left: 2.4em; }
+ol.paren > li { counter-increment: p; position: relative; }
+ol.paren > li::before { content: "(" counter(p) ")"; position: absolute; left: -2.4em; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 15px; }
+th, td { border: 1px solid #c9d0d8; padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: #eef1f4; white-space: nowrap; }
+.meta { color: #46525f; font-size: 14px; }
+.unset { background: #ffe3a3; color: #5a3b00; padding: 0 4px; border-radius: 3px; font-weight: 600; }
+nav.links { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0 0; font-size: 14px; }
+a { color: #0b6b4f; }
+.notice { font-size: 18px; }
+.notice main { max-width: 680px; border: 2px solid #1c232b; margin-top: 24px; }
+@media print { body { background: #fff; } main { padding: 0; max-width: none; } nav.links, .noprint { display: none; } h2 { break-after: avoid; } }

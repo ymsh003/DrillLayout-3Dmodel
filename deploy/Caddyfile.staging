@@ -1,0 +1,21 @@
+# 本番（{$DOMAIN}）とテスト環境（{$STAGING_DOMAIN}）を同じサーバーで。.env で CADDYFILE=./deploy/Caddyfile.staging
+(app) {
+	encode zstd gzip
+	request_body {
+		max_size 64MB
+	}
+	log {
+		output stdout
+		format console
+	}
+}
+
+{$DOMAIN} {
+	import app
+	reverse_proxy lab:8080
+}
+
+{$STAGING_DOMAIN} {
+	import app
+	reverse_proxy lab-staging:8080
+}

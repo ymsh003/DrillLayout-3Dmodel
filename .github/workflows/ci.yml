@@ -1,0 +1,75 @@
+# Tests on every push and pull request (docs/SERVICE.md「テスト環境」)
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: 単体テスト（計算・保存・サーバー）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+
+  e2e:
+    name: ブラウザでの確認（サービス版）
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright と Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - run: npm run e2e
+
+  docker:
+    name: Docker イメージ（本番とテスト環境の設定）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t bowling-lab:ci .
+      - name: 本番の設定で起動
+        run: |
+          docker run -d --name prod -p 8081:8080 -e COOKIE_SECURE=0 -e OPERATOR_NAME=CI bowling-lab:ci
+          for i in $(seq 1 30); do curl -fs localhost:8081/api/health && break; sleep 1; done
+          curl -fs localhost:8081/api/health
+          # the app is served, server code is not, legal pages are filled in, no test-environment marks
+          curl -fs localhost:8081/ | grep -q 'name="lab-service"'
+          ! curl -fs localhost:8081/ | grep -q 'name="lab-env"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8081/server/app.js)" = 404
+          curl -fs localhost:8081/legal/terms.html | grep -q 'CI（以下「運営者」）'
+          # no demo shop in production
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Lab: 1' -H 'Content-Type: application/json' -d '{"shopCode":"demo","name":"店長","password":"demo-master"}' localhost:8081/api/login)" = 401
+          # the operator tool works in the container
+          docker exec prod node --disable-warning=ExperimentalWarning server/cli.js shop:create ci-shop CI店 店長 ci-password-1
+          docker exec prod node --disable-warning=ExperimentalWarning server/cli.js shop:list | grep -q ci-shop
+      - name: テスト環境の設定で起動
+        run: |
+          docker run -d --name staging -p 8082:8080 -e COOKIE_SECURE=0 -e APP_ENV=staging -e DEMO_SEED=1 bowling-lab:ci
+          for i in $(seq 1 30); do curl -fs localhost:8082/api/health && break; sleep 1; done
+          curl -fsI localhost:8082/ | grep -qi '^x-robots-tag: noindex'
+          curl -fs localhost:8082/ | grep -q 'name="lab-env" content="テスト環境"'
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Lab: 1' -H 'Content-Type: application/json' -d '{"shopCode":"demo","name":"店長","password":"demo-master"}' localhost:8082/api/login)
+            [ "$code" = 200 ] && break; sleep 1
+          done
+          test "$code" = 200
+          docker exec staging node --disable-warning=ExperimentalWarning server/cli.js demo:reset
+      - name: ログ
+        if: always()
+        run: docker logs prod; docker logs staging || true

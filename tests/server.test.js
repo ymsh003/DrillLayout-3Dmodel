@@ -8,11 +8,12 @@ const { createApp } = require("../server/app.js");
 /** A server on a free port with a memory database and a clock the test moves. */
 async function start(config = {}) {
   const t = { now: 1.8e12 };
-  const app = createApp({ store: open(":memory:"), root: path.resolve(__dirname, ".."), config: { signup: "open", secureCookie: false, clock: () => t.now, ...config } });
+  const store = open(":memory:");
+  const app = createApp({ store, root: path.resolve(__dirname, ".."), config: { signup: "open", secureCookie: false, clock: () => t.now, ...config } });
   const server = http.createServer(app.handle);
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  return { t, base, close: () => new Promise((r) => server.close(r)) };
+  return { t, base, store, app, close: () => new Promise((r) => server.close(r)) };
 }
 /** A browser: keeps its cookie, sends the CSRF header unless told not to. */
 function browser(base) {
@@ -28,14 +29,15 @@ function browser(base) {
     return { status: r.status, headers: r.headers, body: ct.includes("json") ? await r.json() : await r.text() };
   };
 }
+const TERMS_V = require("../legal/version.json").version;
 const cust = (id, name = "山田") => ({ id, familyName: name, givenName: "太郎", measures: [] });
 
 test("sign-up, sign-in, CSRF, cookie flags and the generic failure message", async () => {
   const s = await start({ secureCookie: true });
   try {
     const a = browser(s.base);
-    assert.strictEqual((await a("POST", "/api/signup", { shopCode: "aoi-bowl", shopName: "あおいボウル", name: "店長", password: "masterpass" }, { csrf: false })).status, 403);   // no X-Lab
-    const r = await a("POST", "/api/signup", { shopCode: "aoi-bowl", shopName: "あおいボウル", name: "店長", password: "masterpass" });
+    assert.strictEqual((await a("POST", "/api/signup", { agree: true, termsVersion: TERMS_V,  shopCode: "aoi-bowl", shopName: "あおいボウル", name: "店長", password: "masterpass" }, { csrf: false })).status, 403);   // no X-Lab
+    const r = await a("POST", "/api/signup", { agree: true, termsVersion: TERMS_V,  shopCode: "aoi-bowl", shopName: "あおいボウル", name: "店長", password: "masterpass" });
     assert.strictEqual(r.status, 200);
     assert.match(r.headers.get("set-cookie"), /HttpOnly; SameSite=Strict; Secure/);
     assert.strictEqual((await a("GET", "/api/me")).body.user.name, "店長");
@@ -48,18 +50,18 @@ test("sign-up, sign-in, CSRF, cookie flags and the generic failure message", asy
     assert.deepStrictEqual([wrong.status, noUser.status, noShop.status], [401, 401, 401]);
     assert.strictEqual(wrong.body.error, noShop.body.error);   // does not say which part was wrong
     assert.strictEqual((await a("POST", "/api/login", { shopCode: "AOI-BOWL", name: "店長", password: "masterpass" })).status, 200);
-    assert.strictEqual((await a("POST", "/api/signup", { shopCode: "aoi-bowl", shopName: "x", name: "y", password: "masterpass" })).status, 409);
+    assert.strictEqual((await a("POST", "/api/signup", { agree: true, termsVersion: TERMS_V,  shopCode: "aoi-bowl", shopName: "x", name: "y", password: "masterpass" })).status, 409);
   } finally { await s.close(); }
 });
 
 test("sign-up is closed or needs the code unless the operator opens it", async () => {
   const c = await start({ signup: "closed" });
-  try { assert.strictEqual((await browser(c.base)("POST", "/api/signup", { shopCode: "abc", shopName: "x", name: "y", password: "masterpass" })).status, 403); } finally { await c.close(); }
+  try { assert.strictEqual((await browser(c.base)("POST", "/api/signup", { agree: true, termsVersion: TERMS_V,  shopCode: "abc", shopName: "x", name: "y", password: "masterpass" })).status, 403); } finally { await c.close(); }
   const k = await start({ signup: "code", signupCode: "S3CRET" });
   try {
     const a = browser(k.base);
-    assert.strictEqual((await a("POST", "/api/signup", { shopCode: "abc", shopName: "x", name: "y", password: "masterpass", signupCode: "x" })).status, 403);
-    assert.strictEqual((await a("POST", "/api/signup", { shopCode: "abc", shopName: "x", name: "y", password: "masterpass", signupCode: "S3CRET" })).status, 200);
+    assert.strictEqual((await a("POST", "/api/signup", { agree: true, termsVersion: TERMS_V,  shopCode: "abc", shopName: "x", name: "y", password: "masterpass", signupCode: "x" })).status, 403);
+    assert.strictEqual((await a("POST", "/api/signup", { agree: true, termsVersion: TERMS_V,  shopCode: "abc", shopName: "x", name: "y", password: "masterpass", signupCode: "S3CRET" })).status, 200);
   } finally { await k.close(); }
 });
 
@@ -67,8 +69,8 @@ test("shops never see each other's data", async () => {
   const s = await start();
   try {
     const a = browser(s.base), b = browser(s.base);
-    await a("POST", "/api/signup", { shopCode: "shop-a", shopName: "A", name: "店長", password: "masterpass" });
-    await b("POST", "/api/signup", { shopCode: "shop-b", shopName: "B", name: "店長", password: "masterpass" });
+    await a("POST", "/api/signup", { agree: true, termsVersion: TERMS_V,  shopCode: "shop-a", shopName: "A", name: "店長", password: "masterpass" });
+    await b("POST", "/api/signup", { agree: true, termsVersion: TERMS_V,  shopCode: "shop-b", shopName: "B", name: "店長", password: "masterpass" });
     await a("POST", "/api/records", { changes: [{ kind: "customers", id: "c_1", data: cust("c_1"), baseRev: 0 }] });
     assert.strictEqual((await a("GET", "/api/data")).body.data.customers.length, 1);
     assert.strictEqual((await b("GET", "/api/data")).body.data.customers.length, 0);
@@ -83,7 +85,7 @@ test("roles are checked on the server: staff cannot delete customers or use the 
   const s = await start();
   try {
     const m = browser(s.base), g = browser(s.base);
-    await m("POST", "/api/signup", { shopCode: "shop", shopName: "店", name: "店長", password: "masterpass" });
+    await m("POST", "/api/signup", { agree: true, termsVersion: TERMS_V,  shopCode: "shop", shopName: "店", name: "店長", password: "masterpass" });
     assert.strictEqual((await m("POST", "/api/admin/users", { name: "スタッフ", role: "general", password: "abcd" })).status, 200);   // admin mode right after sign-up
     await m("POST", "/api/records", { changes: [{ kind: "customers", id: "c_1", data: cust("c_1"), baseRev: 0 }, { kind: "customers", id: "c_2", data: { id: "c_2", familyName: "", givenName: "" }, baseRev: 0 }] });
     await g("POST", "/api/login", { shopCode: "shop", name: "スタッフ", password: "abcd" });
@@ -117,7 +119,7 @@ test("lock after five wrong passwords; sessions end when idle, on password chang
   const s = await start();
   try {
     const m = browser(s.base), g = browser(s.base), g2 = browser(s.base);
-    await m("POST", "/api/signup", { shopCode: "shop", shopName: "店", name: "店長", password: "masterpass" });
+    await m("POST", "/api/signup", { agree: true, termsVersion: TERMS_V,  shopCode: "shop", shopName: "店", name: "店長", password: "masterpass" });
     const st = (await m("POST", "/api/admin/users", { name: "スタッフ", role: "general", password: "abcd" })).body.user;
     for (let i = 0; i < 5; i++) await g("POST", "/api/login", { shopCode: "shop", name: "スタッフ", password: "x" });
     assert.match((await g("POST", "/api/login", { shopCode: "shop", name: "スタッフ", password: "abcd" })).body.error, /待ってください/);
@@ -141,7 +143,7 @@ test("sync: revisions, conflicts and the changes feed", async () => {
   const s = await start();
   try {
     const a = browser(s.base), b = browser(s.base);
-    await a("POST", "/api/signup", { shopCode: "shop", shopName: "店", name: "店長", password: "masterpass" });
+    await a("POST", "/api/signup", { agree: true, termsVersion: TERMS_V,  shopCode: "shop", shopName: "店", name: "店長", password: "masterpass" });
     await a("POST", "/api/admin/users", { name: "スタッフ", role: "general", password: "abcd" });
     await b("POST", "/api/login", { shopCode: "shop", name: "スタッフ", password: "abcd" });
     const r1 = (await a("POST", "/api/records", { changes: [{ kind: "customers", id: "c_1", data: cust("c_1"), baseRev: 0 }] })).body;
@@ -195,5 +197,81 @@ test("per-address limit on sign-in attempts", async () => {
     let last;
     for (let i = 0; i < 31; i++) last = await a("POST", "/api/login", { shopCode: "x", name: "y", password: "z" });
     assert.strictEqual(last.status, 429);
+  } finally { await s.close(); }
+});
+
+test("terms: agreed at sign-up and recorded; a shop without a record (or with an older version) is asked, by a master only", async () => {
+  const s = await start();
+  try {
+    const a = browser(s.base);
+    const body = { shopCode: "shop", shopName: "店", name: "店長", password: "masterpass" };
+    assert.strictEqual((await a("POST", "/api/signup", body)).status, 400);   // no agreement
+    assert.strictEqual((await a("POST", "/api/signup", { ...body, agree: true, termsVersion: "0.1" })).status, 400);   // agreed to another version
+    assert.strictEqual((await a("POST", "/api/signup", { ...body, agree: true, termsVersion: TERMS_V })).status, 200);
+    const me = (await a("GET", "/api/me")).body;
+    assert.strictEqual(me.terms.agreed, TERMS_V);
+    assert.strictEqual(me.terms.agreedBy, "店長");
+    assert.ok((await a("GET", "/api/admin/log")).body.log.some((l) => l.action === "利用規約とプライバシーポリシーに同意"));
+    // a shop the operator made (or one that agreed to an older version): the master is asked; staff cannot agree for the shop
+    await a("POST", "/api/admin/users", { name: "スタッフ", role: "general", password: "abcd" });
+    s.store.st("UPDATE shops SET terms_version = '0.9'").run();
+    assert.strictEqual((await a("GET", "/api/me")).body.terms.agreed, "0.9");
+    const g = browser(s.base);
+    await g("POST", "/api/login", { shopCode: "shop", name: "スタッフ", password: "abcd" });
+    assert.strictEqual((await g("POST", "/api/terms/agree", { version: TERMS_V })).status, 403);
+    assert.strictEqual((await a("POST", "/api/terms/agree", { version: "0.9" })).status, 409);
+    const ok = await a("POST", "/api/terms/agree", { version: TERMS_V });
+    assert.deepStrictEqual([ok.status, ok.body.terms.agreed], [200, TERMS_V]);
+    assert.strictEqual((await a("POST", "/api/terms/agree", { version: TERMS_V }, { csrf: false })).status, 403);   // CSRF applies here too
+  } finally { await s.close(); }
+});
+
+test("legal pages: the operator's details filled in (escaped), unset ones marked; the shop notice carries the signed-in shop's name", async () => {
+  const s = await start({ operator: { OPERATOR_NAME: "株式会社<テスト>", OPERATOR_EMAIL: "support@example.jp" } });
+  try {
+    const a = browser(s.base);
+    const t = await a("GET", "/legal/terms.html");
+    assert.strictEqual(t.status, 200);
+    assert.match(t.body, /株式会社&lt;テスト&gt;/);
+    assert.match(t.body, /〔未設定：運営者の住所〕/);
+    assert.doesNotMatch(t.body, /\{\{[A-Z_]+\}\}/);
+    assert.match(t.body, new RegExp(`第 ${TERMS_V.replace(".", "\\.")} 版`));
+    assert.match(t.headers.get("content-security-policy"), /default-src 'self'/);
+    const p = await a("GET", "/legal/privacy.html");
+    assert.match(p.body, /support@example\.jp/);
+    assert.doesNotMatch(p.body, /\{\{[A-Z_]+\}\}/);
+    assert.match((await a("GET", "/legal/shop-notice.html")).body, /〔店舗名〕/);
+    await a("POST", "/api/signup", { agree: true, termsVersion: TERMS_V, shopCode: "aoi", shopName: "あおいボウル", name: "店長", password: "masterpass" });
+    assert.match((await a("GET", "/legal/shop-notice.html")).body, /あおいボウル（以下「当店」）/);
+    assert.strictEqual((await a("GET", "/legal/legal.css")).status, 200);
+    assert.strictEqual((await a("GET", "/legal/../server/app.js")).status, 404);
+    assert.strictEqual(t.headers.get("x-robots-tag"), null);   // production is indexable
+  } finally { await s.close(); }
+});
+
+test("a test environment says so on every page and stays out of search engines; the demo shop is made and reset", async () => {
+  const s = await start({ env: "staging" });
+  try {
+    const a = browser(s.base);
+    const page = await a("GET", "/");
+    assert.match(page.body, /<meta name="lab-env" content="テスト環境">/);
+    assert.match(page.body, /<title>［テスト環境］/);
+    assert.strictEqual(page.headers.get("x-robots-tag"), "noindex, nofollow");
+    assert.strictEqual((await a("GET", "/api/config")).body.env, "テスト環境");
+    assert.match((await a("GET", "/legal/terms.html")).body, /テスト環境：この文書は確認用です/);
+    const { seedDemo, DEMO } = require("../server/demo.js");
+    assert.deepStrictEqual(await seedDemo(s.store, { termsVersion: TERMS_V }), { created: true });
+    assert.deepStrictEqual(await seedDemo(s.store, { termsVersion: TERMS_V }), { created: false });   // kept when it exists
+    const r = await a("POST", "/api/login", { shopCode: DEMO.code, name: "店長", password: "demo-master" });
+    assert.strictEqual(r.status, 200);
+    const d = (await a("GET", "/api/data")).body;
+    assert.ok(d.data.customers.length >= 1, "the demo customers are there");
+    const c = d.data.customers[0];
+    await a("POST", "/api/records", { changes: [{ kind: "customers", id: c.id, data: { ...c, notes: "テスターの変更" }, baseRev: d.revs[`customers:${c.id}`] }] });
+    await seedDemo(s.store, { reset: true, termsVersion: TERMS_V });
+    assert.strictEqual((await a("GET", "/api/me")).status, 401);   // the reset ends the demo sessions
+    await a("POST", "/api/login", { shopCode: DEMO.code, name: "スタッフ", password: "demo-staff" });
+    const after = (await a("GET", "/api/data")).body.data.customers.find((x) => x.id === c.id);
+    assert.notStrictEqual(after.notes, "テスターの変更");
   } finally { await s.close(); }
 });

@@ -8,6 +8,9 @@ COPY css ./css
 COPY js ./js
 COPY vendor ./vendor
 COPY server ./server
+COPY legal ./legal
+# the demo shop of a test environment (APP_ENV=staging; never loaded in production)
+COPY tests/fixtures ./tests/fixtures
 RUN mkdir -p /data && chown node:node /data
 USER node
 VOLUME ["/data"]

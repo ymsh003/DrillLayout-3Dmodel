@@ -784,3 +784,23 @@ body[data-ws="admin"] #appbar { display: none; }
 .ab-sync[data-s="offline"] { color: var(--warn, #f2b84b); font-weight: 600; }
 html.booting body > * { visibility: hidden; }
 @media (max-width: 760px) { .ab-sync { font-size: 11px; } }
+/* terms, test environment */
+.env-band { margin: 0; padding: 6px 12px; background: #ffd166; color: #2b1d00; font-size: 13px; font-weight: 600; text-align: center; }
+.lg-card .lg-agree { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: var(--text); }
+.lg-agree input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--brand); }
+.lg-agree label { display: block; line-height: 1.6; }
+.lg-agree a, .lg-legal a, .m-legal a, .t-links a, .ad-terms a { color: var(--brand); }
+.lg-legal, .m-legal, .t-links { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; }
+.lg-legal { justify-content: center; margin-top: 18px; }
+.lg-legal a, .m-legal a, .t-links a { display: inline-flex; align-items: center; min-height: 32px; }
+.ad-terms { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ad-terms h3 { margin: 0 0 6px; font-size: 15px; }
+.ad-terms p { margin: 6px 0; font-size: 14px; }
+.terms-dlg { width: min(460px, calc(100vw - 24px)); padding: 20px 20px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--text); font-family: var(--font); }
+.terms-dlg::backdrop { background: rgba(0, 0, 0, .6); }
+.terms-dlg h2 { margin: 0 0 10px; font-size: 18px; }
+.terms-dlg p { margin: 0 0 12px; font-size: 14px; line-height: 1.7; }
+.t-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.terms-dlg .btn { min-height: 44px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
+.terms-dlg .btn.primary { background: var(--brand-d); border-color: var(--brand-b); color: #fff; }
+.terms-dlg .btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }

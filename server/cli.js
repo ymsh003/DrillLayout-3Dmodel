@@ -6,7 +6,10 @@
  *   node server/cli.js shop:list
  *   node server/cli.js shop:disable <shop-id> | shop:enable <shop-id>
  *   node server/cli.js user:reset <shop-id> <name> <new-password>     (a shop that lost its last master password)
+ *   node server/cli.js shop:export <shop-id> <file>                   (all of a shop's data as JSON: handing it back at the end)
+ *   node server/cli.js shop:delete <shop-id> --confirm                (the end of the contract: the shop and all its data)
  *   node server/cli.js backup <file>
+ *   node server/cli.js demo:reset                                     (test environments: the demo shop, as at first)
  */
 "use strict";
 const path = require("node:path");
@@ -25,6 +28,13 @@ const shopOf = (code) => { const s = st("SELECT * FROM shops WHERE code = ?").ge
 const log = (shopId, action, detail) => st("INSERT INTO audit (shop_id, at, by_name, action, detail, ip) VALUES (?, ?, '運営者', ?, ?, '')").run(shopId, iso(), action, detail || "");
 
 const cmds = {
+  async "demo:reset"() {
+    if ((process.env.APP_ENV || "production") === "production") throw new Error("デモ店は テスト環境（APP_ENV=staging か development）でだけ使えます");
+    const { seedDemo } = require("./demo.js");
+    const terms = JSON.parse(require("node:fs").readFileSync(path.join(__dirname, "..", "legal", "version.json"), "utf8"));
+    await seedDemo(store, { reset: true, termsVersion: terms.version });
+    console.log("デモ店を初期状態に戻しました（店舗 ID demo／店長 demo-master／スタッフ demo-staff）");
+  },
   async "shop:create"(code, name, master, pw) {
     code = String(code || "").toLowerCase();
     if (!SHOP_RE.test(code)) throw new Error("店舗 ID は半角の英小文字・数字・ハイフンで 3〜32 文字");
@@ -40,8 +50,23 @@ const cmds = {
     console.log(`作成しました: ${code}（${name}）管理者 ${master}`);
   },
   "shop:list"() {
-    for (const s of st("SELECT s.code, s.name, s.disabled, s.created, (SELECT COUNT(*) FROM users u WHERE u.shop_id = s.id) AS users, (SELECT COUNT(*) FROM records r WHERE r.shop_id = s.id AND r.kind = 'customers' AND r.deleted = 0) AS customers FROM shops s ORDER BY s.created").all())
-      console.log(`${s.code}\t${s.name}\tアカウント ${s.users}\tお客様 ${s.customers}\t${s.disabled ? "停止中" : "利用中"}\t${s.created.slice(0, 10)}`);
+    for (const s of st("SELECT s.code, s.name, s.disabled, s.created, s.terms_version, s.terms_at, (SELECT COUNT(*) FROM users u WHERE u.shop_id = s.id) AS users, (SELECT COUNT(*) FROM records r WHERE r.shop_id = s.id AND r.kind = 'customers' AND r.deleted = 0) AS customers FROM shops s ORDER BY s.created").all())
+      console.log(`${s.code}\t${s.name}\tアカウント ${s.users}\tお客様 ${s.customers}\t${s.disabled ? "停止中" : "利用中"}\t${s.created.slice(0, 10)}\t規約 ${s.terms_version ? `第 ${s.terms_version} 版（${s.terms_at.slice(0, 10)}）` : "未同意"}`);
+  },
+  "shop:export"(code, file) {
+    const s = shopOf(code);
+    if (!file) throw new Error("書き出すファイルを指定してください");
+    const out = { format: "bowling-lab-shop", version: 1, exportedAt: iso(), shop: { code: s.code, name: s.name }, customers: [], balls: [], arsenal: [], patterns: [] };
+    for (const r of st("SELECT kind, data FROM records WHERE shop_id = ? AND deleted = 0 ORDER BY kind, id").all(s.id)) out[r.kind].push(JSON.parse(r.data));
+    require("node:fs").writeFileSync(file, JSON.stringify(out, null, 2), { mode: 0o600 });
+    log(s.id, "運営者が全データを書き出し", path.basename(file));
+    console.log(`書き出しました: ${file}（お客様 ${out.customers.length} 件）。個人情報を含むので、渡した後は削除してください`);
+  },
+  "shop:delete"(code, confirm) {
+    const s = shopOf(code);
+    if (confirm !== "--confirm") throw new Error(`店舗 ${s.code}（${s.name}）のアカウントとデータをすべて削除します。実行するには --confirm を付けてください`);
+    tx(() => { st("DELETE FROM audit WHERE shop_id = ?").run(s.id); st("DELETE FROM shops WHERE id = ?").run(s.id); });
+    console.log(`削除しました: ${s.code}。バックアップからは保存期間（BACKUP_KEEP 日）の経過で消えます`);
   },
   "shop:disable"(code) { const s = shopOf(code); st("UPDATE shops SET disabled = 1 WHERE id = ?").run(s.id); st("DELETE FROM sessions WHERE shop_id = ?").run(s.id); log(s.id, "店舗の利用を停止"); console.log(`${s.code} を停止しました`); },
   "shop:enable"(code) { const s = shopOf(code); st("UPDATE shops SET disabled = 0 WHERE id = ?").run(s.id); log(s.id, "店舗の利用を再開"); console.log(`${s.code} を再開しました`); },

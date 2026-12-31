@@ -1,17 +1,49 @@
-# docker compose up -d   (fill in .env first: cp .env.example .env)
-# Caddy takes the certificate for DOMAIN from Let's Encrypt and renews it; the app is reachable only through it.
+# 本番:            docker compose up -d --build
+# 本番＋テスト環境: docker compose --profile staging up -d --build   （.env に STAGING_DOMAIN と CADDYFILE を設定）
+# Caddy が DOMAIN（と STAGING_DOMAIN）の証明書を Let's Encrypt から取得・更新します。アプリには Caddy 経由でだけ届きます。
+x-logging: &logging   # サーバーのログ（通信の記録）は容量で入れ替え: 20 MB × 5 ファイルまで（プライバシーポリシー 8.）
+  driver: json-file
+  options: { max-size: "20m", max-file: "5" }
+
 services:
   lab:
     build: .
+    image: bowling-lab:prod
     restart: unless-stopped
     env_file: .env
     environment:
+      APP_ENV: production
       PUBLIC_ORIGIN: https://${DOMAIN}
       TRUST_PROXY: "1"
     volumes:
       - lab-data:/data
     expose:
       - "8080"
+    logging: *logging
+
+  # テスト環境（ステージング）: 本番と別のデータ。画面に「テスト環境」と出て、検索エンジンに載らない。
+  # デモ店（店舗 ID demo）があり、毎日 DEMO_RESET_HOUR 時に初期状態に戻る。
+  lab-staging:
+    profiles: [staging]
+    build: .
+    image: bowling-lab:staging
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APP_ENV: staging
+      PUBLIC_ORIGIN: https://${STAGING_DOMAIN:-staging.invalid}
+      TRUST_PROXY: "1"
+      SIGNUP: ${STAGING_SIGNUP:-code}
+      SIGNUP_CODE: ${STAGING_SIGNUP_CODE:-}
+      DEMO_SEED: "1"
+      DEMO_RESET_HOUR: ${DEMO_RESET_HOUR:-4}
+      BACKUP_KEEP: "3"
+    volumes:
+      - lab-staging-data:/data
+    expose:
+      - "8080"
+    logging: *logging
+
   caddy:
     image: caddy:2
     restart: unless-stopped
@@ -22,11 +54,15 @@ services:
       - "443:443/udp"
     environment:
       DOMAIN: ${DOMAIN}
+      STAGING_DOMAIN: ${STAGING_DOMAIN:-staging.invalid}
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${CADDYFILE:-./deploy/Caddyfile}:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+    logging: *logging
+
 volumes:
   lab-data:
+  lab-staging-data:
   caddy-data:
   caddy-config:

@@ -1,7 +1,8 @@
 /*
  * Storage of the service: one SQLite file (node:sqlite, WAL), every row tagged with its shop.
  *
- *   shops     a pro shop (tenant): its sign-in ID (code), name, idle time, whether it is stopped
+ *   shops     a pro shop (tenant): its sign-in ID (code), name, idle time, whether it is stopped, which version of the
+ *             terms it agreed to (when, by whom)
  *   users     accounts of a shop: name (unique in the shop), role master / general, PBKDF2 hash, lock state
  *   sessions  signed-in browsers: only the SHA-256 of the cookie token is kept; last input; admin mode start
  *   records   the shop's data as documents: kind (customers / balls / arsenal / patterns), id, JSON, revision,
@@ -44,6 +45,10 @@ function open(file) {
   if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   db.exec(SCHEMA);
+  // columns added after the first release: added to an existing database at start
+  const has = (t, c) => db.prepare(`PRAGMA table_info(${t})`).all().some((r) => r.name === c);
+  for (const [t, c, def] of [["shops", "terms_version", "TEXT"], ["shops", "terms_at", "TEXT"], ["shops", "terms_by", "TEXT"]])
+    if (!has(t, c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${def}`);
   const q = new Map();
   /** Prepared statement, cached. */
   const st = (sql) => { let s = q.get(sql); if (!s) { s = db.prepare(sql); q.set(sql, s); } return s; };

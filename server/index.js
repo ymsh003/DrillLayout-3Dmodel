@@ -11,13 +11,20 @@
  *   TRUST_PROXY     1 when behind a reverse proxy (Caddy, nginx): the client address and scheme come from X-Forwarded-*
  *   PUBLIC_ORIGIN   e.g. https://lab.example.com — the origin browsers must send with changes (else Host is used)
  *   BACKUP_HOUR     hour of the daily backup, local time (3); BACKUP_KEEP: how many daily copies to keep (14)
+ *   APP_ENV         production (default) | staging | development — a test environment says so on every page, is kept out
+ *                   of search engines, and may have the demo shop (server/demo.js):
+ *   DEMO_SEED       1: make the demo shop at start if it is missing (not with production)
+ *   DEMO_RESET_HOUR reset the demo shop to its first state every day at this hour (not with production)
+ *   OPERATOR_NAME, OPERATOR_ADDRESS, OPERATOR_REPRESENTATIVE, OPERATOR_EMAIL, DATA_LOCATION, INFRA_PROVIDER, COURT, FEES,
+ *   SERVICE_NAME    filled into the terms and the privacy policy (legal/); an unset one is shown as unset
  */
 "use strict";
 const http = require("node:http");
 const path = require("node:path");
 const fs = require("node:fs");
 const { open } = require("./db.js");
-const { createApp } = require("./app.js");
+const { createApp, OPERATOR_FIELDS } = require("./app.js");
+const { seedDemo } = require("./demo.js");
 
 const env = process.env;
 const DATA_DIR = path.resolve(env.DATA_DIR || path.join(__dirname, "..", "data"));
@@ -26,8 +33,12 @@ const config = {
   signupCode: env.SIGNUP_CODE || "",
   secureCookie: env.COOKIE_SECURE !== "0",
   trustProxy: env.TRUST_PROXY === "1",
-  publicOrigin: env.PUBLIC_ORIGIN || ""
+  publicOrigin: env.PUBLIC_ORIGIN || "",
+  env: ["staging", "development", "test"].includes(env.APP_ENV) ? env.APP_ENV : "production",
+  backupDays: Math.max(1, +env.BACKUP_KEEP || 14),
+  operator: Object.fromEntries([...Object.keys(OPERATOR_FIELDS), "SERVICE_NAME"].filter((k) => env[k]).map((k) => [k, env[k]]))
 };
+const TEST_ENV = config.env !== "production";
 const store = open(path.join(DATA_DIR, "lab.sqlite"));
 const app = createApp({ store, root: path.resolve(__dirname, ".."), config });
 
@@ -36,8 +47,11 @@ server.requestTimeout = 120000;
 server.headersTimeout = 30000;
 server.listen(+env.PORT || 8080, env.HOST || "0.0.0.0", () => {
   const a = server.address();
-  console.log(`ボウリング ラボ: http://${a.address}:${a.port}  data=${DATA_DIR}  signup=${config.signup}  secureCookie=${config.secureCookie}`);
+  console.log(`ボウリング ラボ: http://${a.address}:${a.port}  env=${config.env}  data=${DATA_DIR}  signup=${config.signup}  secureCookie=${config.secureCookie}`);
+  const unset = Object.keys(OPERATOR_FIELDS).filter((k) => !config.operator[k]);
+  if (unset.length && !TEST_ENV) console.warn(`警告: 利用規約・プライバシーポリシーの項目が未設定です（${unset.join(", ")}）。公開前に .env で設定してください`);
 });
+if (TEST_ENV && env.DEMO_SEED === "1") seedDemo(store, { termsVersion: app.TERMS.version }).then((r) => r.created && console.log("デモ店を用意しました（店舗 ID demo）")).catch((e) => console.error("demo seed failed", e));
 
 // daily backup (a consistent copy by VACUUM INTO), keeping BACKUP_KEEP days
 const KEEP = Math.max(1, +env.BACKUP_KEEP || 14), HOUR = env.BACKUP_HOUR != null ? +env.BACKUP_HOUR : 3;
@@ -51,11 +65,15 @@ function backup() {
     console.log(`backup: lab-${day}.sqlite`);
   } catch (e) { console.error("backup failed", e); }
 }
-let lastBackupDay = null;
+let lastBackupDay = null, lastResetDay = null;
 setInterval(() => {
   app.sweep();
   const d = new Date();
   if (d.getHours() === HOUR && lastBackupDay !== d.toDateString()) { lastBackupDay = d.toDateString(); backup(); }
+  if (TEST_ENV && env.DEMO_RESET_HOUR != null && env.DEMO_RESET_HOUR !== "" && d.getHours() === +env.DEMO_RESET_HOUR && lastResetDay !== d.toDateString()) {
+    lastResetDay = d.toDateString();
+    seedDemo(store, { reset: true, termsVersion: app.TERMS.version }).then(() => console.log("デモ店を初期状態に戻しました")).catch((e) => console.error("demo reset failed", e));
+  }
 }, 60 * 1000).unref();
 
 function stop() { server.close(() => { store.close(); process.exit(0); }); setTimeout(() => process.exit(0), 5000).unref(); }

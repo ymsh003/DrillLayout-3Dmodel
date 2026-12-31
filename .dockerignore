@@ -1,10 +1,15 @@
 .git
+.github
 data
 node_modules
 reports
 research_notes
-tests
+tests/*
+!tests/fixtures
 tools
 docs
 *.png
 *.md
+.env
+.env.*
+!.env.example

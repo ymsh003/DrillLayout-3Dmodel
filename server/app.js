@@ -33,7 +33,11 @@ const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; cha
   ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".gz": "application/gzip", ".wasm": "application/wasm", ".ico": "image/x-icon" };
 /** What the browser may load: the app and nothing else (no server code, tests, notes, data files or dotfiles). */
 const STATIC_TOP = new Set(["index.html", "admin.html", "ball-motion.js", "lane-sim.js", "kegel-patterns.js", "oil-pattern-difficulty.js", "pdf-import.js"]);
-const STATIC_DIRS = new Set(["css", "js", "vendor"]);
+const STATIC_DIRS = new Set(["css", "js", "vendor", "legal"]);
+/** What the legal pages (legal/*.html) fill in: {{KEY}} ← config.operator[key], from the environment (server/index.js). */
+const OPERATOR_FIELDS = { OPERATOR_NAME: "運営者の名称", OPERATOR_ADDRESS: "運営者の住所", OPERATOR_REPRESENTATIVE: "代表者の氏名",
+  OPERATOR_EMAIL: "お問い合わせ先", DATA_LOCATION: "サーバーの所在国・地域", INFRA_PROVIDER: "サーバーの提供事業者",
+  COURT: "管轄裁判所", FEES: "料金と支払方法" };
 
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
 const bad = (m) => new HttpError(400, m);
@@ -50,7 +54,22 @@ function createApp({ store, root, config = {} }) {
   const { st, tx } = store;
   const clock = config.clock || now;
   const subtle = crypto.webcrypto.subtle;
-  const cfg = { signup: "closed", secureCookie: true, trustProxy: false, ...config };
+  const cfg = { signup: "closed", secureCookie: true, trustProxy: false, env: "production", backupDays: 14, operator: {}, ...config };
+  const ENV_LABEL = { staging: "テスト環境", development: "開発環境", test: "テスト環境" }[cfg.env] || "";
+  // the version of the terms and the privacy policy (legal/version.json): a shop agrees to each version, recorded
+  const TERMS = (() => { try { return JSON.parse(fs.readFileSync(path.join(root, "legal", "version.json"), "utf8")); } catch (e) { return { version: "0", established: "", effective: "" }; } })();
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const jpDate = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d || "") ? `${+d.slice(0, 4)}年${+d.slice(5, 7)}月${+d.slice(8, 10)}日` : esc(d));
+  /** Fills a legal page. A value the operator has not set is shown as such (highlighted), never left blank. */
+  function fillLegal(html, s) {
+    const op = cfg.operator || {};
+    const vals = { SERVICE_NAME: esc(op.SERVICE_NAME || "ボウリング ラボ"), TERMS_VERSION: esc(TERMS.version), TERMS_ESTABLISHED: jpDate(TERMS.established),
+      TERMS_EFFECTIVE: jpDate(TERMS.effective), BACKUP_DAYS: esc(cfg.backupDays), SHOP_NAME: s ? esc(s.shop.name) : "〔店舗名〕" };
+    for (const [k, label] of Object.entries(OPERATOR_FIELDS)) vals[k] = op[k] ? esc(op[k]) : `<span class="unset">〔未設定：${label}〕</span>`;
+    let out = html.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in vals ? vals[k] : m));
+    if (ENV_LABEL) out = out.replace("<main>", `<main>\n<p class="unset noprint">${ENV_LABEL}：この文書は確認用です</p>`);
+    return out;
+  }
 
   // ------------------------------------------------------------------ static files and the page's policy
   const indexPath = path.join(root, "index.html");
@@ -58,7 +77,8 @@ function createApp({ store, root, config = {} }) {
   function loadPage() {
     const html = fs.readFileSync(indexPath, "utf8");
     const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${crypto.createHash("sha256").update(m[1]).digest("base64")}'`);
-    const out = html.replace("<head>", '<head>\n  <meta name="lab-service" content="1">');
+    let out = html.replace("<head>", `<head>\n  <meta name="lab-service" content="1">${ENV_LABEL ? `\n  <meta name="lab-env" content="${esc(ENV_LABEL)}">\n  <meta name="robots" content="noindex">` : ""}`);
+    if (ENV_LABEL) out = out.replace(/<title>([^<]*)<\/title>/, `<title>［${ENV_LABEL}］$1</title>`);
     return { html: out, csp: csp(hashes) };
   }
   function csp(hashes) {
@@ -73,6 +93,7 @@ function createApp({ store, root, config = {} }) {
     res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
     if (cfg.secureCookie) res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    if (ENV_LABEL) res.setHeader("X-Robots-Tag", "noindex, nofollow");   // test environments stay out of search engines
   }
   function serveStatic(req, res, url) {
     let p = decodeURIComponent(url.pathname);
@@ -92,6 +113,14 @@ function createApp({ store, root, config = {} }) {
       res.setHeader("Cache-Control", "no-store");
       res.writeHead(200, { "Content-Type": MIME[".html"] });
       return res.end(req.method === "HEAD" ? undefined : page.html);
+    }
+    if (parts[0] === "legal" && parts.length === 2 && parts[1].endsWith(".html")) {
+      let html; try { html = fs.readFileSync(file, "utf8"); } catch (e) { throw new HttpError(404, "見つかりません"); }
+      if (!page) page = loadPage();
+      res.setHeader("Content-Security-Policy", page.csp);
+      res.setHeader("Cache-Control", "no-store");
+      res.writeHead(200, { "Content-Type": MIME[".html"] });
+      return res.end(req.method === "HEAD" ? undefined : fillLegal(html, parts[1] === "shop-notice.html" ? sessionOf(req) : null));
     }
     let stat; try { stat = fs.statSync(file); } catch (e) { throw new HttpError(404, "見つかりません"); }
     if (!stat.isFile()) throw new HttpError(404, "見つかりません");
@@ -155,12 +184,13 @@ function createApp({ store, root, config = {} }) {
   function sessionOf(req) {
     const token = cookieOf(req); if (!token) return null;
     const id = sha(token);
-    const s = st("SELECT s.*, u.name, u.role, u.disabled AS udis, sh.code, sh.name AS shop_name, sh.idle_min, sh.disabled AS sdis FROM sessions s JOIN users u ON u.id = s.user_id JOIN shops sh ON sh.id = s.shop_id WHERE s.id = ?").get(id);
+    const s = st("SELECT s.*, u.name, u.role, u.disabled AS udis, sh.code, sh.name AS shop_name, sh.idle_min, sh.disabled AS sdis, sh.terms_version, sh.terms_at, sh.terms_by FROM sessions s JOIN users u ON u.id = s.user_id JOIN shops sh ON sh.id = s.shop_id WHERE s.id = ?").get(id);
     if (!s) return null;
     const t = clock();
     if (s.udis || s.sdis || t - s.last_seen > s.idle_min * 60000 || t - s.created > ABS_MS) { st("DELETE FROM sessions WHERE id = ?").run(id); return null; }
     if (t - s.last_seen > 15000) st("UPDATE sessions SET last_seen = ? WHERE id = ?").run(t, id);
-    return { id, userId: s.user_id, shopId: s.shop_id, user: { id: s.user_id, name: s.name, role: s.role }, shop: { code: s.code, name: s.shop_name, idleMin: s.idle_min }, elevatedAt: s.elevated_at };
+    return { id, userId: s.user_id, shopId: s.shop_id, user: { id: s.user_id, name: s.name, role: s.role }, shop: { code: s.code, name: s.shop_name, idleMin: s.idle_min }, elevatedAt: s.elevated_at,
+      terms: { version: s.terms_version || null, at: s.terms_at || null, by: s.terms_by || null } };
   }
   const elevated = (s) => !!s && s.user.role === "master" && !!s.elevatedAt && clock() - s.elevatedAt < ELEV_MS;
   function need(s, perm) {
@@ -178,7 +208,8 @@ function createApp({ store, root, config = {} }) {
     res.setHeader("Set-Cookie", setCookie(token));
   }
   function me(s) {
-    return { user: s.user, shop: s.shop, elevatedLeft: elevated(s) ? ELEV_MS - (clock() - s.elevatedAt) : 0, elevMs: ELEV_MS };
+    return { user: s.user, shop: s.shop, elevatedLeft: elevated(s) ? ELEV_MS - (clock() - s.elevatedAt) : 0, elevMs: ELEV_MS,
+      terms: { current: TERMS.version, effective: TERMS.effective, agreed: s.terms.version, agreedAt: s.terms.at, agreedBy: s.terms.by } };
   }
 
   // ------------------------------------------------------------------ data
@@ -234,7 +265,18 @@ function createApp({ store, root, config = {} }) {
   const route = (method, re, fn, { auth = true, csrf = method !== "GET" } = {}) => routes.push({ method, re, fn, auth, csrf });
 
   route("GET", /^\/api\/health$/, () => ({ ok: true }), { auth: false });
-  route("GET", /^\/api\/config$/, () => ({ signup: cfg.signup, elevMs: ELEV_MS }), { auth: false });
+  route("GET", /^\/api\/config$/, () => ({ signup: cfg.signup, elevMs: ELEV_MS, env: ENV_LABEL, terms: { version: TERMS.version, effective: TERMS.effective } }), { auth: false });
+  /** A master agrees to the current terms (after a new version, or for a shop the operator created). Recorded. */
+  route("POST", /^\/api\/terms\/agree$/, async ({ req, s, ip }) => {
+    if (s.user.role !== "master") throw new HttpError(403, "利用規約への同意は管理者が行います");
+    const b = await readJson(req);
+    if (String(b.version || "") !== TERMS.version) throw new HttpError(409, "利用規約が更新されています。ページを読み込み直してください");
+    const at = iso();
+    st("UPDATE shops SET terms_version = ?, terms_at = ?, terms_by = ? WHERE id = ?").run(TERMS.version, at, s.user.name, s.shopId);
+    audit(s.shopId, s.user.name, "利用規約とプライバシーポリシーに同意", `第 ${TERMS.version} 版`, ip);
+    s.terms = { version: TERMS.version, at, by: s.user.name };
+    return me(s);
+  });
 
   route("POST", /^\/api\/signup$/, async ({ req, res, ip }) => {
     if (cfg.signup === "closed") throw new HttpError(403, "新しい店舗の登録は受け付けていません。運営者にお問い合わせください");
@@ -244,13 +286,16 @@ function createApp({ store, root, config = {} }) {
     const code = String(b.shopCode || "").trim().toLowerCase();
     if (!SHOP_RE.test(code)) throw bad("店舗 ID は半角の英小文字・数字・ハイフンで 3〜32 文字にしてください");
     const shopName = String(b.shopName || "").trim().slice(0, 60); if (!shopName) throw bad("店名を入れてください");
-    const name = checkName(b.name), pw = checkPw(b.password, "master"), h = await hashPw(pw);
+    const name = checkName(b.name), pw = checkPw(b.password, "master");
+    if (b.agree !== true || String(b.termsVersion || "") !== TERMS.version) throw bad("利用規約とプライバシーポリシーを確認し、同意してください");
+    const h = await hashPw(pw);
     const shopId = newId("s"), userId = newId("u");
     tx(() => {
       if (st("SELECT 1 FROM shops WHERE code = ?").get(code)) throw new HttpError(409, "この店舗 ID はすでに使われています");
-      st("INSERT INTO shops (id, code, name, created) VALUES (?, ?, ?, ?)").run(shopId, code, shopName, iso());
+      st("INSERT INTO shops (id, code, name, created, terms_version, terms_at, terms_by) VALUES (?, ?, ?, ?, ?, ?, ?)").run(shopId, code, shopName, iso(), TERMS.version, iso(), name);
       st("INSERT INTO users (id, shop_id, name, role, salt, hash, iter, created) VALUES (?, ?, ?, 'master', ?, ?, ?, ?)").run(userId, shopId, name, h.salt, h.hash, h.iter, iso());
       audit(shopId, name, "店舗と管理者を登録", shopName, ip);
+      audit(shopId, name, "利用規約とプライバシーポリシーに同意", `第 ${TERMS.version} 版`, ip);
     });
     startSession(res, { id: userId }, shopId, true);
     return { ok: true };
@@ -461,7 +506,7 @@ function createApp({ store, root, config = {} }) {
 
   /** Ends old sessions (run hourly). */
   function sweep() { st("DELETE FROM sessions WHERE created < ? OR last_seen < ?").run(clock() - ABS_MS, clock() - 240 * 60000); for (const [k, v] of tries) if (clock() > v.reset) tries.delete(k); }
-  return { handle, sweep, applyChanges, allData, HttpError };
+  return { handle, sweep, applyChanges, allData, HttpError, TERMS };
 }
 
-module.exports = { createApp, KINDS, SHOP_RE };
+module.exports = { createApp, KINDS, SHOP_RE, OPERATOR_FIELDS };
