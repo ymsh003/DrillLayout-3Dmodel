@@ -199,8 +199,11 @@
   <div class="home-in">
     <section class="h-pick" aria-labelledby="hPickH">
       <div class="h-head"><h2 id="hPickH">お客様</h2><button type="button" class="btn primary" id="hNewCust">＋ 新しいお客様</button></div>
-      <input type="search" id="hCustQ" placeholder="名前・ふりがな・会員番号で探す" autocomplete="off" aria-label="お客様を探す">
-      <ul class="h-clist" id="hCustList" aria-label="お客様（もう一度押すと選択を外します）"></ul>
+      <div class="h-cur" id="hCur" hidden></div>
+      <div id="hPicker">
+        <input type="search" id="hCustQ" placeholder="名前・ふりがな・会員番号で探す" autocomplete="off" aria-label="お客様を探す">
+        <ul class="h-clist" id="hCustList" aria-label="お客様を選ぶ"></ul>
+      </div>
       <button type="button" class="btn h-demo" id="hDemo" hidden>見本のデータで試す</button>
     </section>
     <h2 class="h-sec" id="hTaskH">作業</h2>
@@ -228,7 +231,7 @@
 <section id="wsDrill" class="ws" aria-label="お客様（メジャーシート・アーセナル）">
   <div class="app">
     <header class="top">
-      <button class="btn hdr-back" id="btnList" type="button">‹ 一覧</button>
+      <button class="btn hdr-back" id="btnList" type="button">‹ お客様を変える</button>
       <h1 id="appTitle">ボウリング ドリル設計</h1>
       <button class="btn hdr-cust" id="hdrCustomer" type="button" data-go="customer">お客様情報</button>
     </header>

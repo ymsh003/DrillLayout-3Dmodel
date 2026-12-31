@@ -950,3 +950,13 @@ body:not([data-ws="ball"]):not([data-ws="lane"]) #ctxPattern { display: none; }
 .b-from { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 14px; color: var(--muted); }
 .b-from .btn { min-height: 40px; }
 .h-tasks { align-items: start; }
+/* home: the chosen customer (the page is about this customer only) */
+.h-cur { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px; border: 2px solid var(--brand); border-radius: 12px; background: var(--sel); }
+.hc-who { display: grid; gap: 2px; min-width: 0; }
+.hc-who small { color: var(--muted); font-size: 12px; }
+.hc-who b { font-size: 20px; }
+.hc-who span { color: var(--muted); font-size: 13px; }
+.hc-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.hc-acts .btn { min-height: 44px; padding: 6px 12px; border-radius: 10px; font-size: 14px; }
+.hc-acts .linkish { background: transparent; border-color: transparent; text-decoration: underline; color: var(--muted); }
+#hPicker[hidden] { display: none; }

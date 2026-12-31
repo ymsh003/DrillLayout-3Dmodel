@@ -1,6 +1,6 @@
 /*
- * Home, the screen after sign-in: the customer (recent ones first, or search; pressing the chosen one again lets go of
- * it), then the work — each part saying what it does and what it holds now (NN/g "Recognition rather than
+ * Home, the screen after sign-in: the customer (once chosen, only that customer: 別のお客様にする opens the list again,
+ * 選択を外す lets go), then the work — each part saying what it does and what it holds now (NN/g "Recognition rather than
  * recall"). The main work is メジャーシート and アーセナル; 軌道予測 follows as a tool, smaller, under them. Everything appears once: who is signed in is in
  * the app bar, the customer and pattern chips of the app bar are hidden here because this page shows both.
  * The sample-data button shows only while there is no customer. Settings live in the app-bar menu (#menu).
@@ -48,27 +48,48 @@
     renderPick();
   }
 
-  // the customer: with no search, the eight touched last; with a search, every match (up to 30)
+  // the customer. Once one is chosen, the page is about that customer only: a card with the name and 別のお客様にする /
+  // 選択を外す; the list of the others opens only to switch. Pressing a name always chooses it (it never lets go).
+  let switching = false;
   function renderPick() {
     const PS = window.ProShop, ST = window.ProStore, st = PS ? PS.store : null; if (!st) return;
-    const q = $("hCustQ").value.trim(), cur = PS.current().customer;
+    const cur = PS.current().customer, picking = !cur || switching;
+    const q = $("hCustQ").value.trim();
     const named = st.db.customers.filter((x) => ST.displayName(x));
+    $("hCur").hidden = !cur;
+    if (cur) {
+      const all = st.arsenalOf(cur.id), ms = Array.isArray(cur.measures) ? cur.measures.length : 0;
+      $("hCur").innerHTML = `<div class="hc-who"><small>選択中のお客様</small><b>${esc(ST.displayName(cur) || "新しいお客様")} 様</b>`
+        + `<span>${[esc(cur.kana || ""), `メジャーシート ${ms} 枚`, `ボール ${all.length} 個`].filter(Boolean).join("・")}</span></div>`
+        + `<div class="hc-acts"><button type="button" class="btn" id="hcInfo">お客様情報</button>`
+        + `<button type="button" class="btn" id="hcSwitch" aria-expanded="${switching}" aria-controls="hPicker">${switching ? "切り替えをやめる" : "別のお客様にする"}</button>`
+        + `<button type="button" class="btn linkish" id="hcClear">選択を外す</button></div>`;
+    }
+    $("hPicker").hidden = !picking;
+    if (!picking) return;
     const list = q ? st.customers(q).filter((x) => ST.displayName(x)).slice(0, 30)
       : named.slice().sort((x, y) => String(y.updatedAt || "").localeCompare(String(x.updatedAt || ""))).slice(0, 8);
     $("hCustQ").hidden = named.length < 2 && !q;
     $("hCustList").innerHTML = list.map((x) => {
       const on = cur && cur.id === x.id;
-      return `<li><button type="button" class="h-cust${on ? " on" : ""}" data-cid="${esc(x.id)}" aria-pressed="${!!on}"><b>${esc(ST.displayName(x))} 様</b><small>${[esc(x.kana || ""), esc(String(x.updatedAt || "").slice(0, 10).replace(/-/g, "/"))].filter(Boolean).join("・")}</small></button></li>`;
+      return `<li><button type="button" class="h-cust${on ? " on" : ""}" data-cid="${esc(x.id)}" aria-current="${on ? "true" : "false"}"><b>${esc(ST.displayName(x))} 様</b><small>${[on ? "選択中" : "", esc(x.kana || ""), esc(String(x.updatedAt || "").slice(0, 10).replace(/-/g, "/"))].filter(Boolean).join("・")}</small></button></li>`;
     }).join("") + (q && !list.length ? `<li class="h-none">見つかりません</li>` : "")
       + (!q && !named.length ? `<li class="h-none">まだお客様がいません</li>` : "");
   }
   $("hCustQ").addEventListener("input", renderPick);
-  // choosing a customer keeps the focus on that button (the work cards are right below); the chosen one again lets go
+  // choosing a customer: the page turns to that customer; the focus goes to the first work card
   $("hCustList").addEventListener("click", (e) => {
     const t = e.target.closest("[data-cid]"); if (!t || !window.ProShop) return;
-    const PS = window.ProShop, cur = PS.current().customer, id = t.dataset.cid;
-    PS.selectCustomer(cur && cur.id === id ? null : id); render();
-    const again = $("hCustList").querySelector(`[data-cid="${CSS.escape(id)}"]`); if (again) again.focus();
+    const PS = window.ProShop, cur = PS.current().customer;
+    if (!cur || cur.id !== t.dataset.cid) PS.selectCustomer(t.dataset.cid);
+    switching = false; $("hCustQ").value = ""; render();
+    const f = document.querySelector('.h-tasks .h-top'); if (f) f.focus();
+  });
+  $("hCur").addEventListener("click", (e) => {
+    const PS = window.ProShop; if (!PS) return;
+    if (e.target.closest("#hcInfo")) { window.LabShell.go("drill"); window.UIShell.go("customer"); return; }
+    if (e.target.closest("#hcSwitch")) { switching = !switching; renderPick(); const q = $("hCustQ"); if (switching && !q.hidden) q.focus(); else $("hcSwitch").focus(); return; }
+    if (e.target.closest("#hcClear")) { switching = false; PS.selectCustomer(null); render(); const n = $("hCustList").querySelector("[data-cid]"); if (n) n.focus(); }
   });
   $("hNewCust").addEventListener("click", () => {
     const PS = window.ProShop; if (!PS) return;
