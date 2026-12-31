@@ -853,17 +853,6 @@ html.booting body > * { visibility: hidden; }
 #wsDrill .ar-photo label.btn:has(+ input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* saved layouts (layout tab) */
 #wsDrill .lyt { margin-top: 10px; }
-#wsDrill .lyt-head { font-size: 13px; font-weight: 700; margin-bottom: 6px; } #wsDrill .lyt-head small { color: var(--muted); font-weight: 400; }
-#wsDrill .lyt-list { display: grid; gap: 6px; }
-#wsDrill .lyt-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; cursor: pointer; min-height: 44px; }
-#wsDrill .lyt-row.cur { border-color: var(--accent); background: var(--sel2); box-shadow: inset 3px 0 0 var(--accent); }
-#wsDrill .lyt-row .lyt-n { font-weight: 600; font-size: 13px; }
-#wsDrill .lyt-row .lyt-v { font-variant-numeric: tabular-nums; font-size: 14px; }
-#wsDrill .lyt-row small { grid-column: 1 / -1; color: var(--muted); font-size: 11px; }
-#wsDrill .lyt-row small:empty { display: none; }
-#wsDrill .lyt-tag { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid #e0a640; color: #e0a640; vertical-align: 1px; }
-#wsDrill .lyt-tag.drilled { background: var(--brand-d); border-color: var(--brand-d); color: #fff; }
-[data-theme="light"] #wsDrill .lyt-tag { border-color: #8a5a00; color: #8a5a00; } [data-theme="light"] #wsDrill .lyt-tag.drilled { color: #fff; }
 #wsDrill .lyt-state { margin: 8px 0 4px; font-size: 12px; color: var(--muted); }
 #wsDrill .lyt-state.dirty { color: #e0a640; font-weight: 600; }
 [data-theme="light"] #wsDrill .lyt-state.dirty { color: #8a5a00; }
@@ -882,3 +871,12 @@ html.booting body > * { visibility: hidden; }
 @keyframes arflash{0%{box-shadow:0 0 0 3px var(--brand)}100%{box-shadow:0 0 0 0 transparent}}
 @media (prefers-reduced-motion:reduce){.arcard.flash{animation:none;outline:2px solid var(--brand)}}
 .ar-top{margin:0 0 10px}
+/* no picture: an empty neutral circle, never an imitation of the ball */
+.ball-none circle{fill:var(--panel2);stroke:var(--line);stroke-width:.04;stroke-dasharray:.12 .09}
+.ball-none text{fill:var(--muted);font-size:.3px;font-weight:600}
+.fav-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 2px;font-size:.95rem}
+.fav-k{color:#e0a640}
+[data-theme="light"] .fav-k{color:#8a5a00}
+.fav-tag{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid #e0a640;color:#e0a640;font-size:.75rem;font-weight:600;white-space:nowrap}
+.lyt-cur b{font-variant-numeric:tabular-nums}
+[data-theme="light"] .fav-tag{border-color:#8a5a00;color:#8a5a00}

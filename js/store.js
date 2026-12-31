@@ -31,7 +31,7 @@
   "use strict";
 
   const KEY = "drilllayout.prostore.v1"; // storage key kept; the data inside is migrated
-  const VERSION = 3;
+  const VERSION = 4;
 
   const uid = (p) => p + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -41,7 +41,8 @@
   const CUSTOMER_DEFAULTS = {
     familyName: "", givenName: "", kanaFamily: "", kanaGiven: "", kana: "", code: "",
     handedness: "right", bowlingStyle: "oneHand", twoHandThumbUse: "yes",
-    phone: "", email: "", notes: ""
+    phone: "", email: "", notes: "",
+    favLayout: null   // the bowler's favourite (default) layout {drill, pinPap, val}: new balls start from it
   };
   const CUSTOMER_KEYS = Object.keys(CUSTOMER_DEFAULTS);
   /** Customer fields the layout model uses. */
@@ -65,39 +66,31 @@
   const ITEM_STATUS = { owned: "所持", planned: "これから開ける", retired: "引退" };
   const ITEM_LAYOUT_KEYS = ["weightLb", "pinToCg", "cgAngle", "pinToMb", "topWeight", "drill", "pinPap", "val"];
   /**
-   * A ball keeps any number of saved layouts (Dual Angle: drill angle, PIN–PAP, VAL);
-   * one is adopted (`layoutId`): the drilled one for an owned ball, the one to drill
-   * for a planned ball. The adopted values are also kept on the item itself
-   * (drill / pinPap / val), so printing, trajectory and older readers see them.
-   * The marks (weight, PIN–CG, CG angle, PIN–MB, top weight) belong to the ball.
+   * One ball, one drill layout (Dual Angle: drill angle, PIN–PAP, VAL) kept on the item:
+   * the holes for an owned ball, the layout to drill for a planned one (layoutNote: a note
+   * on it). The marks (weight, PIN–CG, CG angle, PIN–MB, top weight) belong to the ball.
+   * A customer can keep a favourite layout (customer.favLayout); a new ball starts from it.
    */
   const LAYOUT_KEYS = ["drill", "pinPap", "val"];
   const MARK_KEYS = ["weightLb", "pinToCg", "cgAngle", "pinToMb", "topWeight"];
   const ITEM_DEFAULTS = {
     ballKey: null, ballId: null, ball: null, status: "planned", measureId: null,
     weightLb: 15, serial: "", pinToCg: 3, cgAngle: 30, pinToMb: 6.75, topWeight: 2.5,
-    drill: 50, pinPap: 4.5, val: 45, layoutKnown: true,
+    drill: 50, pinPap: 4.5, val: 45, layoutKnown: true, layoutNote: "",
     surface: "", drilledAt: "", acquiredAt: "", notes: "", photo: ""
   };
-  const layoutName = (status, n) => `案 ${n}`;
-  /** v3: the single layout of an older item becomes its first saved (and adopted) layout. */
+  /** v4: the v3 list of saved layouts collapses to the adopted one (its values were already on the item). */
   function migrateLayouts(x) {
-    if (!Array.isArray(x.layouts)) {
-      x.layouts = x.layoutKnown === false ? [] : [{ id: uid("L"), name: layoutName(x.status, 1), drill: x.drill, pinPap: x.pinPap, val: x.val, measureId: x.measureId || null, note: "", createdAt: x.createdAt || nowIso(), updatedAt: x.updatedAt || nowIso() }];
-      x.layoutId = x.layouts[0] ? x.layouts[0].id : null;
+    if (Array.isArray(x.layouts)) {
+      const ad = x.layouts.find(l => l && l.id === x.layoutId) || x.layouts[0];
+      if (ad) { for (const k of LAYOUT_KEYS) if (Number.isFinite(+ad[k])) x[k] = +ad[k]; if (ad.note && !x.layoutNote) x.layoutNote = ad.note; }
     }
-    x.layouts = x.layouts.filter(l => l && l.id).map(l => ({ name: "", note: "", measureId: null, ...l }));
-    if (!x.layouts.some(l => l.id === x.layoutId)) x.layoutId = x.layouts[0] ? x.layouts[0].id : null;
-    const ad = x.layouts.find(l => l.id === x.layoutId);
-    if (ad) for (const k of LAYOUT_KEYS) x[k] = ad[k];
+    delete x.layouts; delete x.layoutId;
     return x;
   }
+  const validLayout = v => (v && LAYOUT_KEYS.every(k => Number.isFinite(+v[k])) ? Object.fromEntries(LAYOUT_KEYS.map(k => [k, +v[k]])) : null);
 
   const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
-  const nextNo = a => 1 + Math.max(0, ...a.layouts.map(l => +(/^案\s*(\d+)$/.exec(l.name || "") || [0, 0])[1]), a.layouts.length);
-  function newLayout(src, { name, note = "", measureId } = {}) {
-    return { id: uid("L"), name: name || "案 1", ...pick(src, LAYOUT_KEYS), measureId: measureId !== undefined ? measureId : src.measureId || null, note, createdAt: nowIso(), updatedAt: nowIso() };
-  }
   function emptyDb() {
     return { version: VERSION, customers: [], balls: [], arsenal: [] };
   }
@@ -181,7 +174,7 @@
       // furigana in two parts (せい・めい); older records had one field, split at the first space
       if (cc.kana && cc.kanaFamily == null && cc.kanaGiven == null) { const [f, ...g] = String(cc.kana).trim().split(/[\s　]+/); cc.kanaFamily = f || ""; cc.kanaGiven = g.join(" "); }
       return {
-        ...CUSTOMER_DEFAULTS, ...cc, history: cc.history || [],
+        ...CUSTOMER_DEFAULTS, ...cc, favLayout: validLayout(cc.favLayout), history: cc.history || [],
         measures: (cc.measures && cc.measures.length ? cc.measures : [{}]).map(m => ({ id: m.id || uid("m"), date: m.date || today(), ...MEASURE_DEFAULTS, ...ddV2(m) }))
       };
     });
@@ -337,51 +330,32 @@
         const a = {
           id: uid("a"), customerId, createdAt: nowIso(), updatedAt: nowIso(), ...ITEM_DEFAULTS,
           measureId: (api.currentMeasure(c) || {}).id || null,
+          ...(validLayout(c.favLayout) || {}),   // a new ball starts from the favourite layout
           ...fields,
           ballKey: ballRef && ballRef.ballKey ? ballRef.ballKey : null,
           ballId: ballRef && ballRef.ballId ? ballRef.ballId : null,
           ball: b ? snapshot(b) : null
         };
-        if (!fields.layouts) { a.layouts = []; a.layoutId = null; if (a.layoutKnown !== false) { const l = newLayout(a, { name: layoutName(a.status, 1) }); a.layouts.push(l); a.layoutId = l.id; } }
         db.arsenal.push(migrateLayouts(a)); commit(); return a;
       },
       updateItem(id, patch) {
         const a = find("arsenal", id); if (!a) return null;
         Object.assign(a, patch, { updatedAt: nowIso() });
-        // editing the item's layout values edits its adopted layout
-        const ad = a.layouts && a.layouts.find(l => l.id === a.layoutId);
-        if (ad && !patch.layouts && LAYOUT_KEYS.some(k => k in patch)) { for (const k of LAYOUT_KEYS) ad[k] = a[k]; ad.updatedAt = a.updatedAt; }
+        if (LAYOUT_KEYS.some(k => k in patch) && !("layoutKnown" in patch)) a.layoutKnown = true;
         commit(); return a;
       },
 
-      // ---- saved layouts of one ball
-      layouts: id => { const a = find("arsenal", id); return a ? a.layouts : []; },
-      /** Save a layout to a ball; `adopt` makes it the one drilled / to drill. */
-      addLayout(id, fields = {}, { adopt = false } = {}) {
-        const a = find("arsenal", id); if (!a) return null;
-        const l = newLayout({ ...a, ...pick(fields, LAYOUT_KEYS) }, { name: fields.name || `案 ${nextNo(a)}`, note: fields.note || "", measureId: fields.measureId ?? a.measureId });
-        const layouts = [...a.layouts, l];
-        api.updateItem(id, adopt || !a.layoutId ? { layouts, layoutId: l.id, layoutKnown: true, ...pick(l, LAYOUT_KEYS) } : { layouts });
-        return l;
+      // ---- the ball's layout and the customer's favourite
+      /** Save the layout of a ball (its one layout). */
+      saveLayout(id, vals, note) {
+        const v = validLayout(vals); if (!v) return null;
+        return api.updateItem(id, { ...v, layoutKnown: true, ...(note !== undefined ? { layoutNote: note } : {}) });
       },
-      updateLayout(id, lid, patch) {
-        const a = find("arsenal", id); if (!a) return null;
-        const layouts = a.layouts.map(l => (l.id === lid ? { ...l, ...pick(patch, [...LAYOUT_KEYS, "name", "note", "measureId"]), updatedAt: nowIso() } : l));
-        const l = layouts.find(x => x.id === lid); if (!l) return null;
-        api.updateItem(id, lid === a.layoutId ? { layouts, ...pick(l, LAYOUT_KEYS) } : { layouts });
-        return l;
-      },
-      removeLayout(id, lid) {
-        const a = find("arsenal", id); if (!a) return false;
-        const layouts = a.layouts.filter(l => l.id !== lid);
-        if (layouts.length === a.layouts.length) return false;
-        const patch = { layouts };
-        if (a.layoutId === lid) { patch.layoutId = layouts[0] ? layouts[0].id : null; if (layouts[0]) Object.assign(patch, pick(layouts[0], LAYOUT_KEYS)); else patch.layoutKnown = false; }
-        api.updateItem(id, patch); return true;
-      },
-      adoptLayout(id, lid) {
-        const a = find("arsenal", id); const l = a && a.layouts.find(x => x.id === lid); if (!l) return null;
-        api.updateItem(id, { layoutId: lid, layoutKnown: true, ...pick(l, LAYOUT_KEYS) }); return l;
+      favLayout: customerId => { const c = find("customers", customerId); return c ? validLayout(c.favLayout) : null; },
+      /** Set (or with null clear) the customer's favourite layout. */
+      setFavLayout(customerId, vals) {
+        const c = find("customers", customerId); if (!c) return null;
+        c.favLayout = vals ? validLayout(vals) : null; c.updatedAt = nowIso(); commit(); return c.favLayout;
       },
       removeItem(id) { db.arsenal = db.arsenal.filter(a => a.id !== id); commit(); },
       /** Planned → owned (drilled today unless a date is given). */
@@ -460,7 +434,7 @@
 
   return {
     KEY, VERSION, CUSTOMER_DEFAULTS, CUSTOMER_KEYS, CUSTOMER_MODEL_KEYS,
-    MEASURE_DEFAULTS, SHEET_MODEL_KEYS, BALL_DEFAULTS, ITEM_DEFAULTS, ITEM_STATUS, ITEM_LAYOUT_KEYS, LAYOUT_KEYS, MARK_KEYS,
+    MEASURE_DEFAULTS, SHEET_MODEL_KEYS, BALL_DEFAULTS, ITEM_DEFAULTS, ITEM_STATUS, ITEM_LAYOUT_KEYS, LAYOUT_KEYS, MARK_KEYS, validLayout,
     createStore, memoryBackend, migrate, toDesignerState, itemFieldsFromDesigner, sheetFieldsFromDesigner,
     ballSpec, displayName, today
   };

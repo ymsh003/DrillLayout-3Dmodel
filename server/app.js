@@ -83,7 +83,7 @@ function createApp({ store, root, config = {} }) {
   }
   function csp(hashes) {
     return ["default-src 'self'", `script-src 'self' ${hashes.join(" ")} 'wasm-unsafe-eval'`, "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://assets.1.commercebuild.com https://brunswickbowling.nyc3.cdn.digitaloceanspaces.com https://cdn.shopify.com https://hammerbowling.com https://ebonite.com https://trackbowling.com https://columbia300.com", "font-src 'self'", "connect-src 'self'", "worker-src 'self' blob:", "object-src 'none'",
+      "img-src 'self' data: blob: https://assets.1.commercebuild.com https://brunswickbowling.nyc3.cdn.digitaloceanspaces.com https://dv8bowling.nyc3.cdn.digitaloceanspaces.com https://radicalbowling.nyc3.cdn.digitaloceanspaces.com https://cdn.shopify.com https://hammerbowling.com https://ebonite.com https://trackbowling.com https://columbia300.com", "font-src 'self'", "connect-src 'self'", "worker-src 'self' blob:", "object-src 'none'",
       "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join("; ");
   }
   function baseHeaders(res) {
@@ -439,7 +439,7 @@ function createApp({ store, root, config = {} }) {
     need(s, "data.export");
     const { data } = allData(s.shopId);
     audit(s.shopId, s.user.name, "全データを書き出し", "", ip);
-    return { app: "DrillLayout3D", exportedAt: iso(), version: 3, ...data };
+    return { app: "DrillLayout3D", exportedAt: iso(), version: 4, ...data };
   });
   route("POST", /^\/api\/admin\/import$/, async ({ req, s, ip }) => {
     need(s, "data.import");

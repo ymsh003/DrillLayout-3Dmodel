@@ -94,7 +94,7 @@
         <title>${esc(tip)}</title>${lead}
         <circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(R + 6)}" class="ac-hit"/>
         <circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(R + 2.5)}" class="ac-ring"/>
-        <g${p.status === "candidate" ? ' opacity=".6"' : ""}>${BallArt.body(p.ball, id, p.x, p.y, R, { drilled: p.drilled, photo: p.photo })}</g>
+        <g${p.status === "candidate" ? ' opacity=".6"' : ""}>${BallArt.body(p.ball, id, p.x, p.y, R, { photo: p.photo })}</g>
         <text x="${f(p.x)}" y="${f(ly)}" class="ac-name" text-anchor="middle">${esc(p.short || p.label)}</text>
       </g>`;
     }).join("");
