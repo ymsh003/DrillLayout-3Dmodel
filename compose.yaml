@@ -35,6 +35,7 @@ services:
       TRUST_PROXY: "1"
       SIGNUP: ${STAGING_SIGNUP:-code}
       SIGNUP_CODE: ${STAGING_SIGNUP_CODE:-}
+      MAIL: ${STAGING_MAIL:-log}   # テスト環境はメールを送らず /dev/mail に記録（実在のアドレスに送らない）
       DEMO_SEED: "1"
       DEMO_RESET_HOUR: ${DEMO_RESET_HOUR:-4}
       BACKUP_KEEP: "3"

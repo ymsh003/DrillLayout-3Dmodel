@@ -8,7 +8,7 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const WS = { login: "wsLogin", home: "wsHome", drill: "wsDrill", stock: "wsStock", me: "wsMe", lane: "wsLane", ball: "wsBall", admin: "wsAdmin" };
+  const WS = { login: "wsLogin", c: "wsCust", home: "wsHome", drill: "wsDrill", stock: "wsStock", me: "wsMe", lane: "wsLane", ball: "wsBall", admin: "wsAdmin" };
   const G = window.LabGate;
   const bar = $("appbar");
   const setBarH = () => document.documentElement.style.setProperty("--abh", `${bar.offsetHeight}px`);
@@ -16,16 +16,20 @@
 
   function go(ws, { push = true } = {}) {
     if (!WS[ws]) ws = "home";
-    // nothing opens before sign-in except the admin page, which is its own sign-in path and asks for a master's
+    // a customer signed in (js/customer-app.js) sees only their own page; the customer sign-in (#c) is open to anyone.
+    // Nothing else opens before sign-in except the admin page, which is its own sign-in path and asks for a master's
     // password before it shows anything (js/gate.js); leaving it ends admin mode
-    if (G && !G.user()) { if (ws !== "admin") ws = "login"; }
+    const CA = window.LabCustomer;
+    if (CA && CA.active()) ws = "me";
+    else if (ws === "c") { /* public */ }
+    else if (G && !G.user()) { if (ws !== "admin") ws = "login"; }
     else if (ws === "login") ws = "home";
     if (G && document.body.dataset.ws === "admin" && ws !== "admin") G.leaveAdmin();
     for (const [k, id] of Object.entries(WS)) $(id).hidden = k !== ws;
     document.body.dataset.ws = ws;
     markNav();
     if (push && location.hash !== `#${ws}`) history.replaceState(null, "", `#${ws}`);
-    if (ws !== "login" && ws !== "admin" && ws !== "me") { try { localStorage.setItem("lab.ws", ws); } catch (e) { /* ignore */ } }
+    if (ws !== "login" && ws !== "admin" && ws !== "me" && ws !== "c") { try { localStorage.setItem("lab.ws", ws); } catch (e) { /* ignore */ } }
     window.scrollTo({ top: 0, behavior: "auto" });
     requestAnimationFrame(() => {
       if (ws === "drill" && window.DesignerAPI) window.DesignerAPI.redraw();
@@ -34,6 +38,7 @@
       if (ws === "home" && window.LabHome) window.LabHome.render();
       if (ws === "stock" && window.StockUI) window.StockUI.render();
       if (ws === "me" && window.CustomerView) window.CustomerView.render();
+      if (ws === "c" && CA) CA.render();
       if (ws === "admin" && G) G.renderAdmin();
       if (ws === "login" && G) { G.renderLogin(); const f = document.querySelector("#wsLogin input:not([type=radio]):not([hidden]), #wsLogin input[type=radio]:checked"); if (f && f.offsetParent) f.focus(); }
       window.dispatchEvent(new Event("resize"));   // anything measured while its workspace was hidden measures again
@@ -60,7 +65,9 @@
     const k = a.getAttribute("href").slice(1); if (!WS[k]) return;
     e.preventDefault(); go(k);
   });
-  window.addEventListener("hashchange", () => go(location.hash.slice(1), { push: false }));
+  // links mailed to customers (#verify=…, #reset=…) and invite links (#join=…): js/customer-app.js
+  const special = (h) => !!(window.LabCustomer && window.LabCustomer.handle(h));
+  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (!special(h)) go(h, { push: false }); });
 
   function renderCtx() {
     const ps = window.ProShop, c = ps && ps.current().customer;
@@ -160,7 +167,8 @@
   // a link to a workspace opens it; otherwise the app opens where it was left (Apple HIG "Launching": restore the previous
   // state), and the very first time on the home page, which says what the app is for
   let first = location.hash.slice(1);
-  if (!WS[first] || first === "login") { try { first = localStorage.getItem("lab.ws") || "home"; } catch (e) { first = "home"; } }
+  if (special(first)) first = "c";
+  else if (!WS[first] || first === "login") { try { first = localStorage.getItem("lab.ws") || "home"; } catch (e) { first = "home"; } }
   go(first);
   window.LabShell = { go, goTab, sub, isPhone: () => MQ.matches };
 })();

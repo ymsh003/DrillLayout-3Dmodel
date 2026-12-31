@@ -20,6 +20,8 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const A = require("../js/auth.js");
+const { installCustomerApi } = require("./customer-api.js");
+const { createMailer } = require("./mail.js");
 
 const KINDS = new Set(["customers", "balls", "arsenal", "patterns", "stock"]);
 /** Staff permissions are kept as a comma-separated list. */
@@ -66,7 +68,7 @@ function createApp({ store, root, config = {} }) {
   function fillLegal(html, s) {
     const op = cfg.operator || {};
     const vals = { SERVICE_NAME: esc(op.SERVICE_NAME || "ボウリング ラボ"), TERMS_VERSION: esc(TERMS.version), TERMS_ESTABLISHED: jpDate(TERMS.established),
-      TERMS_EFFECTIVE: jpDate(TERMS.effective), BACKUP_DAYS: esc(cfg.backupDays), SHOP_NAME: s ? esc(s.shop.name) : "〔店舗名〕" };
+      TERMS_EFFECTIVE: jpDate(TERMS.effective), CT_VERSION: esc((TERMS.customer || {}).version || ""), CT_ESTABLISHED: jpDate((TERMS.customer || {}).established), CT_EFFECTIVE: jpDate((TERMS.customer || {}).effective), BACKUP_DAYS: esc(cfg.backupDays), SHOP_NAME: s ? esc(s.shop.name) : "〔店舗名〕" };
     for (const [k, label] of Object.entries(OPERATOR_FIELDS)) vals[k] = op[k] ? esc(op[k]) : `<span class="unset">〔未設定：${label}〕</span>`;
     let out = html.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in vals ? vals[k] : m));
     if (ENV_LABEL) out = out.replace("<main>", `<main>\n<p class="unset noprint">${ENV_LABEL}：この文書は確認用です</p>`);
@@ -280,7 +282,7 @@ function createApp({ store, root, config = {} }) {
   const route = (method, re, fn, { auth = true, csrf = method !== "GET" } = {}) => routes.push({ method, re, fn, auth, csrf });
 
   route("GET", /^\/api\/health$/, () => ({ ok: true }), { auth: false });
-  route("GET", /^\/api\/config$/, () => ({ signup: cfg.signup, elevMs: ELEV_MS, env: ENV_LABEL, terms: { version: TERMS.version, effective: TERMS.effective } }), { auth: false });
+  route("GET", /^\/api\/config$/, () => ({ signup: cfg.signup, elevMs: ELEV_MS, env: ENV_LABEL, terms: { version: TERMS.version, effective: TERMS.effective }, customerTerms: TERMS.customer || null, devMail: !!ENV_LABEL && mailer.mode === "log" }), { auth: false });
   /** A master agrees to the current terms (after a new version, or for a shop the operator created). Recorded. */
   route("POST", /^\/api\/terms\/agree$/, async ({ req, s, ip }) => {
     if (s.user.role !== "master") throw new HttpError(403, "利用規約への同意は管理者が行います");
@@ -498,6 +500,16 @@ function createApp({ store, root, config = {} }) {
   });
   route("POST", /^\/api\/records$/, async ({ req, s, ip }) => { const b = await readJson(req); return applyChanges(s, b.changes, ip); });
 
+  // ---- the customer app (server/customer-api.js)
+  const mailer = cfg.mailer || createMailer({ mode: "log", log: { log() {}, error() {} } });
+  const sweepCustomers = installCustomerApi({ route, st, tx, readJson, HttpError, bad, audit, hashPw, pwOk, limitIp, clock, iso, sha, newId, cfg, mailer, originOf: expectedOrigin, TERMS });
+  /** Test environments with MAIL=log: the mails the server would have sent, to follow the links by hand. */
+  function devMail(res) {
+    const rows = mailer.recent().map((m) => `<article><p class="h"><b>${esc(m.subject)}</b><br>宛先 ${esc(m.to)}・${esc(m.at)}</p><pre>${esc(m.text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>')}</pre></article>`).join("") || "<p>まだメールはありません。</p>";
+    res.writeHead(200, { "Content-Type": MIME[".html"], "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'", "X-Robots-Tag": "noindex" });
+    res.end(`<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>送信メールの記録（${ENV_LABEL}）</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:760px;margin:20px auto;padding:0 14px;color:#111}article{border:1px solid #ccc;border-radius:10px;padding:10px 14px;margin:12px 0}pre{white-space:pre-wrap;font:inherit}.note{background:#fff4d6;padding:8px 12px;border-radius:8px}</style></head><body><h1>送信メールの記録</h1><p class="note">${ENV_LABEL}のため、メールは送らずにここへ記録しています（新しい順・最大 100 件）。本番では送信されます。</p>${rows}</body></html>`);
+  }
+
   // ------------------------------------------------------------------ dispatch
   async function handle(req, res) {
     baseHeaders(res);
@@ -506,6 +518,7 @@ function createApp({ store, root, config = {} }) {
     try {
       if (!url.pathname.startsWith("/api/")) {
         if (req.method !== "GET" && req.method !== "HEAD") throw new HttpError(405, "使えない方法です");
+        if (url.pathname === "/dev/mail" && ENV_LABEL && mailer.mode === "log") return devMail(res);
         return serveStatic(req, res, url);
       }
       const r = routes.find((x) => x.method === req.method && x.re.test(url.pathname));
@@ -525,8 +538,8 @@ function createApp({ store, root, config = {} }) {
   }
 
   /** Ends old sessions (run hourly). */
-  function sweep() { st("DELETE FROM sessions WHERE created < ? OR last_seen < ?").run(clock() - ABS_MS, clock() - 240 * 60000); for (const [k, v] of tries) if (clock() > v.reset) tries.delete(k); }
-  return { handle, sweep, applyChanges, allData, HttpError, TERMS };
+  function sweep() { sweepCustomers(); st("DELETE FROM sessions WHERE created < ? OR last_seen < ?").run(clock() - ABS_MS, clock() - 240 * 60000); for (const [k, v] of tries) if (clock() > v.reset) tries.delete(k); }
+  return { handle, sweep, applyChanges, allData, HttpError, TERMS, mailer };
 }
 
 module.exports = { createApp, KINDS, SHOP_RE, OPERATOR_FIELDS };

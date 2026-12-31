@@ -55,6 +55,7 @@
         + `<span>${[esc(cur.kana || ""), `シート ${ms} 枚`, `ボール ${all.length} 個`].filter(Boolean).join("・")}</span></div>`
         + `<div class="hc-acts"><button type="button" class="btn" id="hcInfo">お客様情報</button>`
         + `<button type="button" class="btn hc-view" id="hcView">お客様の画面を見る</button>`
+        + (window.LabCustomer ? `<button type="button" class="btn" id="hcApp" aria-haspopup="dialog">お客様アプリ</button>` : "")
         + `<button type="button" class="btn" id="hcSwitch" aria-expanded="${switching}" aria-controls="hPicker">${switching ? "切り替えをやめる" : "別のお客様にする"}</button>`
         + `<button type="button" class="btn linkish" id="hcClear">選択を外す</button></div>`;
     } else {
@@ -85,6 +86,7 @@
     const PS = window.ProShop; if (!PS) return;
     if (e.target.closest("#hcInfo")) { window.LabShell.go("drill"); window.UIShell.go("customer"); return; }
     if (e.target.closest("#hcView")) { window.LabShell.go("me"); return; }
+    if (e.target.closest("#hcApp")) { const c = window.ProShop.current().customer; if (c) window.LabCustomer.openApp(c); return; }
     if (e.target.closest("#hcSwitch")) { switching = !switching; renderPick(); const q = $("hCustQ"); if (switching && !q.hidden) q.focus(); else $("hcSwitch").focus(); return; }
     if (e.target.closest("#hcClear")) { switching = false; PS.selectCustomer(null); render(); const n = $("hCustList").querySelector("[data-cid]"); if (n) n.focus(); }
   });

@@ -17,6 +17,10 @@
  *   DEMO_RESET_HOUR reset the demo shop to its first state every day at this hour (not with production)
  *   OPERATOR_NAME, OPERATOR_ADDRESS, OPERATOR_REPRESENTATIVE, OPERATOR_EMAIL, DATA_LOCATION, INFRA_PROVIDER, COURT, FEES,
  *   SERVICE_NAME    filled into the terms and the privacy policy (legal/); an unset one is shown as unset
+ *   MAIL            smtp | log (default): how the customer app's mails (address confirmation, password reset) go out.
+ *                   log sends nothing: mails go to DATA_DIR/outbox.jsonl and, in a test environment, to /dev/mail
+ *   SMTP_URL        with MAIL=smtp: smtps://user:pass@host:465 or smtp://user:pass@host:587 (STARTTLS required)
+ *   MAIL_FROM       the sender, e.g. "ボウリング ラボ <no-reply@lab.example.com>"
  */
 "use strict";
 const http = require("node:http");
@@ -25,6 +29,7 @@ const fs = require("node:fs");
 const { open } = require("./db.js");
 const { createApp, OPERATOR_FIELDS } = require("./app.js");
 const { seedDemo } = require("./demo.js");
+const { createMailer } = require("./mail.js");
 
 const env = process.env;
 const DATA_DIR = path.resolve(env.DATA_DIR || path.join(__dirname, "..", "data"));
@@ -39,6 +44,7 @@ const config = {
   operator: Object.fromEntries([...Object.keys(OPERATOR_FIELDS), "SERVICE_NAME"].filter((k) => env[k]).map((k) => [k, env[k]]))
 };
 const TEST_ENV = config.env !== "production";
+config.mailer = createMailer({ mode: env.MAIL === "smtp" ? "smtp" : "log", smtpUrl: env.SMTP_URL || "", from: env.MAIL_FROM || "", outbox: path.join(DATA_DIR, "outbox.jsonl") });
 const store = open(path.join(DATA_DIR, "lab.sqlite"));
 const app = createApp({ store, root: path.resolve(__dirname, ".."), config });
 
@@ -49,6 +55,7 @@ server.listen(+env.PORT || 8080, env.HOST || "0.0.0.0", () => {
   const a = server.address();
   console.log(`ボウリング ラボ: http://${a.address}:${a.port}  env=${config.env}  data=${DATA_DIR}  signup=${config.signup}  secureCookie=${config.secureCookie}`);
   const unset = Object.keys(OPERATOR_FIELDS).filter((k) => !config.operator[k]);
+  if (config.mailer.mode !== "smtp" && !TEST_ENV) console.warn("警告: MAIL=smtp が設定されていないため、お客様への確認メール・再設定メールは送られません（data/outbox.jsonl に記録）");
   if (unset.length && !TEST_ENV) console.warn(`警告: 利用規約・プライバシーポリシーの項目が未設定です（${unset.join(", ")}）。公開前に .env で設定してください`);
 });
 if (TEST_ENV && env.DEMO_SEED === "1") seedDemo(store, { termsVersion: app.TERMS.version }).then((r) => r.created && console.log("デモ店を用意しました（店舗 ID demo）")).catch((e) => console.error("demo seed failed", e));

@@ -26,7 +26,7 @@
     let j = null; try { j = await r.json(); } catch (e) { /* not JSON */ }
     if (!r.ok) {
       const err = new Error((j && j.error) || `サーバーで問題が起きました（${r.status}）`); err.status = r.status;
-      if (r.status === 401 && !/^\/api\/(login|signup|me|elevate|password)$/.test(url)) onUnauthorized(err);
+      if (r.status === 401 && !/^\/api\/(login|signup|me|elevate|password)$/.test(url) && !url.startsWith("/api/c/")) onUnauthorized(err);
       throw err;
     }
     return j;
@@ -87,9 +87,40 @@
       record() { /* the server keeps its own record of what is done */ },
       async log() { return (await api("GET", "/api/admin/log")).log; },
       async exportData() { return api("GET", "/api/admin/export"); },
-      async importData(data, replace) { return (await api("POST", "/api/admin/import", { data, mode: replace ? "replace" : "merge" })).imported; }
+      async importData(data, replace) { return (await api("POST", "/api/admin/import", { data, mode: replace ? "replace" : "merge" })).imported; },
+      customers: createCustomers(() => cfg)
     };
     return self;
+  }
+
+  /** The customer app on the server (server/customer-api.js): the same interface as js/auth.js localCustomers. */
+  function createCustomers(cfg) {
+    const app = (id) => `/api/customers/${encodeURIComponent(id)}/app`;
+    const HINT = "lab.cust";   // this browser had a customer signed in: ask the server at start (the cookie itself is HttpOnly)
+    const hint = (on) => { try { if (on) localStorage.setItem(HINT, "1"); else localStorage.removeItem(HINT); } catch (e) { /* ignore */ } };
+    return {
+      kind: "service",
+      invite: (id) => api("POST", app(id)),
+      appState: (id) => api("GET", app(id)),
+      unlink: (id) => api("DELETE", app(id)),
+      termsVersion: () => { const c = cfg(); return (c && c.customerTerms && c.customerTerms.version) || ""; },
+      devMail: () => !!(cfg() && cfg().devMail),
+      register(f) { return api("POST", "/api/c/register", { code: f.code, email: f.email, password: f.password, agree: !!f.agree, termsVersion: this.termsVersion() }); },
+      verify: (token) => api("POST", "/api/c/verify", { token }),
+      resend: (email) => api("POST", "/api/c/resend", { email }),
+      async login(email, password) { const r = await api("POST", "/api/c/login", { email, password }); hint(true); return r; },
+      resetRequest: (email) => api("POST", "/api/c/reset-request", { email }),
+      reset: (token, password) => api("POST", "/api/c/reset", { token, password }),
+      async logout() { hint(false); await api("POST", "/api/c/logout").catch(() => {}); },
+      async me() {
+        let had = false; try { had = !!localStorage.getItem(HINT); } catch (e) { /* ignore */ }
+        if (!had) return null;
+        try { return await api("GET", "/api/c/me"); } catch (e) { if (e.status === 401) { hint(false); return null; } throw e; }
+      },
+      data: (code) => api("GET", `/api/c/data?shop=${encodeURIComponent(code || "")}`),
+      link: (code) => api("POST", "/api/c/link", { code }),
+      outbox: null
+    };
   }
 
   // ------------------------------------------------------------------ data sync

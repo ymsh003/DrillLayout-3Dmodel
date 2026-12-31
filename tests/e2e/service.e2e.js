@@ -13,15 +13,17 @@ const { chromium } = require("playwright");
 const { open } = require("../../server/db.js");
 const { createApp } = require("../../server/app.js");
 const { seedDemo } = require("../../server/demo.js");
+const { createMailer } = require("../../server/mail.js");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 let server, store, base, browser, tmp;
+const mailer = createMailer({ mode: "log", log: { log() {}, error() {} } });
 const problems = [];   // page errors and CSP refusals, from every page
 
 test.before(async () => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), "lab-e2e-"));
   store = open(path.join(tmp, "lab.sqlite"));
-  const app = createApp({ store, root: ROOT, config: { signup: "open", secureCookie: false, env: "development", operator: { OPERATOR_NAME: "テスト運営者" } } });
+  const app = createApp({ store, root: ROOT, config: { signup: "open", secureCookie: false, env: "development", mailer, operator: { OPERATOR_NAME: "テスト運営者" } } });
   await seedDemo(store, { termsVersion: app.TERMS.version });
   server = http.createServer(app.handle);
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
@@ -109,6 +111,38 @@ test("a master is asked to agree when the shop has no record (or an older versio
   // staff cannot delete a customer, on the screen or by calling the API
   assert.match(await g.evaluate((cid) => { try { window.ProShop.store.removeCustomer(cid); return "deleted"; } catch (e) { return e.message; } }, id), /管理者だけ/);
   await g.context().close(); await m.context().close();
+});
+
+test("customer app: staff invite → the customer registers from the link, confirms the mailed address, signs in and sees only their own page", async () => {
+  const s = await page();
+  await signIn(s, "demo", "店長", "demo-master");
+  await s.waitForSelector("#wsHome:not([hidden])");
+  if (!(await s.evaluate(() => !!window.ProShop.current().customer))) { await s.click("#hCustList button"); await s.evaluate(() => window.LabShell.go("home")); }
+  await s.evaluate(() => { const c = window.ProShop.current().customer; window.ProShop.store.updateCustomer(c.id, { notes: "スタッフだけのメモ" }); });
+  await s.click("#hcApp"); await s.click("[data-app=invite]");
+  const link = await s.inputValue("#appLink");
+  assert.match(link, /#join=[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  const c = await page({ width: 390, height: 844 });
+  await c.goto(link);
+  await c.waitForSelector("#caRegF");
+  assert.strictEqual(await c.evaluate(() => location.hash), "#c", "the code does not stay in the address bar");
+  await c.fill("#caEmail", "hanako@example.com"); await c.fill("#caPw", "password1"); await c.fill("#caPw2", "password1");
+  await c.check("#caAgree"); await c.click("#caRegF .ca-go");
+  await c.waitForSelector("text=に確認のメールを送りました");
+  const verify = mailer.recent()[0].text.match(/https?:\/\/\S+#verify=[\w-]+/)[0];
+  await c.goto(verify);
+  await c.waitForSelector("text=メールアドレスを確認しました");
+  await c.fill("#caPw", "password1"); await c.click("#caLoginF .ca-go");
+  await c.waitForSelector("#meCBar:not([hidden])");
+  assert.strictEqual(await c.evaluate(() => document.body.dataset.ws), "me");
+  assert.strictEqual(await c.isVisible("#appbar"), false);
+  assert.strictEqual((await c.content()).includes("スタッフだけのメモ"), false);
+  await c.evaluate(() => window.LabShell.go("stock"));
+  assert.strictEqual(await c.evaluate(() => document.body.dataset.ws), "me", "a customer reaches nothing else");
+  assert.strictEqual(await c.evaluate(async () => (await fetch("/api/data")).status), 401);
+  await c.click("#meCOut");
+  await c.waitForSelector("#caLoginF");
+  await s.context().close(); await c.context().close();
 });
 
 test("no page errors or content-security-policy refusals on any page", () => {

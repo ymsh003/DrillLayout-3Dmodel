@@ -54,13 +54,42 @@
   };
   const permsOf = (list) => (Array.isArray(list) ? [...new Set(list.filter((p) => GRANTABLE[p]))] : []);
   const can = (user, perm) => {
-    if (!user) return false;
+    if (!user || user.role === "customer") return false;
     if (user.role === "master") return true;
     if (GRANTABLE[perm]) return permsOf(user.perms).includes(perm);
     return !MASTER_ONLY[perm];
   };
   /** Why an account may not do this (for messages). */
   const denyText = (perm) => (GRANTABLE[perm] ? `この操作には「${GRANTABLE[perm]}」の権限が要ります（管理者ページで付けられます）` : "この操作は管理者だけができます");
+
+  /**
+   * The customer app: a customer's own account (e-mail address and password), linked to their record in a shop.
+   * Customers see only their own details and arsenal, never confirm a layout, and change nothing in the shop's data.
+   */
+  const CUSTOMER = {
+    MIN_LEN: 8,
+    INVITE_MS: 7 * 24 * 3600 * 1000,   // an invite code works for 7 days, once
+    VERIFY_MS: 48 * 3600 * 1000,       // the link that confirms the address
+    RESET_MS: 3600 * 1000,             // the password-reset link
+    ALPHABET: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   // no 0/O, 1/I: read aloud or typed from paper
+  };
+  const normEmail = (e) => String(e || "").normalize("NFKC").trim().toLowerCase();
+  const emailOk = (e) => e.length <= 254 && /^[^\s@<>"',;:\\]+@[^\s@<>"',;:\\]+\.[^\s@<>"',;:\\]{2,}$/.test(e);
+  /** An invite code like "K7QM-3XPA" from random bytes (rejection sampling keeps every letter equally likely). */
+  function inviteCode(randomBytes) {
+    const A = CUSTOMER.ALPHABET; let out = "";
+    while (out.length < 8) for (const b of randomBytes(16)) { if (b < 256 - (256 % A.length) && out.length < 8) out += A[b % A.length]; }
+    return out.slice(0, 4) + "-" + out.slice(4);
+  }
+  const normCode = (c) => String(c || "").normalize("NFKC").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^(.{4})(.{4})$/, "$1-$2");
+  /** What a customer sees of their own record: no staff notes. */
+  function shareCustomer(c) {
+    if (!c) return null;
+    const { notes, ...rest } = c;
+    return { ...rest, measures: (Array.isArray(c.measures) ? c.measures : []).map(({ notes: n, ...m }) => m) };
+  }
+  /** …and of each of their balls: no staff notes. */
+  const shareItem = (a) => { const { notes, ...rest } = a; return rest; };
 
   const b64 = (u8) => { let s = ""; for (const x of u8) s += String.fromCharCode(x); return btoa(s); };
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -224,9 +253,132 @@
         log(current, "店舗の設定を変更"); save();
       },
       record(action, detail) { if (current) { log(current, action, detail); save(); } },
-      log() { need(current, "log.view"); return st.log.slice().reverse(); }
+      log() { need(current, "log.view"); return st.log.slice().reverse(); },
+      customers: localCustomers()
     };
+
+    /**
+     * The customer app on this device (the trial edition): the same steps as the service (invite code → e-mail and
+     * password → confirmation link → sign-in; reset by a mailed link), with the mails put in a trial mailbox on screen
+     * instead of being sent. One shop. The customer's session lasts until the tab is closed.
+     */
+    function localCustomers() {
+      const CSKEY = "lab.csess.v1";
+      const cs = () => (st.cust || (st.cust = { accounts: [], links: [], invites: [], tokens: [], outbox: [] }));
+      const enc = (u8) => b64(u8).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      const digest = async (t) => b64(new Uint8Array(await env.subtle.digest("SHA-256", new TextEncoder().encode(String(t)))));
+      const shopName = () => st.shop.name || "ボウリング ラボ";
+      let me = null;
+      try { const s = JSON.parse(env.session.getItem(CSKEY) || "null"); if (s && cs().accounts.some((a) => a.id === s.id)) me = s; } catch (e) { /* ignore */ }
+      const writeMe = () => { try { if (me) env.session.setItem(CSKEY, JSON.stringify(me)); else env.session.removeItem(CSKEY); } catch (e) { /* ignore */ } };
+      const fail = (m) => { throw new Error(m); };
+      const email = (e) => { const x = normEmail(e); if (!emailOk(x)) fail("メールアドレスを正しく入れてください"); return x; };
+      const pwOk = (pw) => { if (String(pw || "").length < CUSTOMER.MIN_LEN) fail(`パスワードは ${CUSTOMER.MIN_LEN} 文字以上にしてください`); };
+      const mail = (to, subject, text, action) => { const o = cs().outbox; o.unshift({ at: now(), to, subject, text, action }); if (o.length > 30) o.length = 30; };
+      async function invite(code) {
+        const h = await digest(normCode(code)), inv = cs().invites.find((i) => i.h === h);
+        if (!inv || inv.expires < clock()) fail("招待コードが違うか、期限が切れています。お店で新しいコードを受け取ってください");
+        return inv;
+      }
+      async function mailToken(acc, kind) {
+        const t = enc(env.random(32));
+        cs().tokens = cs().tokens.filter((x) => !(x.account === acc.id && x.kind === kind));
+        cs().tokens.push({ h: await digest(t), kind, account: acc.id, expires: clock() + (kind === "verify" ? CUSTOMER.VERIFY_MS : CUSTOMER.RESET_MS) });
+        mail(acc.email, kind === "verify" ? `【${shopName()}】メールアドレスの確認` : `【${shopName()}】パスワードの再設定`,
+          kind === "verify" ? "ご登録ありがとうございます。下のボタンを押すと、メールアドレスの確認が終わり、サインインできるようになります（48 時間有効）。" : "パスワードを再設定するには、下のボタンを押してください（1 時間有効）。お心当たりがない場合は、このメールを破棄してください。",
+          { kind, token: t });
+      }
+      async function useToken(t, kind) {
+        const h = await digest(t), row = cs().tokens.find((x) => x.h === h && x.kind === kind);
+        if (!row || row.expires < clock()) fail(kind === "verify" ? "確認のリンクが違うか、期限が切れています。サインインの画面から確認メールを送り直してください" : "再設定のリンクが違うか、期限が切れています。もう一度お申し込みください");
+        cs().tokens = cs().tokens.filter((x) => x !== row);
+        return cs().accounts.find((a) => a.id === row.account);
+      }
+      const linkOf = (customerId) => cs().links.find((l) => l.customerId === customerId);
+      const stateOf = (customerId) => {
+        const l = linkOf(customerId), a = l && cs().accounts.find((x) => x.id === l.account);
+        const inv = cs().invites.find((i) => i.customerId === customerId && i.expires > clock());
+        return { linked: a ? { email: a.email, verified: !!a.verifiedAt, since: l.created, lastLogin: a.lastLogin || "" } : null, invite: inv ? { expires: new Date(inv.expires).toISOString() } : null };
+      };
+      const staff = () => { if (!current) fail("スタッフとしてサインインしてください"); };
+      return {
+        kind: "local",
+        // ---- staff
+        async invite(customerId, label) {
+          staff();
+          if (linkOf(customerId)) fail("このお客様はすでにアプリに登録しています");
+          const code = inviteCode(env.random), expires = clock() + CUSTOMER.INVITE_MS;
+          cs().invites = cs().invites.filter((i) => i.customerId !== customerId);
+          cs().invites.push({ h: await digest(code), customerId, expires, by: current.name });
+          log(current, "お客様をアプリに招待", label || ""); save();
+          return { code, link: "", expires: new Date(expires).toISOString(), ...stateOf(customerId) };
+        },
+        async appState(customerId) { staff(); return stateOf(customerId); },
+        async unlink(customerId, label) {
+          staff();
+          const had = !!linkOf(customerId);
+          cs().invites = cs().invites.filter((i) => i.customerId !== customerId);
+          cs().links = cs().links.filter((l) => l.customerId !== customerId);
+          if (me && !cs().links.some((l) => l.account === me.id)) { me = null; writeMe(); }
+          log(current, had ? "お客様のアプリ連携を解除" : "アプリの招待を取り消し", label || ""); save();
+          return stateOf(customerId);
+        },
+        // ---- customer
+        termsVersion: () => "1.0",
+        async register({ code, email: e, password, agree }) {
+          const inv = await invite(code), mailAddr = email(e); pwOk(password);
+          if (agree !== true) fail("利用規約とプライバシーポリシーを確認し、同意してください");
+          if (cs().accounts.some((a) => a.email === mailAddr)) fail("このメールアドレスはすでに登録されています。サインインしてから招待コードを入れてください");
+          if (linkOf(inv.customerId)) fail("このお客様はすでに別のアカウントとつながっています。お店にお問い合わせください");
+          const acc = { id: "ca_" + uid().slice(2), email: mailAddr, created: now(), termsVersion: "1.0", termsAt: now() };
+          await setPw(acc, password);
+          cs().accounts.push(acc); cs().links.push({ account: acc.id, customerId: inv.customerId, created: now() });
+          cs().invites = cs().invites.filter((i) => i.customerId !== inv.customerId);
+          log(null, "お客様がアプリに登録", mailAddr);
+          await mailToken(acc, "verify"); save();
+          return { ok: true, email: mailAddr };
+        },
+        async verify(token) { const a = await useToken(token, "verify"); if (!a.verifiedAt) a.verifiedAt = now(); save(); return { ok: true, email: a.email }; },
+        async resend(e) { const a = cs().accounts.find((x) => x.email === normEmail(e)); if (a && !a.verifiedAt) { await mailToken(a, "verify"); save(); } return { ok: true }; },
+        async login(e, password) {
+          const a = cs().accounts.find((x) => x.email === normEmail(e));
+          if (!a) { await hashPassword(env.subtle, "x", "AAAAAAAAAAAAAAAAAAAAAA==", ITER); fail("メールアドレスかパスワードが違います"); }
+          try { await verify(a, password); } catch (err) { fail(/違います/.test(err.message) ? "メールアドレスかパスワードが違います" : err.message); }
+          if (!a.verifiedAt) fail("メールアドレスの確認がまだです。届いたメールのリンクを開いてください");
+          a.lastLogin = now(); save();
+          me = { id: a.id, email: a.email }; writeMe();
+          return { ok: true };
+        },
+        async resetRequest(e) { const a = cs().accounts.find((x) => x.email === normEmail(e)); if (a) { await mailToken(a, "reset"); save(); } return { ok: true }; },
+        async reset(token, password) {
+          pwOk(password);
+          const a = await useToken(token, "reset");
+          await setPw(a, password); a.tries = 0; a.lockUntil = 0; if (!a.verifiedAt) a.verifiedAt = now(); save();
+          if (me && me.id === a.id) { me = null; writeMe(); }
+          return { ok: true, email: a.email };
+        },
+        async logout() { me = null; writeMe(); },
+        /** The signed-in customer, or null: { account: { email }, shops: [{ code, name, customerId }] }. */
+        async me() {
+          if (!me) return null;
+          const shops = cs().links.filter((l) => l.account === me.id).map((l) => ({ code: "local", name: shopName(), customerId: l.customerId }));
+          return { account: { email: me.email }, shops };
+        },
+        async link(code) {
+          if (!me) fail("サインインしてください");
+          const inv = await invite(code);
+          if (cs().links.some((l) => l.account === me.id)) fail("このお店とはすでにつながっています");
+          if (linkOf(inv.customerId)) fail("このお客様はすでに別のアカウントとつながっています。お店にお問い合わせください");
+          cs().links.push({ account: me.id, customerId: inv.customerId, created: now() });
+          cs().invites = cs().invites.filter((i) => i.customerId !== inv.customerId); save();
+          return this.me();
+        },
+        /** The trial mailbox: what would have been mailed, newest first. */
+        outbox: () => cs().outbox.slice(),
+        clearOutbox() { cs().outbox = []; save(); }
+      };
+    }
   }
 
-  return { KEY, SKEY, ITER, ROLES, MASTER_ONLY, GRANTABLE, ADMIN_PAGE, ELEV_MS, MIN_LEN, IDLE_MS, can, permsOf, denyText, hashPassword, createLocal };
+  return { CUSTOMER, normEmail, emailOk, inviteCode, normCode, shareCustomer, shareItem, KEY, SKEY, ITER, ROLES, MASTER_ONLY, GRANTABLE, ADMIN_PAGE, ELEV_MS, MIN_LEN, IDLE_MS, can, permsOf, denyText, hashPassword, createLocal };
 });

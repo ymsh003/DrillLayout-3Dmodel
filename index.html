@@ -43,6 +43,12 @@
   <div class="t-btns"><button type="button" class="btn primary" id="termsOk">同意して続ける</button><button type="button" class="btn" id="termsOut">サインアウト</button></div>
   <p class="msg err" id="termsMsg" role="alert"></p>
 </dialog>
+<dialog id="appDlg" class="terms-dlg app-dlg" aria-labelledby="appH">
+  <h2 id="appH">お客様アプリ</h2>
+  <div id="appBody"></div>
+  <p class="msg err" id="appMsg" role="alert"></p>
+  <div class="t-btns"><button type="button" class="btn" id="appClose">閉じる</button></div>
+</dialog>
 <dialog id="menu" class="menu" aria-labelledby="menuH">
   <div class="m-head"><h2 id="menuH">設定</h2><button type="button" class="m-close" id="menuClose" aria-label="閉じる">×</button></div>
   <section class="m-acct" id="mAcct" aria-labelledby="mAcctH">
@@ -112,6 +118,7 @@
       <p class="lg-note">パスワードを忘れたときは、管理者に再設定してもらってください。</p>
     </form>
     <p class="lg-admin" id="lgAdmin" hidden><a href="#login" class="svc" id="lgSignup" hidden>新しい店舗を登録</a><a href="#admin">管理者ページ ›</a></p>
+    <p class="lg-cust"><a href="#c">お客様のサインインはこちら ›</a></p>
     <p class="lg-legal svc" hidden><a href="legal/terms.html" target="_blank" rel="noopener">利用規約</a><a href="legal/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a></p>
   </div>
 </section>
@@ -361,8 +368,18 @@
   </div>
 </section>
 
+<section id="wsCust" class="ws me cauth" aria-labelledby="caH" hidden>
+  <div class="ca-in">
+    <div class="me-brand ca-brand"><span class="me-logo" aria-hidden="true"></span><span id="caShop">ボウリング ラボ</span></div>
+    <h1 id="caH" tabindex="-1">お客様のサインイン</h1>
+    <div id="caBody"></div>
+    <section class="ca-mail" id="caMail" aria-labelledby="caMailH" hidden></section>
+    <p class="ca-staff"><a href="#login">お店のスタッフの方はこちら ›</a></p>
+  </div>
+</section>
 <section id="wsMe" class="ws me" aria-labelledby="meH" hidden>
-  <div class="me-preview" role="note"><span><b>お客様の画面（プレビュー）</b><span id="mePreviewWho"></span>にはこう見えます。この帯はスタッフにだけ出ます。</span><button type="button" class="btn" id="meBack">‹ スタッフの画面に戻る</button></div>
+  <div class="me-cbar" id="meCBar" hidden><span class="me-cshop" id="meCShop"></span><button type="button" class="btn" id="meCOut">サインアウト</button></div>
+  <div class="me-preview" id="mePreview" role="note"><span><b>お客様の画面（プレビュー）</b><span id="mePreviewWho"></span>にはこう見えます。この帯はスタッフにだけ出ます。</span><button type="button" class="btn" id="meBack">‹ スタッフの画面に戻る</button></div>
   <div class="me-in" id="meBody"></div>
 </section>
 
@@ -666,6 +683,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
 <script src="js/ball-app.js"></script>
 <script src="js/stock-ui.js"></script>
 <script src="js/customer-view.js"></script>
+<script src="js/customer-app.js"></script>
 <script src="js/shell.js"></script>
 <script src="js/home.js"></script>
 </body>

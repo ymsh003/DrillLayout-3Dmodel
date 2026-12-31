@@ -36,6 +36,7 @@
   }
   const startWs = () => { let s = "home"; try { s = localStorage.getItem("lab.start") || "home"; } catch (e) { /* ignore */ } if (s !== "last") return "home"; let w = "home"; try { w = localStorage.getItem("lab.ws") || "home"; } catch (e) { /* ignore */ } return w; };
   function enter(u, ws) {
+    if (window.LabCustomer && window.LabCustomer.active()) window.LabCustomer.signOut({ quiet: true });
     user = u; lastInput = Date.now(); changed();
     $("lgPw").value = ""; $("suPw").value = ""; $("suPw2").value = "";
     if (SERVICE) SYNC.start();
@@ -377,7 +378,11 @@
     record: (action, detail) => auth.record(action, detail),
     shop: () => auth.shop,
     onChange: (f) => { listeners.add(f); return () => listeners.delete(f); },
-    renderLogin, renderAdmin, signOut
+    renderLogin, renderAdmin, signOut,
+    /** The customer app's accounts (js/customer-app.js): on this device, or on the server. */
+    customers: auth.customers,
+    /** Staff sign-in screen: when a customer signs in on this device, staff are signed out first (quietly). */
+    signOutQuiet() { if (!user) return; auth.signOut(); user = null; if (SERVICE) SYNC.stop(); changed(); renderLogin(); }
   };
   renderLogin();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", changed, { once: true }); else changed();
@@ -399,6 +404,7 @@
       const u = await auth.boot();
       renderLogin();
       if (u) enter(u, firstWs && firstWs !== "login" ? firstWs : startWs());
+      else if (window.LabCustomer && await window.LabCustomer.boot().catch(() => false)) { /* a customer: their page */ }
       else if (firstWs === "admin" && window.LabShell) window.LabShell.go("admin");
       ready();
     };

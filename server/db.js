@@ -8,6 +8,12 @@
  *   records   the shop's data as documents: kind (customers / balls / arsenal / patterns), id, JSON, revision,
  *             the shop's change sequence number (for the other devices to catch up), deleted flag (tombstone)
  *   audit     who did what, per shop
+ *   customer_accounts  the customer app: one account per person (e-mail, PBKDF2 hash, when the address was confirmed,
+ *                      which version of the customer terms was agreed to); not tied to one shop
+ *   customer_links     which customer record of which shop an account is (one per shop; a customer of two shops has two)
+ *   customer_invites   one-time invite codes a shop gives a customer (only the SHA-256 is kept), with their expiry
+ *   customer_tokens    the links mailed to confirm an address or reset a password (SHA-256 only), with their expiry
+ *   customer_sessions  signed-in customer browsers (SHA-256 of the cookie token)
  */
 "use strict";
 const { DatabaseSync } = require("node:sqlite");
@@ -39,6 +45,23 @@ CREATE TABLE IF NOT EXISTS audit (
   n INTEGER PRIMARY KEY AUTOINCREMENT, shop_id TEXT NOT NULL, at TEXT NOT NULL, by_name TEXT, action TEXT NOT NULL,
   detail TEXT, ip TEXT);
 CREATE INDEX IF NOT EXISTS audit_shop ON audit (shop_id, n);
+CREATE TABLE IF NOT EXISTS customer_accounts (
+  id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, hash TEXT NOT NULL, iter INTEGER NOT NULL,
+  verified_at TEXT, disabled INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, lock_until INTEGER NOT NULL DEFAULT 0,
+  last_login TEXT, created TEXT NOT NULL, terms_version TEXT, terms_at TEXT);
+CREATE TABLE IF NOT EXISTS customer_links (
+  account_id TEXT NOT NULL REFERENCES customer_accounts(id) ON DELETE CASCADE, shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+  customer_id TEXT NOT NULL, created TEXT NOT NULL, PRIMARY KEY (account_id, shop_id), UNIQUE (shop_id, customer_id));
+CREATE TABLE IF NOT EXISTS customer_invites (
+  code_hash TEXT PRIMARY KEY, shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE, customer_id TEXT NOT NULL,
+  expires INTEGER NOT NULL, created TEXT NOT NULL, created_by TEXT);
+CREATE INDEX IF NOT EXISTS customer_invites_c ON customer_invites (shop_id, customer_id);
+CREATE TABLE IF NOT EXISTS customer_tokens (
+  token_hash TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('verify','reset')),
+  account_id TEXT NOT NULL REFERENCES customer_accounts(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS customer_sessions (
+  id TEXT PRIMARY KEY, account_id TEXT NOT NULL REFERENCES customer_accounts(id) ON DELETE CASCADE,
+  created INTEGER NOT NULL, last_seen INTEGER NOT NULL);
 `;
 
 function open(file) {

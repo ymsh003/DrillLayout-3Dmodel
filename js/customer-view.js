@@ -2,8 +2,8 @@
  * お客様の画面 (#me, CustomerView): what a customer sees of themself in the customer app — their own details and their
  * arsenal, nothing else (no other customers, no stock or purchase prices, no staff notes). Staff open it from home
  * (お客様の画面を見る) as a preview of the chosen customer: a bar on top says so and leads back; the staff app bar is hidden
- * so the page looks as the customer will see it. The customer app (docs/ROADMAP.md) will show this same page, signed in
- * as the customer. Layouts are shown, never changed here: a customer only proposes (相談); drillers confirm.
+ * so the page looks as the customer will see it. A customer signed in to the customer app (js/customer-app.js) sees this
+ * same page with their own bar (their address or shops, サインアウト) and an アカウント section under わたしの情報. Layouts are shown, never changed here: a customer only proposes (相談); drillers confirm.
  * Its look is its own (a dark "lane at night" style with the ball pictures in front), independent of the staff theme.
  */
 (() => {
@@ -32,13 +32,14 @@
   function render() {
     if ($("wsMe").hidden) return;
     const P = ps(); if (!P) return;
-    const st = P.store, c = P.current().customer;
-    if (!c) { $("meBody").innerHTML = `<p class="me-empty">お客様を選ぶと、そのお客様の画面を確かめられます。</p>`; $("mePreviewWho").textContent = ""; return; }
+    const st = P.store, c = P.current().customer, CA = window.LabCustomer, cust = !!(CA && CA.active());
+    $("mePreview").hidden = cust; $("meCBar").hidden = !cust;   // a signed-in customer: their own bar; staff: the preview bar
+    if (!c) { $("meBody").innerHTML = cust ? `<header class="me-hero"><p class="me-hello">ようこそ</p><h1 class="me-name" id="meH">お客様の画面</h1></header>${CA.emptyHtml()}` : `<p class="me-empty">お客様を選ぶと、そのお客様の画面を確かめられます。</p>`; $("mePreviewWho").textContent = ""; return; }
     const name = S.displayName(c) || "お客様";
     $("mePreviewWho").textContent = `${name} 様`;
     const items = st.arsenalOf(c.id), owned = items.filter((a) => a.status === "owned"), planned = items.filter((a) => a.status === "planned"), retired = items.filter((a) => a.status === "retired");
     const ms = Array.isArray(c.measures) ? c.measures : [], m = ms.length ? ms[ms.length - 1] : null;
-    const shop = (window.LabGate && window.LabGate.shopName()) || "";
+    const shop = (cust ? CA.shopName() : window.LabGate && window.LabGate.shopName()) || "";
     $("meBody").innerHTML = `
       <header class="me-hero">
         <div class="me-brand"><span class="me-logo" aria-hidden="true"></span><span>${esc(shop || "ボウリング ラボ")}</span></div>
@@ -54,7 +55,7 @@
         <button type="button" data-metab="arsenal" aria-pressed="${ui.tab === "arsenal"}">マイアーセナル</button>
         <button type="button" data-metab="info" aria-pressed="${ui.tab === "info"}">わたしの情報</button>
       </nav>
-      <div class="me-pane">${ui.tab === "info" ? info(c, m) : arsenal(c, owned, planned, retired)}</div>`;
+      <div class="me-pane">${ui.tab === "info" ? info(c, m) + (cust ? CA.accountHtml() : "") : arsenal(c, owned, planned, retired)}</div>`;
   }
 
   function card(a, i) {
