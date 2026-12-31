@@ -925,3 +925,28 @@ html.booting body > * { visibility: hidden; }
 @media (max-width: 760px) {
   #wsDrill section.tab.active[data-tab="layout"] .save-btn.primary { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
 }
+/* the bar: メジャーシート and アーセナル are the main screens; 軌道予測 is a sub tool, set apart and quieter */
+.wsnav .ws-sep { width: 1px; align-self: stretch; margin: 6px 4px; background: var(--line); }
+.wsnav button.ws-sub { font-size: 13px; padding-left: 10px; padding-right: 10px; }
+.wsnav button.ws-sub:not([aria-current="page"]) { color: var(--faint, var(--muted)); }
+@media (max-width: 760px) {
+  .wsnav .ws-sep { margin: 10px 2px; }
+  .wsnav button.ws-sub { flex: .8; font-size: 11px; }
+  .wsnav button.ws-sub .ico { width: 20px; height: 20px; }
+}
+/* the drill workspace's tab row belongs to アーセナル (ボール一覧 / ドリルレイアウト) */
+body:not([data-tab="arsenal"]):not([data-tab="layout"]) #wsDrill .tabs { display: none; }
+/* the oil pattern belongs to 軌道予測: its chip shows only there */
+body:not([data-ws="ball"]):not([data-ws="lane"]) #ctxPattern { display: none; }
+/* home: the two main screens, then 軌道予測 as a tool */
+.h-st.h-line { display: block; line-height: 1.6; }
+.h-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--brand-d); color: #fff; }
+.h-ic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.h-subtool { margin-top: 14px; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 12px; display: grid; gap: 8px; }
+.h-subtool .h-tt b { font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.h-subtool .h-tt small { font-size: 13px; }
+.h-subk { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.h-subtool .h-st { font-size: 13px; padding: 8px 10px; }
+.b-from { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 14px; color: var(--muted); }
+.b-from .btn { min-height: 40px; }
+.h-tasks { align-items: start; }

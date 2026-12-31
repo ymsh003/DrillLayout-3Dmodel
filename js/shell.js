@@ -1,6 +1,7 @@
 /*
- * App shell of the lab: a home page and two tasks (1 お客様・ドリル, 2 軌道予測) under one app bar. The oil pattern is part
- * of 軌道予測: its screen (#lane) opens from there and goes back to it.
+ * App shell of the lab. The main content is the customer's メジャーシート and アーセナル (the drill workspace, #drill);
+ * 軌道予測 (#ball) is a sub tool used to check a ball and its layout, reached from the bar's secondary entry or from a
+ * ball. The oil pattern is part of 軌道予測: its screen (#lane) opens from there and goes back to it.
  * The workspace is in the URL hash (#home / #drill / #lane / #ball) and remembered. The chips in the bar show the customer and
  * the oil pattern chosen now; each opens the workspace where it is chosen.
  */
@@ -22,8 +23,7 @@
     if (G && document.body.dataset.ws === "admin" && ws !== "admin") G.leaveAdmin();
     for (const [k, id] of Object.entries(WS)) $(id).hidden = k !== ws;
     document.body.dataset.ws = ws;
-    const navWs = ws === "lane" ? "ball" : ws;   // the oil pattern screen belongs to 軌道予測
-    document.querySelectorAll("#appbar .wsnav [data-ws]").forEach((b) => b.setAttribute("aria-current", b.dataset.ws === navWs ? "page" : "false"));
+    markNav();
     if (push && location.hash !== `#${ws}`) history.replaceState(null, "", `#${ws}`);
     if (ws !== "login" && ws !== "admin") { try { localStorage.setItem("lab.ws", ws); } catch (e) { /* ignore */ } }
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -37,7 +37,21 @@
       window.dispatchEvent(new Event("resize"));   // anything measured while its workspace was hidden measures again
     });
   }
-  bar.addEventListener("click", (e) => { const b = e.target.closest("[data-ws]"); if (b) go(b.dataset.ws); });
+  /** The bar marks where you are: メジャーシート, アーセナル (its ball list and drill layouts), 軌道予測 (with the pattern screen). */
+  function markNav() {
+    const ws = document.body.dataset.ws, tab = document.body.dataset.tab;
+    const area = ws === "drill" ? (tab === "measure" ? "measure" : tab === "arsenal" || tab === "layout" ? "arsenal" : "") : ws === "lane" ? "ball" : ws;
+    document.querySelectorAll("#appbar .wsnav [data-ws]").forEach((b) => b.setAttribute("aria-current", (b.dataset.tab || b.dataset.ws) === area ? "page" : "false"));
+  }
+  new MutationObserver(markNav).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] });
+  /** Open a main screen of the drill workspace (メジャーシート / アーセナル); without a customer, the customer list. */
+  function goTab(tab) {
+    go("drill");
+    if (!window.UIShell) return;
+    window.UIShell.go(tab);
+    if (tab === "arsenal" && window.ProShop && window.ProShop.goArsenal) window.ProShop.goArsenal("list");
+  }
+  bar.addEventListener("click", (e) => { const b = e.target.closest("[data-ws]"); if (!b) return; if (b.dataset.tab) goTab(b.dataset.tab); else go(b.dataset.ws); });
   // links to a workspace (#home, #drill …) anywhere on the page: the same as the tabs, without a jump in history
   document.addEventListener("click", (e) => {
     const a = e.target.closest("a[href^='#']"); if (!a) return;
@@ -129,11 +143,15 @@
     window.addEventListener("resize", spy); spy();   // measured again when the workspace is shown (hidden, every section reads 0)
   }
 
-  // ---------- keyboard (PC): Alt+0/1/2 = home and the two tasks, "/" = search the pattern library ----------
+  // ---------- keyboard (PC): Alt+0 home, Alt+1 メジャーシート, Alt+2 アーセナル, Alt+3 軌道予測, "/" = search the pattern library ----------
   document.addEventListener("keydown", (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
     if (G && !G.user()) return;
-    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[012]$/.test(e.code)) { e.preventDefault(); go(["home", "drill", "ball"][+e.code.slice(5)]); return; }
+    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[0123]$/.test(e.code)) {
+      e.preventDefault(); const k = +e.code.slice(5);
+      if (k === 1) goTab("measure"); else if (k === 2) goTab("arsenal"); else go(k === 3 ? "ball" : "home");
+      return;
+    }
     if (e.key === "/" && !typing && document.body.dataset.ws === "lane") { e.preventDefault(); $("search").focus(); }
   });
 
@@ -142,5 +160,5 @@
   let first = location.hash.slice(1);
   if (!WS[first] || first === "login") { try { first = localStorage.getItem("lab.ws") || "home"; } catch (e) { first = "home"; } }
   go(first);
-  window.LabShell = { go, sub, isPhone: () => MQ.matches };
+  window.LabShell = { go, goTab, sub, isPhone: () => MQ.matches };
 })();

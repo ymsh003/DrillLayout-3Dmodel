@@ -623,6 +623,7 @@
             <p class="note small">写真がないときは、メーカーの公式画像を表示します（公式画像もないときは「画像なし」）。</p></div></div>
         </div>
         <div class="btnrow"><button class="btn primary" id="arLyt" type="button">${it.status === "owned" ? "ドリルレイアウトを見る →" : "ドリルレイアウトを決める →"}</button>
+          ${it.status !== "retired" ? `<button class="btn" id="arTraj" type="button">軌道予測で見る</button>` : ""}
           <button class="btn" id="arSheet" type="button">メジャーシート印刷</button><button class="btn bad" id="arDel" type="button">削除</button></div></fieldset>`
       : `<fieldset class="ar-reg"><legend>4. 登録</legend>
         ${curBall ? `<p class="note">${esc(ballName(curBall))}・${API.getState().weightLb} lb を登録します。</p>` : `<p class="note">まず 1. でボールを選んでください。</p>`}
@@ -651,6 +652,7 @@
       return;
     }
     $("#arLyt").addEventListener("click", () => openLayouts(it.id));
+    const tj = $("#arTraj"); if (tj) tj.addEventListener("click", () => openTrajectory(it.id));
     $("#arPhoto").addEventListener("change", async e => {
       const file = e.target.files && e.target.files[0]; if (!file) return;
       try { store.updateItem(it.id, { photo: await photoData(file) }); renderArsenal(); renderModelBall(); toast("写真を登録しました"); }
@@ -680,6 +682,12 @@
     API.apply(Object.fromEntries(BALL_RESET_KEYS.map(k => [k, API.DEFAULTS[k]])));
   }
   /** Open a ball's drill layout in the layout tab. */
+  /** 軌道予測 (a sub tool): this ball, drilled as saved, thrown on the chosen pattern. */
+  function openTrajectory(iid) {
+    const LS = window.LabShell, BA = window.BallApp;
+    if (!LS || !BA || !BA.useItem) { toast("軌道予測を開けませんでした"); return; }
+    LS.go("ball"); BA.useItem(iid); LS.sub("ball", "result");
+  }
   function openLayouts(iid) {
     if (ui.itemId !== iid) loadItem(iid, true);
     window.UIShell.go("layout");
@@ -760,6 +768,7 @@
         <small>${when ? `${when} に保存` : ""}${saved.layoutNote ? `${when ? "・" : ""}${esc(saved.layoutNote)}` : ""}</small>
         ${u.layout && saved.layoutKnown !== false ? `<p class="ls-diff">表示中：<b>${esc(layoutText(st))}</b>（${diff.map(k => LBL[k]).join("・") || "—"} が違います）</p>` : ""}
       </div>` + favRow
+      + (owned ? `<div class="btnrow"><button type="button" class="btn" id="lytTraj">このボールを軌道予測で見る</button></div>` : "")
       + (owned ? "" : `<div class="cand" role="group" aria-label="検討中の案">
         <div class="cand-h"><span>検討中の案 <small>${cands.length} / ${S.MAX_CANDIDATES}</small></span></div>
         ${cands.length ? `<ul class="cand-list">${cands.map((x, i) => `<li class="cand-row${sameLayout(x, st) ? " cur" : ""}">
@@ -793,7 +802,7 @@
     const rv = $("#lytRevert"); if (rv) rv.addEventListener("click", () => { API.apply({ ...layOf(saved), ...marksOf(saved) }); renderModelBall(); toast("保存した値に戻しました"); });
     const nt = document.querySelector("#layoutSave [data-k='lytNote'], #lytNote");
     if (nt) nt.addEventListener("change", () => { store.updateItem(cur.id, { layoutNote: nt.value.trim() }); nt.blur(); renderModelBall(); toast("メモを保存しました"); });
-    if (owned) return;
+    if (owned) { const lt = $("#lytTraj"); if (lt) lt.addEventListener("click", () => openTrajectory(cur.id)); return; }
     const ca = $("#candAdd"); if (ca) ca.addEventListener("click", () => {
       const k = store.addCandidate(cur.id, layOf(API.getState()));
       renderArsenal(); renderModelBall(); toast(k ? `案に加えました：${layoutText(k)}` : "加えられませんでした（同じ案があるか、5 件まで）");
@@ -812,7 +821,7 @@
     })));
     $("#candSim").addEventListener("click", () => {
       if (!window.BallApp || !window.BallApp.compareItem) { toast("軌道予測を開けませんでした"); return; }
-      window.LabShell.go("ball"); if (window.LabShell.sub) window.LabShell.sub("ball", "rec");
+      window.LabShell.go("ball"); window.BallApp.useItem(cur.id); if (window.LabShell.sub) window.LabShell.sub("ball", "rec");
       window.BallApp.compareItem(cur.id);
     });
   }
@@ -1094,7 +1103,7 @@
     renderAll();
   });
   window.ProShop = {
-    store, ui, selectCustomer, loadItem,
+    store, ui, selectCustomer, loadItem, goArsenal,
     /** Fill in the sample customer and balls (the home page's "見本のデータで試す"). */
     demo: () => addDemo(),
     exportData, importData,

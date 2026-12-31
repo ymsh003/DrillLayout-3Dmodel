@@ -20,10 +20,12 @@
     <a class="brand" href="#home" title="ホームへ">ボウリング ラボ</a>
     <nav class="wsnav" aria-label="画面">
       <button type="button" data-ws="home" class="ws-home" title="ホーム（Alt+0）"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5.5h4V20" class="thin"/></svg><span class="l">ホーム</span><span class="ls">ホーム</span></button>
-      <button type="button" data-ws="drill" title="お客様・ドリル（Alt+1）"><span class="n">1</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1.6"/><circle cx="14" cy="8.5" r="1.6"/><circle cx="12.5" cy="14.5" r="2"/></svg><span class="l">お客様・ドリル</span><span class="ls">ドリル</span></button>
-      <button type="button" data-ws="ball" title="軌道予測（Alt+2）"><span class="n">2</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21.5C8 14 9 8 16 3"/><circle cx="16" cy="3.5" r="1.8" class="fill"/><path d="M5 21.5h14" class="thin"/></svg><span class="l">軌道予測</span><span class="ls">軌道</span></button>
+      <button type="button" data-ws="drill" data-tab="measure" title="メジャーシート（Alt+1）"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17H6z"/><path d="M9 8h6M9 12h6M9 16h3" class="thin"/></svg><span class="l">メジャーシート</span><span class="ls">メジャー</span></button>
+      <button type="button" data-ws="drill" data-tab="arsenal" title="アーセナル（Alt+2）"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1.6"/><circle cx="14" cy="8.5" r="1.6"/><circle cx="12.5" cy="14.5" r="2"/></svg><span class="l">アーセナル</span><span class="ls">アーセナル</span></button>
+      <span class="ws-sep" aria-hidden="true"></span>
+      <button type="button" data-ws="ball" class="ws-sub" title="軌道予測（Alt+3）：ボールとレイアウトの確認に使う計算ツール"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21.5C8 14 9 8 16 3"/><circle cx="16" cy="3.5" r="1.8" class="fill"/><path d="M5 21.5h14" class="thin"/></svg><span class="l">軌道予測</span><span class="ls">軌道予測</span></button>
     </nav>
-    <div class="ctx" aria-label="いま選んでいるもの">
+    <div class="ctx" role="group" aria-label="いま選んでいるもの">
       <button type="button" class="ctxchip" data-ws="drill" id="ctxCustomer"></button>
       <button type="button" class="ctxchip" data-ws="lane" id="ctxPattern"><canvas id="ctxThumb" aria-hidden="true"></canvas><span></span></button>
     </div>
@@ -204,36 +206,35 @@
     <h2 class="h-sec" id="hTaskH">作業</h2>
     <div class="h-tasks" role="list" aria-labelledby="hTaskH">
       <section class="h-task" role="listitem" aria-labelledby="hT1">
-        <a class="h-top" href="#drill"><span class="h-n" aria-hidden="true">1</span><span class="h-tt"><b id="hT1">お客様・ドリル</b><small>手を測り、ボールを選んで穴の位置を決めます</small></span><span class="h-go" aria-hidden="true">›</span></a>
-        <p class="h-st" id="hsDrill"></p>
-        <div class="h-acts" role="group" aria-label="お客様・ドリルの画面">
-          <button type="button" class="btn" data-hgo="measure">メジャーシート</button>
-          <button type="button" class="btn" data-hgo="arsenal">ボール</button>
-        </div>
+        <a class="h-top" href="#drill" data-hgo="measure"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5h12v17H6z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><span class="h-tt"><b id="hT1">メジャーシート</b><small>お客様の手を測り、スパン・ピッチ・グリップを記録します</small></span><span class="h-go" aria-hidden="true">›</span></a>
+        <p class="h-st h-line" id="hsMeasure"></p>
       </section>
       <section class="h-task" role="listitem" aria-labelledby="hT2">
-        <a class="h-top" href="#ball"><span class="h-n" aria-hidden="true">2</span><span class="h-tt"><b id="hT2">軌道予測</b><small>オイルの上でボールがどう曲がるかを計算し、合うボールとラインを探します</small></span><span class="h-go" aria-hidden="true">›</span></a>
-        <dl class="h-st" id="hsBall"></dl>
-        <div class="h-acts" role="group" aria-label="軌道予測の画面">
-          <button type="button" class="btn" data-hgo="lane">パターンを変える</button>
-          <button type="button" class="btn" data-hgo="rec">おすすめ</button>
+        <a class="h-top" href="#drill" data-hgo="arsenal"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1.6"/><circle cx="14" cy="8.5" r="1.6"/><circle cx="12.5" cy="14.5" r="2"/></svg></span><span class="h-tt"><b id="hT2">アーセナル</b><small>お客様のボールと、ボールごとのドリルレイアウトを管理します</small></span><span class="h-go" aria-hidden="true">›</span></a>
+        <p class="h-st h-line" id="hsDrill"></p>
+        <div class="h-acts" role="group" aria-label="アーセナルの画面">
+          <button type="button" class="btn" data-hgo="arsenal-add">＋ ボールを登録</button>
+          <button type="button" class="btn" data-hgo="layout">ドリルレイアウト</button>
         </div>
       </section>
     </div>
+    <section class="h-subtool" aria-labelledby="hT3">
+      <a class="h-top" href="#ball"><span class="h-tt"><b id="hT3"><span class="h-subk">ツール</span>軌道予測</b><small>アーセナルのボールとレイアウトが、オイルの上でどう曲がるかを確かめます</small></span><span class="h-go" aria-hidden="true">›</span></a>
+      <dl class="h-st" id="hsBall"></dl>
+    </section>
   </div>
 </section>
 
-<section id="wsDrill" class="ws" aria-label="お客様・ドリル">
+<section id="wsDrill" class="ws" aria-label="お客様（メジャーシート・アーセナル）">
   <div class="app">
     <header class="top">
       <button class="btn hdr-back" id="btnList" type="button">‹ 一覧</button>
       <h1 id="appTitle">ボウリング ドリル設計</h1>
       <button class="btn hdr-cust" id="hdrCustomer" type="button" data-go="customer">お客様情報</button>
     </header>
-    <nav class="tabs" role="tablist" aria-label="作業">
-      <button class="tab-btn" role="tab" data-tab="measure" type="button">メジャー</button>
-      <button class="tab-btn" role="tab" data-tab="arsenal" type="button">ボール</button>
-      <button class="tab-btn" role="tab" data-tab="layout" type="button">レイアウト</button>
+    <nav class="tabs" role="tablist" aria-label="アーセナル">
+      <button class="tab-btn" role="tab" data-tab="arsenal" type="button">ボール一覧</button>
+      <button class="tab-btn" role="tab" data-tab="layout" type="button">ドリルレイアウト</button>
     </nav>
 
     <!-- 1. customer: personal information only -->
@@ -425,6 +426,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
     <button type="button" data-subgo="ball"><span class="step">B</span>ボール</button>
     <button type="button" data-subgo="lane"><span class="step">C</span>レーン</button>
   </nav>
+  <div class="b-from" id="bFrom" hidden><button type="button" class="btn" id="bFromBack">‹ アーセナルに戻る</button><span id="bFromT"></span></div>
   <button type="button" class="rstrip" id="bStrip"></button>
   <div class="ball-grid">
     <div class="b-in">

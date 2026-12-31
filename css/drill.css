@@ -56,7 +56,7 @@
     #wsDrill header.top { padding: 12px 14px 8px; background: var(--head); }
     #wsDrill .kicker { color: #67d8b4; font-size: 11px; font-weight: 700; letter-spacing: .14em; }
     #wsDrill .tabs {
-      position: sticky; top: var(--abh, 0px); z-index: 20; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      position: sticky; top: var(--abh, 0px); z-index: 20; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
       padding: 8px 10px; background: var(--bar-a); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px);
     }
     #wsDrill .tab-btn {

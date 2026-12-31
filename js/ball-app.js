@@ -743,12 +743,30 @@
     document.querySelectorAll("#bTopMode [data-topmode]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.topmode === S.topMode)));
     if (run.shot) drawBallTop(phases(run.shot));
   });
-  $("bBall").addEventListener("change", () => {
-    S.ball = $("bBall").value; resolveBall();
+  $("bBall").addEventListener("change", () => { setBall($("bBall").value); renderFrom(); });
+  /** Throw this ball ("std", "model" or "item:<arsenal id>"): its cover friction and the arsenal's current sanding. */
+  function setBall(v) {
+    S.ball = v; resolveBall();
     if (run.ballInfo && run.ballInfo.cover && SURF_OF_COVER[run.ballInfo.cover]) S.surf = SURF_OF_COVER[run.ballInfo.cover];
     if (run.ballInfo && run.ballInfo.cover) S.grit = SF.parse(run.ballInfo.surfaceNow) || "box";   // the arsenal's 現在の表面
     else { S.surf = SURF_OF_COVER[S.coverStd] || 0.2; S.stdBox = ""; }
     renderInputs(); researchSoon();
+  }
+  /** From the arsenal: throw this customer's ball on the chosen pattern (軌道予測 is opened by the caller). */
+  function useItem(itemId) {
+    refresh(); setBall(`item:${itemId}`);
+    run.from = S.ball === `item:${itemId}` ? itemId : null; renderFrom();
+  }
+  /** Opened from an arsenal ball: say which ball is thrown, and go back to it. */
+  function renderFrom() {
+    const on = !!run.from && S.ball === `item:${run.from}` && run.ballInfo;
+    $("bFrom").hidden = !on;
+    if (on) $("bFromT").textContent = `アーセナルの「${run.ballInfo.name}」（${run.ballInfo.layout}）を投げています`;
+  }
+  $("bFromBack").addEventListener("click", () => {
+    const ps = PS(), id = run.from; if (!ps || !window.LabShell) return;
+    window.LabShell.goTab("arsenal");
+    if (id && ps.store.item(id)) { ps.loadItem(id, true); ps.goArsenal("item"); }
   });
   for (const id of ["bLay", "bTarget"]) $(id).addEventListener("input", () => {
     const v = Number($(id).value); if (!(v >= 1 && v <= 39)) return;
@@ -1140,5 +1158,5 @@
   /** The latest recommendation, for the home page: { pattern, label, p } or null. */
   const lastRec = () => (run.rec && !run.rec.busy && run.rec.list[0] ? { key: run.rec.key, fresh: run.rec.key === recKey(), label: run.rec.list[0].label, p: run.rec.list[0].best.p } : null);
   if (window.BallObserve) { window.BallObserve.mount(); window.BallObserve.setScene((k) => laneScene(k)); }
-  window.BallApp = { refresh, state: S, last, lastRec, recommend, compareItem };
+  window.BallApp = { refresh, state: S, last, lastRec, recommend, compareItem, useItem };
 })();

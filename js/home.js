@@ -1,7 +1,7 @@
 /*
  * Home, the screen after sign-in: the customer (recent ones first, or search; pressing the chosen one again lets go of
- * it), then the work — the two tasks, each saying what it does and what it holds now (NN/g "Recognition rather than
- * recall"), with the screens inside it that are not its first screen. Everything appears once: who is signed in is in
+ * it), then the work — each part saying what it does and what it holds now (NN/g "Recognition rather than
+ * recall"). The main work is メジャーシート and アーセナル; 軌道予測 follows as a tool, smaller, under them. Everything appears once: who is signed in is in
  * the app bar, the customer and pattern chips of the app bar are hidden here because this page shows both.
  * The sample-data button shows only while there is no customer. Settings live in the app-bar menu (#menu).
  */
@@ -20,13 +20,21 @@
 
     $("hDemo").hidden = n > 0;
 
-    // 1 customer and drill: the chosen customer's balls (the customer is marked in the list above); its screens need one
-    const balls = c && st ? st.arsenalOf(c.id).length : 0;
+    // メジャーシート: the latest sheet of the chosen customer
+    const ms = c && Array.isArray(c.measures) ? c.measures : [];
+    const lastM = ms.length ? ms[ms.length - 1] : null;
+    $("hsMeasure").innerHTML = c
+      ? (lastM ? `最新のシート <b>${esc(lastM.date || "—")}</b>${ms.length > 1 ? `（${ms.length} 枚）` : ""}` : "まだ測っていません")
+      : "お客様を選ぶと開けます";
+    // アーセナル: the chosen customer's balls; its screens need one
+    const all = c && st ? st.arsenalOf(c.id) : [], balls = all.length;
+    const nOwned = all.filter((a) => a.status === "owned").length, nPlan = all.filter((a) => a.status === "planned").length;
     const b = it && st ? st.resolveBall(it) : null;
     $("hsDrill").innerHTML = c
-      ? (balls ? `ボール <b>${balls} 個</b>${b ? `・開いているボール <b>${esc([b.brand, b.name].filter(Boolean).join(" "))}</b>` : ""}` : "ボールはまだありません")
-      : "お客様を選ぶと、メジャーシートとボールを開けます";
+      ? (balls ? `ボール <b>${balls} 個</b>（所持 ${nOwned}・これから開ける ${nPlan}）${b ? `<br>開いているボール <b>${esc([b.brand, b.name].filter(Boolean).join(" "))}</b>` : ""}` : "ボールはまだありません")
+      : "お客様を選ぶと開けます";
     document.querySelector("#hsDrill + .h-acts").hidden = !c;
+    document.querySelector('.h-acts [data-hgo="layout"]').hidden = !balls;
 
     // 2 trajectory: the pattern, the last result, the last recommendation (only when they are for this customer and pattern)
     const r = BA && BA.last ? BA.last() : null;
@@ -72,11 +80,11 @@
   // shortcuts: straight to a screen inside a task
   document.querySelector(".h-tasks").addEventListener("click", (e) => {
     const t = e.target.closest("[data-hgo]"); if (!t) return;
-    const k = t.dataset.hgo, LS = window.LabShell;
-    if (k === "measure" || k === "arsenal") { LS.go("drill"); window.UIShell.go(k); return; }
-    if (k === "lane") { LS.go("lane"); return; }
-    LS.go("ball"); LS.sub("ball", k, { scroll: false });
-    if (k === "rec") requestAnimationFrame(() => { const el = $("cardRec"); if (el) el.scrollIntoView({ block: "start" }); });
+    e.preventDefault();
+    const k = t.dataset.hgo, LS = window.LabShell, PS = window.ProShop;
+    if (k === "measure" || k === "arsenal") { LS.goTab(k); return; }
+    if (k === "arsenal-add") { LS.goTab("arsenal"); if (PS && PS.goArsenal) PS.goArsenal("add"); return; }
+    if (k === "layout") { LS.go("drill"); window.UIShell.go("layout"); }
   });
 
   $("hDemo").addEventListener("click", () => {
