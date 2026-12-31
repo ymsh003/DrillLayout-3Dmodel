@@ -1,0 +1,57 @@
+# Weekly refresh of the makers' published RG / differential and the USBC Approved Ball List.
+# The updater validates every value and never deletes a ball; when something changed it opens a
+# pull request with the change report, so a person reviews the new values before they ship.
+# A source that failed or returned far fewer balls than before marks the run as failed (after the PR).
+name: ball-specs
+
+on:
+  schedule:
+    - cron: "17 19 * * 1"   # Tuesday 04:17 JST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: { group: ball-specs, cancel-in-progress: false }
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: pdftotext (USBC list)
+        run: sudo apt-get update -q && sudo apt-get install -y -q poppler-utils
+      - name: Update
+        id: run
+        run: |
+          set +e
+          node tools/ball-specs/update.js --strict --report=spec-report.md
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Tests on the new data
+        run: npm test
+      - name: Pull request with the changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- js/data; then echo "no data change"; exit 0; fi
+          branch="data/ball-specs-$(date -u +%Y%m%d)"
+          git config user.name "ball-specs bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add js/data/ball-spec-catalog.js js/data/usbc-approved-ball-catalog.js tools/ball-specs/last-run.json
+          git commit -q -m "Update maker ball specs ($(date -u +%Y-%m-%d))"
+          git push -q -f origin "$branch"
+          gh api "repos/${GITHUB_REPOSITORY}/pulls" -f title="メーカー値の更新 $(date -u +%Y-%m-%d)" -f head="$branch" -f base="${{ github.event.repository.default_branch }}" -F body=@spec-report.md || echo "PR exists or could not be created"
+      - name: Report
+        if: always()
+        run: cat spec-report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Fail when a source failed
+        if: steps.run.outputs.status != '0'
+        run: |
+          echo "::error::A maker source failed or returned far fewer balls than before. See the summary."
+          exit 1

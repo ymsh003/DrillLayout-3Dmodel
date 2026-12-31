@@ -114,7 +114,7 @@
   async function load() {
     const r = await api("GET", "/api/data");
     applying = true;
-    try { store.load({ version: 2, customers: r.data.customers, balls: r.data.balls, arsenal: r.data.arsenal }); } finally { applying = false; }
+    try { store.load({ version: 3, customers: r.data.customers, balls: r.data.balls, arsenal: r.data.arsenal }); } finally { applying = false; }
     patterns = r.data.patterns || [];
     shadow = new Map();
     // the shadow holds the records as the page has them (after the store's migration), with the server's revisions:

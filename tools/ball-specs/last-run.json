@@ -1,0 +1,1339 @@
+{
+ "date": "2026-12-31",
+ "sources": [
+  {
+   "id": "storm",
+   "label": "Storm Products（Storm / Roto Grip / 900 Global）",
+   "url": "https://www.stormbowling.com/products/equipment/bowling-balls/",
+   "checked": "2026-12-31",
+   "status": "ok",
+   "records": 48,
+   "errors": [
+    "https://www.stormbowling.com/storm-lightning-storm-clear-bowling-ball: offline (not in cache)"
+   ]
+  },
+  {
+   "id": "shopify",
+   "label": "Hammer / Track / Columbia 300 / Ebonite",
+   "url": "https://hammerbowling.com/collections/balls",
+   "checked": "2026-12-31",
+   "status": "ok",
+   "records": 356,
+   "errors": []
+  },
+  {
+   "id": "brunswick",
+   "label": "Brunswick / DV8 / Radical",
+   "url": "https://brunswickbowling.com/products/balls/current",
+   "checked": "2026-12-31",
+   "status": "ok",
+   "records": 111,
+   "errors": [
+    "https://dv8bowling.com/products/balls/retired/warrant: offline (not in cache)",
+    "https://dv8bowling.com/products/balls/retired/pitbull: offline (not in cache)"
+   ]
+  },
+  {
+   "label": "Storm Products（Storm / Roto Grip / 900 Global）",
+   "url": "https://www.stormbowling.com/bowling-equipment/bowling-balls/all-bowling-balls/",
+   "status": "static"
+  },
+  {
+   "label": "Storm Products 2022 公式カタログ",
+   "url": "https://www.stormbowling.com/medias/StormCatalog_allbrands_2022_88_small.pdf",
+   "status": "static"
+  },
+  {
+   "label": "Storm 2016 公式製品カタログ",
+   "url": "https://www.stormbowling.com/medias/STORM_2016%20Product%20Catalog_full.pdf",
+   "status": "static"
+  },
+  {
+   "label": "Roto Grip 公式テックシート",
+   "url": "https://www.stormbowling.com/medias/TECH%20DOC_Hustle%20RIP.pdf",
+   "status": "static"
+  }
+ ],
+ "usbc": null,
+ "added": [],
+ "updated": [
+  {
+   "brand": "Hammer",
+   "name": "Scorpion",
+   "diffs": [
+    "core: — → LED 2.0"
+   ]
+  },
+  {
+   "brand": "Track Inc.",
+   "name": "Paragon Fire",
+   "diffs": [
+    "core: — → I-Core 3.0"
+   ]
+  },
+  {
+   "brand": "Track Inc.",
+   "name": "Paragon Shadow",
+   "diffs": [
+    "core: — → I-Core 3.0"
+   ]
+  },
+  {
+   "brand": "Track Inc.",
+   "name": "Archetype Hybrid",
+   "diffs": [
+    "core: — → I-Core 3.0 Slim"
+   ]
+  },
+  {
+   "brand": "Track Inc.",
+   "name": "Paragon Pearl",
+   "diffs": [
+    "core: — → I-Core 3.0"
+   ]
+  },
+  {
+   "brand": "Track Inc.",
+   "name": "Archetype",
+   "diffs": [
+    "core: — → I-Core 3.0 Slim"
+   ]
+  },
+  {
+   "brand": "Track Inc.",
+   "name": "Paradox Black",
+   "diffs": [
+    "core: — → I-Core 2.0 (Dual Density)"
+   ]
+  },
+  {
+   "brand": "Track Inc.",
+   "name": "Paradox Pearl",
+   "diffs": [
+    "core: — → I-Core 2.0 (Dual Density)"
+   ]
+  },
+  {
+   "brand": "Track Inc.",
+   "name": "Paradox Red",
+   "diffs": [
+    "core: — → I-Core 2.0 (Dual Density)"
+   ]
+  },
+  {
+   "brand": "Track Inc.",
+   "name": "Paradox Trilogy",
+   "diffs": [
+    "core: — → I-Core 2.0 (Dual Density)"
+   ]
+  },
+  {
+   "brand": "Track Inc.",
+   "name": "Paradox V",
+   "diffs": [
+    "core: — → I-Core 2.0 (Dual Density)"
+   ]
+  },
+  {
+   "brand": "Track Inc.",
+   "name": "Paragon Hybrid",
+   "diffs": [
+    "core: — → I-Core 3.0"
+   ]
+  },
+  {
+   "brand": "Track Inc.",
+   "name": "Paragon",
+   "diffs": [
+    "core: — → I-Core 3.0"
+   ]
+  },
+  {
+   "brand": "Columbia 300",
+   "name": "AUTHORITY SOLID",
+   "diffs": [
+    "cover: — → ERT 2.0 Solid",
+    "coverType: — → solid"
+   ]
+  },
+  {
+   "brand": "Columbia 300",
+   "name": "AUTHORITY",
+   "diffs": [
+    "cover: — → ERT 2.0 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Go Time",
+   "diffs": [
+    "cover: — → HK22 - GB 13.7 Solid",
+    "coverType: — → solid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "The Great One",
+   "diffs": [
+    "cover: — → HK22C² - GB 15.1 Solid",
+    "coverType: — → solid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Turbo X Pearl",
+   "diffs": [
+    "cover: — → HK22 - GB 10.7 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game Breaker 5 Hybrid",
+   "diffs": [
+    "cover: — → HK22 - GB 12.7 Hybrid",
+    "coverType: — → hybrid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "The One Ovation",
+   "diffs": [
+    "cover: — → HK22C - GB 15.1 Hybrid",
+    "coverType: — → hybrid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Turbo X",
+   "diffs": [
+    "cover: — → HK22 - GB 10.7 Solid",
+    "coverType: — → solid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game Breaker 5 Pearl",
+   "diffs": [
+    "cover: — → HK22 - GB 12.7 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Real Time",
+   "diffs": [
+    "cover: — → HK22 - GB 13.7 Solid",
+    "coverType: — → solid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Fireball Purple / Gold",
+   "diffs": [
+    "cover: — → HK22 - GB 11.2 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game Breaker 5",
+   "diffs": [
+    "cover: — → GB 12.7 Solid",
+    "coverType: — → solid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Fireball",
+   "diffs": [
+    "cover: — → HK22 - GB10.7 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game Breaker 4 Hybrid",
+   "diffs": [
+    "cover: — → HK22 - GB 12.0 Hybrid",
+    "coverType: — → hybrid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Puma",
+   "diffs": [
+    "cover: — → GB 10.7 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Adrenaline Overload",
+   "diffs": [
+    "cover: — → GB 12.0 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Adrenaline Shot",
+   "diffs": [
+    "cover: — → GB 12.0",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Affinity",
+   "diffs": [
+    "cover: — → GB 11.2 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Angular One",
+   "diffs": [
+    "cover: — → GBV 12.7 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Big One",
+   "diffs": [
+    "cover: — → GB 11.2",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Code of Honor",
+   "diffs": [
+    "cover: — → RCS 5.0",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Curve Ball",
+   "diffs": [
+    "cover: — → GB 11.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Cyclone - Black / Blue / Silver",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Cyclone - Black / Gold / Silver",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Cyclone - Black / Red / Yellow",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Cyclone - Blue / Red Sparkle",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Cyclone - Fireball",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Cyclone - Green / Gold / Silver",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Cyclone - Green / Yellow Pearl",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Cyclone - Orange / Purple / Red",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Cyclone - Navy / Pink / Gold",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Cyclone - Purple / Teal / Lime",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Cyclone - Red / Purple / Yellow",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Cyclone - Red / White / Blue",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Cyclone - Royal Blue / Lightning Yellow",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Cyclone - Turquoise / Purple / Magenta",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Cyclone - Violet / Gold / Blue",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Cyclone - Yellow / Turquoise",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Destiny Hybrid",
+   "diffs": [
+    "cover: — → GB 11.2 Hybrid",
+    "coverType: — → hybrid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Destiny Pearl - Black / Red / Blue",
+   "diffs": [
+    "cover: — → GB 11.2 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Destiny Pearl - Green / Orange / Smoke",
+   "diffs": [
+    "cover: — → GB 11.2 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Destiny Solid - Blue / Black",
+   "diffs": [
+    "cover: — → GB 11.2 Solid",
+    "coverType: — → solid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Destiny Solid - Magenta",
+   "diffs": [
+    "cover: — → GB 11.2 Solid",
+    "coverType: — → solid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Endure",
+   "diffs": [
+    "cover: — → Traxion Reactive Hybrid 0.039",
+    "coverType: — → hybrid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Evolve",
+   "diffs": [
+    "core: — → Evolve 1.0"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Exceed",
+   "diffs": [
+    "cover: — → HTR 3.0 Hybrid",
+    "coverType: — → hybrid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game Breaker 2 Original",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game Breaker 2 - Gold",
+   "diffs": [
+    "cover: — → GB 10.7 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game Breaker 2 MVP",
+   "diffs": [
+    "cover: — → GB 10.7 Hybrid",
+    "coverType: — → hybrid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game Breaker 2 Phenom",
+   "diffs": [
+    "cover: — → GB 11.2",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game Breaker 2 Phenom Pearl",
+   "diffs": [
+    "cover: — → GB 11.2 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game Breaker 3",
+   "diffs": [
+    "cover: — → GB 12.7 Hybrid",
+    "coverType: — → hybrid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game Breaker 3 - Black / Blue",
+   "diffs": [
+    "cover: — → GB 12.0 Hybrid",
+    "coverType: — → hybrid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game Breaker 3 Pearl",
+   "diffs": [
+    "cover: — → GB 12.7 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game On",
+   "diffs": [
+    "cover: — → Traxion Reactive™ .042",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game Plan",
+   "diffs": [
+    "cover: — → Traxion Reactive™ .039",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Gamebreaker",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Hard Ball",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Honor",
+   "diffs": [
+    "cover: — → RCH 5.0",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Infinite One",
+   "diffs": [
+    "cover: — → GBV 12.1",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Innovate",
+   "diffs": [
+    "cover: — → HTR 3.0 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Lane Breaker",
+   "diffs": [
+    "cover: — → Traxion Reactive 0.48",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Matrix",
+   "diffs": [
+    "cover: — → GB 12.7 Hybrid",
+    "coverType: — → hybrid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Matrix Solid",
+   "diffs": [
+    "cover: — → GB 12.7 Solid",
+    "coverType: — → solid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Maverick",
+   "diffs": [
+    "cover: — → GB 14.0 Solid",
+    "coverType: — → solid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Maverick Pearl",
+   "diffs": [
+    "cover: — → GB 14.0 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Mission",
+   "diffs": [
+    "core: — → Mission 1.0"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Mission $250K",
+   "diffs": [
+    "core: — → Mission 1.0"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Mission 2.0",
+   "diffs": [
+    "core: — → Mission 1.0"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "NVS",
+   "diffs": [
+    "cover: — → Traxion Reactive 0.39",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Omni",
+   "diffs": [
+    "cover: — → GSV 2.0",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Persevere",
+   "diffs": [
+    "cover: — → Traxion Reactive™ Hybrid 0.039",
+    "coverType: — → hybrid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Pin Slasher",
+   "diffs": [
+    "cover: — → GBV12.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Playmaker",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Raid",
+   "diffs": [
+    "cover: — → GBV 12.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Real One",
+   "diffs": [
+    "cover: — → GB 13.3 Hybrid",
+    "coverType: — → hybrid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "RXS300",
+   "diffs": [
+    "cover: — → GB 11.2",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "The One",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Total NV",
+   "diffs": [
+    "cover: — → Traxion Reactive 0.30",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Turbo/R - Black Sparkle / Aqua",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Turbo/R - Black / Copper / Yellow",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Turbo/R - Black / Purple / Gold",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Turbo/R - Blue / Green / Silver",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Turbo/R - Orange / Blue Pearls",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Turbo/R - Pink / Black / White",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Turbo/R - Purple / Black",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Turbo/R - Purple / Red / Silver",
+   "diffs": [
+    "cover: — → GB 10.7",
+    "coverType: — → reactive"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Warrior",
+   "diffs": [
+    "cover: — → GB 13.3 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Warrior Elite",
+   "diffs": [
+    "cover: — → GB 13.3 Hybrid",
+    "coverType: — → hybrid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Warrior Supreme",
+   "diffs": [
+    "cover: — → GB 13.3 Solid",
+    "coverType: — → solid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game Breaker 4",
+   "diffs": [
+    "cover: — → GB 12.0 Solid",
+    "coverType: — → solid"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game Breaker ASYM",
+   "diffs": [
+    "cover: — → GB 12.0 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Ebonite",
+   "name": "Game Breaker 4 Pearl",
+   "diffs": [
+    "cover: — → GB 12.0 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Brunswick",
+   "name": "Purple Rhino Pro",
+   "diffs": [
+    "cover: — → Savvy Hook 4.0 Solid",
+    "coverType: — → solid"
+   ]
+  },
+  {
+   "brand": "Brunswick",
+   "name": "Ethos Solid",
+   "diffs": [
+    "cover: — → SH 4.0 Solid",
+    "coverType: — → solid"
+   ]
+  },
+  {
+   "brand": "Brunswick",
+   "name": "Ivory Rhino Pro",
+   "diffs": [
+    "cover: — → HK22 - Activator Plus 3.0 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Brunswick",
+   "name": "Ethos Hybrid",
+   "diffs": [
+    "cover: — → HK22C - SH 4.0 Hybrid",
+    "coverType: — → hybrid"
+   ]
+  },
+  {
+   "brand": "Brunswick",
+   "name": "Endeavor",
+   "diffs": [
+    "cover: — → Activator Plus 3.0 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Brunswick",
+   "name": "Ethos",
+   "diffs": [
+    "cover: — → HK22 - SH 4.0 Pearl",
+    "coverType: — → pearl"
+   ]
+  },
+  {
+   "brand": "Brunswick",
+   "name": "Teal Rhino Pro",
+   "diffs": [
+    "cover: — → Activator Plus 3.0 Solid",
+    "coverType: — → solid"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Egomaniac",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSSS/Egomaniac_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Outsider",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSSSS/Outsider_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Smooth Criminal",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSS/Smooth_Criminal_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Intense Collision",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSSSS/Intense_Collision_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Heckler Taunt",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSSSS/Heckler_Taunt_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Double Trouble",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSSS/Double_Trouble_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Dark Side Curse",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSS/Dark_Side_Curse_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Heckler Hybrid",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSSSS/Heckler_Hybrid_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Mantra Solid",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSSS/Mantra_Solid_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Severe Collision",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSSSS/Severe_Collision_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Hater Pearl",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSSSS/Hater_Pearl_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Dark Side",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSS/Dark_Side_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Trouble Maker Solid",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSSS/Trouble_Maker_Solid_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Heckler",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSSSS/Heckler_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Mantra",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSSS/Mantra_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Wicked Collision",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSSSS/Wicked_Collision_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Chill Pearl",
+   "diffs": [
+    "core: — → Diva 2.0",
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSS/Chill_Pearl_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Hater",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSSSS/Hater_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Trouble Maker Pearl",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSSS/Trouble_Maker_Pearl_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "DV8",
+   "name": "Violent Collision",
+   "diffs": [
+    "image: — → https://dv8bowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Products/Balls/DV8/SSSSSS/Violent_Collision_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Intel Recon Hybrid",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable/Intel_Recon_Hybrid_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Vexed Variant",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Top-Shelf/Vexed_Variant_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Evil Eye Pearl",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Top-Shelf/Evil_Eye_Pearl_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Intel Tour",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable/Intel_Tour_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "No Doubt Hybrid",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable-Plus/No_Doubt_Hybrid_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Guru Oracle Pearl",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Top-Shelf/Guru_Oracle_Pearl_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Revenge Solid",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/EZ-Use/Revenge_Solid_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Revenge Pearl",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/EZ-Use/Revenge_Pearl_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Vexed",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Top-Shelf/Vexed_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Deep Impact",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Top-Shelf/Deep_Impact_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Outer Limits Black Hole",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable/Outer_Limits_Black_Hole_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Evil Eye",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Top-Shelf/Evil_Eye_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Snapshot Hybrid",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable-Plus/Snapshot_Hybrid_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Guru Oracle",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Retired/Guru_Oracle_1600x1600_retired.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Power Hitter",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable-Plus/Power_Hitter_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "No Doubt Solid",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable-Plus/No_Doubt_Solid_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Torpedo Direct Hit",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable/Torpedo_Direct_Hit_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Torpedo",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Top-Shelf/Torpedo_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Outer Limits Solid",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable/Outer_Limits_Solid_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Snapshot",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable-Plus/Snapshot_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "No Doubt",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable/No_Doubt_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "ZigZag Solid",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Top-Shelf/Zig_Zag_Solid_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "The Hitter Pearl",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable/The_Hitter_Pearl_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Rattler Big Bite",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable/Rattler_Big_Bite_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Rattler NU",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable/Rattler_NU_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Max Bias",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Top-Shelf/Max_Bias_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Radical Conspiracy",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Top-Shelf/Radical_Conspiracy_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Outer Limits Pearl",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable/Outer_Limits_Pearl_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Breakaway",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable/Breakaway_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "ZigZag",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Top-Shelf/Zig_Zag_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Deadly Rattler",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable/Deadly_Rattler_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "The Hitter",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Reliable/The_Hitter_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "Sneak Attack Solid",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/EZ-Use/Sneak_Attack_Solid_1600x1600.png"
+   ]
+  },
+  {
+   "brand": "Radical",
+   "name": "The Spy",
+   "diffs": [
+    "image: — → https://radicalbowling.nyc3.cdn.digitaloceanspaces.com/production/bowler_products/Balls/Polyester/The_Spy_1600x1600.png"
+   ]
+  }
+ ],
+ "confirmed": 348,
+ "rejected": [
+  {
+   "brand": "Storm",
+   "name": "MONSOON",
+   "url": "https://www.stormbowling.com/storm-monsoon-bowling-ball",
+   "errors": [
+    "RG・Diffの有効な値なし"
+   ]
+  }
+ ],
+ "warnings": 89
+}

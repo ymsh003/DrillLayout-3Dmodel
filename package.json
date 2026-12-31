@@ -11,6 +11,7 @@
     "testenv:reset": "node server/testenv.js --reset",
     "ops": "node --disable-warning=ExperimentalWarning server/cli.js",
     "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.js",
-    "e2e": "node --disable-warning=ExperimentalWarning --test tests/e2e/*.e2e.js"
+    "e2e": "node --disable-warning=ExperimentalWarning --test tests/e2e/*.e2e.js",
+    "specs": "NODE_USE_ENV_PROXY=1 node --disable-warning=ExperimentalWarning tools/ball-specs/update.js"
   }
 }

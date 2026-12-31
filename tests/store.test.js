@@ -190,7 +190,7 @@ test("coverstock: type from the cover name, scraped prose dropped, kept in the a
   assert.equal(BC.coverTypeOf(""), "unknown");
   assert.equal(BC.clean("makes this Widow unique! Hammer is proud to introduce another ball."), "");
   assert.equal(BC.clean("(9)The 500, 1000, 2000 Siaair Micro Pad"), "500, 1000, 2000 Siaair Micro Pad");
-  for (const b of CATALOG.list()) assert.ok(b.cover.length <= 48 && !/[.!?]/.test(b.cover), b.name);
+  for (const b of CATALOG.list()) assert.ok(b.cover.length <= 48 && !/[!?]|\.(?!\d)/.test(b.cover), b.name);
   const st = S.createStore(null, CATALOG);
   const c = st.addCustomer({ familyName: "A" });
   const ball = CATALOG.list().find(b => b.cover);
@@ -210,4 +210,49 @@ test("USBC list: makers and models by brand, newest first, maker specs marked", 
   for (let i = 1; i < ps.length; i++) assert.ok((ps[i - 1].approved || "") >= (ps[i].approved || ""));
   assert.equal(BC.usbcYm("Oct-13"), "2013-10");
   assert.equal(BC.usbcYm("June 13, 2017"), "2017-06");
+});
+
+// ---------------------------------------------------------------- saved layouts per ball (v3)
+test("each arsenal ball keeps several saved layouts, one adopted", () => {
+  const st = fresh();
+  const c = st.addCustomer({ familyName: "A" }, {});
+  const it = st.addItem(c.id, { ballKey: CATALOG.list()[0].key }, { status: "planned", drill: 50, pinPap: 4.5, val: 45 });
+  assert.equal(it.layouts.length, 1, "a new ball starts with its first layout");
+  assert.equal(it.layoutId, it.layouts[0].id);
+  assert.equal(it.layouts[0].name, "案 1");
+  const l2 = st.addLayout(it.id, { drill: 70, pinPap: 5, val: 30 });
+  assert.equal(l2.name, "案 2");
+  assert.equal(st.item(it.id).drill, 50, "saving another layout does not change the adopted one");
+  st.adoptLayout(it.id, l2.id);
+  assert.deepEqual([st.item(it.id).drill, st.item(it.id).pinPap, st.item(it.id).val], [70, 5, 30], "adopting copies the values to the item");
+  st.updateLayout(it.id, l2.id, { val: 35, name: "強めの案" });
+  assert.equal(st.item(it.id).val, 35, "editing the adopted layout updates the item");
+  st.updateItem(it.id, { drill: 75 });
+  assert.equal(st.item(it.id).layouts.find(l => l.id === l2.id).drill, 75, "editing the item edits the adopted layout");
+  assert.equal(st.removeLayout(it.id, l2.id), true);
+  const after = st.item(it.id);
+  assert.equal(after.layouts.length, 1);
+  assert.equal(after.layoutId, after.layouts[0].id, "removing the adopted layout adopts the next one");
+  assert.equal(after.drill, 50);
+  st.removeLayout(it.id, after.layoutId);
+  assert.equal(st.item(it.id).layoutKnown, false, "no layout left: layout unknown");
+  assert.equal(st.item(it.id).layoutId, null);
+});
+
+test("v2 data: the single layout of each ball becomes its first saved layout", () => {
+  const be = S.memoryBackend();
+  be.write(JSON.stringify({ version: 2, customers: [{ id: "c1", familyName: "B", measures: [{ id: "m1", date: "2026-01-01" }] }], balls: [],
+    arsenal: [{ id: "a1", customerId: "c1", status: "owned", drill: 60, pinPap: 4, val: 40, measureId: "m1" },
+      { id: "a2", customerId: "c1", status: "planned", layoutKnown: false }] }));
+  const st = S.createStore(be, { catalog: CATALOG });
+  const a1 = st.item("a1"), a2 = st.item("a2");
+  assert.equal(a1.layouts.length, 1);
+  assert.equal(a1.layouts[0].name, "案 1");
+  assert.deepEqual([a1.layouts[0].drill, a1.layouts[0].pinPap, a1.layouts[0].val, a1.layouts[0].measureId], [60, 4, 40, "m1"]);
+  assert.equal(a1.layoutId, a1.layouts[0].id);
+  assert.equal(a2.layouts.length, 0, "an unknown layout is not invented");
+  assert.equal(st.db ? st.db.version : JSON.parse(be.read() || "{}").version ?? S.VERSION, S.VERSION);
+  // syncing a record from another device keeps its layouts
+  st.applyRemote([{ kind: "arsenal", id: "a1", data: { ...a1, layouts: [...a1.layouts, { id: "Lx", name: "案 2", drill: 45, pinPap: 3, val: 60 }] } }]);
+  assert.equal(st.item("a1").layouts.length, 2);
 });

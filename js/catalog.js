@@ -19,6 +19,31 @@
 
   const keyOf = (brand, name) => `${String(brand || "").trim()}|${String(name || "").trim()}`;
   const norm = s => String(s || "").toLowerCase().replace(/[\s\-_/・]+/g, "");
+  /** Name key: case, punctuation, ™/®, roman numerals written as "2"/"II" all compared alike. */
+  const nameKey = s => norm(String(s || "").replace(/[™®©*'’".,!]/g, "").replace(/\bII\b/gi, "2").replace(/\bIII\b/gi, "3").replace(/\bIV\b/gi, "4").replace(/&/g, "and"));
+  // Colour words used in the USBC list's colour variants ("Hustle (SNY) Salmon/Navy/Yellow").
+  const COLOUR = new Set(("black white red blue navy purple pink green teal yellow orange gold silver gray grey bronze copper magenta violet sky slate cherry lime aqua royal " +
+    "charcoal smoke burgundy maroon indigo crimson scarlet cyan tan brown mint lavender coral rose plum olive salmon vanilla popsicle smoke ice light dark neon " +
+    "metallic camo apple avocado kiwi peach berry grape lemon blush fuchsia turquoise cobalt jade amber onyx ivory cream sand steel " +
+    "midnight electric hot baby powder forest kelly hunter wine rust bright clear").split(/\s+/));
+  /**
+   * Base model of a USBC colour variant: weight notes, "(…)" groups and a trailing
+   * slash-separated colour list removed. "Hustle (SNY) Salmon/Navy/Yellow" → "Hustle";
+   * "Black Widow Toxin Pearl Red/Black" → "Black Widow Toxin Pearl"; a name with no
+   * colour list stays as it is.
+   */
+  function baseName(name) {
+    let s = String(name || "").replace(/^\*+/, "")
+      .replace(/\b\d{1,2}\s*lbs?\.?\s*(&|and)\s*under\b/gi, " ")
+      .replace(/\((?:[^()]*\b(?:lbs?|colou?rs?|under|only)\b[^()]*)\)/gi, " ")
+      .replace(/\([^()]*\)/g, " ").replace(/\s+/g, " ").trim();
+    // trailing colour list: tokens made only of colour words, with at least one "/" ("Red/Black", "Navy / Light Blue")
+    const toks = s.replace(/\s*\/\s*/g, "/").split(" ");
+    let k = toks.length, slash = false;
+    while (k > 1 && toks[k - 1].split("/").every(w => COLOUR.has(w.toLowerCase()))) { if (toks[k - 1].includes("/")) slash = true; k--; }
+    if (slash && k < toks.length) s = toks.slice(0, k).join(" ");
+    return s;
+  }
 
   /**
    * Japanese official distributors and the ball brands each brings in, from the distributors' own sites:
@@ -118,7 +143,8 @@
   /** Drop scraped prose that ended up in a short field (kept empty = not recorded). */
   function clean(t) {
     const v = String(t || "").replace(/^\(\d+\)\s*(the\s+)?/i, "").trim();
-    if (!v || v.length > 48 || /[.!?。]|\b(the|and|with|that|to|is|for|this)\b/i.test(v)) return "";
+    // prose, not a name: a sentence stop ("." not inside a number such as "GB 11.2"), or common English filler words
+    if (!v || v.length > 48 || /[!?。]|\.(?!\d)|\b(the|and|with|that|to|is|for|this)\b/i.test(v)) return "";
     return v;
   }
 
@@ -135,7 +161,7 @@
       coreType: b.coreType === "asymmetric" ? "asymmetric" : "symmetric",
       core: clean(b.core), cover: clean(b.cover), coverType: coverTypeOf(clean(b.cover)), surface: clean(b.surface), color: clean(b.color),
       hardness: clean(b.hardness), releaseDate: b.releaseDate || "",
-      sourceLabel: b.sourceLabel || "", sourceUrl: b.sourceUrl || "",
+      sourceLabel: b.sourceLabel || "", sourceUrl: b.sourceUrl || "", image: /^https:\/\//.test(b.image || "") ? b.image : "",
       specsByWeight: specs
     };
   }
@@ -175,10 +201,23 @@
     const list = ((raw && raw.balls) || []).map(entry)
       .sort((a, b) => `${a.brand} ${a.name}`.localeCompare(`${b.brand} ${b.name}`, "en"));
     const byKey = new Map(list.map(b => [b.key, b]));
+    // maker entries by brand + name key, to match the USBC list's spellings and colour variants
+    const byName = new Map();
+    for (const b of list) { const k = norm(b.brand) + "|" + nameKey(b.name); if (!byName.has(k)) byName.set(k, b); }
+    /** Maker entry for a USBC name: the same model, or the model a colour variant is of. */
+    function makerFor(brand, name) {
+      const nb = norm(brand), n = String(name || "").replace(/^\*+/, "");
+      const same = byName.get(nb + "|" + nameKey(n)); if (same) return { ball: same, variant: false };
+      const base = baseName(n);
+      if (base && base !== n) { const b = byName.get(nb + "|" + nameKey(base)); if (b) return { ball: b, variant: true }; }
+      return null;
+    }
+    /** A colour variant shown under its own USBC name, with its model's published values. */
+    const variantBall = (m, brand, name) => ({ ...m.ball, key: keyOf(brand, name), name, variantOf: m.ball.name });
     const usbc = usbcRaw && usbcRaw.balls ? usbcRaw.balls : [];
     const usbcIndex = new Map();
     for (const u of usbc) {
-      const k = norm(u.brand) + "|" + norm(u.name.replace(/^\*+/, ""));
+      const k = norm(u.brand) + "|" + nameKey(u.name.replace(/^\*+/, ""));
       if (!usbcIndex.has(k)) usbcIndex.set(k, u);
     }
     let brandCache = null;
@@ -197,7 +236,14 @@
       sources: raw ? raw.sources || [] : [],
       count: list.length,
       list: () => list,
-      get: key => byKey.get(key) || null,
+      get(key) {
+        if (byKey.has(key)) return byKey.get(key);
+        const i = String(key || "").indexOf("|"); if (i < 0) return null;
+        const brand = key.slice(0, i), name = key.slice(i + 1), m = makerFor(brand, name);
+        if (!m) return null;
+        return m.variant ? variantBall(m, brand, name) : m.ball;
+      },
+      makerFor,
       brands: () => [...new Set(list.map(b => b.brand))],
       search(q, { brand } = {}) {
         const t = norm(q);
@@ -206,7 +252,7 @@
       /** USBC Approved Ball List entry for a brand + name (exact after normalising), or null. */
       usbc(brand, name) {
         if (!usbc.length) return null;
-        return usbcIndex.get(norm(brand) + "|" + norm(name)) || null;
+        return usbcIndex.get(norm(brand) + "|" + nameKey(name)) || null;
       },
       usbcSearch(q, limit = 30) {
         const t = norm(q); if (!t) return [];
@@ -251,6 +297,9 @@
           if (norm(u.brand) !== nb) continue;
           const name = u.name.replace(/^\*+/, "").trim(), k = norm(name);
           if (seen.has(k)) continue; seen.add(k);
+          const m = makerFor(u.brand, name);
+          if (m && !m.variant) continue;   // the same model under the maker's spelling: listed above
+          if (m) { out.push({ key: keyOf(u.brand, name), name, approved: usbcYm(u.approvedDate), hasSpec: true, variantOf: m.ball.name, ball: variantBall(m, u.brand, name) }); continue; }
           out.push({ key: keyOf(u.brand, name), name, approved: usbcYm(u.approvedDate), hasSpec: false,
             ball: { key: keyOf(u.brand, name), source: "usbc", brand: u.brand, name, coreType: "symmetric", core: "", cover: "", coverType: "unknown", surface: "", hardness: "", specsByWeight: {} } });
         }
@@ -310,5 +359,5 @@
     };
   }
 
-  return { keyOf, usbcYm, relYm, DISTRIBUTORS, skeleton, kanaToRomaji, kanaKey, COVER_TYPES, coverTypeOf, clean, entry, specAt, createCatalog };
+  return { keyOf, norm, nameKey, baseName, usbcYm, relYm, DISTRIBUTORS, skeleton, kanaToRomaji, kanaKey, COVER_TYPES, coverTypeOf, clean, entry, specAt, createCatalog };
 });

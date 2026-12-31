@@ -381,6 +381,7 @@
             <span>カバー</span><b>${coverLine(cur)}</b>
             <span>3Dのコア</span><b>${coreLine(cur)}</b>
             <span>${st.weightLb} lb</span><b>${spec ? `RG ${spec.rgLow.toFixed(3)}・Diff ${spec.diff.toFixed(3)}${cur.coreType === "asymmetric" ? `・中間 ${spec.intDiff.toFixed(3)}` : ""}${spec.exact ? "" : `（${spec.weight} lb の値）`}` : `<span class="warn">メーカー値なし（RG・Diffに箱の値を入力）</span>`}</b>
+            ${cur.variantOf ? `<span>メーカー値</span><b>色違いのため「${esc(cur.variantOf)}」の値</b>` : ""}
             <span>USBC</span><b>${usbc ? `公認（${esc(usbc.approvedDate)}）` : "—"}</b>
             ${cur.source === "maker" && cur.sourceUrl ? `<span>出典</span><b><a href="${esc(cur.sourceUrl)}" target="_blank" rel="noopener">${esc(cur.sourceLabel || "メーカー公式")}</a></b>` : ""}
           </div>
@@ -459,20 +460,66 @@
 
   // ===================================================================== 5. arsenal
   function renderArsenal() { const box = $("#arsenalBody"); keepOpen(box, () => drawArsenal(box)); }
+  const ART = () => window.BallArt;
+  function ballPic(a, size = 56) {
+    const b = itemBall(a);
+    return ART() ? ART().svg(b || {}, { size, drilled: a.status !== "planned", photo: a.photo || "", title: "" }) : "";
+  }
   function arsenalTable(items) {
     return `<div class="arcards">${items.map(a => {
       const b = itemBall(a), sp = S.ballSpec(b, a.weightLb), c = store.customer(a.customerId), m = store.measure(c, a.measureId);
       const miss = [a.layoutKnown === false ? "レイアウト不明" : "", a.status === "owned" && !a.drilledAt ? "ドリル日なし" : "", a.status === "owned" && !a.surface ? "現在の表面なし" : ""].filter(Boolean);
       const when = a.status === "owned" ? (a.drilledAt ? `ドリル ${esc(a.drilledAt)}` : "") : a.status === "planned" ? "まだ穴をあけていません" : (a.drilledAt ? `ドリル ${esc(a.drilledAt)}` : "");
-      return `<button type="button" class="arcard st-${a.status}${a.id === ui.itemId ? " cur" : ""}" data-iid="${a.id}" aria-pressed="${a.id === ui.itemId}">
+      const ad = a.layouts.find(l => l.id === a.layoutId);
+      return `<div class="arcard st-${a.status}${a.id === ui.itemId ? " cur" : ""}">
+        <button type="button" class="ac-main" data-iid="${a.id}" aria-pressed="${a.id === ui.itemId}">
+        <span class="ac-pic" aria-hidden="true">${ballPic(a)}</span>
+        <span class="ac-body">
         <span class="ac-name"><span class="ac-st">${esc(LABEL.status[a.status] || "")}</span>${esc(ballName(b))} <i>${a.weightLb} lb</i></span>
         ${when || a.surface ? `<span class="ac-meta">${[when, a.surface ? `表面 ${esc(a.surface)}` : ""].filter(Boolean).join("・")}</span>` : ""}
         <span class="ac-row"><em>カバー</em>${coverLine(b, { surface: a.surface })}</span>
-        <span class="ac-row"><em>コア</em>${b ? LABEL.core[b.coreType] : "—"}${b && b.core ? "・" + esc(b.core) : ""}${sp ? `　RG ${sp.rgLow.toFixed(3)} / Diff ${sp.diff.toFixed(3)}` : ""}</span>
-        <span class="ac-row"><em>レイアウト</em>${a.layoutKnown === false ? "不明" : esc(layoutText(a))}　<small>シート ${esc(m ? m.date : "—")}</small></span>
+        <span class="ac-row"><em>コア</em>${b ? LABEL.core[b.coreType] : "—"}${b && b.core ? "・" + esc(b.core) : ""}${sp ? `　RG ${sp.rgLow.toFixed(3)} / ΔRG ${sp.diff.toFixed(3)}` : `　<span class="warn">RG・ΔRG 未入力</span>`}</span>
+        <span class="ac-row"><em>${a.status === "owned" ? "ドリル済み" : "採用の案"}</em>${ad ? `${esc(layoutText(ad))}　<small>${esc(ad.name)}・シート ${esc(m ? m.date : "—")}</small>` : "不明"}</span>
         ${miss.length ? `<span class="ac-miss">未記録：${miss.join("・")}</span>` : ""}
-      </button>`;
+        </span></button>
+        <button type="button" class="btn ac-lyt" data-lyt="${a.id}">レイアウト <b>${a.layouts.length}</b> 件 →</button>
+      </div>`;
     }).join("")}</div>`;
+  }
+  /** Chart drawn at the width it is shown at, so its text stays readable on a phone. */
+  function chartSize() {
+    const w = Math.round(Math.max(300, Math.min(760, (($("#arsenalBody") || {}).clientWidth || 640) - 2)));
+    return { width: w, height: Math.round(Math.max(270, Math.min(420, w * 0.6))), uid: "acp" };
+  }
+  // redraw when the list's width changes (phone rotation, the tab becoming visible)
+  let chartW = -1, chartT = 0;
+  if (window.ResizeObserver && $("#arsenalBody")) new ResizeObserver(es => {
+    const w = Math.round(es[0].contentRect.width);
+    if (!w || Math.abs(w - chartW) < 8) return;
+    chartW = w; clearTimeout(chartT);
+    chartT = setTimeout(() => { if (document.querySelector("#arsenalBody .archart")) renderArsenal(); }, 120);
+  }).observe($("#arsenalBody"));
+  /** RG × ΔRG chart of the customer's balls (plus the ball being added). */
+  function arsenalChart(items, candidate) {
+    if (!window.ArsenalChart || !ART()) return "";
+    const pts = [], unknown = [];
+    for (const a of items) {
+      const b = itemBall(a), sp = S.ballSpec(b, a.weightLb);
+      if (!sp) { unknown.push(a); continue; }
+      pts.push({ id: a.id, ball: b || {}, rg: sp.rgLow, diff: sp.diff, weight: sp.weight, exact: sp.exact, status: a.status, label: ballName(b), short: b ? b.name : "", drilled: a.status !== "planned", photo: a.photo || "", current: a.id === ui.itemId });
+    }
+    if (candidate) {
+      const sp = S.ballSpec(candidate, API.getState().weightLb);
+      if (sp) pts.push({ ball: candidate, rg: sp.rgLow, diff: sp.diff, weight: sp.weight, exact: sp.exact, status: "candidate", label: ballName(candidate), short: candidate.name });
+    }
+    if (!pts.length && !unknown.length) return "";
+    const rows = pts.map(p => `<tr><th scope="row">${esc(p.label)}</th><td>${esc({ owned: "所持", planned: "これから開ける", candidate: "追加前" }[p.status])}</td><td>${p.rg.toFixed(3)}</td><td>${p.diff.toFixed(3)}</td><td>${p.weight} lb${p.exact ? "" : "の値"}</td></tr>`).join("");
+    return `<figure class="archart-box">
+      <div class="archart-wrap">${pts.length ? window.ArsenalChart.svg(pts, chartSize()) : ""}</div>
+      <figcaption class="ac-legend"><span class="lg-owned">所持</span><span class="lg-planned">これから開ける</span>${candidate ? `<span class="lg-cand">追加前</span>` : ""}<span class="note small">各ボールの重さのメーカー値。ボールを押すと開きます。</span></figcaption>
+      ${unknown.length ? `<p class="note small warn">RG・ΔRGが未入力のためグラフにないボール：${unknown.map(a => esc(ballName(itemBall(a)))).join("、")}</p>` : ""}
+      ${pts.length ? `<details class="more"><summary>表で見る</summary><table class="ac-table"><thead><tr><th scope="col">ボール</th><th scope="col">状態</th><th scope="col">RG</th><th scope="col">ΔRG</th><th scope="col">重さ</th></tr></thead><tbody>${rows}</tbody></table></details>` : ""}
+    </figure>`;
   }
   /** "ソリッド 2・パール 1" over the owned + planned balls. */
   function coverMix(items) {
@@ -495,12 +542,12 @@
     $("#hintArsenal").textContent = "";   // the counts are in the group headings
     const st = API.getState();
     const itB = it ? itemBall(it) : null;
-    const dirty = it ? Object.entries(S.itemFieldsFromDesigner(st)).some(([k, v]) => !near(v, it[k])) : false;
     const curBall = store.resolveBall(ui.ballRef);
     // the ball form only while adding a ball or editing one; otherwise the list stays short
     const editing = !!it || ui.adding || !(owned.length + planned.length + retired.length);
     $("#ballEditor").hidden = !editing;
     box.innerHTML = `
+      ${arsenalChart([...owned, ...planned], !it && curBall ? curBall : null)}
       ${owned.length ? `<h3 class="sub" aria-level="2">所持 <small>${owned.length} 個</small></h3>${arsenalTable(owned)}` : ""}
       ${planned.length ? `<h3 class="sub" aria-level="2">これから開ける <small>${planned.length} 個</small></h3>${arsenalTable(planned)}` : ""}
       ${retired.length ? `<details class="more" id="dArRetired"><summary>引退（${retired.length}）</summary>${arsenalTable(retired)}</details>` : ""}
@@ -526,18 +573,30 @@
           ${it.ballKey && CAT.get(it.ballKey) ? "" : `${txt("b_coverType", "カバーの種類", coverTypeOf(itB), { opts: Object.entries(COVER) })}${txt("b_cover", "カバー名", (itB && itB.cover) || "")}`}</div>
           ${txt("notes", "メモ", it.notes, { area: true })}
         </div>
-        <div class="btnrow">${dirty ? `<button class="btn primary" id="arSave" type="button">レイアウトの変更を保存</button>` : ""}
+          <h4 class="ar-h" aria-level="3">写真</h4>
+          <div class="ar-photo"><span class="ac-pic" aria-hidden="true">${ballPic(it, 72)}</span>
+            <div><label class="btn" for="arPhoto">${it.photo ? "写真を変える" : "写真を撮る・選ぶ"}</label><input id="arPhoto" type="file" accept="image/*" capture="environment" class="sr">
+            ${it.photo ? `<button class="btn" id="arPhotoDel" type="button">写真をやめる</button>` : ""}
+            <p class="note small">写真がないときは、カタログの色からボールの絵を描きます。</p></div></div>
+        </div>
+        <div class="btnrow"><button class="btn primary" id="arLyt" type="button">レイアウト（${it.layouts.length} 件）を開く →</button>
           <button class="btn" id="arSheet" type="button">メジャーシート印刷</button><button class="btn bad" id="arDel" type="button">削除</button></div></fieldset>`
       : `<div class="btnrow">
         <button class="btn primary" id="arAddPlan" type="button"${curBall ? "" : " disabled"}>＋ これから開けるボールに追加</button>
         <button class="btn" id="arAddOwn" type="button"${curBall ? "" : " disabled"}>＋ 所持ボールに追加</button></div>`;
     // the open ball's status and record come first, its weight and marks after
     { const ed = $("#ballEditor"); if (it) ed.prepend(act); else ed.append(act); }
-    box.querySelectorAll("[data-iid]").forEach(tr => tr.addEventListener("click", () => {
-      if (tr.dataset.iid === ui.itemId) { ui.itemId = null; ui.adding = false; ui.ballRef = null; resetBall(); renderAll(); return; }
-      loadItem(tr.dataset.iid);
+    const pickItem = iid => {
+      if (iid === ui.itemId) { ui.itemId = null; ui.adding = false; ui.ballRef = null; resetBall(); renderAll(); return; }
+      loadItem(iid);
       const rec = $("#arsenalActions"); if (rec && window.matchMedia("(max-width: 1100px)").matches) rec.scrollIntoView({ block: "start", behavior: "smooth" });
-    }));
+    };
+    box.querySelectorAll(".ac-main[data-iid]").forEach(tr => tr.addEventListener("click", () => pickItem(tr.dataset.iid)));
+    box.querySelectorAll(".ac-pt[data-iid]").forEach(g => {
+      g.addEventListener("click", () => pickItem(g.dataset.iid));
+      g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickItem(g.dataset.iid); } });
+    });
+    box.querySelectorAll("[data-lyt]").forEach(b => b.addEventListener("click", () => openLayouts(b.dataset.lyt)));
     const cl = $("#arClose"); if (cl) cl.addEventListener("click", () => { ui.itemId = null; ui.adding = false; renderArsenal(); renderModelBall(); });
     const nb = $("#arNew"); if (nb) nb.addEventListener("click", () => { ui.adding = true; ui.itemId = null; ui.ballRef = null; ui.catBrand = ""; ui.catQ = ""; resetBall(); renderAll(); $("#ballEditor").scrollIntoView({ behavior: "smooth", block: "start" }); });
     if (!it) {
@@ -554,10 +613,13 @@
       $("#arAddOwn").addEventListener("click", () => add("owned"));
       return;
     }
-    const sv = $("#arSave"); if (sv) sv.addEventListener("click", () => {
-      store.updateItem(it.id, S.itemFieldsFromDesigner(API.getState()));
-      renderArsenal(); toast("保存しました");
+    $("#arLyt").addEventListener("click", () => openLayouts(it.id));
+    $("#arPhoto").addEventListener("change", async e => {
+      const file = e.target.files && e.target.files[0]; if (!file) return;
+      try { store.updateItem(it.id, { photo: await photoData(file) }); renderArsenal(); renderModelBall(); toast("写真を登録しました"); }
+      catch { toast("写真を読み込めませんでした"); }
     });
+    const pd = $("#arPhotoDel"); if (pd) pd.addEventListener("click", () => { store.updateItem(it.id, { photo: "" }); renderArsenal(); toast("写真をやめました"); });
     act.querySelectorAll("[data-st]").forEach(b => b.addEventListener("click", () => {
       const v = b.dataset.st; if (v === it.status) return;
       if (v === "owned" && it.status === "planned" && !it.drilledAt) store.markDrilled(it.id); else store.updateItem(it.id, { status: v });
@@ -580,29 +642,140 @@
     API.setCoreShape(null); API.setLocked([]); ui.specWeight = null;
     API.apply(Object.fromEntries(BALL_RESET_KEYS.map(k => [k, API.DEFAULTS[k]])));
   }
+  /** Open a ball's saved layouts in the layout tab. */
+  function openLayouts(iid) {
+    if (ui.itemId !== iid) loadItem(iid, true);
+    window.UIShell.go("layout");
+    const lb = $("#modelBall"); if (lb) lb.scrollIntoView({ block: "nearest" });
+  }
+  /** A photo, cut to a centred square and made small (JPEG, 192 px), as a data URL kept with the ball. */
+  function photoData(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const n = 192, s = Math.min(img.naturalWidth, img.naturalHeight), cv = document.createElement("canvas");
+        cv.width = cv.height = n;
+        cv.getContext("2d").drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, n, n);
+        URL.revokeObjectURL(url); res(cv.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("image")); };
+      img.src = url;
+    });
+  }
+  // ---- saved layouts of the ball open in the model (layout tab)
+  const LK = () => S.LAYOUT_KEYS, MK = () => S.MARK_KEYS;
+  const loadedLayout = it => (it ? it.layouts.find(l => l.id === ui.layoutId) || it.layouts.find(l => l.id === it.layoutId) || null : null);
+  /** What differs from the saved state: {layout, marks} (booleans). */
+  function unsaved(it) {
+    if (!it) return { layout: false, marks: false };
+    const st = API.getState(), l = loadedLayout(it);
+    return { layout: l ? LK().some(k => !near(st[k], l[k])) : true, marks: MK().some(k => !near(st[k], it[k])) };
+  }
+  const marksOf = st => Object.fromEntries(MK().map(k => [k, st[k]]));
+  const layOf = st => Object.fromEntries(LK().map(k => [k, st[k]]));
   function renderModelBall() {
     const box = $("#modelBall"); if (!box) return;
+    const ae = document.activeElement;
+    if (ae && ae.matches("input") && ae.closest("#modelBall, #layoutSave")) return; // typing a name
     const c = customer();
     const items = c ? store.arsenalOf(c.id).filter(a => a.status !== "retired") : [];
     const cur = item();
-    box.innerHTML = `<div class="ctl"><label class="frow" for="selModelBall"><span class="n">表示するボール</span><select class="fsel" id="selModelBall">
+    const sel = `<div class="ctl"><label class="frow" for="selModelBall"><span class="n">ボール</span><select class="fsel" id="selModelBall">
       <option value="">${items.length ? "見本のボール" : "見本のボール（ボール未登録）"}</option>
-      ${items.map(a => `<option value="${a.id}"${cur && cur.id === a.id ? " selected" : ""}>${esc(ballName(itemBall(a)))} ${a.weightLb} lb</option>`).join("")}
+      ${items.map(a => `<option value="${a.id}"${cur && cur.id === a.id ? " selected" : ""}>${esc(LABEL.status[a.status])}：${esc(ballName(itemBall(a)))} ${a.weightLb} lb</option>`).join("")}
       ${!cur && ui.ballRef ? `<option value="__cur" selected>${esc(ballName(store.resolveBall(ui.ballRef)))}（追加前）</option>` : ""}
-    </select></label></div>
-      ${cur && Object.entries(S.itemFieldsFromDesigner(API.getState())).some(([k, v]) => !near(v, cur[k]))
-        ? `<div class="btnrow"><button class="btn primary" id="modelSave" type="button">このレイアウトを保存</button></div>` : ""}`;
-    const ms = $("#modelSave"); if (ms) ms.addEventListener("click", () => { store.updateItem(cur.id, S.itemFieldsFromDesigner(API.getState())); renderArsenal(); renderModelBall(); toast("保存しました"); });
+    </select></label></div>`;
+    if (!cur) {
+      const ls0 = $("#layoutSave"); if (ls0) ls0.innerHTML = "";
+      box.innerHTML = sel + (c ? `<p class="note small">${items.length ? "お客様のボールを選ぶと、そのボールのレイアウトを保存・比較できます。" : "ボール画面でアーセナルにボールを追加すると、ボールごとにレイアウトを保存できます。"}</p>` : "");
+      bindModelSel(); return;
+    }
+    const l = loadedLayout(cur), u = unsaved(cur), adopted = cur.layoutId;
+    const owned = cur.status === "owned";
+    const tag = x => (x.id === adopted ? `<span class="lyt-tag${owned ? " drilled" : ""}">${owned ? "ドリル済み" : "採用"}</span>` : "");
+    const m = id => { const s = store.measure(c, id); return s ? s.date : ""; };
+    box.innerHTML = sel + `
+      <div class="lyt" role="group" aria-label="${esc(ballName(itemBall(cur)))} の保存したレイアウト">
+        <div class="lyt-head"><span>保存したレイアウト <small>${cur.layouts.length} 件</small></span></div>
+        ${cur.layouts.length ? `<div class="lyt-list">${cur.layouts.map(x => `<button type="button" class="lyt-row${l && x.id === l.id ? " cur" : ""}" data-lid="${x.id}" aria-pressed="${!!(l && x.id === l.id)}">
+            <span class="lyt-n">${esc(x.name || "（名前なし）")}${tag(x)}</span>
+            <b class="lyt-v">${esc(layoutText(x))}</b>
+            <small>${[m(x.measureId) ? `シート ${esc(m(x.measureId))}` : "", x.note ? esc(x.note) : ""].filter(Boolean).join("・")}</small>
+          </button>`).join("")}</div>` : `<p class="note small">まだ保存したレイアウトがありません。</p>`}
+      </div>`;
+    const ls = $("#layoutSave"), wasOpen = !!document.querySelector("#layoutSave .lyt-edit[open]");
+    if (ls) ls.innerHTML = `<div class="lyt-save" role="group" aria-label="レイアウトの保存">
+        <p class="lyt-state${u.layout || u.marks ? " dirty" : ""}" role="status">${l
+          ? (u.layout ? `「${esc(l.name)}」から変更しています（未保存）` : `「${esc(l.name)}」を表示中`) + (u.marks ? "・刻印の変更が未保存" : "")
+          : "いまのレイアウトは未保存です"}</p>
+        <div class="btnrow lyt-act">
+          ${l && (u.layout || u.marks) && !(owned && l.id === adopted && u.layout) ? `<button class="btn primary" id="lytSave" type="button">「${esc(l.name)}」に上書き保存</button>` : ""}
+          <button class="btn${l && (u.layout || u.marks) && !(owned && l.id === adopted && u.layout) ? "" : " primary"}" id="lytNew" type="button">新しい案として保存</button>
+          ${l && owned && l.id === adopted && u.layout ? `<button class="btn" id="lytSave" type="button">ドリル済みの記録を書き換える</button>` : ""}
+          ${l && l.id !== adopted && !u.layout ? `<button class="btn" id="lytAdopt" type="button">${owned ? "この案を実際の穴にする" : "この案でドリルする（採用）"}</button>` : ""}
+        </div>
+        ${l ? `<details class="more lyt-edit"${wasOpen ? " open" : ""}><summary>「${esc(l.name)}」の名前・メモ・削除</summary>
+          <div class="ar-grid">${txt("lytName", "名前", l.name || "", { ph: "例：ドライ用・強め" })}${txt("lytNote", "メモ", l.note || "", { ph: "例：オイル多めのとき" })}</div>
+          <div class="btnrow"><button class="btn bad" id="lytDel" type="button">この案を削除</button></div></details>` : ""}
+</div>`;
+    bindModelSel();
+    box.querySelectorAll("[data-lid]").forEach(b => b.addEventListener("click", () => loadLayout(cur.id, b.dataset.lid)));
+    const sv = $("#lytSave");
+    if (sv) {
+      const doSave = () => {
+        const st = API.getState();
+        store.updateItem(cur.id, marksOf(st));
+        if (u.layout) store.updateLayout(cur.id, l.id, layOf(st));
+        renderArsenal(); renderModelBall(); toast(`「${l.name}」に保存しました`);
+      };
+      sv.addEventListener("click", e => (owned && l.id === adopted && u.layout ? armed(e.currentTarget, "lytsave", "もう一度押すと書き換えます", doSave) : doSave()));
+    }
+    $("#lytNew").addEventListener("click", () => {
+      const st = API.getState(), m0 = sheet();
+      store.updateItem(cur.id, marksOf(st));
+      const n = store.addLayout(cur.id, { ...layOf(st), measureId: m0 ? m0.id : cur.measureId });
+      ui.layoutId = n.id; renderArsenal(); renderModelBall();
+      toast(`「${n.name}」として保存しました`);
+      const nb = box.querySelector(`[data-lid="${n.id}"]`); if (nb) nb.focus();
+    });
+    const ad = $("#lytAdopt"); if (ad) ad.addEventListener("click", () => {
+      store.adoptLayout(cur.id, l.id); renderArsenal(); renderModelBall();
+      toast(owned ? `「${l.name}」を実際の穴にしました` : `「${l.name}」でドリルします`);
+    });
+    const ed = document.querySelector("#layoutSave .lyt-edit");
+    if (ed) {
+      ed.querySelectorAll("input").forEach(inp => inp.addEventListener("change", () => {
+        store.updateLayout(cur.id, l.id, { [inp.id === "lytName" || inp.dataset.k === "lytName" ? "name" : "note"]: inp.value.trim() || (inp.id === "lytName" || inp.dataset.k === "lytName" ? l.name : "") });
+        inp.blur(); renderArsenal(); renderModelBall();
+      }));
+      $("#lytDel").addEventListener("click", e => armed(e.currentTarget, "lytdel", "もう一度押すと削除", () => {
+        store.removeLayout(cur.id, l.id);
+        const it2 = store.item(cur.id); ui.layoutId = it2.layoutId;
+        const nl = loadedLayout(it2); if (nl) API.apply(layOf(nl));
+        renderArsenal(); renderModelBall(); toast(`「${l.name}」を削除しました`);
+      }));
+    }
+  }
+  function bindModelSel() {
     $("#selModelBall").addEventListener("change", e => {
       const v = e.target.value;
       if (v === "__cur") return;
       if (v) { loadItem(v); return; }
-      ui.itemId = null; ui.ballRef = null; ui.catBrand = ""; resetBall(); renderAll();
+      ui.itemId = null; ui.layoutId = null; ui.ballRef = null; ui.catBrand = ""; resetBall(); renderAll();
     });
+  }
+  /** Show one saved layout of a ball in the model. */
+  function loadLayout(itemId, lid, quiet) {
+    const it = store.item(itemId), l = it && it.layouts.find(x => x.id === lid); if (!l) return;
+    if (ui.itemId !== itemId) loadItem(itemId, true);
+    ui.layoutId = lid;
+    API.apply(layOf(l));
+    renderArsenal(); renderModelBall();
+    if (!quiet) toast(`「${l.name}」を表示しました`);
   }
   function loadItem(id, quiet) {
     const it = store.item(id); if (!it) return;
-    ui.itemId = id; ui.ballRef = it.ballKey ? (CAT.get(it.ballKey) ? { ballKey: it.ballKey } : { ballKey: it.ballKey, ball: it.ball }) : it.ballId ? { ballId: it.ballId } : null; ui.catBrand = "";
+    ui.itemId = id; ui.layoutId = it.layoutId; ui.ballRef = it.ballKey ? (CAT.get(it.ballKey) ? { ballKey: it.ballKey } : { ballKey: it.ballKey, ball: it.ball }) : it.ballId ? { ballId: it.ballId } : null; ui.catBrand = "";
     const ctx = store.itemContext(it);
     API.setCoreShape(coreShapeOf(ctx.ball));
     ui.measureId = ctx.measure ? ctx.measure.id : null;
@@ -839,7 +1012,7 @@
     syncTimer = setTimeout(() => {
       const changed = syncToStore();
       const a = document.activeElement;
-      if (a && (a.closest("#customerBody") || a.closest("#sheetBox") || a.closest("#arsenalBody") || a.closest("#arsenalActions") || a.closest("#catalogBox") || a.closest("#modelBall"))) return; // don't redraw under the cursor
+      if (a && (a.closest("#customerBody") || a.closest("#sheetBox") || a.closest("#arsenalBody") || a.closest("#arsenalActions") || a.closest("#catalogBox") || a.closest("#modelBall") || a.closest("#layoutSave"))) return; // don't redraw under the cursor
       if (changed) { renderCustomer(); renderSheetBox(); }
       renderArsenal(); renderModelBall();
       if (ui.ballRef) renderCatalog();
@@ -854,7 +1027,7 @@
     renderAll();
   });
   window.ProShop = {
-    store, ui, selectCustomer, loadItem,
+    store, ui, selectCustomer, loadItem, loadLayout,
     /** Fill in the sample customer and balls (the home page's "見本のデータで試す"). */
     demo: () => addDemo(),
     exportData, importData,

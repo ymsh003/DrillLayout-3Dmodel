@@ -47,7 +47,7 @@ test("an exact official name comes first", () => {
   assert.match(C.searchJa("セオレム", 3)[0].name, /^Theorem$/);
 });
 test("a model that only a Japanese distributor lists can be chosen", () => {
-  const r = C.searchJa("ナノデス・メガ グラスプ", 3)[0];
+  const r = C.searchJa("ハニーバジャー・ブラックエディション", 3)[0];
   assert.ok(r && r.jpOnly && C.products(r.brand).some((p) => p.key === r.key));
 });
 test("kana normaliser", () => {
