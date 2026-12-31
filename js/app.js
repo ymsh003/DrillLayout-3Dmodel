@@ -419,61 +419,140 @@
       ctx.fill(); ctx.stroke();
     }
   }
-  // Outer shape from the maker's core images (js/data/core-shapes.js):
-  // slices from the PIN end down, each a radius per angle; angle 0 = the widest
-  // direction, drawn along the intermediate axis. Visual only.
+  // Outer shape from the maker's core images (js/data/core-shapes.js, format 2): each core is a few
+  // parts (block, flip-block cap, inner core) in inches along the PIN axis (+ toward the PIN). A part is
+  // a lathe profile `p` (radius per slice) or slices × angles `s`; angle 0 = the widest direction,
+  // drawn along the intermediate axis. A ball with no core image gets a parametric shape chosen from
+  // the core type and RG / Diff (CORE_SHAPES.parametric). Visual only.
   let coreShapeKey = null;
-  const CORE_HALF = 1.32, CORE_ZC = -0.12; // in, matches the size of the generic cores
-  function panelsHull(panels, B, h) {
-    const S = h.s, NS = S.length, NA = S[0].length, hh = (h.hh || 1) * CORE_HALF;
-    const z = i => CORE_ZC + hh * (1 - 2 * (i + 0.5) / NS);
-    const pt = (i, k) => { const t = 2 * Math.PI * k / NA, r = S[i][k] * CORE_HALF; return cpt(B, z(i), Math.cos(t) * r, Math.sin(t) * r); };
-    const col = i => { const [r, g, b] = h.c[i]; return f => `rgba(${Math.round(r * (.55 + .5 * f))},${Math.round(g * (.55 + .5 * f))},${Math.round(b * (.55 + .5 * f))},.86)`; };
-    const live = S.map(r => Math.max(...r) > 0.02);
-    for (let i = 0; i < NS - 1; i++) {
-      if (!live[i] || !live[i + 1]) continue;
-      for (let k = 0; k < NA; k++) { const n = (k + 1) % NA; panels.push({ pts: [pt(i, k), pt(i, n), pt(i + 1, n), pt(i + 1, k)], color: col(i) }); }
+  const CORE_LIGHT = normalize([-0.42, 0.62, 0.66]);   // camera space: from upper left, toward the viewer
+  const CORE_NA = 48;                                    // angles for lathe parts
+  const CORE_TONES = { body: [196, 201, 208], cap: [196, 58, 52], inner: [120, 96, 70], asym: [214, 164, 92] };
+  // radii around the angle, doubled by periodic Catmull–Rom interpolation (finer facets; never < 0)
+  function coreUpsample(r) {
+    const n = r.length, out = [];
+    if (n >= CORE_NA) return r;
+    for (let k = 0; k < n; k++) {
+      const a = r[(k - 1 + n) % n], b = r[k], c = r[(k + 1) % n], d = r[(k + 2) % n];
+      out.push(b, Math.max(0, Math.min(Math.max(b, c), (-a + 9 * b + 9 * c - d) / 16)));
     }
-    const first = live.indexOf(true), last = live.lastIndexOf(true);
-    if (first >= 0) {
-      panels.push({ pts: Array.from({ length: NA }, (_, k) => pt(first, k)), color: col(first) });
-      panels.push({ pts: Array.from({ length: NA }, (_, k) => pt(last, NA - 1 - k)), color: col(last) });
-    }
-    return { top: z(first) + hh / NS, bottom: z(last) - hh / NS };
+    return out;
   }
-  // Shapes estimated from one view (AI cutaways, Hammer images) are a profile `p`
-  // turned into slices here; a ball with no image at all gets the template profile
-  // (mean of the traced cores), taller for a higher Diff. Asymmetric cores get an
-  // elliptic section, wider along the intermediate axis by intDiff/Diff.
+  // rings of a part: [z, radii[]] from the PIN end down, with the end rings at the part's exact ends
+  function coreRings(part) {
+    const [z0, z1] = part.z, rows = part.s ? part.s.map(coreUpsample) : part.p.map(r => Array(CORE_NA).fill(r)), n = rows.length;
+    const rings = rows.map((r, i) => [z0 - (i + 0.5) / n * (z0 - z1), r]);
+    rings.unshift([z0, rows[0]]); rings.push([z1, rows[n - 1]]);
+    return rings;
+  }
+  function panelsHull(panels, B, part, base) {
+    const rings = coreRings(part), NA = rings[0][1].length, a = part.a == null ? 1 : part.a;
+    const pt = (i, k) => { const t = 2 * Math.PI * k / NA, r = rings[i][1][k]; return cpt(B, rings[i][0], Math.cos(t) * r, Math.sin(t) * r); };
+    const V = rings.map((_, i) => Array.from({ length: NA }, (_, k) => pt(i, k)));
+    // vertex normals (ball frame) from the neighbouring vertices, pointing away from the axis
+    const NR = rings.length, N = V.map((row, i) => row.map((v, k) => {
+      const tz = sub(V[Math.max(0, i - 1)][k], V[Math.min(NR - 1, i + 1)][k]), tt = sub(row[(k + 1) % NA], row[(k - 1 + NA) % NA]);
+      let n = normalize(cross(tt, tz));
+      const out = sub(v, scale(B.axis, rings[i][0]));
+      if (!Number.isFinite(n[0])) n = normalize(out);
+      return dot(n, out) < 0 ? scale(n, -1) : n;
+    }));
+    const grid = [];
+    for (let i = 0; i < NR - 1; i++) {
+      const row = [];
+      for (let k = 0; k < NA; k++) {
+        const n = (k + 1) % NA, q = [V[i][k], V[i][n], V[i + 1][n], V[i + 1][k]];
+        const pn = { pts: q, base, a, row: i, col: k, grid, axisPt: scale(B.axis, (rings[i][0] + rings[i + 1][0]) / 2),
+          vn: [normalize(add(N[i][k], N[i][n])), normalize(add(N[i + 1][k], N[i + 1][n]))] }; // upper / lower edge normals
+        panels.push(pn); row.push(pn);
+      }
+      grid.push(row);
+    }
+    // flat ends (normal along the axis)
+    panels.push({ pts: V[0].slice().reverse(), base, a, end: B.axis });
+    panels.push({ pts: V[V.length - 1].slice(), base, a, end: scale(B.axis, -1) });
+    return { top: part.z[0], bottom: part.z[1] };
+  }
+  // shade: Lambert + a little ambient and a soft highlight; normals in camera space
+  function coreShade(base, n, a) {
+    const d = Math.max(0, dot(n, CORE_LIGHT)), h = Math.pow(Math.max(0, dot(normalize(add(CORE_LIGHT, [0, 0, 1])), n)), 16);
+    const k = 0.34 + 0.72 * d;
+    const c = base.map(v => Math.round(Math.min(255, v * k + 255 * 0.22 * h)));
+    return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  }
+  function drawCorePanels(panels) {
+    const proj = [];
+    for (const pn of panels) {
+      const pts = pn.pts.map(P);
+      // normal from the screen-space polygon area sign and the 3D cross product
+      const w = pn.pts.map(p => mat.mulV(cam, p));
+      let n = pn.end ? mat.mulV(cam, pn.end) : normalize(cross(sub(w[2], w[0]), sub(w[3] || w[1], w[1])));
+      if (!pn.end && !Number.isFinite(n[0])) continue;
+      if (!pn.end) { // outward: away from the part's axis
+        const c = w.reduce((s, p) => add(s, p), [0, 0, 0]).map(v => v / w.length);
+        if (dot(n, sub(c, mat.mulV(cam, pn.axisPt))) < 0) n = scale(n, -1);
+      }
+      pn.n = n; pn.front = n[2] > 0;
+      if (!pn.front && pn.a >= 1) continue;   // back faces of opaque parts are hidden
+      proj.push({ pn, pts, z: pts.reduce((s, p) => s + p.z, 0) / pts.length });
+    }
+    proj.sort((a, b) => a.z - b.z);
+    ctx.save();
+    ctx.lineJoin = "round";
+    for (const { pn, pts } of proj) {
+      const back = !pn.front, a = back ? pn.a * 0.6 : pn.a;
+      let fill;
+      if (pn.vn && !back && Number.isFinite(pn.vn[0][0]) && Number.isFinite(pn.vn[1][0])) {
+        // Gouraud-like: a gradient from the upper edge's shade to the lower edge's
+        const p0 = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }, p1 = { x: (pts[2].x + pts[3].x) / 2, y: (pts[2].y + pts[3].y) / 2 };
+        const c0 = coreShade(pn.base, mat.mulV(cam, pn.vn[0]), a), c1 = coreShade(pn.base, mat.mulV(cam, pn.vn[1]), a);
+        if (Math.hypot(p1.x - p0.x, p1.y - p0.y) > 1.5 && c0 !== c1) { fill = ctx.createLinearGradient(p0.x, p0.y, p1.x, p1.y); fill.addColorStop(0, c0); fill.addColorStop(1, c1); }
+        else fill = c0;
+      } else fill = coreShade(pn.base, back ? scale(pn.n, -1) : pn.n, a);
+      ctx.fillStyle = fill; ctx.strokeStyle = fill; ctx.lineWidth = 0.8;   // the stroke closes hairline seams (not on see-through parts)
+      ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath();
+      ctx.fill(); if (pn.a >= 1) ctx.stroke();
+    }
+    // subtle outline: silhouette edges (front panel next to a back panel) and the rims of each part
+    ctx.strokeStyle = "rgba(12,16,22,.55)"; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (const { pn } of proj) {
+      if (!pn.grid || !pn.front || pn.a < 1) continue;
+      const g = pn.grid, NA = g[0].length, i = pn.row, k = pn.col, q = pn.pts.map(P);
+      const nb = [[g[i][(k + 1) % NA], 1, 2], [g[i][(k - 1 + NA) % NA], 3, 0], [i > 0 ? g[i - 1][k] : null, 0, 1], [i < g.length - 1 ? g[i + 1][k] : null, 2, 3]];
+      for (const [o, e0, e1] of nb) if (!o || o.front === false) { ctx.moveTo(q[e0].x, q[e0].y); ctx.lineTo(q[e1].x, q[e1].y); }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  // The data of the selected ball's core, or a parametric estimate from the current values.
   function coreHull() {
     const CS = window.CORE_SHAPES;
-    if (!CS) return null;
+    if (!CS || CS.version !== 2) return null;
     const h = coreShapeKey && CS.cores[coreShapeKey];
-    if (h && h.s) return h;
-    const asym = state.coreType !== "symmetric" && state.diff > 0;
-    const A = 1 + 1.5 * (asym ? Math.min(0.4, Math.max(0, (state.intDiff || 0) / state.diff)) : 0), sa = Math.sqrt(A);
-    let p, hh, c;
-    if (h) ({ p, hh, c } = h);
-    else if (CS.template) {
-      const f = 0.8 + 4 * Math.min(0.07, Math.max(0.01, state.diff || 0.04)), T = CS.template;
-      hh = T.hh * f; p = T.p.map(v => v * T.hh / Math.sqrt(f));
-      c = p.map(() => (asym ? [200, 146, 68] : [176, 182, 190]));
-    } else return null;
-    const NA = CS.angles || 32;
-    const s = p.map(r => Array.from({ length: NA }, (_, k) => { const t = 2 * Math.PI * k / NA; return r / Math.hypot(Math.cos(t) / sa, Math.sin(t) * sa); }));
-    return { hh, s, c };
+    if (h) return h;
+    if (typeof CS.parametric !== "function") return null;
+    const asym = state.coreType !== "symmetric" && state.intDiff > 0;
+    const est = CS.parametric({ coreType: state.coreType, rg: state.rgLow, diff: state.diff, intDiff: state.intDiff || 0 }, 30, 32);
+    est.parts.forEach(p => { p.c = p.name === "cap" ? CORE_TONES.cap : asym ? CORE_TONES.asym : CORE_TONES.body; p.n = p.name; });
+    return { parts: est.parts, m: "estimate", family: est.family };
   }
   function drawCore() {
     const B = coreBasis();
     const panels = [];
     const hull = coreHull();
     if (hull) {
-      const ext = panelsHull(panels, B, hull);
-      drawPanels(panels);
-      const a0 = P(cpt(B, ext.bottom, 0, 0)), a1 = P(cpt(B, ext.top + .45, 0, 0));
+      let top = -1e9, bottom = 1e9;
+      for (const part of hull.parts) {
+        const base = part.c || CORE_TONES[part.n] || CORE_TONES.body;
+        const ext = panelsHull(panels, B, part, base);
+        top = Math.max(top, ext.top); bottom = Math.min(bottom, ext.bottom);
+      }
+      drawCorePanels(panels);
+      const a0 = P(cpt(B, bottom - .15, 0, 0)), a1 = P(cpt(B, top + .45, 0, 0));
       ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.34)"; ctx.lineWidth = 1.3;
       ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(a1.x, a1.y); ctx.stroke(); ctx.restore();
-      const r0 = P(cpt(B, ext.top, 0, 0)), r1 = PS(model.layout.pin);
+      const r0 = P(cpt(B, top, 0, 0)), r1 = PS(model.layout.pin);
       ctx.save(); ctx.strokeStyle = "#f8e71c"; ctx.lineWidth = 5; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(r0.x, r0.y); ctx.lineTo(r1.x, r1.y); ctx.stroke(); ctx.restore();
       return;
