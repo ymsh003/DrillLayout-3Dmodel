@@ -8,7 +8,7 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const WS = { login: "wsLogin", home: "wsHome", drill: "wsDrill", stock: "wsStock", lane: "wsLane", ball: "wsBall", admin: "wsAdmin" };
+  const WS = { login: "wsLogin", home: "wsHome", drill: "wsDrill", stock: "wsStock", me: "wsMe", lane: "wsLane", ball: "wsBall", admin: "wsAdmin" };
   const G = window.LabGate;
   const bar = $("appbar");
   const setBarH = () => document.documentElement.style.setProperty("--abh", `${bar.offsetHeight}px`);
@@ -25,7 +25,7 @@
     document.body.dataset.ws = ws;
     markNav();
     if (push && location.hash !== `#${ws}`) history.replaceState(null, "", `#${ws}`);
-    if (ws !== "login" && ws !== "admin") { try { localStorage.setItem("lab.ws", ws); } catch (e) { /* ignore */ } }
+    if (ws !== "login" && ws !== "admin" && ws !== "me") { try { localStorage.setItem("lab.ws", ws); } catch (e) { /* ignore */ } }
     window.scrollTo({ top: 0, behavior: "auto" });
     requestAnimationFrame(() => {
       if (ws === "drill" && window.DesignerAPI) window.DesignerAPI.redraw();
@@ -33,6 +33,7 @@
       if (ws === "ball" && window.BallApp) window.BallApp.refresh();
       if (ws === "home" && window.LabHome) window.LabHome.render();
       if (ws === "stock" && window.StockUI) window.StockUI.render();
+      if (ws === "me" && window.CustomerView) window.CustomerView.render();
       if (ws === "admin" && G) G.renderAdmin();
       if (ws === "login" && G) { G.renderLogin(); const f = document.querySelector("#wsLogin input:not([type=radio]):not([hidden]), #wsLogin input[type=radio]:checked"); if (f && f.offsetParent) f.focus(); }
       window.dispatchEvent(new Event("resize"));   // anything measured while its workspace was hidden measures again

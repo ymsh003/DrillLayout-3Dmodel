@@ -71,6 +71,7 @@
   }
 
   // ===================================================================== small form helpers
+  const canDrill = () => !window.LabGate || window.LabGate.can("layout.confirm");
   function txt(k, label, v, { type = "text", area = false, opts = null, ph = "" } = {}) {
     const id = "pm_" + k;
     const input = area ? `<textarea id="${id}" data-k="${k}" rows="2">${esc(v)}</textarea>`
@@ -641,8 +642,8 @@
     act.innerHTML = it ? `
         <fieldset class="ar-rec"><legend>状態と記録</legend><div id="arInfo">
           ${su ? `<p class="ar-stock">店の在庫から：${su.serial ? `USBC No. <code>${esc(su.serial)}</code>・` : ""}${esc(store.STOCK_STATUS[su.status])}${su.price != null ? `・売価 ¥${su.price.toLocaleString("ja-JP")}` : ""}${su.receivedAt ? `・入荷 ${esc(su.receivedAt)}` : ""}</p>` : ""}
-          <div class="ar-st" role="group" aria-label="このボールの状態">${Object.entries(LABEL.status).map(([v, l]) => `<button type="button" class="chip" data-st="${v}" aria-pressed="${it.status === v}">${esc(l)}</button>`).join("")}</div>
-          <p class="note small">${it.status === "planned" ? "穴をあけたら「所持」を押すと、今日の日付がドリル日に入ります。" : it.status === "retired" ? "引退のボールは一覧の下にたたんで表示し、軌道予測の候補から外します。" : "使っているボールです。"}</p>
+          <div class="ar-st" role="group" aria-label="このボールの状態">${Object.entries(LABEL.status).map(([v, l]) => { const lock = v === "owned" && it.status === "planned" && !canDrill(); return `<button type="button" class="chip" data-st="${v}" aria-pressed="${it.status === v}"${lock ? ' aria-disabled="true"' : ""}>${esc(l)}</button>`; }).join("")}</div>
+          <p class="note small">${it.status === "planned" ? (canDrill() ? "穴をあけたら「所持」を押すと、今日の日付がドリル日に入ります。" : "穴をあけたら、ドリラー（レイアウトを確定する権限のある人）が「所持」にします。") : it.status === "retired" ? "引退のボールは一覧の下にたたんで表示し、軌道予測の候補から外します。" : "使っているボールです。"}</p>
           <h4 class="ar-h" aria-level="3">管理</h4>
           <div class="ar-grid">${txt("drilledAt", "ドリル日", it.drilledAt, { type: "date" })}${txt("acquiredAt", "購入日", it.acquiredAt, { type: "date" })}
           ${txt("surface", "現在の表面", it.surface, { ph: "例：2000 Grit" })}${su ? `<div class="field txt"><div class="row"><span class="lbl">USBC No.（シリアル）</span></div><p class="ro">${esc(it.serial || "未入力")} <small>在庫の画面で変えます</small></p></div>` : txt("serial", "USBC No.（シリアル）", it.serial)}</div>
@@ -697,6 +698,7 @@
     const pd = $("#arPhotoDel"); if (pd) pd.addEventListener("click", () => { store.updateItem(it.id, { photo: "" }); renderArsenal(); toast("写真をやめました"); });
     act.querySelectorAll("[data-st]").forEach(b => b.addEventListener("click", () => {
       const v = b.dataset.st; if (v === it.status) return;
+      if (b.getAttribute("aria-disabled") === "true") { toast("「所持」にするのはドリラーです（レイアウトを確定する権限が要ります）"); return; }
       if (v === "owned" && it.status === "planned" && !it.drilledAt) store.markDrilled(it.id); else store.updateItem(it.id, { status: v });
       renderArsenal(); renderModelBall(); toast(`${LABEL.status[v]}にしました`);
       const nb = $("#arsenalActions [data-st='" + v + "']"); if (nb) nb.focus();

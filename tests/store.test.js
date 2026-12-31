@@ -330,5 +330,6 @@ test("permissions: fixing a drill layout and managing stock need the granted per
   assert.throws(() => st.chooseCandidate(it.id, st.item(it.id).candidates[0].id), /layout\.confirm/);
   assert.doesNotThrow(() => st.updateItem(it.id, { notes: "x", weightLb: 14 }), "other values are not guarded");
   assert.doesNotThrow(() => st.updateItem(it.id, { drill: st.item(it.id).drill }), "the same layout again is not a change");
+  assert.throws(() => st.markDrilled(it.id), /layout\.confirm/, "marking a planned ball drilled is the driller's");
   assert.throws(() => st.addStock({ ballKey: b.key }, { count: 1 }), /stock\.manage/);
 });

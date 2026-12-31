@@ -295,6 +295,7 @@ test("granted permissions on the server: fixing a layout and changing stock need
     assert.strictEqual((await g("POST", "/api/records", { changes: [{ kind: "stock", id: "s_1", data: { ...unit, status: "reserved", customerId: "c_1", itemId: "a_1" }, baseRev: 1 }] })).status, 200);
     assert.strictEqual((await g("POST", "/api/records", { changes: [{ kind: "stock", id: "s_1", data: { ...unit, status: "reserved", price: 1 }, baseRev: 2 }] })).status, 403);
     assert.strictEqual((await g("POST", "/api/records", { changes: [{ kind: "stock", id: "s_2", data: { ...unit, id: "s_2", serial: "AB2" }, baseRev: 0 }] })).status, 403);
+    assert.strictEqual((await g("POST", "/api/records", { changes: [{ kind: "arsenal", id: "a_1", data: { ...item, status: "owned", drilledAt: "2026-12-31" }, baseRev: 2 }] })).status, 403, "drilling is the driller's");
     // the master gives the driller's permission
     assert.strictEqual((await m("PATCH", `/api/admin/users/${staff.id}`, { perms: ["layout.confirm", "nonsense"] })).body.user.perms.join(), "layout.confirm");
     assert.deepStrictEqual((await g("GET", "/api/me")).body.user.perms, ["layout.confirm"]);

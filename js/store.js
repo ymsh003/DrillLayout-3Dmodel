@@ -387,6 +387,7 @@
         const a = find("arsenal", id); if (!a) return null;
         // fixing the ball's drill layout is a driller's (or a granted account's) decision; candidates are not
         if (LAYOUT_KEYS.some(k => k in patch && +patch[k] !== +a[k])) guard("layout.confirm");
+        if (patch.status === "owned" && a.status === "planned") guard("layout.confirm");   // drilling the ball is the driller's
         const was = a.status;
         Object.assign(a, patch, { updatedAt: nowIso() });
         if (LAYOUT_KEYS.some(k => k in patch)) { if (!("layoutKnown" in patch)) a.layoutKnown = true; a.layoutSavedAt = a.updatedAt; }

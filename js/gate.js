@@ -366,6 +366,7 @@
 
   window.LabGate = {
     user: () => user,
+    shopName: () => (auth.shop && auth.shop.name) || "",
     can: (p) => A.can(user, p),
     /** Throws (and says so) when the signed-in account may not do this; the store calls it before destructive changes. */
     assert(p) {

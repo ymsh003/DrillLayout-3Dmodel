@@ -232,6 +232,7 @@ function createApp({ store, root, config = {} }) {
   const LAYOUT_KEYS = ["drill", "pinPap", "val"], STOCK_KEYS = ["ballKey", "ballId", "weightLb", "serial", "cost", "price"];
   function guardWrite(s, kind, before, after) {
     if (kind === "arsenal" && before && LAYOUT_KEYS.some((k) => +before[k] !== +after[k])) need(s, "layout.confirm");
+    if (kind === "arsenal" && before && after && before.status === "planned" && after.status === "owned") need(s, "layout.confirm");   // drilled
     if (kind === "stock" && (!before || STOCK_KEYS.some((k) => JSON.stringify(before[k] ?? null) !== JSON.stringify(after[k] ?? null)))) need(s, "stock.manage");
   }
   /** Applies changes [{kind, id, data | deleted, baseRev}] for a session. A change whose baseRev is not the stored one

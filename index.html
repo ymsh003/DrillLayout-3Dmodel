@@ -200,33 +200,30 @@
 
 <section id="wsHome" class="ws home" aria-label="ホーム" hidden>
   <div class="home-in">
-    <section class="h-pick" aria-labelledby="hPickH">
-      <div class="h-head"><h2 id="hPickH">お客様</h2><button type="button" class="btn primary" id="hNewCust">＋ 新しいお客様</button></div>
-      <div class="h-cur" id="hCur" hidden></div>
-      <div id="hPicker">
-        <input type="search" id="hCustQ" placeholder="名前・ふりがな・会員番号で探す" autocomplete="off" aria-label="お客様を探す">
-        <ul class="h-clist" id="hCustList" aria-label="お客様を選ぶ"></ul>
-      </div>
-      <button type="button" class="btn h-demo" id="hDemo" hidden>見本のデータで試す</button>
-    </section>
-    <h2 class="h-sec" id="hTaskH">作業</h2>
-    <div class="h-tasks" role="list" aria-labelledby="hTaskH">
-      <section class="h-task" role="listitem" aria-labelledby="hT1">
-        <a class="h-top" href="#drill" data-hgo="measure"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5h12v17H6z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><span class="h-tt"><b id="hT1">メジャーシート</b><small>お客様の手を測り、スパン・ピッチ・グリップを記録します</small></span><span class="h-go" aria-hidden="true">›</span></a>
-        <p class="h-st h-line" id="hsMeasure"></p>
+    <div class="h-flow" role="list" aria-label="お客様の作業">
+      <section class="h-tile h-t-cust" role="listitem" aria-labelledby="hT0">
+        <div class="h-top"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></svg></span><span class="h-tt"><b id="hT0">お客様</b><small>登録・選択</small></span></div>
+        <div class="h-cur" id="hCur"></div>
       </section>
-      <section class="h-task" role="listitem" aria-labelledby="hT2">
-        <a class="h-top" href="#drill" data-hgo="arsenal"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1.6"/><circle cx="14" cy="8.5" r="1.6"/><circle cx="12.5" cy="14.5" r="2"/></svg></span><span class="h-tt"><b id="hT2">アーセナル</b><small>お客様のボールと、ボールごとのドリルレイアウトを管理します</small></span><span class="h-go" aria-hidden="true">›</span></a>
-        <p class="h-st h-line" id="hsDrill"></p>
-        <div class="h-acts" role="group" aria-label="アーセナルの画面">
+      <section class="h-tile" role="listitem" aria-labelledby="hT1">
+        <a class="h-top" href="#drill" data-hgo="measure"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5h12v17H6z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><span class="h-tt"><b id="hT1">メジャーシート</b><small>手を測り、スパン・ピッチ・グリップを記録</small></span><span class="h-go" aria-hidden="true">›</span></a>
+        <p class="h-st" id="hsMeasure"></p>
+        <div class="h-acts" id="hMeasureActs"><button type="button" class="btn" data-hgo="measure">開く</button></div>
+      </section>
+      <section class="h-tile" role="listitem" aria-labelledby="hT2">
+        <a class="h-top" href="#drill" data-hgo="arsenal"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1.6"/><circle cx="14" cy="8.5" r="1.6"/><circle cx="12.5" cy="14.5" r="2"/></svg></span><span class="h-tt"><b id="hT2">アーセナル</b><small>ボールと、ボールごとのドリルレイアウト</small></span><span class="h-go" aria-hidden="true">›</span></a>
+        <p class="h-st" id="hsDrill"></p>
+        <div class="h-acts" id="hArsenalActs" role="group" aria-label="アーセナルの画面">
           <button type="button" class="btn" data-hgo="arsenal-add">＋ ボールを登録</button>
           <button type="button" class="btn" data-hgo="layout">ドリルレイアウト</button>
         </div>
       </section>
     </div>
-    <section class="h-subtool" aria-labelledby="hT3">
-      <a class="h-top" href="#ball"><span class="h-tt"><b id="hT3"><span class="h-subk">ツール</span>軌道予測</b><small>アーセナルのボールとレイアウトが、オイルの上でどう曲がるかを確かめます</small></span><span class="h-go" aria-hidden="true">›</span></a>
-      <dl class="h-st" id="hsBall"></dl>
+    <section class="h-pick" id="hPicker" aria-labelledby="hPickH">
+      <div class="h-head"><h2 id="hPickH">お客様を選ぶ</h2><button type="button" class="btn primary" id="hNewCust">＋ 新しいお客様を登録</button></div>
+      <input type="search" id="hCustQ" placeholder="名前・ふりがな・会員番号で探す" autocomplete="off" aria-label="お客様を探す">
+      <ul class="h-clist" id="hCustList" aria-label="お客様"></ul>
+      <button type="button" class="btn h-demo" id="hDemo" hidden>見本のデータで試す</button>
     </section>
   </div>
 </section>
@@ -362,6 +359,11 @@
     <p class="sk-sum" id="skSum" role="status"></p>
     <div id="skList"></div>
   </div>
+</section>
+
+<section id="wsMe" class="ws me" aria-labelledby="meH" hidden>
+  <div class="me-preview" role="note"><span><b>お客様の画面（プレビュー）</b><span id="mePreviewWho"></span>にはこう見えます。この帯はスタッフにだけ出ます。</span><button type="button" class="btn" id="meBack">‹ スタッフの画面に戻る</button></div>
+  <div class="me-in" id="meBody"></div>
 </section>
 
 <section id="wsLane" class="ws lx" aria-label="軌道予測：オイルパターン" hidden>
@@ -663,6 +665,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
 <script src="js/surface.js"></script>
 <script src="js/ball-app.js"></script>
 <script src="js/stock-ui.js"></script>
+<script src="js/customer-view.js"></script>
 <script src="js/shell.js"></script>
 <script src="js/home.js"></script>
 </body>
