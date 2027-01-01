@@ -5,13 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>ボウリング ラボ</title>
   <script>
-    /* which app this page is: the shop's (staff) or the customer app. ?app=customer (or #app=customer, as the customer
-       artifact opens it) makes this tab the customer app until it is closed; ?app=staff makes it the shop's again */
-    (function () { var q = location.search, h = location.hash, s = null, c = /[?&]app=customer\b/.test(q) || /^#app=customer\b/.test(h);
-      try { if (c) sessionStorage.setItem("lab.app", "customer"); else if (/[?&]app=staff\b/.test(q)) sessionStorage.removeItem("lab.app"); s = sessionStorage.getItem("lab.app"); } catch (e) {}
-      window.LAB_APP = window.LAB_APP || (c || s === "customer" ? "customer" : "staff");
+    /* which app this page is: the shop's (staff) or the customer app. ?app=customer, or #app=customer (#/app=customer) as
+       the customer artifact opens it; the hash form is moved into the address (?app=customer#c) so a reload stays there */
+    (function () { var q = location.search, h = location.hash, hc = /^#\/?app=customer\b/.test(h), c = hc || /[?&]app=customer\b/.test(q);
+      window.LAB_APP = window.LAB_APP || (c ? "customer" : "staff");
       document.documentElement.dataset.app = window.LAB_APP;
-      if (/^#app=customer\b/.test(h)) { var m = /[#&](join=[A-Za-z0-9 -]+)/.exec(h); try { history.replaceState(null, "", location.pathname + location.search + "#" + (m ? m[1] : "c")); } catch (e) {} }
+      if (hc) { var m = /[#&](join=[A-Za-z0-9 -]+)/.exec(h); try { history.replaceState(null, "", location.pathname + (q ? q + "&" : "?") + "app=customer#" + (m ? m[1] : "c")); } catch (e) {} }
       if (window.LAB_APP === "customer") document.title = "お客様アプリ｜ボウリング ラボ"; })();
     /* colour theme before the first paint (no flash): ?theme=… for a preview, else the saved choice */
     (function () { var t = null; try { t = new URLSearchParams(location.search).get("theme") || localStorage.getItem("lab.theme"); } catch (e) {}
