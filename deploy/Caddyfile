@@ -5,8 +5,5 @@
 		max_size 64MB
 	}
 	reverse_proxy lab:8080
-	log {
-		output stdout
-		format console
-	}
+	# no access log: the addresses of visitors are not recorded (errors are still logged)
 }

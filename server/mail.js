@@ -81,7 +81,16 @@ function smtpSend(url, envelope, data, { timeout = 20000, tlsOptions = {} } = {}
   });
 }
 
-function createMailer({ mode = "log", smtpUrl = "", from = "", outbox = "", log = console, tlsOptions } = {}) {
+/** An address as a log may show it: the first letter and the domain (a***@example.com). */
+const maskAddr = (a) => String(a || "").replace(/^(.)[^@]*@/, "$1***@");
+/** A mail's subject as a log may show it: digits (codes) hidden. */
+const maskText = (t) => String(t || "").replace(/\d{4,}/g, (d) => "*".repeat(d.length));
+
+/**
+ * keep: log mode keeps the last mails in memory, whole, for /dev/mail — only in a test environment (keep: true).
+ * The outbox file and the console get the masked address and subject only: no address, code or body.
+ */
+function createMailer({ mode = "log", smtpUrl = "", from = "", outbox = "", log = console, tlsOptions, keep = false } = {}) {
   const fromAddr = (from.match(/<([^>]+)>/) || [, from])[1] || "no-reply@localhost";
   const fromHeader = from || `ボウリング ラボ <${fromAddr}>`;
   const kept = [];   // log mode: the last mails, newest last
@@ -94,21 +103,20 @@ function createMailer({ mode = "log", smtpUrl = "", from = "", outbox = "", log 
         const data = message({ from: fromHeader.replace(/^([^<]*?)\s*</, (m, n) => (n ? `=?UTF-8?B?${b64(n.trim())}?= <` : "<")), to, subject, text });
         return smtpSend(smtpUrl, { from: fromAddr, to }, data, { tlsOptions });
       }
-      const m = { at: new Date().toISOString(), to, subject, text };
-      kept.push(m); if (kept.length > 100) kept.shift();
+      const at = new Date().toISOString();
+      if (keep) { kept.push({ at, to, subject, text }); if (kept.length > 100) kept.shift(); }
       if (outbox) {
         try {
           fs.mkdirSync(path.dirname(outbox), { recursive: true });
-          fs.appendFileSync(outbox, JSON.stringify(m) + "\n", { mode: 0o600 });
-          // it holds addresses and live links: only the last 200 mails are kept
-          if (fs.statSync(outbox).size > 256 * 1024) fs.writeFileSync(outbox, fs.readFileSync(outbox, "utf8").trim().split("\n").slice(-200).join("\n") + "\n", { mode: 0o600 });
+          fs.appendFileSync(outbox, JSON.stringify({ at, to: maskAddr(to), subject: maskText(subject) }) + "\n", { mode: 0o600 });
+          if (fs.statSync(outbox).size > 64 * 1024) fs.writeFileSync(outbox, fs.readFileSync(outbox, "utf8").trim().split("\n").slice(-200).join("\n") + "\n", { mode: 0o600 });
         } catch (e) { log.error("outbox", e); }
       }
-      log.log(`mail (送信せず記録): ${to} 「${subject}」`);
+      log.log(`mail (送信せず記録): ${maskAddr(to)} 「${maskText(subject)}」`);
     },
     /** log mode: the mails kept, newest first. */
     recent: () => kept.slice().reverse()
   };
 }
 
-module.exports = { createMailer, message, smtpSend, ADDR_RE };
+module.exports = { createMailer, message, smtpSend, ADDR_RE, maskAddr, maskText };

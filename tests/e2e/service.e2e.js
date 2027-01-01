@@ -17,7 +17,7 @@ const { createMailer } = require("../../server/mail.js");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 let server, store, base, browser, tmp;
-const mailer = createMailer({ mode: "log", log: { log() {}, error() {} } });
+const mailer = createMailer({ mode: "log", log: { log() {}, error() {} }, keep: true });
 const problems = [];   // page errors and CSP refusals, from every page
 
 test.before(async () => {
@@ -74,7 +74,7 @@ test("a new shop registers only after agreeing to the terms; the agreement is sh
   await p.click("#adTabs [data-adtab=shop]");
   const rec = await p.textContent("#adTerms");
   const hh = new Date().getHours();
-  assert.match(rec, /第 1\.1 版に、\d{4}\/\d{2}\/\d{2} (\d{2}):\d{2} 店長 さんが同意しています/);
+  assert.match(rec, /第 1\.2 版に、\d{4}\/\d{2}\/\d{2} (\d{2}):\d{2} 店長 さんが同意しています/);
   assert.ok(Math.abs(+rec.match(/ (\d{2}):\d{2} /)[1] - hh) <= 1, `shown in local time: ${rec}`);
   await p.click("#adTabs [data-adtab=data]");
   assert.match(await p.textContent("#adDataNote"), /サーバーに保存され/);
@@ -90,13 +90,13 @@ test("a master is asked to agree when the shop has no record (or an older versio
   const m = await page();
   await signIn(m, "demo", "店長", "demo-master");
   await m.waitForSelector("#termsDlg[open]");
-  assert.match(await m.textContent("#termsP"), /まだ利用規約とプライバシーポリシー（第 1\.1 版）への同意が記録されていません/);
+  assert.match(await m.textContent("#termsP"), /まだ利用規約とプライバシーポリシー（第 1\.2 版）への同意が記録されていません/);
   await m.keyboard.press("Escape");
   assert.strictEqual(await m.locator("#termsDlg").isVisible(), true);
   await m.click("#termsOk");
   await m.waitForSelector("#termsDlg", { state: "hidden" });
   const row = store.st("SELECT terms_version, terms_by FROM shops WHERE code = 'demo'").get();
-  assert.deepStrictEqual({ ...row }, { terms_version: "1.1", terms_by: "店長" });
+  assert.deepStrictEqual({ ...row }, { terms_version: "1.2", terms_by: "店長" });
   // next sign-in: not asked again
   await m.evaluate(() => window.LabGate.signOut());
   await signIn(m, "demo", "店長", "demo-master");
@@ -127,7 +127,7 @@ test("customer app: its own page; staff invite → the customer opens the link, 
   await s.waitForSelector("#wsHome:not([hidden])");
   if (!(await s.evaluate(() => !!window.ProShop.current().customer))) { await s.click("#hCustList button"); await s.evaluate(() => window.LabShell.go("home")); }
   await s.evaluate(() => { const c = window.ProShop.current().customer; window.ProShop.store.updateCustomer(c.id, { notes: "スタッフだけのメモ" }); });
-  await s.click("#hcApp"); await s.click("[data-app=invite]");
+  await s.click("#hcApp"); await s.click(".app-more summary"); await s.click("[data-app=invite]");
   const link = await s.inputValue("#appLink");
   assert.match(link, /\/\?app=customer#join=[A-Z2-9]{4}-[A-Z2-9]{4}$/);
   const c = await page({ width: 390, height: 844 });
@@ -138,7 +138,7 @@ test("customer app: its own page; staff invite → the customer opens the link, 
   await codeIn(c, "hanako@example.com");
   await c.waitForSelector("#caRegF");
   assert.strictEqual(await c.isVisible("#caCode"), true, "the invite code is shown, filled in");
-  await c.fill("#caFam", "見本"); await c.fill("#caGiv", "太郎");
+  assert.strictEqual(await c.locator("#caFam, #caTel").count(), 0, "no name or phone is asked");
   await c.check("#caAgree"); await c.click("#caRegF .ca-go");
   await c.waitForSelector(".me-tabs");
   assert.strictEqual(await c.evaluate(() => document.body.dataset.ws), "me");
@@ -158,12 +158,11 @@ test("customer app: its own page; staff invite → the customer opens the link, 
   await s.context().close(); await c.context().close();
 });
 
-test("customer app: self-registration with a main center found by search; the 受付番号 is shown; staff find it by the number and make a new customer; the customer's page follows", async () => {
+test("customer app: self-registration with a main center found by search; the 受付番号 is shown; at the counter the staff type it on a new customer's record; the customer's page follows", async () => {
   const c = await page({ width: 390, height: 844 });
   await c.goto(base + "/?app=customer");
   await codeIn(c, "self@example.com");
   await c.waitForSelector("#caRegF");
-  await c.fill("#caFam", "見本"); await c.fill("#caGiv", "次郎"); await c.fill("#caKFam", "みほん"); await c.fill("#caKGiv", "じろう");
   await c.fill("[data-shopq=caRegPick]", "demo");
   await c.waitForSelector("input[name=caRegPick]:checked");
   await c.check("#caAgree"); await c.click("#caRegF .ca-go");
@@ -172,13 +171,13 @@ test("customer app: self-registration with a main center found by search; the �
   assert.match(no, /^\d{4}$/);
   const s = await page();
   await signIn(s, "demo", "店長", "demo-master");
-  await s.waitForSelector("#hReq:not([hidden])");
-  await s.click("#hReqOpen");
-  await s.waitForSelector(".req-no");
-  assert.strictEqual((await s.textContent(".req-no")).trim(), no);
-  s.once("dialog", (d) => d.accept());
-  await s.click(".req [data-rnew]");
-  await s.waitForSelector("text=対応を待っている登録はありません");
+  await s.waitForSelector("#wsHome:not([hidden])");
+  assert.strictEqual(await s.locator("#hReq, #reqDlg").count(), 0, "no queue of registrations");
+  await s.evaluate(() => { const x = window.ProShop.store.addCustomer({ familyName: "見本", givenName: "次郎" }); window.ProShop.selectCustomer(x.id); window.LabShell.go("home"); });
+  await s.click("#hcApp");
+  await s.waitForSelector("#appNo");
+  await s.fill("#appNo", no); await s.click("#appNoF button");
+  await s.waitForSelector(".app-st.ok");
   await c.reload();
   await c.waitForSelector(".me-tabs");
   assert.match(await c.textContent("#meH"), /見本 次郎/);

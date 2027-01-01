@@ -45,7 +45,9 @@ jobs:
       - run: docker build -t bowling-lab:ci .
       - name: 本番の設定で起動
         run: |
-          docker run -d --name prod -p 8081:8080 -e COOKIE_SECURE=0 -e OPERATOR_NAME=CI bowling-lab:ci
+          # production refuses to start without DATA_KEY
+          ! docker run --rm -e COOKIE_SECURE=0 bowling-lab:ci
+          docker run -d --name prod -p 8081:8080 -e COOKIE_SECURE=0 -e OPERATOR_NAME=CI -e DATA_KEY=ci-only-key-0123456789abcdefghijklmnop bowling-lab:ci
           for i in $(seq 1 30); do curl -fs localhost:8081/api/health && break; sleep 1; done
           curl -fs localhost:8081/api/health
           # the app is served, server code is not, legal pages are filled in, no test-environment marks
@@ -58,6 +60,10 @@ jobs:
           # the operator tool works in the container
           docker exec prod node --disable-warning=ExperimentalWarning server/cli.js shop:create ci-shop CI店 店長 ci-password-1
           docker exec prod node --disable-warning=ExperimentalWarning server/cli.js shop:list | grep -q ci-shop
+          # backups are encrypted and open with the key
+          docker exec prod node --disable-warning=ExperimentalWarning server/cli.js backup /data/ci.enc
+          docker exec prod sh -c 'head -c 7 /data/ci.enc' | grep -q LABENC1
+          docker exec prod node --disable-warning=ExperimentalWarning server/cli.js backup:open /data/ci.enc /data/ci.sqlite
       - name: テスト環境の設定で起動
         run: |
           docker run -d --name staging -p 8082:8080 -e COOKIE_SECURE=0 -e APP_ENV=staging -e DEMO_SEED=1 bowling-lab:ci

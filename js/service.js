@@ -105,17 +105,15 @@
       invite: (id) => api("POST", app(id)),
       appState: (id) => api("GET", app(id)),
       unlink: (id) => api("DELETE", app(id)),
+      linkByNo: (id, no) => api("PUT", app(id), { no }),
       termsVersion: () => { const c = cfg(); return (c && c.customerTerms && c.customerTerms.version) || ""; },
       devMail: () => !!(cfg() && cfg().devMail),
-      requests: () => api("GET", "/api/app/requests"),
-      approve: (id, body) => api("POST", `/api/app/requests/${encodeURIComponent(id)}`, body),
-      decline: (id) => api("DELETE", `/api/app/requests/${encodeURIComponent(id)}`),
       start: (email) => api("POST", "/api/c/code", { email }),
       async enter(email, code) { const r = await api("POST", "/api/c/enter", { email, code }); if (r.state === "in") hint(true); return r; },
       async register(f) { const r = await api("POST", "/api/c/register", { ...f, agree: !!f.agree, termsVersion: this.termsVersion() }); hint(true); return r; },
       shops: async (q) => (await api("GET", `/api/c/shops?q=${encodeURIComponent(q || "")}`)).shops,
-      setMain: (code) => api("POST", "/api/c/main", { shop: code }),
-      updateProfile: (p) => api("PATCH", "/api/c/profile", p),
+      setMain: (code, name) => api("POST", "/api/c/main", { shop: code, ...(name || {}) }),
+      async deleteAccount() { await api("DELETE", "/api/c/account"); hint(false); },
       async logout() { hint(false); await api("POST", "/api/c/logout").catch(() => {}); },
       async me() {
         let had = false; try { had = !!localStorage.getItem(HINT); } catch (e) { /* ignore */ }
@@ -262,6 +260,8 @@
     reload: () => load(),
     /** Fetch other devices' (and the server's) changes now. */
     pollNow: () => poll(),
+    /** Sends what is waiting now (before a call that needs the record on the server, e.g. a customer just made). */
+    async saveNow() { if (!active) return; clearTimeout(timer); for (let i = 0; inflight && i < 50; i++) await new Promise((r) => setTimeout(r, 100)); await push(); },
     patterns: {
       list: () => patterns.slice(),
       put(rec) { patterns = patterns.filter((p) => p.id !== rec.id).concat([rec]); patternListeners.forEach((f) => f()); schedule(); },

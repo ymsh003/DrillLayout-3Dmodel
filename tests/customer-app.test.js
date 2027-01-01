@@ -10,11 +10,12 @@ const { createMailer } = require("../server/mail.js");
 const TERMS = require("../legal/version.json");
 async function start(config = {}) {
   const t = { now: 1.8e12 };
-  const mailer = createMailer({ mode: "log", log: { log() {}, error() {} } });
-  const app = createApp({ store: open(":memory:"), root: path.resolve(__dirname, ".."), config: { signup: "open", secureCookie: false, clock: () => t.now, mailer, env: "development", ...config } });
+  const mailer = createMailer({ mode: "log", log: { log() {}, error() {} }, keep: true });
+  const store = config.store || open(":memory:");
+  const app = createApp({ store, root: path.resolve(__dirname, ".."), config: { signup: "open", secureCookie: false, clock: () => t.now, mailer, env: "development", ...config } });
   const server = http.createServer(app.handle);
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  return { t, mailer, base: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((r) => server.close(r)) };
+  return { t, mailer, store, app, base: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((r) => server.close(r)) };
 }
 function browser(base) {
   const jar = new Map();
@@ -38,7 +39,7 @@ async function enter(s, b, email) {
 async function register(s, b, email, extra = {}) {
   const e = await enter(s, b, email);
   assert.strictEqual(e.state, "new");
-  return b("POST", "/api/c/register", { ticket: e.ticket, familyName: "山田", givenName: "太郎", kanaFamily: "やまだ", kanaGiven: "たろう", phone: "090-1111-2222", agree: true, termsVersion: CT, ...extra });
+  return b("POST", "/api/c/register", { ticket: e.ticket, familyName: "山田", givenName: "太郎", kanaFamily: "やまだ", kanaGiven: "たろう", agree: true, termsVersion: CT, ...extra });
 }
 
 async function shopWithCustomer(s, code = "shop") {
@@ -80,15 +81,15 @@ test("customer app: sign-in code — 10 minutes, 5 tries, 60 s between sends, 5 
     const e = await enter(s, c, "new@example.com");
     assert.deepStrictEqual([e.state, e.email, typeof e.ticket], ["new", "new@example.com", "string"]);
     assert.strictEqual((await c("GET", "/api/c/me")).status, 401, "not signed in before registering");
-    const reg = { ticket: e.ticket, familyName: "新井", givenName: "一郎", agree: true, termsVersion: CT };
+    const reg = { ticket: e.ticket, agree: true, termsVersion: CT };
     assert.strictEqual((await c("POST", "/api/c/register", { ...reg, agree: false })).status, 400);
-    assert.strictEqual((await c("POST", "/api/c/register", { ...reg, givenName: "" })).status, 400);
+    assert.strictEqual((await c("POST", "/api/c/register", { ...reg, shop: "nowhere" })).status, 400);
     s.t.now += 31 * 60000;
     assert.match((await c("POST", "/api/c/register", reg)).body.error, /受付時間/);
     const e2 = await enter(s, c, "new@example.com");
     const r = await c("POST", "/api/c/register", { ...reg, ticket: e2.ticket });
     assert.strictEqual(r.status, 200, JSON.stringify(r.body));
-    assert.deepStrictEqual([r.body.account.email, r.body.main, r.body.result], ["new@example.com", null, "none"]);
+    assert.deepStrictEqual([r.body.account.email, r.body.main, r.body.result], [undefined, null, "none"], "no address is sent back (none is kept)");
     assert.strictEqual((await c("POST", "/api/c/register", { ...reg, ticket: e2.ticket })).status, 400, "the ticket works once");
     assert.strictEqual((await c("GET", "/api/c/me")).status, 200, "registering signs in");
     // next time: the code signs in at once (a second browser; a used code needs no 60 s wait); sign-out ends only that session
@@ -97,7 +98,7 @@ test("customer app: sign-in code — 10 minutes, 5 tries, 60 s between sends, 5 
     assert.strictEqual((await c2("GET", "/api/c/me")).status, 401);
     assert.strictEqual((await c("GET", "/api/c/me")).status, 200);
     // a customer session is not a staff session
-    for (const [mm, u] of [["GET", "/api/data"], ["GET", "/api/me"], ["GET", "/api/customers/c_1/app"], ["GET", "/api/app/requests"]]) assert.strictEqual((await c(mm, u)).status, 401, u);
+    for (const [mm, u] of [["GET", "/api/data"], ["GET", "/api/me"], ["GET", "/api/customers/c_1/app"], ["PUT", "/api/customers/c_1/app"]]) assert.strictEqual((await c(mm, u)).status, 401, u);
     assert.strictEqual((await c("POST", "/api/records", { changes: [{ kind: "arsenal", id: "a_1", data: { id: "a_1", customerId: "c_1", drill: 90 }, baseRev: 1 }] })).status, 401);
     assert.ok(m);
   } finally { await s.close(); }
@@ -118,7 +119,7 @@ test("customer app: invite code links at once; only their own record, without st
     assert.strictEqual(r.status, 200, JSON.stringify(r.body));
     assert.deepStrictEqual([r.body.result, r.body.main], ["invite", { code: "shop", name: "あおいボウル", state: "linked", no: "" }], "the invite's center becomes the main one");
     const st = (await m("GET", "/api/customers/c_2/app")).body;
-    assert.deepStrictEqual([st.linked.email, st.invite], ["hanako@example.com", null]);
+    assert.deepStrictEqual([st.linked.email, typeof st.linked.since, st.invite], [undefined, "string", null]);
     const d = (await c("GET", "/api/c/data")).body;
     assert.strictEqual(d.customer.id, "c_2"); assert.deepStrictEqual(d.arsenal.map((a) => a.id), ["a_2"]);
     assert.strictEqual(JSON.stringify(d).includes("18000"), false, "no purchase prices"); assert.strictEqual(JSON.stringify(d).includes("太郎"), false, "no other customers");
@@ -143,53 +144,54 @@ test("customer app: the proven address matching one record links at once (notes 
     assert.deepStrictEqual([after.shops.length, after.main.code], [2, "shop"]);
     assert.strictEqual((await c("GET", "/api/c/data?shop=shop-b")).body.shop.code, "shop-b");
     // two records share the address: not guessed, the center is asked
-    const rf = (await register(s, f, "family@example.com", { shop: "shop", familyName: "佐藤", givenName: "花子" })).body;
+    const rf = (await register(s, f, "family@example.com", { shop: "shop" })).body;
     assert.strictEqual(rf.result, "waiting"); assert.match(rf.main.no, /^\d{4}$/);
-    assert.strictEqual((await a("GET", "/api/app/requests")).body.requests[0].no, rf.main.no, "the staff see the same 受付番号");
+    assert.strictEqual((await a("PUT", "/api/customers/c_3/app", { no: rf.main.no })).body.linked ? "ok" : "", "ok", "the staff type the number on the right record");
     assert.match(await (await fetch(s.base + "/dev/mail")).text(), /サインインのコード/);
   } finally { await s.close(); }
   const p = await start({ env: "production" });
   try { assert.strictEqual((await fetch(p.base + "/dev/mail")).status, 404); } finally { await p.close(); }
 });
 
-test("customer app: self-registration with a main center; the center links the record, makes a new one or declines; until then no shop data", async () => {
+test("customer app: self-registration with a main center; no queue for the center — the staff type the 受付番号 on the record at the counter; until then no shop data", async () => {
   const s = await start();
   try {
-    const m = await shopWithCustomer(s), c = browser(s.base), c2 = browser(s.base), c3 = browser(s.base);
+    const m = await shopWithCustomer(s), c = browser(s.base), c2 = browser(s.base);
     assert.strictEqual((await register(s, c, "a@example.com", { shop: "nowhere" })).status, 400, "a center that does not exist");
     assert.deepStrictEqual((await c("GET", "/api/c/shops?q=" + encodeURIComponent("あおい"))).body.shops, [{ code: "shop", name: "あおいボウル" }]);
     assert.deepStrictEqual((await c("GET", "/api/c/shops?q=shop")).body.shops, [{ code: "shop", name: "あおいボウル" }]);
     assert.deepStrictEqual((await c("GET", "/api/c/shops?q=%25")).body.shops, [], "LIKE wildcards are literal");
     s.t.now += 61000;
     const r = (await register(s, c, "yamada@example.com", { shop: "shop" })).body;
-    assert.deepStrictEqual([r.result, r.main.state], ["waiting", "waiting"]);
-    assert.strictEqual(r.profile.kanaFamily, "やまだ");
+    assert.deepStrictEqual([r.result, r.main.state, r.profile], ["waiting", "waiting", undefined]);
+    assert.match(r.main.no, /^\d{4}$/);
     assert.strictEqual((await c("GET", "/api/c/data")).status, 404, "no shop data while waiting");
-    const rq = (await m("GET", "/api/app/requests")).body.requests;
-    assert.deepStrictEqual(rq.map((x) => [x.email, x.familyName, x.phone, x.no]), [["yamada@example.com", "山田", "090-1111-2222", r.main.no]]);
-    assert.strictEqual((await m("POST", `/api/app/requests/${rq[0].id}`, { customerId: "c_404" })).status, 404);
-    assert.strictEqual((await m("POST", `/api/app/requests/${rq[0].id}`, { customerId: "c_1" })).status, 200);
+    assert.strictEqual((await m("GET", "/api/app/requests")).status, 404, "no request list for the center to work through");
+    // at the counter: the staff type the number on the record
+    assert.strictEqual((await m("PUT", "/api/customers/c_1/app", { no: "12" })).status, 400);
+    const wrong = String((+r.main.no % 9000) + 1000 === +r.main.no ? (+r.main.no === 9999 ? 1000 : +r.main.no + 1) : 1000);
+    assert.strictEqual((await m("PUT", "/api/customers/c_1/app", { no: wrong === r.main.no ? "0000" : wrong })).status, 404);
+    const st = (await m("PUT", "/api/customers/c_1/app", { no: r.main.no })).body;
+    assert.ok(st.linked, JSON.stringify(st));
     assert.deepStrictEqual((await c("GET", "/api/c/me")).body.main, { code: "shop", name: "あおいボウル", state: "linked", no: "" });
     assert.strictEqual((await c("GET", "/api/c/data")).body.customer.id, "c_1");
-    assert.deepStrictEqual((await m("GET", "/api/app/requests")).body, { requests: [], linked: ["c_1"] }, "the staff are told which records are already in the app");
-    // a second person: the center makes a new customer from the profile; it reaches the staff as a change
-    await register(s, c2, "hanako@example.com", { shop: "shop", familyName: "鈴木", givenName: "花子" });
-    const seq0 = (await m("GET", "/api/data")).body.seq;
-    const id2 = (await m("GET", "/api/app/requests")).body.requests[0].id;
-    const made = (await m("POST", `/api/app/requests/${id2}`, { create: true })).body;
-    const ch = (await m("GET", `/api/changes?since=${seq0}`)).body.changes.find((x) => x.id === made.customerId);
-    assert.deepStrictEqual([ch.kind, ch.data.familyName, ch.data.givenName, ch.data.email], ["customers", "鈴木", "花子", "hanako@example.com"]);
-    assert.strictEqual((await c2("GET", "/api/c/data")).body.customer.familyName, "鈴木");
-    // a third: declined, then fixes the profile and asks again (the same 受付番号)
-    await register(s, c3, "jiro@example.com", { shop: "shop", givenName: "次郎" });
-    const q3 = (await m("GET", "/api/app/requests")).body.requests[0];
-    await m("DELETE", `/api/app/requests/${q3.id}`);
-    assert.strictEqual((await c3("GET", "/api/c/me")).body.main.state, "declined");
-    assert.deepStrictEqual((await m("GET", "/api/app/requests")).body.requests, []);
-    assert.strictEqual((await c3("PATCH", "/api/c/profile", { familyName: "山田", givenName: "次郎", kanaFamily: "やまだ", kanaGiven: "じろう" })).body.profile.kanaGiven, "じろう");
-    const again = (await c3("POST", "/api/c/main", { shop: "shop" })).body;
-    assert.deepStrictEqual([again.main.state, again.main.no], ["waiting", q3.no]);
-    assert.strictEqual((await m("GET", "/api/app/requests")).body.requests[0].kanaGiven, "じろう");
+    assert.ok((await m("GET", "/api/admin/log")).body.log.some((l) => /受付番号/.test(l.action)));
+    // a record already in the app is not linked twice
+    const r2 = (await register(s, c2, "hanako@example.com", { shop: "shop" })).body;
+    assert.strictEqual((await m("PUT", "/api/customers/c_1/app", { no: r2.main.no })).status, 409);
+    // the staff add the customer's address to the record later: the app links by itself when opened
+    const rev = (await m("GET", "/api/data")).body.revs["customers:c_2"];
+    await m("POST", "/api/records", { changes: [{ kind: "customers", id: "c_2", data: { id: "c_2", familyName: "佐藤", givenName: "花子", email: "Hanako@example.com" }, baseRev: rev }] });
+    assert.strictEqual((await c2("GET", "/api/c/me")).body.main.state, "linked");
+    // a number lasts 30 days; opening the app again makes a new one
+    const c3 = browser(s.base); s.t.now += 61000;
+    const r3 = (await register(s, c3, "jiro@example.com", { shop: "shop" })).body;
+    s.t.now += 31 * 24 * 3600 * 1000; s.app.sweep();
+    assert.strictEqual(s.store.st("SELECT count(*) AS n FROM customer_requests").get().n, 0);
+    assert.deepStrictEqual(await enter(s, c3, "jiro@example.com"), { state: "in" });
+    const again = (await c3("GET", "/api/c/me")).body.main;
+    assert.deepStrictEqual([again.state, /^\d{4}$/.test(again.no)], ["waiting", true]);
+    assert.ok(r3.main.no);
   } finally { await s.close(); }
 });
 
@@ -209,4 +211,69 @@ test("mail: SMTP with STARTTLS refused when the server does not offer it; the me
   await assert.rejects(mailer.send({ to: "a@example.com", subject: "x", text: "y" }), /STARTTLS/);
   assert.ok(!seen.some((l) => /^AUTH|^DATA|^MAIL/.test(l)), seen.join("|"));
   srv.close();
+});
+
+test("personal data: no address, name or phone on accounts; the customer can delete the account; old requests and unused accounts go; a deleted record's link goes; IPs masked", async () => {
+  const s = await start();
+  try {
+    const m = await shopWithCustomer(s), c = browser(s.base), w = browser(s.base), d = browser(s.base);
+    await register(s, c, "taro@example.com", { shop: "shop" });                 // auto-linked to c_1
+    await register(s, w, "waiting@example.com", { shop: "shop" });
+    const dump = JSON.stringify([...["customer_accounts", "customer_codes", "customer_signups", "customer_requests", "customer_links"]].map((t) => s.store.st(`SELECT * FROM ${t}`).all()));
+    for (const x of ["taro@example.com", "waiting@example.com", "@", "090", "太郎"]) assert.ok(!dump.includes(x), `${x} is not kept in the customer tables`);
+    // the same address signs in again (matched by the keyed hash)
+    s.t.now += 61000;
+    assert.deepStrictEqual(await enter(s, d, "Taro@example.com"), { state: "in" });
+    // masked IPs in the log
+    assert.ok((await m("GET", "/api/admin/log")).body.log.every((l) => !l.ip || /\.0$|::$/.test(l.ip)), "IP addresses are masked");
+    // deleting the customer's record removes the app link
+    const rev = (await m("GET", "/api/data")).body.revs["customers:c_1"];
+    await m("POST", "/api/records", { changes: [{ kind: "customers", id: "c_1", deleted: true, baseRev: rev }] });
+    assert.strictEqual(s.store.st("SELECT count(*) AS n FROM customer_links").get().n, 0);
+    // self-service deletion
+    assert.strictEqual((await c("DELETE", "/api/c/account")).status, 200);
+    assert.strictEqual((await c("GET", "/api/c/me")).status, 401);
+    assert.strictEqual((await d("GET", "/api/c/me")).status, 401, "every session ends");
+    assert.strictEqual(s.store.st("SELECT count(*) AS n FROM customer_accounts").get().n, 1);
+    // 30 days: the waiting number goes
+    s.t.now += 31 * 24 * 3600 * 1000; s.app.sweep();
+    assert.strictEqual(s.store.st("SELECT count(*) AS n FROM customer_requests").get().n, 0);
+    assert.strictEqual((await w("GET", "/api/c/me")).status, 401, "the session ended (14 days idle)");
+    // 2 years unused: the account goes
+    s.t.now += 730 * 24 * 3600 * 1000; s.app.sweep();
+    assert.strictEqual(s.store.st("SELECT count(*) AS n FROM customer_accounts").get().n, 0);
+  } finally { await s.close(); }
+});
+
+test("personal data: accounts of earlier releases lose their address, name and phone at start", async () => {
+  const store = open(":memory:");
+  store.st("INSERT INTO customer_accounts (id, email, salt, hash, iter, verified_at, created, terms_version, terms_at, family_name, given_name, phone) VALUES ('ca_old', 'old@example.com', '', '', 0, '2026-01-01', '2026-01-01', '1.1', '2026-01-01', '古川', '一', '090-0000-0000')").run();
+  const s = await start({ store });
+  try {
+    const row = store.st("SELECT * FROM customer_accounts WHERE id = 'ca_old'").get();
+    assert.match(row.email, /^h1:/); assert.deepStrictEqual([row.family_name, row.given_name, row.phone], ["", "", ""]);
+  } finally { await s.close(); }
+});
+
+test("personal data: backups are encrypted (AES-GCM) and open only with the key; the mail log masks addresses and codes", async () => {
+  const fs = require("node:fs"), os = require("node:os");
+  const S = require("../server/secrets.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lab-enc-")), key = S.loadKey({ env: { DATA_KEY: "x".repeat(40) } }), other = S.loadKey({ env: { DATA_KEY: "y".repeat(40) } });
+  try {
+    fs.writeFileSync(path.join(dir, "a"), "SQLite format 3 山田 taro@example.com");
+    S.encryptFile(path.join(dir, "a"), path.join(dir, "a.enc"), key);
+    assert.ok(!fs.readFileSync(path.join(dir, "a.enc")).includes("taro"));
+    assert.throws(() => S.decryptFile(path.join(dir, "a.enc"), path.join(dir, "b"), other), /DATA_KEY/);
+    S.decryptFile(path.join(dir, "a.enc"), path.join(dir, "b"), key);
+    assert.strictEqual(fs.readFileSync(path.join(dir, "b"), "utf8"), "SQLite format 3 山田 taro@example.com");
+    assert.throws(() => S.loadKey({ env: {}, dataDir: dir, production: true }), /DATA_KEY/);
+    assert.throws(() => S.loadKey({ env: { DATA_KEY: "short" } }), /32/);
+    assert.deepStrictEqual([S.maskIp("203.0.113.57"), S.maskIp("::ffff:10.1.2.3"), S.maskIp("2001:db8:1:2::5")], ["203.0.113.0", "10.1.2.0", "2001:db8:1::"]);
+    const out = path.join(dir, "outbox.jsonl"), mailer = createMailer({ mode: "log", outbox: out, log: { log() {}, error() {} } });
+    await mailer.send({ to: "taro@example.com", subject: "【ラボ】サインインのコード 123456", text: "123456" });
+    const line = fs.readFileSync(out, "utf8");
+    assert.ok(!line.includes("taro@") && !line.includes("123456"), line);
+    assert.match(line, /t\*\*\*@example\.com/);
+    assert.deepStrictEqual(mailer.recent(), [], "outside a test environment nothing is kept in memory");
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

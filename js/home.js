@@ -12,7 +12,6 @@
   const visible = () => !$("wsHome").hidden;
 
   function render() {
-    if (window.LabCustomer && window.LabCustomer.refreshRequests) window.LabCustomer.refreshRequests();
     const PS = window.ProShop, ST = window.ProStore;
     const st = PS ? PS.store : null, n = st ? st.db.customers.length : 0;
     const cur = PS ? PS.current() : {}, c = cur.customer, it = cur.item;

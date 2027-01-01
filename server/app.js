@@ -21,6 +21,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const A = require("../js/auth.js");
 const { installCustomerApi } = require("./customer-api.js");
+const { emailKeyer, maskIp } = require("./secrets.js");
 const { createMailer } = require("./mail.js");
 
 const KINDS = new Set(["customers", "balls", "arsenal", "patterns", "stock"]);
@@ -52,13 +53,15 @@ const newId = (p) => `${p}_${crypto.randomBytes(9).toString("base64url")}`;
 
 /**
  * createApp({ store (server/db.js), root (the app's files), config }) → { handle(req, res), ... }.
- * config: { signup: "closed" | "code" | "open", signupCode, secureCookie, trustProxy, publicOrigin, clock }
+ * config: { signup: "closed" | "code" | "open", signupCode, secureCookie, trustProxy, publicOrigin, clock,
+ *           dataKey: the 32-byte master key (server/secrets.js; a random one for this process when absent, as in tests) }
  */
 function createApp({ store, root, config = {} }) {
   const { st, tx } = store;
   const clock = config.clock || now;
   const subtle = crypto.webcrypto.subtle;
-  const cfg = { signup: "closed", secureCookie: true, trustProxy: false, env: "production", backupDays: 14, operator: {}, ...config };
+  const cfg = { signup: "closed", secureCookie: true, trustProxy: false, env: "production", backupDays: 7, operator: {}, ...config };
+  const emailKey = emailKeyer(cfg.dataKey || crypto.randomBytes(32));
   const ENV_LABEL = { staging: "テスト環境", development: "開発環境", test: "テスト環境" }[cfg.env] || "";
   // the version of the terms and the privacy policy (legal/version.json): a shop agrees to each version, recorded
   const TERMS = (() => { try { return JSON.parse(fs.readFileSync(path.join(root, "legal", "version.json"), "utf8")); } catch (e) { return { version: "0", established: "", effective: "" }; } })();
@@ -167,7 +170,7 @@ function createApp({ store, root, config = {} }) {
     if (o && o !== expectedOrigin(req)) throw new HttpError(403, "この要求は受け付けられません");
   }
   function audit(shopId, by, action, detail, ip) {
-    st("INSERT INTO audit (shop_id, at, by_name, action, detail, ip) VALUES (?, ?, ?, ?, ?, ?)").run(shopId, iso(), by || "", action, detail || "", ip || "");
+    st("INSERT INTO audit (shop_id, at, by_name, action, detail, ip) VALUES (?, ?, ?, ?, ?, ?)").run(shopId, iso(), by || "", action, detail || "", maskIp(ip));   // the address is kept masked (where from, not who)
   }
   const pubUser = (u) => ({ id: u.id, name: u.name, role: u.role, perms: permsIn(u.perms), disabled: !!u.disabled, lastLogin: u.last_login || "", created: u.created });
   const pubShop = (s) => ({ code: s.code, name: s.name, idleMin: s.idle_min });
@@ -258,6 +261,10 @@ function createApp({ store, root, config = {} }) {
           if (c.kind === "stock" && d.status === "stock") need(s, "stock.manage");
           seq = nextSeq(s.shopId);
           st("UPDATE records SET data = NULL, deleted = 1, rev = ?, seq = ?, updated_at = ?, updated_by = ? WHERE shop_id = ? AND kind = ? AND id = ?").run(curRev + 1, seq, iso(), s.user.name, s.shopId, c.kind, c.id);
+          if (c.kind === "customers") {   // a deleted customer leaves no app link or invite behind
+            st("DELETE FROM customer_links WHERE shop_id = ? AND customer_id = ?").run(s.shopId, c.id);
+            st("DELETE FROM customer_invites WHERE shop_id = ? AND customer_id = ?").run(s.shopId, c.id);
+          }
           applied.push({ kind: c.kind, id: c.id, rev: curRev + 1 });
         } else {
           if (!c.data || typeof c.data !== "object" || c.data.id !== c.id) throw bad("データの中身が正しくありません");
@@ -501,13 +508,13 @@ function createApp({ store, root, config = {} }) {
   route("POST", /^\/api\/records$/, async ({ req, s, ip }) => { const b = await readJson(req); return applyChanges(s, b.changes, ip); });
 
   // ---- the customer app (server/customer-api.js)
-  const mailer = cfg.mailer || createMailer({ mode: "log", log: { log() {}, error() {} } });
+  const mailer = cfg.mailer || createMailer({ mode: "log", log: { log() {}, error() {} }, keep: cfg.env !== "production" });
   /** A new record written by the server itself (a customer made from an app registration); other devices get it as a change. */
   function putRecord(shopId, kind, data, by) {
     const seq = nextSeq(shopId);
     st("INSERT INTO records (shop_id, kind, id, data, rev, seq, deleted, updated_at, updated_by) VALUES (?, ?, ?, ?, 1, ?, 0, ?, ?)").run(shopId, kind, data.id, JSON.stringify(data), seq, iso(), by);
   }
-  const sweepCustomers = installCustomerApi({ route, st, tx, readJson, HttpError, bad, audit, hashPw, pwOk, limitIp, clock, iso, sha, newId, cfg, mailer, originOf: expectedOrigin, TERMS, putRecord });
+  const sweepCustomers = installCustomerApi({ route, st, tx, readJson, HttpError, bad, audit, limitIp, clock, iso, sha, newId, cfg, mailer, originOf: expectedOrigin, TERMS, putRecord, emailKey });
   /** Test environments with MAIL=log: the mails the server would have sent, to follow the links by hand. */
   function devMail(res) {
     const rows = mailer.recent().map((m) => `<article><p class="h"><b>${esc(m.subject)}</b><br>宛先 ${esc(m.to)}・${esc(m.at)}</p><pre>${esc(m.text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>')}</pre></article>`).join("") || "<p>まだメールはありません。</p>";

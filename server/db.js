@@ -7,15 +7,18 @@
  *   sessions  signed-in browsers: only the SHA-256 of the cookie token is kept; last input; admin mode start
  *   records   the shop's data as documents: kind (customers / balls / arsenal / patterns), id, JSON, revision,
  *             the shop's change sequence number (for the other devices to catch up), deleted flag (tombstone)
- *   audit     who did what, per shop
- *   customer_accounts  the customer app: one account per person (e-mail, no password — they sign in by a mailed code; the hash
- *                      columns are empty for new accounts —, when the address was confirmed,
- *                      which version of the customer terms was agreed to, name / kana / phone, the main center they chose)
- *   customer_requests  a customer asking a center to find (or make) their record, with its 受付番号 (no): pending until staff link it, or declined
+ *   audit     who did what, per shop (the IP address masked: server/secrets.js)
+ *   customer_accounts  the customer app: one account per person, kept small on purpose: a keyed hash of the e-mail address
+ *                      (server/secrets.js; the address itself is not kept), when it was confirmed and last used, which
+ *                      version of the customer terms was agreed to, the main center. No password, name or phone (the
+ *                      columns of earlier releases stay empty). Deleted by the customer, or after 2 years unused
+ *   customer_requests  the 受付番号 (no) a customer's app shows for their main center until the staff type it on the record
+ *                      (then deleted); 30 days at most (a new one is made when the app is opened). No name (the name columns
+ *                      of an earlier release stay empty)
  *   customer_links     which customer record of which shop an account is (one per shop; a customer of two shops has two)
  *   customer_invites   one-time invite codes a shop gives a customer (only the SHA-256 is kept), with their expiry
- *   customer_codes     the 6-digit sign-in code last mailed to an address (SHA-256 only): 10 minutes, 5 tries, sends limited
- *   customer_signups   an address proven by a code but with no account yet: the ticket (SHA-256) that lets it register
+ *   customer_codes     the 6-digit sign-in code last mailed to an address (both kept as hashes): 10 minutes, 5 tries, sends limited
+ *   customer_signups   an address (its keyed hash) proven by a code but with no account yet: the ticket (SHA-256) to register
  *   customer_tokens    (no longer written: the earlier confirmation and reset links)
  *   customer_sessions  signed-in customer browsers (SHA-256 of the cookie token)
  */
@@ -26,6 +29,7 @@ const path = require("node:path");
 
 const SCHEMA = `
 PRAGMA journal_mode = WAL;
+PRAGMA secure_delete = ON;
 PRAGMA foreign_keys = ON;
 PRAGMA busy_timeout = 5000;
 CREATE TABLE IF NOT EXISTS shops (
@@ -85,7 +89,8 @@ function open(file) {
   // columns added after the first release: added to an existing database at start
   const has = (t, c) => db.prepare(`PRAGMA table_info(${t})`).all().some((r) => r.name === c);
   for (const [t, c, def] of [["shops", "terms_version", "TEXT"], ["shops", "terms_at", "TEXT"], ["shops", "terms_by", "TEXT"], ["users", "perms", "TEXT NOT NULL DEFAULT ''"],
-    ...["family_name", "given_name", "kana_family", "kana_given", "phone"].map((c) => ["customer_accounts", c, "TEXT NOT NULL DEFAULT ''"]), ["customer_accounts", "main_shop_id", "TEXT"], ["customer_requests", "no", "TEXT NOT NULL DEFAULT ''"]])
+    ...["family_name", "given_name", "kana_family", "kana_given", "phone"].map((c) => ["customer_accounts", c, "TEXT NOT NULL DEFAULT ''"]), ["customer_accounts", "main_shop_id", "TEXT"], ["customer_requests", "no", "TEXT NOT NULL DEFAULT ''"],
+    ...["family_name", "given_name", "kana_family", "kana_given"].map((c) => ["customer_requests", c, "TEXT NOT NULL DEFAULT ''"])])
     if (!has(t, c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${def}`);
   const q = new Map();
   /** Prepared statement, cached. */

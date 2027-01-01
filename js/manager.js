@@ -158,10 +158,11 @@
       </div>
       </details>
       ${isNew ? `<button class="btn primary next" type="button" data-go="measure">メジャーシートへ →</button>` : ""}
-      <details class="more" id="dCustMore"><summary>会員番号・連絡先・メモ</summary>
+      <details class="more" id="dCustMore"><summary>会員番号・連絡先・メモ（任意）</summary>
+        <p class="note">どれも任意です。個人情報は必要なものだけを入れてください（持たない情報は漏れません）。メールアドレスは、お客様アプリの自動でつなぐ照合にだけ使われます。</p>
         ${txt("code", "会員番号", c.code)}
-        ${txt("phone", "電話", c.phone, { type: "tel" })}
-        ${txt("email", "メール", c.email, { type: "email" })}
+        ${txt("phone", "電話（任意）", c.phone, { type: "tel" })}
+        ${txt("email", "メール（任意）", c.email, { type: "email" })}
         ${txt("notes", "メモ", c.notes, { area: true })}
       </details>
       <details class="more" id="dCustLog"><summary>変更の記録・削除</summary>

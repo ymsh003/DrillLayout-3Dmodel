@@ -68,8 +68,8 @@ test("trial customer app: code sign-in, registration choosing the center, auto-l
   const e = await cust.enter("TARO@example.com", code);
   assert.strictEqual(e.state, "new");
   await assert.rejects(cust.enter("taro@example.com", code), /期限/, "a code works once");
-  await assert.rejects(cust.register({ ticket: e.ticket, familyName: "山田", givenName: "太郎", shop: "local" }), /同意/);
-  const r = await cust.register({ ticket: e.ticket, familyName: "山田", givenName: "太郎", kanaFamily: "やまだ", kanaGiven: "たろう", shop: "local", agree: true });
+  await assert.rejects(cust.register({ ticket: e.ticket, shop: "local" }), /同意/);
+  const r = await cust.register({ ticket: e.ticket, shop: "local", agree: true });
   assert.deepStrictEqual([r.result, r.main.state], ["waiting", "waiting"]);
   assert.match(r.main.no, /^\d{4}$/);
   await custX.flush(); await tick(); await new Promise((res) => setTimeout(res, 450));   // the shop's app handles it
@@ -83,18 +83,22 @@ test("trial customer app: code sign-in, registration choosing the center, auto-l
   store.updateCustomer(c1.id, { phone: "090-0000-1111" });
   await new Promise((res) => setTimeout(res, 450)); await shopX.flush(); await tick();
   assert.strictEqual((await cust.data()).customer.phone, "090-0000-1111");
-  // a customer with no matching record waits; staff see the 受付番号 and decline; staff-only calls refuse the customer app
+  // a customer with no matching record gets a 受付番号; no queue: the staff type it on the record at the counter
   t.now += 61000;
   const cust2 = side(custX, t, null);
   await cust2.start("jiro@example.com");
   const e2 = await cust2.enter("jiro@example.com", codeOf(cust2, "jiro@example.com"));
-  const r2 = await cust2.register({ ticket: e2.ticket, familyName: "山田", givenName: "次郎", shop: "local", agree: true });
+  const r2 = await cust2.register({ ticket: e2.ticket, shop: "local", agree: true });
+  assert.match(r2.main.no, /^\d{4}$/);
   await custX.flush(); await tick(); await new Promise((res) => setTimeout(res, 450));
-  const rq = (await staff.requests()).requests;
-  assert.deepStrictEqual(rq.map((x) => [x.familyName, x.givenName, x.no]), [["山田", "次郎", r2.main.no]]);
-  await assert.rejects(cust2.requests(), /スタッフ/);
-  await staff.decline(rq[0].id); await shopX.flush(); await tick();
-  assert.strictEqual((await cust2.me()).main.state, "declined");
+  assert.strictEqual(staff.requests, undefined, "no request list");
+  await assert.rejects(cust2.linkByNo(store.db.customers[1].id, r2.main.no), /スタッフ/);
+  await assert.rejects(staff.linkByNo(store.db.customers[1].id, "12"), /4 桁/);
+  const jiro = store.addCustomer({ familyName: "山田", givenName: "次郎" });
+  const ls = await staff.linkByNo(jiro.id, r2.main.no);
+  assert.ok(ls.linked);
+  await shopX.flush(); await tick();
+  assert.strictEqual((await cust2.me()).main.state, "linked");
   // an invite code links at once
   const inv = await staff.invite(store.db.customers[1].id, "佐藤 花子");
   await shopX.flush(); await tick();
@@ -102,11 +106,21 @@ test("trial customer app: code sign-in, registration choosing the center, auto-l
   const cust3 = side(custX, t, null);
   await cust3.start("hanako@example.com");
   const e3 = await cust3.enter("hanako@example.com", codeOf(cust3, "hanako@example.com"));
-  const r3 = await cust3.register({ ticket: e3.ticket, code: inv.code, familyName: "佐藤", givenName: "花子", agree: true });
+  const r3 = await cust3.register({ ticket: e3.ticket, code: inv.code, agree: true });
   assert.deepStrictEqual([r3.result, r3.main.state], ["invite", "linked"]);
   // signing in again: the code signs in the registered address
   await cust.logout();
   t.now += 61000;
   await cust.start("taro@example.com");
   assert.deepStrictEqual(await cust.enter("taro@example.com", codeOf(cust, "taro@example.com")), { state: "in" });
+  // kept small: apart from the trial mailbox (the customer's own inbox), no address, and no name outside a waiting request
+  await custX.flush(); await tick();
+  const kept = JSON.stringify(custX.list("").filter((x) => !x.id.startsWith("mail.") && !x.id.startsWith("view.")));
+  for (const w of ["@example.com", "次郎", "花子", "太郎"]) assert.ok(!kept.includes(w), `${w} is not kept`);
+  assert.ok(custX.list("mail.").length <= 5, "the mailbox keeps 5");
+  // the customer deletes the account: link and request go, the shop keeps its record
+  await cust.deleteAccount();
+  assert.strictEqual(await cust.me(), null);
+  assert.strictEqual(custX.list("lnk.").filter((l) => l.customerId === c1.id).length, 0);
+  assert.ok(store.db.customers.some((c) => c.id === c1.id));
 });

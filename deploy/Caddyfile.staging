@@ -4,10 +4,7 @@
 	request_body {
 		max_size 64MB
 	}
-	log {
-		output stdout
-		format console
-	}
+	# no access log: the addresses of visitors are not recorded (errors are still logged)
 }
 
 {$DOMAIN} {

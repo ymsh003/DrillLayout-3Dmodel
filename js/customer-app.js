@@ -3,13 +3,14 @@
  * signs in with a code mailed to their address and sees only their own page (#me, js/customer-view.js): their details and
  * their arsenal.
  *
- *   customer  #c: e-mail address → a 6-digit code by mail → signed in; a new address then registers (name, their main
- *             center; an invite code is optional and links at once — #join=CODE fills it in). When the address is on
- *             exactly one record of the center, they are linked at once; otherwise the page shows a 受付番号 to tell the
- *             staff, and says it is waiting (or declined, with the name to fix and ask again).
- *   staff     (the shop's app) home: アプリからの登録 — each registration that chose this center, with its 受付番号 and
- *             the shop's records that look like the same person: link one, make a new customer from it, or decline.
- *             お客様アプリ on the chosen customer: an invite code (7 days, once), whether the customer is registered, unlink.
+ *   customer  #c: e-mail address → a 6-digit code by mail → signed in; a new address then registers (their main center
+ *             and the terms, nothing more; an invite code is optional and links at once — #join=CODE fills it in). When
+ *             the address is on exactly one record of the center, they are linked at once; otherwise the page shows a
+ *             4-digit 受付番号 to say at the counter. The account can be deleted from the page. Kept small on purpose: no
+ *             name or phone is asked, the address is not kept (the server keeps a keyed hash) and is not shown back.
+ *   staff     (the shop's app) お客様アプリ on the chosen customer: type the 受付番号 the customer shows (linked at once),
+ *             or give an invite code (7 days, once); whether the customer is registered; unlink. There is no queue of
+ *             registrations to work through: the staff act only when the customer is in front of them.
  *
  * Accounts: js/customer-local.js (the trial: the exchange shared by the two apps, mails in a trial mailbox on #c) or
  * server/customer-api.js (the service, which sends real mail). The shop's app and the customer app are separate pages, so
@@ -60,7 +61,7 @@
     const many = me && me.shops.length > 1;
     $("meCShop").innerHTML = !me ? "" : many
       ? `<label>お店 <select id="meCShopSel">${me.shops.map((s) => `<option value="${esc(s.code)}"${shop && s.code === shop.code ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>`
-      : `<span>${esc(me.account.email)}</span>`;
+      : shop ? `<span>${esc(shop.name)}</span>` : "";
   }
   async function signOut({ quiet = false } = {}) {
     if (!me) return;
@@ -77,37 +78,23 @@
   });
 
   /** What the customer page shows when the record is not there (unlinked, or no shop yet), and the account section. */
-  const STATE = { linked: "つながっています", waiting: "センターの確認待ち", declined: "確認できませんでした" };
-  const fullName = (p) => `${p.familyName || ""} ${p.givenName || ""}`.trim();
-  const fullKana = (p) => `${p.kanaFamily || ""} ${p.kanaGiven || ""}`.trim();
+  const STATE = { linked: "つながっています", waiting: "受付番号をお店で伝えるとつながります" };
   function emptyHtml() {
-    const m = me && me.main, p = (me && me.profile) || {};
-    const who = `<dl class="me-dl big"><dt>お名前</dt><dd>${esc(fullName(p))}${fullKana(p) ? `<small>${esc(fullKana(p))}</small>` : ""}</dd>${p.phone ? `<dt>電話</dt><dd>${esc(p.phone)}</dd>` : ""}<dt>メール</dt><dd>${esc(me.account.email)}</dd></dl>`;
+    const m = me && me.main;
     if (!m) return `<section class="me-sec me-card"><h2>メインセンターを選んでください</h2>
-      <p class="me-sub">よく行くボウリングセンター（プロショップ）を選ぶと、センターがお客様の記録を確かめて、ボールとメジャーシートがここに出るようになります。</p>
+      <p class="me-sub">よく行くボウリングセンター（プロショップ）を選ぶと、そのセンターのお客様の記録とつながり、ボールとメジャーシートがここに出るようになります。</p>
       ${centerPick("caMainPick")}${shareNote()}<button type="button" class="ca-go ca-inline" data-cm="main">このセンターをメインにする</button><p class="ca-msg" id="caMainMsg" role="alert"></p></section>
       <details class="me-sec ca-more"><summary>招待コードをお持ちの方</summary>${linkForm()}</details>`;
-    if (m.state === "declined") return `<section class="me-sec me-card ca-wait no"><h2>${esc(m.name)} で記録を確認できませんでした</h2>
-      <p class="me-sub">登録したお名前・ふりがな・電話番号に誤りがないか確かめて、直してからもう一度申し込んでください。わからないときは、センターにお問い合わせください。</p>
-      ${profileForm(p, "直してもう一度申し込む")}</section>
-      <details class="me-sec ca-more"><summary>メインセンターを変える</summary>${centerPick("caMainPick")}<button type="button" class="ca-sub" data-cm="main">このセンターをメインにする</button><p class="ca-msg" id="caMainMsg" role="alert"></p></details>`;
     if (m.state === "linked") return `<section class="me-sec me-card ca-wait"><h2>${esc(m.name)} の記録とつながりました</h2>
       <p class="me-sub">記録を受け取っています。${SERVICE ? "少し待ってから開き直してください。" : "試用版では、お店の画面（ボウリング ラボ）が開いているときに届きます。"}</p></section>`;
-    return `<section class="me-sec me-card ca-wait"><span class="ca-badge">確認待ち</span><h2>${esc(m.name)} がお客様の記録を確かめています</h2>
-      ${m.no ? `<p class="ca-no"><span>受付番号</span><b>${esc(m.no)}</b></p><p class="me-sub">来店のときに、この番号をスタッフにお伝えください。その場でお客様の記録とつながります。</p>` : ""}
-      <p class="me-sub">つながると、ボールとメジャーシートがここに出ます。この画面は自動で新しくなります。</p>
-      ${who}</section>
-      <details class="me-sec ca-more"><summary>登録したお名前を直す</summary>${profileForm(p, "保存する")}</details>
+    return `<section class="me-sec me-card ca-wait"><span class="ca-badge">あと一歩</span><h2>${esc(m.name)} の記録とつなぎます</h2>
+      ${m.no ? `<p class="ca-no"><span>受付番号</span><b>${esc(m.no)}</b></p>` : ""}
+      <p class="me-sub">次に来店したとき、この番号をスタッフにお伝えください。スタッフがお客様の記録に番号を入れると、その場でつながり、ボールとメジャーシートがここに出ます（この画面は自動で新しくなります）。</p>
+      <p class="me-sub">お店の記録にこのメールアドレスが登録されていれば、番号がなくても自動でつながります。</p></section>
       <details class="me-sec ca-more"><summary>メインセンターを変える</summary>${centerPick("caMainPick")}<button type="button" class="ca-sub" data-cm="main">このセンターをメインにする</button><p class="ca-msg" id="caMainMsg" role="alert"></p></details>
       <details class="me-sec ca-more"><summary>招待コードをお持ちの方</summary>${linkForm()}</details>`;
   }
   const linkForm = () => `<form class="ca-link" id="caLinkF" novalidate><label>招待コード<input id="caLinkCode" class="ca-codein" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX"></label><button type="submit" class="btn">コードを使う</button><p class="ca-msg" id="caLinkMsg" role="alert"></p></form>`;
-  /** Name fields (registration and fixing it later). */
-  const nameFields = (p) => { p = p || {}; return `<div class="ca-row">${field("caFam", "姓", `autocomplete="family-name" value="${esc(p.familyName || "")}"`)}${field("caGiv", "名", `autocomplete="given-name" value="${esc(p.givenName || "")}"`)}</div>
-    <div class="ca-row">${field("caKFam", "せい（ふりがな）", `autocomplete="off" value="${esc(p.kanaFamily || "")}"`)}${field("caKGiv", "めい（ふりがな）", `autocomplete="off" value="${esc(p.kanaGiven || "")}"`)}</div>
-    ${field("caTel", "電話番号（任意・記録を探す手がかりになります）", `type="tel" autocomplete="tel" inputmode="tel" value="${esc(p.phone || "")}"`)}`; };
-  const profileForm = (p, label) => `<form class="ca-prof" id="caProfF" novalidate>${nameFields(p)}<button type="submit" class="ca-sub">${label}</button><p class="ca-msg" id="caProfMsg" role="alert"></p></form>`;
-  const readName = () => ({ familyName: $("caFam").value, givenName: $("caGiv").value, kanaFamily: $("caKFam").value, kanaGiven: $("caKGiv").value, phone: $("caTel").value });
   /** Choosing a center: this device's shop in the trial; a search by name or ID in the service. */
   function centerPick(id) {
     if (!SERVICE) {   // the trial: the one center, as the shop's app named it in the exchange
@@ -119,7 +106,7 @@
       <div class="ca-res" role="status" aria-live="polite"></div></fieldset>`;
   }
   const picked = (id) => { const r = document.querySelector(`input[name="${id}"]:checked`); return r ? r.value : ""; };
-  const shareNote = () => `<p class="ca-share">メインセンターには、お名前・ふりがな・電話番号・メールアドレスが伝わり、センターがお客様の記録と照らし合わせます。</p>`;
+  const shareNote = () => `<p class="ca-share">お名前や電話番号はうかがいません（お名前などはセンターの記録にあります）。メールアドレスは、センターの記録と同じかどうかを確かめるだけで、センターにもこのサービスにも残りません。</p>`;
   let qT = 0;
   document.addEventListener("input", (e) => {
     const q = e.target.closest && e.target.closest("[data-shopq]"); if (!q) return;
@@ -136,21 +123,29 @@
   });
   function accountHtml() {
     if (!me) return "";
-    const p = me.profile || {}, m = me.main, others = me.shops.filter((x) => !m || x.code !== m.code);
+    const m = me.main, others = me.shops.filter((x) => !m || x.code !== m.code);
     return `<section class="me-sec me-card"><h2>アカウント</h2>
-      <dl class="me-dl big"><dt>お名前</dt><dd>${esc(fullName(p) || "—")}${fullKana(p) ? `<small>${esc(fullKana(p))}</small>` : ""}</dd>
-        <dt>メール</dt><dd>${esc(me.account.email)}</dd>
-        <dt>メインセンター</dt><dd>${m ? `${esc(m.name)} <small>${STATE[m.state]}</small>` : "—"}</dd>
+      <dl class="me-dl big"><dt>メインセンター</dt><dd>${m ? `${esc(m.name)} <small>${STATE[m.state]}</small>` : "—"}</dd>
         ${others.length ? `<dt>ほかのセンター</dt><dd>${others.map((x) => esc(x.name)).join("、")}</dd>` : ""}</dl>
       <details class="ca-more"><summary>メインセンターを変える</summary>${centerPick("caMainPick")}${shareNote()}<button type="button" class="ca-sub" data-cm="main">このセンターをメインにする</button><p class="ca-msg" id="caMainMsg" role="alert"></p></details>
       <details class="ca-more"><summary>招待コードを入れる</summary>${linkForm()}</details>
-      <details class="ca-more"><summary>登録したお名前を直す</summary>${m && m.state === "linked" ? `<p class="me-sub">アプリに登録したお名前だけが変わります。センターの記録（わたしの情報）が違っているときは、センターにお伝えください。</p>` : ""}${profileForm(p, "保存する")}</details>
-      <p class="me-sub">パスワードはありません。サインインのたびに、メールアドレスに届くコードを入れます。</p></section>`;
+      <p class="me-sub">パスワードはありません。サインインのたびに、メールアドレスに届くコードを入れます。お名前などの記録はセンターが持っていて、違っているときはセンターにお伝えください。</p>
+      <p class="me-sub">このアプリが持っているのは、メールアドレスを元に戻せない形にしたもの・メインセンター・利用日だけです。2 年使わないと自動で消えます。</p>
+      <details class="ca-more ca-del"><summary>アカウントを削除する</summary>
+        <p class="me-sub">アプリのアカウントを消します。センターとのつながりも消え、元に戻せません。センターが持っているお客様の記録（ボールやメジャーシート）は消えません。消してほしいときはセンターにお伝えください。</p>
+        <button type="button" class="ca-sub ca-danger" data-cm="delete">アカウントを削除する</button><p class="ca-msg" id="caDelMsg" role="alert"></p></details></section>`;
   }
   const refresh = async (m, msg) => { me = m; await show(); window.CustomerView.render(); if (msg) toast(msg); };
   const linkedMsg = (r) => (r && r.result === "linked") || (r && r.main && r.main.state === "linked") ? "センターの記録とつながりました" : "";
   $("meBody").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-cm]"); if (!b) return;
+    if (b.dataset.cm === "delete") {
+      if (!confirm("アプリのアカウントを削除しますか？元に戻せません。")) return;
+      b.disabled = true;
+      try { await C.deleteAccount(); me = null; shop = null; const ps = P(); ps.store.load(null); ps.selectCustomer(null); mode = "email"; pre.email = ""; flash = "アカウントを削除しました"; if (shell()) shell().go("c"); }
+      catch (err) { $("caDelMsg").textContent = err.message; if (b.isConnected) b.disabled = false; }
+      return;
+    }
     const out = $("caMainMsg"); if (out) out.textContent = "";
     const code = picked("caMainPick");
     if (!code) { if (out) out.textContent = "センターを探して選んでください"; return; }
@@ -158,16 +153,6 @@
     try { const r = await C.setMain(code); await refresh(r, linkedMsg(r) || "メインセンターを登録しました"); } catch (err) { if (out) out.textContent = err.message; } finally { if (b.isConnected) b.disabled = false; }
   });
   $("meBody").addEventListener("submit", async (e) => {
-    if (e.target.id === "caProfF") {
-      e.preventDefault();
-      const declined = me.main && me.main.state === "declined";
-      try {
-        let m = await C.updateProfile(readName());
-        if (declined) m = await C.setMain(me.main.code);
-        await refresh(m, declined ? "もう一度申し込みました" : "お名前を直しました");
-      } catch (err) { $("caProfMsg").textContent = err.message; }
-      return;
-    }
     if (e.target.id !== "caLinkF") return;
     e.preventDefault();
     const msg = $("caLinkMsg"); msg.textContent = "";
@@ -176,7 +161,7 @@
   });
 
   // ================================================================ #c: e-mail → code → (a new address) registration
-  let mode = "email", flash = "", pre = { code: "", email: "", ticket: "", profile: null }, sentAt = 0;
+  let mode = "email", flash = "", pre = { code: "", email: "", ticket: "" }, sentAt = 0;
   const field = (id, label, attrs) => `<label>${label}<input id="${id}" ${attrs}></label>`;
   const msgP = (id) => `<p class="ca-msg" id="${id}" role="alert"></p>`;
   const agree = () => SERVICE
@@ -205,9 +190,8 @@
       </form>
       <p class="ca-links"><button type="button" class="linkish" data-ca="email">‹ メールアドレスを変える</button></p>` }),
     profile: () => ({ h: "はじめての方の登録", body: `
-      <p class="ca-lead"><b>${esc(pre.email)}</b> を確認しました。お名前と、よく行くセンター（メインセンター）を教えてください。</p>
+      <p class="ca-lead"><b>${esc(pre.email)}</b> を確認しました。よく行くセンター（メインセンター）を選んでください。お名前や電話番号の入力はいりません。</p>
       <form class="ca-card" id="caRegF" novalidate>
-        ${nameFields(pre.profile)}
         ${centerPick("caRegPick")}
         <details class="ca-more ca-code"${pre.code ? " open" : ""}><summary>招待コードをお持ちの方</summary>
           ${field("caCode", "招待コード（センターから受け取ったもの。入れるとすぐにお客様の記録とつながります）", `class="ca-codein" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" value="${esc(pre.code)}"`)}
@@ -268,16 +252,15 @@
       setMode("profile");
     });
     if (f.id === "caRegF") busy(f, async () => {
-      pre.code = v("caCode"); pre.profile = readName();
+      pre.code = v("caCode");
       const shop = picked("caRegPick");
-      if (!pre.profile.familyName.trim() || !pre.profile.givenName.trim()) throw new Error("お名前（姓・名）を入れてください");
       if (pre.code.trim() && !A.normCode(pre.code).match(/^.{4}-.{4}$/)) throw new Error("招待コードは 8 文字です（XXXX-XXXX）");
       if (!pre.code.trim() && !shop) throw new Error("メインセンターを探して選んでください");
       if (!$("caAgree").checked) throw new Error(SERVICE ? "利用規約とプライバシーポリシーを確認し、同意してください" : "試用版についての確認にチェックを入れてください");
-      const r = await C.register({ ...pre.profile, ticket: pre.ticket, code: pre.code, shop: pre.code.trim() ? "" : shop, agree: true });
-      pre.code = ""; pre.profile = null; pre.ticket = "";
+      const r = await C.register({ ticket: pre.ticket, code: pre.code, shop: pre.code.trim() ? "" : shop, agree: true });
+      pre.code = ""; pre.ticket = "";
       await enter(r);
-      toast(r.result === "invite" || r.result === "linked" || r.result === "auto" ? "登録しました。センターの記録とつながりました" : "登録しました");
+      toast(r.result === "invite" || r.result === "linked" || r.result === "auto" ? "登録しました。センターの記録とつながりました" : "登録しました。受付番号を来店時にお伝えください");
     });
   });
   // a message about the form goes once the form is changed
@@ -331,15 +314,14 @@
     dlgFor = c; lastCode = null; $("appMsg").textContent = "";
     const d = $("appDlg"); if (!d.open) d.showModal();
     $("appBody").innerHTML = `<p role="status">読み込んでいます…</p>`;
-    try { drawApp(await C.appState(c.id)); } catch (err) { $("appBody").innerHTML = ""; $("appMsg").textContent = err.message; }
+    try { if (window.LabSync && window.LabSync.saveNow) await window.LabSync.saveNow(); drawApp(await C.appState(c.id)); } catch (err) { $("appBody").innerHTML = ""; $("appMsg").textContent = err.message; }
   }
   function drawApp(s) {
     const c = dlgFor, name = esc(ST.displayName(c) || "お客様");
     let h;
     if (s.linked) {
       h = `<p class="app-st ok">✓ ${name} 様はアプリに登録しています</p>
-        <dl class="app-dl"><dt>メール</dt><dd>${esc(s.linked.email)}</dd>
-        <dt>最後のサインイン</dt><dd>${esc(jpDate(s.linked.lastLogin) || "まだ")}</dd><dt>登録</dt><dd>${esc(jpDate(s.linked.since))}</dd></dl>
+        <dl class="app-dl"><dt>最後のサインイン</dt><dd>${esc(jpDate(s.linked.lastLogin) || "まだ")}</dd><dt>登録</dt><dd>${esc(jpDate(s.linked.since))}</dd></dl>
         <p class="app-note">お客様は、自分の情報とボール（スタッフのメモと仕入れ値を除く）を見られます。変えることはできません。</p>
         <button type="button" class="btn danger" data-app="unlink">アプリとのつながりを解除</button>`;
     } else if (lastCode) {
@@ -353,8 +335,9 @@
         <p class="app-note">コードは発行したときにだけ表示されます。お客様がなくした場合は、新しく発行してください（前のコードは使えなくなります）。</p>
         <button type="button" class="btn primary" data-app="invite">新しいコードを発行</button><button type="button" class="btn" data-app="revoke">招待を取り消す</button>`;
     } else {
-      h = `<p class="app-note">${name} 様がスマートフォンなどで、ご自身のボールとメジャーシートを見られるようにします。お客様はアプリから自分で登録できます。この記録のメールアドレスで登録すると、自動でこの記録とつながります。違うアドレスのときは、ホームの「アプリからの登録」で受付番号を聞いてつなぎます。招待コードを渡すと、登録と同時にこの記録とつながります。</p>
-        <button type="button" class="btn primary" data-app="invite">招待コードを発行</button>`;
+      h = `<form class="app-no" id="appNoF" novalidate><label>お客様アプリの受付番号（4 桁）<input id="appNo" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*" placeholder="例：1234"></label><button type="submit" class="btn primary">この記録とつなぐ</button></form>
+        <p class="app-note">お客様がアプリに登録すると、画面に 4 桁の受付番号が出ます。その番号を入れると、${name} 様の記録とすぐにつながります。この記録にお客様のメールアドレスが入っていれば、番号がなくても自動でつながります。</p>
+        <details class="app-more"><summary>招待コードを渡す（特典など）</summary><p class="app-note">コードを渡すと、お客様の登録と同時にこの記録とつながります。</p><button type="button" class="btn" data-app="invite">招待コードを発行</button></details>`;
     }
     $("appBody").innerHTML = `<p class="app-who">${name} 様</p>${h}`;
   }
@@ -373,87 +356,14 @@
       }
     } catch (err) { $("appMsg").textContent = err.message; }
   });
+  $("appBody").addEventListener("submit", async (e) => {
+    if (e.target.id !== "appNoF" || !dlgFor) return;
+    e.preventDefault();
+    const c = dlgFor; $("appMsg").textContent = "";
+    try { lastCode = null; drawApp(await C.linkByNo(c.id, $("appNo").value, ST.displayName(c) || "")); toast("お客様アプリとつなぎました"); }
+    catch (err) { $("appMsg").textContent = err.message; }
+  });
   $("appClose").addEventListener("click", () => $("appDlg").close());
-
-  // ================================================================ staff: registrations that chose this center
-  let reqs = [], linkedIds = new Set(), reqAt = 0, reqBusy = false, reqQ = "";
-  const digits = (t) => String(t || "").replace(/\D/g, "");
-  const kanaKey = (a, b) => `${a || ""}${b || ""}`.replace(/[\s　]/g, "");
-  /** The shop's records that look like the same person, best first, with why. */
-  function matches(r) {
-    const st = P().store, out = [];
-    for (const c of st.db.customers) {
-      const why = [];
-      if (r.email && c.email && A.normEmail(c.email) === A.normEmail(r.email)) why.push("メール");
-      if (digits(r.phone).length >= 8 && digits(c.phone) === digits(r.phone)) why.push("電話");
-      if (kanaKey(r.kanaFamily, r.kanaGiven) && kanaKey(c.kanaFamily, c.kanaGiven) === kanaKey(r.kanaFamily, r.kanaGiven)) why.push("ふりがな");
-      if (kanaKey(c.familyName, c.givenName) === kanaKey(r.familyName, r.givenName)) why.push("お名前");
-      else if (c.familyName && c.familyName === r.familyName) why.push("姓");
-      if (why.length && !(why.length === 1 && why[0] === "姓")) out.push({ c, why });
-    }
-    return out.sort((a, b) => b.why.length - a.why.length).slice(0, 4);
-  }
-  async function refreshRequests(force) {
-    if (!G.user() || !C.requests || reqBusy || (!force && Date.now() - reqAt < 20000)) { drawBand(); return; }
-    reqBusy = true;
-    try { const r = await C.requests(); reqs = r.requests; linkedIds = new Set(r.linked || []); reqAt = Date.now(); } catch (e) { /* offline: next time */ } finally { reqBusy = false; }
-    drawBand();
-    if ($("reqDlg").open) drawReqs();
-  }
-  function drawBand() {
-    const b = $("hReq"); if (!b) return;
-    b.hidden = !G.user() || !reqs.length;
-    if (!b.hidden) b.innerHTML = `<span class="h-req-ic" aria-hidden="true">✉</span><span><b>アプリからの登録 ${reqs.length} 件</b><small>お客様の記録とつないでください</small></span><button type="button" class="btn primary" id="hReqOpen" aria-haspopup="dialog">確認する</button>`;
-  }
-  /** The link button, or a note when that record is already someone's in the app. */
-  const linkBtn = (c) => linkedIds.has(c.id) ? `<span class="req-taken">アプリ登録済み（別のアカウント）</span>` : `<button type="button" class="btn" data-rlink="${esc(c.id)}">この記録とつなぐ</button>`;
-  const custLine = (c) => { const ST = window.ProStore; return `<b>${esc(ST.displayName(c) || "（名前なし）")}</b><small>${esc([`${c.kanaFamily || ""} ${c.kanaGiven || ""}`.trim() || c.kana, c.code ? `No.${c.code}` : "", c.phone].filter(Boolean).join("・"))}</small>`; };
-  function drawReqs() {
-    $("reqMsg").textContent = "";
-    if (!reqs.length) { $("reqBody").innerHTML = `<p class="req-none">対応を待っている登録はありません。</p>`; return; }
-    const q = reqQ.replace(/\D/g, ""), shown = q ? reqs.filter((r) => String(r.no || "").startsWith(q)) : reqs;
-    $("reqBody").innerHTML = (reqs.length > 1 ? `<label class="req-q">受付番号で探す<input type="search" id="reqQ" inputmode="numeric" autocomplete="off" value="${esc(reqQ)}"></label>` : "")
-      + (shown.length ? "" : `<p class="req-none">受付番号 ${esc(q)} の登録はありません。</p>`) + shown.map((r) => {
-      const ms = matches(r);
-      return `<article class="req" data-req="${esc(r.id)}" aria-labelledby="rq_${esc(r.id)}">
-        <h3 id="rq_${esc(r.id)}">${r.no ? `<span class="req-no" aria-label="受付番号 ${esc(r.no)}">${esc(r.no)}</span>` : ""}${esc(fullName(r))} <small>${esc(fullKana(r))}</small></h3>
-        <p class="req-meta">${[r.phone ? `電話 ${esc(r.phone)}` : "", esc(r.email), `申し込み ${esc(jpDate(r.asked))}`].filter(Boolean).join("・")}</p>
-        ${ms.length ? `<p class="req-h">似ている記録</p><ul class="req-list">${ms.map(({ c, why }) => `<li><span class="req-c">${custLine(c)}<span class="req-why">${why.map((w) => `<i>${w}が同じ</i>`).join("")}</span></span>${linkBtn(c)}</li>`).join("")}</ul>` : `<p class="req-h">似ている記録は見つかりませんでした。</p>`}
-        <details class="req-find"><summary>ほかの記録を探す</summary><label>お名前・ふりがな・会員番号<input type="search" data-rq="${esc(r.id)}" autocomplete="off"></label><ul class="req-list" data-rres></ul></details>
-        <div class="req-acts"><button type="button" class="btn primary" data-rnew>新しいお客様として登録</button><button type="button" class="btn danger" data-rno>断る</button></div>
-      </article>`;
-    }).join("");
-  }
-  document.addEventListener("click", (e) => { if (e.target.closest("#hReqOpen")) { reqQ = ""; drawReqs(); $("reqDlg").showModal(); refreshRequests(true); } });
-  $("reqClose").addEventListener("click", () => $("reqDlg").close());
-  $("reqBody").addEventListener("input", (e) => {
-    if (e.target.id === "reqQ") { reqQ = e.target.value; const pos = e.target.selectionStart; drawReqs(); const f = $("reqQ"); f.focus(); f.setSelectionRange(pos, pos); return; }
-    const q = e.target.closest("[data-rq]"); if (!q) return;
-    const out = q.closest(".req-find").querySelector("[data-rres]"), v = q.value.trim();
-    out.innerHTML = v ? P().store.customers(v).slice(0, 6).map((c) => `<li><span class="req-c">${custLine(c)}</span>${linkBtn(c)}</li>`).join("") || `<li class="req-none">見つかりません</li>` : "";
-  });
-  $("reqBody").addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-rlink], [data-rnew], [data-rno]"); if (!b) return;
-    const card = b.closest("[data-req]"), r = reqs.find((x) => x.id === card.dataset.req); if (!r) return;
-    $("reqMsg").textContent = "";
-    try {
-      if (b.hasAttribute("data-rno")) {
-        if (!confirm(`${fullName(r)} 様の登録を断りますか？お客様には「記録を確認できませんでした」と表示され、お名前を直して申し込み直せます。`)) return;
-        await C.decline(r.id); toast("登録を断りました");
-      } else if (b.hasAttribute("data-rnew")) {
-        if (SERVICE) { await C.approve(r.id, { create: true }); if (window.LabSync) await window.LabSync.pollNow(); }
-        else { const c = P().store.addCustomer({ familyName: r.familyName, givenName: r.givenName, kanaFamily: r.kanaFamily, kanaGiven: r.kanaGiven, phone: r.phone, email: r.email }); await C.approve(r.id, { customerId: c.id }, fullName(r)); }
-        toast(`${fullName(r)} 様を新しいお客様として登録し、アプリとつなぎました`);
-      } else {
-        const cid = b.dataset.rlink, rec = P().store.db.customers.find((x) => x.id === cid);
-        if (!confirm(`${fullName(r)} 様（${r.email}）を「${window.ProStore.displayName(rec)}」の記録とつなぎますか？お客様はこの記録を見られるようになります。`)) return;
-        await C.approve(r.id, { customerId: cid }, window.ProStore.displayName(rec)); toast("記録とつなぎました");
-      }
-      reqs = reqs.filter((x) => x.id !== r.id); drawBand(); drawReqs();
-      refreshRequests(true);
-    } catch (err) { $("reqMsg").textContent = err.message; }
-  });
-  G.onChange(() => { reqs = []; reqAt = 0; drawBand(); });
 
   // ================================================================ start
   /** At page load (the customer app): a customer still signed in on this device (the service: its cookie). */
@@ -468,9 +378,9 @@
     if (!me) return;
     try {
       const m = await C.me(); if (!m) { await signOut(); return; }
-      const before = JSON.stringify([me.main, me.shops, me.profile, seen]), wasEmpty = noRecord;
+      const before = JSON.stringify([me.main, me.shops, seen]), wasEmpty = noRecord;
       me = m; await show(shop && shop.code);
-      if (before !== JSON.stringify([me.main, me.shops, me.profile, seen])) window.CustomerView.render();
+      if (before !== JSON.stringify([me.main, me.shops, seen])) window.CustomerView.render();
       if (wasEmpty && !noRecord) toast("センターの記録とつながりました");
     } catch (e) { /* offline: next time */ }
   }
@@ -482,8 +392,7 @@
     // the shop's app in the trial: keeps the exchange up to date for the customer app, and shows new registrations at once
     window.LabCustomerLocal.attachShop({ exchange: C.exchange, store: P().store, shopName: () => (G.shopName && G.shopName()) || "",
       log: (a, d) => G.record(a, d), onAuto: (n) => { if (G.user()) toast(`${n} 様がアプリに登録し、メールアドレスが記録と一致したため自動でつながりました`); } });
-    C.exchange.onChange(() => { clearTimeout(liveT); liveT = setTimeout(() => refreshRequests(true), 300); });
   }
-  window.LabCustomer = { active, handle, render, boot, signOut, openApp, emptyHtml, accountHtml, refreshRequests, shopName: () => (shop && shop.name) || "", profileName: () => (me && me.profile ? fullName(me.profile) : ""), mainName: () => (me && me.main ? me.main.name : ""), noRecord: () => noRecord };
+  window.LabCustomer = { active, handle, render, boot, signOut, openApp, emptyHtml, accountHtml, shopName: () => (shop && shop.name) || "", profileName: () => "", mainName: () => (me && me.main ? me.main.name : ""), noRecord: () => noRecord };
   if (APP && !SERVICE) boot().catch((e) => console.error(e));
 })();

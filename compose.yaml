@@ -1,9 +1,9 @@
 # 本番:            docker compose up -d --build
 # 本番＋テスト環境: docker compose --profile staging up -d --build   （.env に STAGING_DOMAIN と CADDYFILE を設定）
 # Caddy が DOMAIN（と STAGING_DOMAIN）の証明書を Let's Encrypt から取得・更新します。アプリには Caddy 経由でだけ届きます。
-x-logging: &logging   # サーバーのログ（通信の記録）は容量で入れ替え: 20 MB × 5 ファイルまで（プライバシーポリシー 8.）
+x-logging: &logging   # 動作のログ（アクセスの記録は取らない）。容量で入れ替え: 10 MB × 3 ファイルまで（プライバシーポリシー 8.）
   driver: json-file
-  options: { max-size: "20m", max-file: "5" }
+  options: { max-size: "10m", max-file: "3" }
 
 services:
   lab:
@@ -35,6 +35,7 @@ services:
       TRUST_PROXY: "1"
       SIGNUP: ${STAGING_SIGNUP:-code}
       SIGNUP_CODE: ${STAGING_SIGNUP_CODE:-}
+      DATA_KEY: ${STAGING_DATA_KEY:-}   # 本番の鍵は使わない（空なら、テスト環境のデータの中に自動で作る）
       MAIL: ${STAGING_MAIL:-log}   # テスト環境はメールを送らず /dev/mail に記録（実在のアドレスに送らない）
       DEMO_SEED: "1"
       DEMO_RESET_HOUR: ${DEMO_RESET_HOUR:-4}

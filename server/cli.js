@@ -8,7 +8,9 @@
  *   node server/cli.js user:reset <shop-id> <name> <new-password>     (a shop that lost its last master password)
  *   node server/cli.js shop:export <shop-id> <file>                   (all of a shop's data as JSON: handing it back at the end)
  *   node server/cli.js shop:delete <shop-id> --confirm                (the end of the contract: the shop and all its data)
- *   node server/cli.js backup <file>
+ *   node server/cli.js backup <file>                                  (encrypted with DATA_KEY, as the daily backups)
+ *   node server/cli.js backup:open <file.enc> <out.sqlite>            (decrypt a backup, to restore it; needs DATA_KEY)
+ *   node server/cli.js key:new                                        (a new DATA_KEY to put in .env)
  *   node server/cli.js demo:reset                                     (test environments: the demo shop, as at first)
  */
 "use strict";
@@ -17,6 +19,7 @@ const crypto = require("node:crypto");
 const { open } = require("./db.js");
 const { SHOP_RE } = require("./app.js");
 const A = require("../js/auth.js");
+const S = require("./secrets.js");
 
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, "..", "data"));
 const store = open(path.join(DATA_DIR, "lab.sqlite"));
@@ -80,7 +83,18 @@ const cmds = {
     log(s.id, "パスワードを再設定（運営者）", name);
     console.log(`${s.code} の ${name} のパスワードを再設定しました`);
   },
-  backup(file) { if (!file) throw new Error("保存先のファイルを指定してください"); store.backupTo(path.resolve(file)); console.log(`保存しました: ${file}`); }
+  backup(file) {
+    if (!file) throw new Error("保存先のファイルを指定してください");
+    const key = S.loadKey({ dataDir: DATA_DIR, production: process.env.APP_ENV !== "staging" && process.env.APP_ENV !== "development" }), tmp = path.resolve(file) + ".tmp";
+    try { store.backupTo(tmp); S.encryptFile(tmp, path.resolve(file), key); } finally { require("node:fs").rmSync(tmp, { force: true }); }
+    console.log(`暗号化して保存しました: ${file}（開くには backup:open と同じ DATA_KEY が要ります）`);
+  },
+  "backup:open"(file, out) {
+    if (!file || !out) throw new Error("node server/cli.js backup:open <暗号化したファイル> <書き出す .sqlite>");
+    S.decryptFile(path.resolve(file), path.resolve(out), S.loadKey({ dataDir: DATA_DIR, production: process.env.APP_ENV !== "staging" && process.env.APP_ENV !== "development" }));
+    console.log(`復号しました: ${out}`);
+  },
+  "key:new"() { console.log(S.newKey()); }
 };
 
 (async () => {
