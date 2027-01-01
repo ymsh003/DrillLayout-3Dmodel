@@ -17,14 +17,23 @@
   const secure = !!(window.crypto && window.crypto.subtle);
   const SV = window.LabService, SERVICE = !!(SV && SV.on), SYNC = window.LabSync;
   const firstWs = location.hash.slice(1);   // the shell may send it to #login before the server answers
+  /** This page is the customer app (index.html: ?app=customer): nobody signs in as staff here. */
+  const CUSTOMER_APP = window.LAB_APP === "customer";
+  const random = (n) => window.crypto.getRandomValues(new Uint8Array(n));
+  const device = usable(window.localStorage) || mem();
+  // the trial's customer app: kept in the exchange shared with the customer app (js/exchange.js, js/customer-local.js)
+  const localCustomers = !SERVICE && secure && window.LabExchange && window.LabCustomerLocal
+    ? (h) => window.LabCustomerLocal.create({ exchange: window.LabExchange.browserExchange(), staff: CUSTOMER_APP ? () => null : h.staff, log: h.log, subtle: window.crypto.subtle, random, device })
+    : null;
   const auth = SERVICE ? SV.createAuth() : A.createLocal({
-    storage: usable(window.localStorage) || mem(),
+    storage: device,
     session: usable(window.sessionStorage) || mem(),
     subtle: secure ? window.crypto.subtle : null,
-    random: (n) => window.crypto.getRandomValues(new Uint8Array(n))
+    random,
+    customers: localCustomers
   });
   const listeners = new Set();
-  let user = auth.resume();
+  let user = CUSTOMER_APP ? null : auth.resume();
   const toast = (m) => { const t = $("toast"); if (!t) return; t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2600); };
 
   function changed() {
@@ -36,7 +45,7 @@
   }
   const startWs = () => { let s = "home"; try { s = localStorage.getItem("lab.start") || "home"; } catch (e) { /* ignore */ } if (s !== "last") return "home"; let w = "home"; try { w = localStorage.getItem("lab.ws") || "home"; } catch (e) { /* ignore */ } return w; };
   function enter(u, ws) {
-    if (window.LabCustomer && window.LabCustomer.active()) window.LabCustomer.signOut({ quiet: true });
+    if (CUSTOMER_APP) return;
     user = u; lastInput = Date.now(); changed();
     $("lgPw").value = ""; $("suPw").value = ""; $("suPw2").value = "";
     if (SERVICE) SYNC.start();
@@ -379,10 +388,10 @@
     shop: () => auth.shop,
     onChange: (f) => { listeners.add(f); return () => listeners.delete(f); },
     renderLogin, renderAdmin, signOut,
-    /** The customer app's accounts (js/customer-app.js): on this device, or on the server. */
+    /** The customer app's accounts (js/customer-app.js): the trial's exchange, or the server. */
     customers: auth.customers,
-    /** Staff sign-in screen: when a customer signs in on this device, staff are signed out first (quietly). */
-    signOutQuiet() { if (!user) return; auth.signOut(); user = null; if (SERVICE) SYNC.stop(); changed(); renderLogin(); }
+    /** "customer" on the customer app's page, else "staff". */
+    app: CUSTOMER_APP ? "customer" : "staff"
   };
   renderLogin();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", changed, { once: true }); else changed();
@@ -401,10 +410,10 @@
       el.textContent = { pending: "保存待ち", saving: "保存中…", saved: "保存済み", offline: "未保存・再接続中" }[st] || "";
     });
     const boot = async () => {
+      if (CUSTOMER_APP) { await auth.loadConfig(); await window.LabCustomer.boot().catch(() => false); ready(); return; }
       const u = await auth.boot();
       renderLogin();
       if (u) enter(u, firstWs && firstWs !== "login" ? firstWs : startWs());
-      else if (window.LabCustomer && await window.LabCustomer.boot().catch(() => false)) { /* a customer: their page */ }
       else if (firstWs === "admin" && window.LabShell) window.LabShell.go("admin");
       ready();
     };

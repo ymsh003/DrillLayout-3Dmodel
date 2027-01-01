@@ -48,9 +48,11 @@
       users: () => users.slice(),
       current: () => current,
       resume: () => null,
+      /** The server's settings (the customer app needs them without any staff session). */
+      async loadConfig() { try { cfg = await api("GET", "/api/config"); } catch (e) { /* offline: sign-in says so */ } return cfg; },
       /** At page load: the server's settings and the session of this browser, if any. */
       async boot() {
-        try { cfg = await api("GET", "/api/config"); } catch (e) { /* offline: sign-in says so */ }
+        await self.loadConfig();
         try { return setMe(await api("GET", "/api/me")); } catch (e) { current = null; return null; }
       },
       /** The terms the shop agreed to, and whether a master must agree to a newer version before going on. */
@@ -93,7 +95,7 @@
     return self;
   }
 
-  /** The customer app on the server (server/customer-api.js): the same interface as js/auth.js localCustomers. */
+  /** The customer app on the server (server/customer-api.js): the same interface as js/customer-local.js (the trial). */
   function createCustomers(cfg) {
     const app = (id) => `/api/customers/${encodeURIComponent(id)}/app`;
     const HINT = "lab.cust";   // this browser had a customer signed in: ask the server at start (the cookie itself is HttpOnly)
@@ -108,15 +110,12 @@
       requests: () => api("GET", "/api/app/requests"),
       approve: (id, body) => api("POST", `/api/app/requests/${encodeURIComponent(id)}`, body),
       decline: (id) => api("DELETE", `/api/app/requests/${encodeURIComponent(id)}`),
-      register(f) { return api("POST", "/api/c/register", { ...f, agree: !!f.agree, termsVersion: this.termsVersion() }); },
+      start: (email) => api("POST", "/api/c/code", { email }),
+      async enter(email, code) { const r = await api("POST", "/api/c/enter", { email, code }); if (r.state === "in") hint(true); return r; },
+      async register(f) { const r = await api("POST", "/api/c/register", { ...f, agree: !!f.agree, termsVersion: this.termsVersion() }); hint(true); return r; },
       shops: async (q) => (await api("GET", `/api/c/shops?q=${encodeURIComponent(q || "")}`)).shops,
       setMain: (code) => api("POST", "/api/c/main", { shop: code }),
       updateProfile: (p) => api("PATCH", "/api/c/profile", p),
-      verify: (token) => api("POST", "/api/c/verify", { token }),
-      resend: (email) => api("POST", "/api/c/resend", { email }),
-      async login(email, password) { const r = await api("POST", "/api/c/login", { email, password }); hint(true); return r; },
-      resetRequest: (email) => api("POST", "/api/c/reset-request", { email }),
-      reset: (token, password) => api("POST", "/api/c/reset", { token, password }),
       async logout() { hint(false); await api("POST", "/api/c/logout").catch(() => {}); },
       async me() {
         let had = false; try { had = !!localStorage.getItem(HINT); } catch (e) { /* ignore */ }

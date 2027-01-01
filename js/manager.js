@@ -23,7 +23,7 @@
   // service mode (js/service.js): the shop's data lives on the server and only in memory here — nothing personal is
   // written to this device; otherwise localStorage on the device
   const SERVICE = !!(window.LabSync && window.LabSync.on);
-  const store = S.createStore(SERVICE ? S.memoryBackend() : null, { guard: p => (window.LabGate ? window.LabGate.assert(p) : true) });
+  const store = S.createStore(SERVICE || window.LAB_APP === "customer" ? S.memoryBackend() : null, { guard: p => (window.LabGate ? window.LabGate.assert(p) : true) });
   const CAT = store.catalog;
   const $ = sel => document.querySelector(sel);
   const G = () => window.LabGate;

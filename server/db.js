@@ -8,12 +8,15 @@
  *   records   the shop's data as documents: kind (customers / balls / arsenal / patterns), id, JSON, revision,
  *             the shop's change sequence number (for the other devices to catch up), deleted flag (tombstone)
  *   audit     who did what, per shop
- *   customer_accounts  the customer app: one account per person (e-mail, PBKDF2 hash, when the address was confirmed,
+ *   customer_accounts  the customer app: one account per person (e-mail, no password — they sign in by a mailed code; the hash
+ *                      columns are empty for new accounts —, when the address was confirmed,
  *                      which version of the customer terms was agreed to, name / kana / phone, the main center they chose)
- *   customer_requests  a customer asking a center to find (or make) their record: pending until staff link it, or declined
+ *   customer_requests  a customer asking a center to find (or make) their record, with its 受付番号 (no): pending until staff link it, or declined
  *   customer_links     which customer record of which shop an account is (one per shop; a customer of two shops has two)
  *   customer_invites   one-time invite codes a shop gives a customer (only the SHA-256 is kept), with their expiry
- *   customer_tokens    the links mailed to confirm an address or reset a password (SHA-256 only), with their expiry
+ *   customer_codes     the 6-digit sign-in code last mailed to an address (SHA-256 only): 10 minutes, 5 tries, sends limited
+ *   customer_signups   an address proven by a code but with no account yet: the ticket (SHA-256) that lets it register
+ *   customer_tokens    (no longer written: the earlier confirmation and reset links)
  *   customer_sessions  signed-in customer browsers (SHA-256 of the cookie token)
  */
 "use strict";
@@ -65,6 +68,11 @@ CREATE INDEX IF NOT EXISTS customer_invites_c ON customer_invites (shop_id, cust
 CREATE TABLE IF NOT EXISTS customer_tokens (
   token_hash TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('verify','reset')),
   account_id TEXT NOT NULL REFERENCES customer_accounts(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS customer_codes (
+  email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0,
+  sent_at INTEGER NOT NULL, sends INTEGER NOT NULL DEFAULT 1, sends_from INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS customer_signups (
+  ticket_hash TEXT PRIMARY KEY, email TEXT NOT NULL, expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS customer_sessions (
   id TEXT PRIMARY KEY, account_id TEXT NOT NULL REFERENCES customer_accounts(id) ON DELETE CASCADE,
   created INTEGER NOT NULL, last_seen INTEGER NOT NULL);
@@ -77,7 +85,7 @@ function open(file) {
   // columns added after the first release: added to an existing database at start
   const has = (t, c) => db.prepare(`PRAGMA table_info(${t})`).all().some((r) => r.name === c);
   for (const [t, c, def] of [["shops", "terms_version", "TEXT"], ["shops", "terms_at", "TEXT"], ["shops", "terms_by", "TEXT"], ["users", "perms", "TEXT NOT NULL DEFAULT ''"],
-    ...["family_name", "given_name", "kana_family", "kana_given", "phone"].map((c) => ["customer_accounts", c, "TEXT NOT NULL DEFAULT ''"]), ["customer_accounts", "main_shop_id", "TEXT"]])
+    ...["family_name", "given_name", "kana_family", "kana_given", "phone"].map((c) => ["customer_accounts", c, "TEXT NOT NULL DEFAULT ''"]), ["customer_accounts", "main_shop_id", "TEXT"], ["customer_requests", "no", "TEXT NOT NULL DEFAULT ''"]])
     if (!has(t, c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${def}`);
   const q = new Map();
   /** Prepared statement, cached. */

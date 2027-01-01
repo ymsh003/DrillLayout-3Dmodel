@@ -20,8 +20,8 @@
     // Nothing else opens before sign-in except the admin page, which is its own sign-in path and asks for a master's
     // password before it shows anything (js/gate.js); leaving it ends admin mode
     const CA = window.LabCustomer;
-    if (CA && CA.active()) ws = "me";
-    else if (ws === "c") { /* public */ }
+    if (window.LAB_APP === "customer") ws = CA && CA.active() ? "me" : "c";   // the customer app: their sign-in, then their page
+    else if (ws === "c") ws = G && G.user() ? "home" : "login";
     else if (G && !G.user()) { if (ws !== "admin") ws = "login"; }
     else if (ws === "login") ws = "home";
     if (G && document.body.dataset.ws === "admin" && ws !== "admin") G.leaveAdmin();
@@ -65,8 +65,8 @@
     const k = a.getAttribute("href").slice(1); if (!WS[k]) return;
     e.preventDefault(); go(k);
   });
-  // links mailed to customers (#verify=…, #reset=…) and invite links (#join=…): js/customer-app.js
-  const special = (h) => !!(window.LabCustomer && window.LabCustomer.handle(h));
+  // the customer app only: invite links (#join=…), js/customer-app.js
+  const special = (h) => window.LAB_APP === "customer" && !!(window.LabCustomer && window.LabCustomer.handle(h));
   window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (!special(h)) go(h, { push: false }); });
 
   function renderCtx() {
@@ -167,7 +167,7 @@
   // a link to a workspace opens it; otherwise the app opens where it was left (Apple HIG "Launching": restore the previous
   // state), and the very first time on the home page, which says what the app is for
   let first = location.hash.slice(1);
-  if (special(first)) first = "c";
+  if (window.LAB_APP === "customer") { special(first); first = "c"; }   // an invite link (#join=…) is taken in, then the sign-in
   else if (!WS[first] || first === "login") { try { first = localStorage.getItem("lab.ws") || "home"; } catch (e) { first = "home"; } }
   go(first);
   window.LabShell = { go, goTab, sub, isPhone: () => MQ.matches };

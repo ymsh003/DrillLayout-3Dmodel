@@ -74,7 +74,7 @@ test("a new shop registers only after agreeing to the terms; the agreement is sh
   await p.click("#adTabs [data-adtab=shop]");
   const rec = await p.textContent("#adTerms");
   const hh = new Date().getHours();
-  assert.match(rec, /第 1\.0 版に、\d{4}\/\d{2}\/\d{2} (\d{2}):\d{2} 店長 さんが同意しています/);
+  assert.match(rec, /第 1\.1 版に、\d{4}\/\d{2}\/\d{2} (\d{2}):\d{2} 店長 さんが同意しています/);
   assert.ok(Math.abs(+rec.match(/ (\d{2}):\d{2} /)[1] - hh) <= 1, `shown in local time: ${rec}`);
   await p.click("#adTabs [data-adtab=data]");
   assert.match(await p.textContent("#adDataNote"), /サーバーに保存され/);
@@ -90,13 +90,13 @@ test("a master is asked to agree when the shop has no record (or an older versio
   const m = await page();
   await signIn(m, "demo", "店長", "demo-master");
   await m.waitForSelector("#termsDlg[open]");
-  assert.match(await m.textContent("#termsP"), /まだ利用規約とプライバシーポリシー（第 1\.0 版）への同意が記録されていません/);
+  assert.match(await m.textContent("#termsP"), /まだ利用規約とプライバシーポリシー（第 1\.1 版）への同意が記録されていません/);
   await m.keyboard.press("Escape");
   assert.strictEqual(await m.locator("#termsDlg").isVisible(), true);
   await m.click("#termsOk");
   await m.waitForSelector("#termsDlg", { state: "hidden" });
   const row = store.st("SELECT terms_version, terms_by FROM shops WHERE code = 'demo'").get();
-  assert.deepStrictEqual({ ...row }, { terms_version: "1.0", terms_by: "店長" });
+  assert.deepStrictEqual({ ...row }, { terms_version: "1.1", terms_by: "店長" });
   // next sign-in: not asked again
   await m.evaluate(() => window.LabGate.signOut());
   await signIn(m, "demo", "店長", "demo-master");
@@ -113,7 +113,15 @@ test("a master is asked to agree when the shop has no record (or an older versio
   await g.context().close(); await m.context().close();
 });
 
-test("customer app: staff invite → the customer registers from the link, confirms the mailed address, signs in and sees only their own page", async () => {
+/** The customer app: e-mail → the mailed code (from the test mailer) → signed in, or the registration form. */
+async function codeIn(c, email) {
+  await c.fill("#caEmail", email); await c.click("#caEmailF .ca-go");
+  await c.waitForSelector("#caOtp");
+  const code = mailer.recent().find((m) => m.to === email).subject.match(/(\d{6})/)[1];
+  await c.fill("#caOtp", code); await c.click("#caCodeF .ca-go");
+}
+
+test("customer app: its own page; staff invite → the customer opens the link, signs in with the mailed code, registers and sees only their own page; staff stay signed in on theirs", async () => {
   const s = await page();
   await signIn(s, "demo", "店長", "demo-master");
   await s.waitForSelector("#wsHome:not([hidden])");
@@ -121,60 +129,59 @@ test("customer app: staff invite → the customer registers from the link, confi
   await s.evaluate(() => { const c = window.ProShop.current().customer; window.ProShop.store.updateCustomer(c.id, { notes: "スタッフだけのメモ" }); });
   await s.click("#hcApp"); await s.click("[data-app=invite]");
   const link = await s.inputValue("#appLink");
-  assert.match(link, /#join=[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  assert.match(link, /\/\?app=customer#join=[A-Z2-9]{4}-[A-Z2-9]{4}$/);
   const c = await page({ width: 390, height: 844 });
   await c.goto(link);
-  await c.waitForSelector("#caRegF");
+  await c.waitForSelector("#caEmailF");
   assert.strictEqual(await c.evaluate(() => location.hash), "#c", "the code does not stay in the address bar");
+  assert.match(await c.textContent(".ca-join"), /招待コード/);
+  await codeIn(c, "hanako@example.com");
+  await c.waitForSelector("#caRegF");
   assert.strictEqual(await c.isVisible("#caCode"), true, "the invite code is shown, filled in");
   await c.fill("#caFam", "見本"); await c.fill("#caGiv", "太郎");
-  await c.fill("#caEmail", "hanako@example.com"); await c.fill("#caPw", "password1"); await c.fill("#caPw2", "password1");
   await c.check("#caAgree"); await c.click("#caRegF .ca-go");
-  await c.waitForSelector("text=に確認のメールを送りました");
-  const verify = mailer.recent()[0].text.match(/https?:\/\/\S+#verify=[\w-]+/)[0];
-  await c.goto(verify);
-  await c.waitForSelector("text=メールアドレスを確認しました");
-  await c.fill("#caPw", "password1"); await c.click("#caLoginF .ca-go");
-  await c.waitForSelector("#meCBar:not([hidden])");
+  await c.waitForSelector(".me-tabs");
   assert.strictEqual(await c.evaluate(() => document.body.dataset.ws), "me");
   assert.strictEqual(await c.isVisible("#appbar"), false);
   assert.strictEqual((await c.content()).includes("スタッフだけのメモ"), false);
   await c.evaluate(() => window.LabShell.go("stock"));
   assert.strictEqual(await c.evaluate(() => document.body.dataset.ws), "me", "a customer reaches nothing else");
   assert.strictEqual(await c.evaluate(async () => (await fetch("/api/data")).status), 401);
+  // the staff page is still signed in (the customer app is a page of its own)
+  await s.evaluate(() => window.LabShell.go("home"));
+  assert.strictEqual(await s.evaluate(() => document.body.dataset.ws), "home");
   await c.click("#meCOut");
-  await c.waitForSelector("#caLoginF");
+  await c.waitForSelector("#caEmailF");
+  // next time: the code alone signs in
+  await codeIn(c, "hanako@example.com");
+  await c.waitForSelector(".me-tabs");
   await s.context().close(); await c.context().close();
 });
 
-test("customer app: self-registration with a main center found by search; staff link it from home; the customer then sees the record", async () => {
+test("customer app: self-registration with a main center found by search; the 受付番号 is shown; staff find it by the number and make a new customer; the customer's page follows", async () => {
   const c = await page({ width: 390, height: 844 });
-  await c.goto(base + "/#c"); await c.click("[data-ca=register]");
-  await c.fill("#caFam", "見本"); await c.fill("#caGiv", "太郎"); await c.fill("#caKFam", "みほん"); await c.fill("#caKGiv", "たろう");
-  await c.fill("#caEmail", "self@example.com"); await c.fill("#caPw", "password1"); await c.fill("#caPw2", "password1");
+  await c.goto(base + "/?app=customer");
+  await codeIn(c, "self@example.com");
+  await c.waitForSelector("#caRegF");
+  await c.fill("#caFam", "見本"); await c.fill("#caGiv", "次郎"); await c.fill("#caKFam", "みほん"); await c.fill("#caKGiv", "じろう");
   await c.fill("[data-shopq=caRegPick]", "demo");
   await c.waitForSelector("input[name=caRegPick]:checked");
   await c.check("#caAgree"); await c.click("#caRegF .ca-go");
-  await c.waitForSelector("text=に確認のメールを送りました");
-  await c.goto(mailer.recent()[0].text.match(/https?:\/\/\S+#verify=[\w-]+/)[0]);
-  await c.waitForSelector("text=メールアドレスを確認しました");
-  await c.fill("#caPw", "password1"); await c.click("#caLoginF .ca-go");
-  await c.waitForSelector(".ca-wait");
-  assert.match(await c.textContent(".ca-wait"), /お客様の記録を確かめています/);
+  await c.waitForSelector(".ca-no b");
+  const no = (await c.textContent(".ca-no b")).trim();
+  assert.match(no, /^\d{4}$/);
   const s = await page();
   await signIn(s, "demo", "店長", "demo-master");
   await s.waitForSelector("#hReq:not([hidden])");
   await s.click("#hReqOpen");
-  await s.waitForSelector(".req .req-why");
-  assert.match(await s.textContent(".req-why"), /ふりがなが同じ/);
-  // the earlier test linked this record to another account: it says so instead of offering to link
-  assert.match(await s.textContent(".req-list"), /アプリ登録済み（別のアカウント）/);
+  await s.waitForSelector(".req-no");
+  assert.strictEqual((await s.textContent(".req-no")).trim(), no);
+  s.once("dialog", (d) => d.accept());
   await s.click(".req [data-rnew]");
   await s.waitForSelector("text=対応を待っている登録はありません");
   await c.reload();
-  await c.waitForSelector(".me-tabs");   // the record's page (a new customer: no balls yet)
-  assert.match(await c.textContent("#meH"), /見本 太郎/);
-  assert.strictEqual(await c.isVisible(".ca-wait"), false);
+  await c.waitForSelector(".me-tabs");
+  assert.match(await c.textContent("#meH"), /見本 次郎/);
   await s.context().close(); await c.context().close();
 });
 

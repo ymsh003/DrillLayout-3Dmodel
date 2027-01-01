@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>ボウリング ラボ</title>
   <script>
+    /* which app this page is: the shop's (staff) or the customer app. ?app=customer (or #app=customer, as the customer
+       artifact opens it) makes this tab the customer app until it is closed; ?app=staff makes it the shop's again */
+    (function () { var q = location.search, h = location.hash, s = null, c = /[?&]app=customer\b/.test(q) || /^#app=customer\b/.test(h);
+      try { if (c) sessionStorage.setItem("lab.app", "customer"); else if (/[?&]app=staff\b/.test(q)) sessionStorage.removeItem("lab.app"); s = sessionStorage.getItem("lab.app"); } catch (e) {}
+      window.LAB_APP = window.LAB_APP || (c || s === "customer" ? "customer" : "staff");
+      document.documentElement.dataset.app = window.LAB_APP;
+      if (/^#app=customer\b/.test(h)) { var m = /[#&](join=[A-Za-z0-9 -]+)/.exec(h); try { history.replaceState(null, "", location.pathname + location.search + "#" + (m ? m[1] : "c")); } catch (e) {} }
+      if (window.LAB_APP === "customer") document.title = "お客様アプリ｜ボウリング ラボ"; })();
     /* colour theme before the first paint (no flash): ?theme=… for a preview, else the saved choice */
     (function () { var t = null; try { t = new URLSearchParams(location.search).get("theme") || localStorage.getItem("lab.theme"); } catch (e) {}
       if (t && /^(navy|light|contrast)$/.test(t)) document.documentElement.dataset.theme = t; })();
@@ -66,6 +74,7 @@
       <button type="button" class="btn" id="mPwBtn" aria-expanded="false" aria-controls="mPw">パスワードを変える</button>
       <button type="button" class="btn" id="mSignOut">サインアウト</button>
     </div>
+    <p class="m-capp"><a href="?app=customer#c" target="_blank" rel="noopener" data-capp>お客様アプリを開く<span class="sr">（新しいタブで開きます）</span> ›</a><small>お客様が使う画面です。試用版では、この画面とお客様アプリが同じデータでつながります。</small></p>
     <p class="m-legal" id="mLegal" hidden><a href="legal/terms.html" target="_blank" rel="noopener">利用規約</a><a href="legal/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a></p>
     <form class="m-pw" id="mPw" novalidate hidden>
       <label>今のパスワード<input type="password" id="mPwOld" autocomplete="current-password" required></label>
@@ -125,7 +134,7 @@
       <p class="lg-note">パスワードを忘れたときは、管理者に再設定してもらってください。</p>
     </form>
     <p class="lg-admin" id="lgAdmin" hidden><a href="#login" class="svc" id="lgSignup" hidden>新しい店舗を登録</a><a href="#admin">管理者ページ ›</a></p>
-    <p class="lg-cust"><a href="#c">お客様のサインインはこちら ›</a></p>
+    <p class="lg-cust"><a href="?app=customer#c" target="_blank" rel="noopener" data-capp>お客様アプリはこちら<span class="sr">（新しいタブで開きます）</span> ›</a></p>
     <p class="lg-legal svc" hidden><a href="legal/terms.html" target="_blank" rel="noopener">利用規約</a><a href="legal/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a></p>
   </div>
 </section>
@@ -382,7 +391,7 @@
     <h1 id="caH" tabindex="-1">お客様のサインイン</h1>
     <div id="caBody"></div>
     <section class="ca-mail" id="caMail" aria-labelledby="caMailH" hidden></section>
-    <p class="ca-staff"><a href="#login">お店のスタッフの方はこちら ›</a></p>
+
   </div>
 </section>
 <section id="wsMe" class="ws me" aria-labelledby="meH" hidden>
@@ -674,6 +683,8 @@ R,2L,2R,4,50,15.8,7.96</pre>
 <script src="js/sheet-ui.js"></script>
 <script src="js/furigana.js"></script>
 <script src="js/auth.js"></script>
+<script src="js/exchange.js"></script>
+<script src="js/customer-local.js"></script>
 <script src="js/service.js"></script>
 <script src="js/gate.js"></script>
 <script src="js/ball-art.js"></script>
