@@ -169,7 +169,7 @@ test("customer app: self-registration with a main center found by search is read
   await c.check("#caAgree"); await c.click("#caRegF .ca-go");
   await c.waitForSelector(".me-tabs");
   assert.match(await c.textContent("#meH"), /ジロー/);
-  assert.match(await c.textContent(".me-stats"), /—/, "a blank sheet is not shown as a measurement");
+  assert.match(await c.textContent(".me-stats"), /最新のメジャーまだ/, "a blank sheet is not shown as a measurement");
   await c.click("[data-metab=info]");
   const no = (await c.textContent(".ca-appno")).trim();
   assert.match(no, /^\d{6}$/);

@@ -379,7 +379,7 @@
 
 <section id="wsCust" class="ws me cauth" aria-labelledby="caH" hidden>
   <div class="ca-in">
-    <div class="me-brand ca-brand"><span class="me-logo" aria-hidden="true"></span><span id="caShop">ボウリング ラボ</span></div>
+    <p class="me-brand ca-brand" id="caShop">ボウリング ラボ</p>
     <h1 id="caH" tabindex="-1">お客様のサインイン</h1>
     <div id="caBody"></div>
     <section class="ca-mail" id="caMail" aria-labelledby="caMailH" hidden></section>
@@ -588,7 +588,7 @@ R,2L,2R,4,50,15.8,7.96</pre>
         </div>
         <p class="busy" id="bBusy" aria-live="polite"></p>
         <div class="phasebar" id="phaseBar"></div>
-        <p class="note small phnote">順番はスキッド → フック → ロールです。見た目からは「スキッド → ロール → フック」と言われることも多いのですが、USBC が実際のボールの軌跡を測った研究では、曲がり（フック）が先に起こり、曲がり終わってから転がり（ロール）になると分かっています。ここでの「ロール」は、ボールが曲がり終わり、回転の向きと進む向きが揃ってまっすぐ転がる区間を指します。<a href="https://images.bowl.com/bowl/media/legacy/internap/bowl/equipandspecs/pdfs/articles/skid_hook_roll_v3_final.pdf" target="_blank" rel="noopener">USBC「Skid / Hook / Roll」</a></p>
+        <details class="note small phnote how"><summary>区間の順番について（スキッド → フック → ロール）</summary><p>見た目からは「スキッド → ロール → フック」と言われることも多いのですが、USBC が実際のボールの軌跡を測った研究では、曲がり（フック）が先に起こり、曲がり終わってから転がり（ロール）になると分かっています。ここでの「ロール」は、ボールが曲がり終わり、回転の向きと進む向きが揃ってまっすぐ転がる区間を指します。<a href="https://images.bowl.com/bowl/media/legacy/internap/bowl/equipandspecs/pdfs/articles/skid_hook_roll_v3_final.pdf" target="_blank" rel="noopener">USBC「Skid / Hook / Roll」</a></p></details>
         <div class="seg small topmode" id="bTopMode" role="group" aria-label="真上の図の表示">
           <button type="button" data-topmode="oil" aria-pressed="true">オイル量</button>
           <button type="button" data-topmode="diff" aria-pressed="false">投球による増減</button>
@@ -606,7 +606,8 @@ R,2L,2R,4,50,15.8,7.96</pre>
             <button type="button" data-bview="over">斜め</button>
           </div>
         </div>
-        <p class="note small">計算した 1 投を、レーンの上のボールそのものの向き・回転で再現します（ボールは実際の大きさ）。右上はボールの拡大です。赤＝PIN、白い輪＝PAP、黄＝CG、黒＝指穴。琥珀色の線は接点がオイルの上を通った跡（オイルトラック）で、1 回転ごとに 1 本の輪ができ、回転軸が動くと輪がずれて帯になります（フレア）。拡大の矢印：黄＝回転軸、緑＝進む向き、赤＝接点の摩擦（滑っている間だけ）。</p>
+        <p class="note small">計算した 1 投を、レーンの上のボールそのものの向き・回転で再現します（ボールは実際の大きさ）。</p>
+        <details class="note small how"><summary>色と線の見方</summary><p>右上はボールの拡大です。赤＝PIN、白い輪＝PAP、黄＝CG、黒＝指穴。琥珀色の線は接点がオイルの上を通った跡（オイルトラック）で、1 回転ごとに 1 本の輪ができ、回転軸が動くと輪がずれて帯になります（フレア）。拡大の矢印：黄＝回転軸、緑＝進む向き、赤＝接点の摩擦（滑っている間だけ）。</p></details>
         <div class="ob-wrap">
           <div class="ob-left">
             <canvas id="ballLane" aria-label="立って見たレーンと軌道、転がるボール"></canvas>

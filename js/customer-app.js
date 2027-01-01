@@ -381,7 +381,7 @@
     const c = dlgFor, name = esc(ST.displayName(c) || "お客様");
     let h;
     if (s.linked) {
-      h = `<p class="app-st ok">✓ ${name} 様はアプリに登録しています</p>
+      h = `<p class="app-st ok">${name} 様はアプリに登録しています</p>
         <dl class="app-dl">${c.appNo ? `<dt>お客様番号</dt><dd>${esc(c.appNo)}</dd>` : ""}<dt>最後のサインイン</dt><dd>${esc(jpDate(s.linked.lastLogin) || "まだ")}</dd><dt>登録</dt><dd>${esc(jpDate(s.linked.since))}</dd></dl>
         <p class="app-note">お客様は、自分の情報とボール（スタッフのメモと仕入れ値を除く）を見られます。変えることはできません。</p>
         <button type="button" class="btn danger" data-app="unlink">アプリとのつながりを解除</button>`;

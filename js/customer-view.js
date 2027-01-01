@@ -23,9 +23,6 @@
     const en = [b.brand, b.name].filter(Boolean).join(" ");
     return { ja: ja.length ? ja[0].ja : en || "（名称未設定）", en: ja.length ? en : b.brand || "" };
   }
-  /** The glow behind each ball: six clearly different hues in turn, so neighbouring cards never share one. */
-  const HUES = [190, 330, 40, 265, 140, 215];
-  const hue = (i) => HUES[i % HUES.length];
   const layout = (it) => `${Math.round(it.drill)}° × ${fi(it.pinPap)} × ${Math.round(it.val)}°`;
   const coverType = (b) => { const t = b && (b.coverType && b.coverType !== "unknown" ? b.coverType : BC.coverTypeOf(b.cover)); return t && t !== "unknown" ? BC.COVER_TYPES[t] : ""; };
 
@@ -34,7 +31,7 @@
     const P = ps(); if (!P) return;
     const st = P.store, c = P.current().customer, CA = window.LabCustomer, cust = !!(CA && CA.active());
     $("mePreview").hidden = cust; $("meCBar").hidden = !cust;   // a signed-in customer: their own bar; staff: the preview bar
-    if (!c) { $("meBody").innerHTML = cust ? `<header class="me-hero"><div class="me-brand"><span class="me-logo" aria-hidden="true"></span><span>${esc(CA.mainName() || "ボウリング ラボ")}</span></div><p class="me-hello">ようこそ</p><h1 class="me-name" id="meH">${esc(CA.profileName() || "お客様")} <small>さん</small></h1></header>${CA.offerHtml ? CA.offerHtml() : ""}${CA.emptyHtml()}` : `<p class="me-empty">お客様を選ぶと、そのお客様の画面を確かめられます。</p>`; $("mePreviewWho").textContent = ""; return; }
+    if (!c) { $("meBody").innerHTML = cust ? `<header class="me-hero"><p class="me-brand">${esc(CA.mainName() || "ボウリング ラボ")}</p><h1 class="me-name" id="meH">${esc(CA.profileName() || "お客様")} <small>さん</small></h1></header>${CA.offerHtml ? CA.offerHtml() : ""}${CA.emptyHtml()}` : `<p class="me-empty">お客様を選ぶと、そのお客様の画面を確かめられます。</p>`; $("mePreviewWho").textContent = ""; return; }
     const name = S.displayName(c) || "お客様";
     $("mePreviewWho").textContent = `${name} 様`;
     const items = st.arsenalOf(c.id), owned = items.filter((a) => a.status === "owned"), planned = items.filter((a) => a.status === "planned"), retired = items.filter((a) => a.status === "retired");
@@ -43,14 +40,13 @@
     const shop = (cust ? CA.shopName() : window.LabGate && window.LabGate.shopName()) || "";
     $("meBody").innerHTML = `
       <header class="me-hero">
-        <div class="me-brand"><span class="me-logo" aria-hidden="true"></span><span>${esc(shop || "ボウリング ラボ")}</span></div>
-        <p class="me-hello">こんにちは</p>
+        <p class="me-brand">${esc(shop || "ボウリング ラボ")}</p>
         <h1 class="me-name" id="meH">${esc(name)} <small>さん</small></h1>
-        <ul class="me-stats" aria-label="まとめ">
-          <li><b>${owned.length}</b><span>所持</span></li>
-          <li><b>${planned.length}</b><span>これから開ける</span></li>
-          <li><b>${m ? esc(String(m.date || "").replace(/-/g, "/")) : "—"}</b><span>最新のメジャー</span></li>
-        </ul>
+        <dl class="me-stats">
+          <div><dt>所持</dt><dd>${owned.length} 個</dd></div>
+          <div><dt>これから開ける</dt><dd>${planned.length} 個</dd></div>
+          <div><dt>最新のメジャー</dt><dd>${m ? esc(String(m.date || "").replace(/-/g, "/")) : "まだ"}</dd></div>
+        </dl>
       </header>
       ${cust && CA.offerHtml ? CA.offerHtml() : ""}
       <nav class="me-tabs" aria-label="お客様の画面">
@@ -60,9 +56,9 @@
       <div class="me-pane">${ui.tab === "info" ? info(c, m) + (cust ? CA.accountHtml() : "") : arsenal(c, owned, planned, retired)}</div>`;
   }
 
-  function card(a, i) {
+  function card(a) {
     const st = ps().store, b = st.resolveBall(a), n = names(b), sp = S.ballSpec(b, a.weightLb), fav = c0 && c0.favLayout && ["drill", "pinPap", "val"].every((k) => +c0.favLayout[k] === +a[k]);
-    const pic = window.BallArt ? window.BallArt.svg(b || {}, { size: 148, photo: a.photo || "", title: "" }) : "";
+    const pic = window.BallArt ? window.BallArt.svg(b || {}, { size: 88, photo: a.photo || "", title: "" }) : "";
     const chips = [coverType(b), b && b.coreType ? (b.coreType === "asymmetric" ? "非対称コア" : "対称コア") : "", `${a.weightLb} lb`].filter(Boolean);
     const cands = a.status === "planned" ? (a.candidates || []) : [];
     const rows = [
@@ -72,8 +68,8 @@
       a.surface ? ["表面", esc(a.surface)] : null,
       a.serial ? ["USBC No.", `<code>${esc(a.serial)}</code>`] : null
     ].filter(Boolean);
-    return `<article class="me-ball st-${a.status}" style="--h:${hue(i)};--d:${Math.min(i, 8) * 60}ms" aria-labelledby="meb_${esc(a.id)}">
-      <div class="me-stage" aria-hidden="true"><span class="me-glow"></span><span class="me-pic">${pic}</span></div>
+    return `<article class="me-ball st-${a.status}" aria-labelledby="meb_${esc(a.id)}">
+      <div class="me-pic" aria-hidden="true">${pic}</div>
       <div class="me-info">
         <span class="me-pill ${a.status}">${esc(S.ITEM_STATUS[a.status])}</span>
         <h3 id="meb_${esc(a.id)}">${esc(n.ja)}</h3>
