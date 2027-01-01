@@ -514,7 +514,13 @@ function createApp({ store, root, config = {} }) {
     const seq = nextSeq(shopId);
     st("INSERT INTO records (shop_id, kind, id, data, rev, seq, deleted, updated_at, updated_by) VALUES (?, ?, ?, ?, 1, ?, 0, ?, ?)").run(shopId, kind, data.id, JSON.stringify(data), seq, iso(), by);
   }
-  const sweepCustomers = installCustomerApi({ route, st, tx, readJson, HttpError, bad, audit, limitIp, clock, iso, sha, newId, cfg, mailer, originOf: expectedOrigin, TERMS, putRecord, emailKey });
+  /** Changes (data) or deletes (null) an existing record, as a change the shop's devices receive. */
+  function setRecord(shopId, kind, id, data, by) {
+    const seq = nextSeq(shopId);
+    st("UPDATE records SET data = ?, deleted = ?, rev = rev + 1, seq = ?, updated_at = ?, updated_by = ? WHERE shop_id = ? AND kind = ? AND id = ?")
+      .run(data ? JSON.stringify(data) : null, data ? 0 : 1, seq, iso(), by, shopId, kind, id);
+  }
+  const sweepCustomers = installCustomerApi({ route, st, tx, readJson, HttpError, bad, audit, limitIp, clock, iso, sha, newId, cfg, mailer, originOf: expectedOrigin, TERMS, putRecord, setRecord, emailKey });
   /** Test environments with MAIL=log: the mails the server would have sent, to follow the links by hand. */
   function devMail(res) {
     const rows = mailer.recent().map((m) => `<article><p class="h"><b>${esc(m.subject)}</b><br>宛先 ${esc(m.to)}・${esc(m.at)}</p><pre>${esc(m.text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>')}</pre></article>`).join("") || "<p>まだメールはありません。</p>";

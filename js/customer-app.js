@@ -3,14 +3,14 @@
  * signs in with a code mailed to their address and sees only their own page (#me, js/customer-view.js): their details and
  * their arsenal.
  *
- *   customer  #c: e-mail address → a 6-digit code by mail → signed in; a new address then registers (their main center
- *             and the terms, nothing more; an invite code is optional and links at once — #join=CODE fills it in). When
- *             the address is on exactly one record of the center, they are linked at once; otherwise the page shows a
- *             4-digit 受付番号 to say at the counter. The account can be deleted from the page. Kept small on purpose: no
- *             name or phone is asked, the address is not kept (the server keeps a keyed hash) and is not shown back.
- *   staff     (the shop's app) お客様アプリ on the chosen customer: type the 受付番号 the customer shows (linked at once),
- *             or give an invite code (7 days, once); whether the customer is registered; unlink. There is no queue of
- *             registrations to work through: the staff act only when the customer is in front of them.
+ *   customer  #c: e-mail address → a 6-digit code by mail → signed in; a new address then registers (their main center,
+ *             the name the center may call them — a nickname will do — and the terms; an invite code is optional and links
+ *             to a given record — #join=CODE fills it in). Nothing waits for the center: the record is there at once (the
+ *             one with the same address, or a new one), with a 6-digit お客様番号 to say at the counter. The account can be
+ *             deleted from the page. Kept small: no phone is asked, the address is not kept (the server keeps a keyed hash).
+ *   staff     (the shop's app) お客様アプリ on the chosen customer: whether they are in the app and their お客様番号; optional:
+ *             a customer who had a record before the app is joined into it by typing the number on the old record (balls
+ *             and sheets come along); an invite code (7 days, once); unlink. Nothing for the staff to approve.
  *
  * Accounts: js/customer-local.js (the trial: the exchange shared by the two apps, mails in a trial mailbox on #c) or
  * server/customer-api.js (the service, which sends real mail). The shop's app and the customer app are separate pages, so
@@ -78,21 +78,21 @@
   });
 
   /** What the customer page shows when the record is not there (unlinked, or no shop yet), and the account section. */
-  const STATE = { linked: "つながっています", waiting: "受付番号をお店で伝えるとつながります" };
+  const STATE = { linked: "つながっています", pending: "お店の画面が開くとつながります（試用版）", unlinked: "つながりが解除されました" };
+  /** The name the center may call the customer: it goes into the center's record only. */
+  const nameFields = (p) => `<div class="ca-name">${field(`${p}Fam`, "センターで呼んでもらうお名前", `autocomplete="nickname" maxlength="40" placeholder="例：山田、ヤマちゃん"`)}
+    ${field(`${p}Kana`, "フリガナ（任意）", `autocomplete="off" maxlength="40" placeholder="例：ヤマダ"`)}<p class="ca-hint">ニックネームでもかまいません。センターのお客様の記録にだけ入ります。</p></div>`;
+  const nameOf = (p) => ({ familyName: ($(`${p}Fam`) || {}).value || "", kanaFamily: ($(`${p}Kana`) || {}).value || "" });
   function emptyHtml() {
     const m = me && me.main;
-    if (!m) return `<section class="me-sec me-card"><h2>メインセンターを選んでください</h2>
-      <p class="me-sub">よく行くボウリングセンター（プロショップ）を選ぶと、そのセンターのお客様の記録とつながり、ボールとメジャーシートがここに出るようになります。</p>
-      ${centerPick("caMainPick")}${shareNote()}<button type="button" class="ca-go ca-inline" data-cm="main">このセンターをメインにする</button><p class="ca-msg" id="caMainMsg" role="alert"></p></section>
+    if (!m || m.state === "unlinked") return `<section class="me-sec me-card"><h2>${m ? `${esc(m.name)} とのつながりが解除されました` : "メインセンターを選んでください"}</h2>
+      <p class="me-sub">${m ? "センターで記録が消されたか、つながりが解除されました。もう一度選ぶと、新しく記録が作られます。" : "よく行くボウリングセンター（プロショップ）を選ぶと、すぐにそのセンターのお客様の記録ができ、ボールとメジャーシートがここに出るようになります。"}</p>
+      ${centerPick("caMainPick")}${nameFields("caMain")}${shareNote()}<button type="button" class="ca-go ca-inline" data-cm="main">このセンターをメインにする</button><p class="ca-msg" id="caMainMsg" role="alert"></p></section>
       <details class="me-sec ca-more"><summary>招待コードをお持ちの方</summary>${linkForm()}</details>`;
-    if (m.state === "linked") return `<section class="me-sec me-card ca-wait"><h2>${esc(m.name)} の記録とつながりました</h2>
+    if (m.state === "pending") return `<section class="me-sec me-card ca-wait"><h2>${esc(m.name)} に登録しました</h2>
+      <p class="me-sub">試用版では、お店の画面（ボウリング ラボ）が開くと、その場でお客様の記録ができます。本番のサービスでは、登録と同時にできます。</p></section>`;
+    return `<section class="me-sec me-card ca-wait"><h2>${esc(m.name)} の記録とつながりました</h2>
       <p class="me-sub">記録を受け取っています。${SERVICE ? "少し待ってから開き直してください。" : "試用版では、お店の画面（ボウリング ラボ）が開いているときに届きます。"}</p></section>`;
-    return `<section class="me-sec me-card ca-wait"><span class="ca-badge">あと一歩</span><h2>${esc(m.name)} の記録とつなぎます</h2>
-      ${m.no ? `<p class="ca-no"><span>受付番号</span><b>${esc(m.no)}</b></p>` : ""}
-      <p class="me-sub">次に来店したとき、この番号をスタッフにお伝えください。スタッフがお客様の記録に番号を入れると、その場でつながり、ボールとメジャーシートがここに出ます（この画面は自動で新しくなります）。</p>
-      <p class="me-sub">お店の記録にこのメールアドレスが登録されていれば、番号がなくても自動でつながります。</p></section>
-      <details class="me-sec ca-more"><summary>メインセンターを変える</summary>${centerPick("caMainPick")}<button type="button" class="ca-sub" data-cm="main">このセンターをメインにする</button><p class="ca-msg" id="caMainMsg" role="alert"></p></details>
-      <details class="me-sec ca-more"><summary>招待コードをお持ちの方</summary>${linkForm()}</details>`;
   }
   const linkForm = () => `<form class="ca-link" id="caLinkF" novalidate><label>招待コード<input id="caLinkCode" class="ca-codein" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX"></label><button type="submit" class="btn">コードを使う</button><p class="ca-msg" id="caLinkMsg" role="alert"></p></form>`;
   /** Choosing a center: this device's shop in the trial; a search by name or ID in the service. */
@@ -106,7 +106,7 @@
       <div class="ca-res" role="status" aria-live="polite"></div></fieldset>`;
   }
   const picked = (id) => { const r = document.querySelector(`input[name="${id}"]:checked`); return r ? r.value : ""; };
-  const shareNote = () => `<p class="ca-share">お名前や電話番号はうかがいません（お名前などはセンターの記録にあります）。メールアドレスは、センターの記録と同じかどうかを確かめるだけで、センターにもこのサービスにも残りません。</p>`;
+  const shareNote = () => `<p class="ca-share">電話番号はうかがいません。メールアドレスは、センターの記録と同じかどうかを確かめるだけで、センターにもこのサービスにも残りません（センターの記録にすでにある方は、その記録とつながります）。</p>`;
   let qT = 0;
   document.addEventListener("input", (e) => {
     const q = e.target.closest && e.target.closest("[data-shopq]"); if (!q) return;
@@ -126,10 +126,11 @@
     const m = me.main, others = me.shops.filter((x) => !m || x.code !== m.code);
     return `<section class="me-sec me-card"><h2>アカウント</h2>
       <dl class="me-dl big"><dt>メインセンター</dt><dd>${m ? `${esc(m.name)} <small>${STATE[m.state]}</small>` : "—"}</dd>
+        ${m && m.appNo ? `<dt>お客様番号</dt><dd><b class="ca-appno">${esc(m.appNo)}</b> <small>来店時にお伝えいただくと、すぐにお客様の記録を出せます</small></dd>` : ""}
         ${others.length ? `<dt>ほかのセンター</dt><dd>${others.map((x) => esc(x.name)).join("、")}</dd>` : ""}</dl>
-      <details class="ca-more"><summary>メインセンターを変える</summary>${centerPick("caMainPick")}${shareNote()}<button type="button" class="ca-sub" data-cm="main">このセンターをメインにする</button><p class="ca-msg" id="caMainMsg" role="alert"></p></details>
+      <details class="ca-more"><summary>メインセンターを変える</summary>${centerPick("caMainPick")}${nameFields("caMain")}${shareNote()}<button type="button" class="ca-sub" data-cm="main">このセンターをメインにする</button><p class="ca-msg" id="caMainMsg" role="alert"></p></details>
       <details class="ca-more"><summary>招待コードを入れる</summary>${linkForm()}</details>
-      <p class="me-sub">パスワードはありません。サインインのたびに、メールアドレスに届くコードを入れます。お名前などの記録はセンターが持っていて、違っているときはセンターにお伝えください。</p>
+      <p class="me-sub">パスワードはありません。サインインのたびに、メールアドレスに届くコードを入れます。お名前などの記録はセンターが持っていて、直したいときはセンターにお伝えください。以前からセンターに記録がある方は、お客様番号を伝えると、スタッフがその記録にまとめます。</p>
       <p class="me-sub">このアプリが持っているのは、メールアドレスを元に戻せない形にしたもの・メインセンター・利用日だけです。2 年使わないと自動で消えます。</p>
       <details class="ca-more ca-del"><summary>アカウントを削除する</summary>
         <p class="me-sub">アプリのアカウントを消します。センターとのつながりも消え、元に戻せません。センターが持っているお客様の記録（ボールやメジャーシート）は消えません。消してほしいときはセンターにお伝えください。</p>
@@ -150,7 +151,7 @@
     const code = picked("caMainPick");
     if (!code) { if (out) out.textContent = "センターを探して選んでください"; return; }
     b.disabled = true;
-    try { const r = await C.setMain(code); await refresh(r, linkedMsg(r) || "メインセンターを登録しました"); } catch (err) { if (out) out.textContent = err.message; } finally { if (b.isConnected) b.disabled = false; }
+    try { const r = await C.setMain(code, nameOf("caMain")); await refresh(r, linkedMsg(r) || "メインセンターを登録しました"); } catch (err) { if (out) out.textContent = err.message; } finally { if (b.isConnected) b.disabled = false; }
   });
   $("meBody").addEventListener("submit", async (e) => {
     if (e.target.id !== "caLinkF") return;
@@ -190,11 +191,12 @@
       </form>
       <p class="ca-links"><button type="button" class="linkish" data-ca="email">‹ メールアドレスを変える</button></p>` }),
     profile: () => ({ h: "はじめての方の登録", body: `
-      <p class="ca-lead"><b>${esc(pre.email)}</b> を確認しました。よく行くセンター（メインセンター）を選んでください。お名前や電話番号の入力はいりません。</p>
+      <p class="ca-lead"><b>${esc(pre.email)}</b> を確認しました。よく行くセンター（メインセンター）を選ぶと、すぐに使えます。センターの確認を待つことはありません。</p>
       <form class="ca-card" id="caRegF" novalidate>
         ${centerPick("caRegPick")}
+        ${nameFields("caReg")}
         <details class="ca-more ca-code"${pre.code ? " open" : ""}><summary>招待コードをお持ちの方</summary>
-          ${field("caCode", "招待コード（センターから受け取ったもの。入れるとすぐにお客様の記録とつながります）", `class="ca-codein" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" value="${esc(pre.code)}"`)}
+          ${field("caCode", "招待コード（センターから受け取ったもの。入れるとお名前は不要で、センターの記録とつながります）", `class="ca-codein" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" value="${esc(pre.code)}"`)}
         </details>
         ${shareNote()}
         ${agree()}
@@ -256,11 +258,13 @@
       const shop = picked("caRegPick");
       if (pre.code.trim() && !A.normCode(pre.code).match(/^.{4}-.{4}$/)) throw new Error("招待コードは 8 文字です（XXXX-XXXX）");
       if (!pre.code.trim() && !shop) throw new Error("メインセンターを探して選んでください");
+      const who = nameOf("caReg");
+      if (!pre.code.trim() && !who.familyName.trim()) throw new Error("センターで呼んでもらうお名前を入れてください（ニックネームでもかまいません）");
       if (!$("caAgree").checked) throw new Error(SERVICE ? "利用規約とプライバシーポリシーを確認し、同意してください" : "試用版についての確認にチェックを入れてください");
-      const r = await C.register({ ticket: pre.ticket, code: pre.code, shop: pre.code.trim() ? "" : shop, agree: true });
+      const r = await C.register({ ticket: pre.ticket, code: pre.code, shop: pre.code.trim() ? "" : shop, agree: true, ...(pre.code.trim() ? {} : who) });
       pre.code = ""; pre.ticket = "";
       await enter(r);
-      toast(r.result === "invite" || r.result === "linked" || r.result === "auto" ? "登録しました。センターの記録とつながりました" : "登録しました。受付番号を来店時にお伝えください");
+      toast(r.result === "pending" ? "登録しました" : "登録しました。すぐに使えます");
     });
   });
   // a message about the form goes once the form is changed
@@ -321,7 +325,7 @@
     let h;
     if (s.linked) {
       h = `<p class="app-st ok">✓ ${name} 様はアプリに登録しています</p>
-        <dl class="app-dl"><dt>最後のサインイン</dt><dd>${esc(jpDate(s.linked.lastLogin) || "まだ")}</dd><dt>登録</dt><dd>${esc(jpDate(s.linked.since))}</dd></dl>
+        <dl class="app-dl">${c.appNo ? `<dt>お客様番号</dt><dd>${esc(c.appNo)}</dd>` : ""}<dt>最後のサインイン</dt><dd>${esc(jpDate(s.linked.lastLogin) || "まだ")}</dd><dt>登録</dt><dd>${esc(jpDate(s.linked.since))}</dd></dl>
         <p class="app-note">お客様は、自分の情報とボール（スタッフのメモと仕入れ値を除く）を見られます。変えることはできません。</p>
         <button type="button" class="btn danger" data-app="unlink">アプリとのつながりを解除</button>`;
     } else if (lastCode) {
@@ -335,9 +339,12 @@
         <p class="app-note">コードは発行したときにだけ表示されます。お客様がなくした場合は、新しく発行してください（前のコードは使えなくなります）。</p>
         <button type="button" class="btn primary" data-app="invite">新しいコードを発行</button><button type="button" class="btn" data-app="revoke">招待を取り消す</button>`;
     } else {
-      h = `<form class="app-no" id="appNoF" novalidate><label>お客様アプリの受付番号（4 桁）<input id="appNo" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*" placeholder="例：1234"></label><button type="submit" class="btn primary">この記録とつなぐ</button></form>
-        <p class="app-note">お客様がアプリに登録すると、画面に 4 桁の受付番号が出ます。その番号を入れると、${name} 様の記録とすぐにつながります。この記録にお客様のメールアドレスが入っていれば、番号がなくても自動でつながります。</p>
-        <details class="app-more"><summary>招待コードを渡す（特典など）</summary><p class="app-note">コードを渡すと、お客様の登録と同時にこの記録とつながります。</p><button type="button" class="btn" data-app="invite">招待コードを発行</button></details>`;
+      h = `<p class="app-st">アプリには登録していません</p>
+        <p class="app-note">お客様はアプリからいつでも登録でき、すぐに使えます（スタッフの作業はいりません）。登録すると、お客様一覧に新しいお客様として入ります。</p>
+        <details class="app-more"><summary>アプリに登録済みの方の記録を、この記録にまとめる</summary>
+          <p class="app-note">以前からの ${name} 様の記録と、アプリの登録でできた記録が別々になっているときに使います。アプリに出ている 6 桁のお客様番号を入れると、アプリの記録のボールとメジャーシートをこの記録に移し、アプリの記録は消えます（しなくても、お客様は使えます）。</p>
+          <form class="app-no" id="appNoF" novalidate><label>お客様番号（6 桁）<input id="appNo" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]*" placeholder="例：123456"></label><button type="submit" class="btn">この記録にまとめる</button></form></details>
+        <details class="app-more app-inv"><summary>招待コードを渡す（特典など）</summary><p class="app-note">コードを渡すと、お客様の登録と同時にこの記録とつながります。</p><button type="button" class="btn" data-app="invite">招待コードを発行</button></details>`;
     }
     $("appBody").innerHTML = `<p class="app-who">${name} 様</p>${h}`;
   }
@@ -360,9 +367,22 @@
     if (e.target.id !== "appNoF" || !dlgFor) return;
     e.preventDefault();
     const c = dlgFor; $("appMsg").textContent = "";
-    try { lastCode = null; drawApp(await C.linkByNo(c.id, $("appNo").value, ST.displayName(c) || "")); toast("お客様アプリとつなぎました"); }
+    try { lastCode = null; drawApp(await joinByNo(c, $("appNo").value)); toast("アプリの記録をこの記録にまとめました"); }
     catch (err) { $("appMsg").textContent = err.message; }
   });
+  /** The app customer with this お客様番号 joined into the record c (the server moves the data; the trial does it here). */
+  async function joinByNo(c, v) {
+    const no = String(v || "").replace(/\D/g, ""), label = ST.displayName(c) || "";
+    if (no.length !== 6) throw new Error("お客様アプリに出ている 6 桁のお客様番号を入れてください");
+    if (SERVICE) { const s = await C.joinByNo(c.id, no); await window.LabSync.pollNow(); dlgFor = P().store.customer(c.id) || c; return s; }
+    const store = P().store, src = store.db.customers.find((x) => x.appNo === no);
+    if (!src) throw new Error(`お客様番号 ${no} は見つかりません。番号を確かめてください`);
+    if (src.id === c.id) throw new Error("この記録がそのお客様のアプリの記録です");
+    const s = await C.moveLink(src.id, c.id, label);
+    store.mergeCustomer(src.id, c.id);
+    dlgFor = store.customer(c.id);
+    return s;
+  }
   $("appClose").addEventListener("click", () => $("appDlg").close());
 
   // ================================================================ start
@@ -385,13 +405,13 @@
     } catch (e) { /* offline: next time */ }
   }
   if (APP) {
-    let last = 0;   // the service: every 15 s while waiting for the center, else every minute while the page is shown
+    let last = 0;   // the service: every 15 s while the record is not there yet, else every minute while the page is shown
     if (SERVICE) setInterval(() => { if (me && document.visibilityState === "visible" && (noRecord || Date.now() - last > 60000)) { last = Date.now(); recheck(); } }, 15000);
     else C.exchange.onChange(() => { clearTimeout(liveT); liveT = setTimeout(recheck, 300); });
   } else if (!SERVICE) {
     // the shop's app in the trial: keeps the exchange up to date for the customer app, and shows new registrations at once
     window.LabCustomerLocal.attachShop({ exchange: C.exchange, store: P().store, shopName: () => (G.shopName && G.shopName()) || "",
-      log: (a, d) => G.record(a, d), onAuto: (n) => { if (G.user()) toast(`${n} 様がアプリに登録し、メールアドレスが記録と一致したため自動でつながりました`); } });
+      log: (a, d) => G.record(a, d), onAuto: (n) => { if (G.user()) toast(`${n} 様がお客様アプリに登録しました`); } });
   }
   window.LabCustomer = { active, handle, render, boot, signOut, openApp, emptyHtml, accountHtml, shopName: () => (shop && shop.name) || "", profileName: () => "", mainName: () => (me && me.main ? me.main.name : ""), noRecord: () => noRecord };
   if (APP && !SERVICE) boot().catch((e) => console.error(e));

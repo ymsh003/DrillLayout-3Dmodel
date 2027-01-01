@@ -463,11 +463,17 @@
 
   /** Keep only the keys of the sheet (for copying a designer state into a sheet). */
   function pick(obj) { return Object.fromEntries(KEYS.filter(k => obj[k] !== undefined).map(k => [k, obj[k]])); }
+  /** A sheet nobody has filled in yet (every value still the default, no notes): not a measurement to show or keep. */
+  function isBlank(m) {
+    if (!m) return true;
+    if (["notes", "gripStyle", "thumbFlex", "fit"].some(k => String(m[k] ?? "").trim()) || (m.handLengthMm != null && m.handLengthMm !== "")) return false;
+    return KEYS.every(k => m[k] === undefined || m[k] === DEFAULTS[k] || (typeof DEFAULTS[k] === "number" && +m[k] === DEFAULTS[k]));
+  }
 
   return {
     FINGER_GRIP_LENGTH, THUMB_SOLID_LENGTH, INSERT_DENSITY,
     OVAL_PASS_MAX, SPAN_MODES, DD_ALIGN, OVAL_SIDES, HOLES, GRIP_TYPES, GRIP_OUTERS, GRIP_INNER_BY_OUTER, BARE_FINGER_SIZES, THUMB_SOLID_OUTERS, BOWLING_STYLES,
     NUMERIC, DEFAULTS, KEYS, FINGERS,
-    GRIP_ALIASES, gripType, gripProfile, isBare, innerOptions, hasThumbHole, holeSizing, ovalOf, doubleDrillOf, sectionsOf, inShapes, supportOf, areaOf, gripLift, gripSpec, validate, pick
+    GRIP_ALIASES, gripType, gripProfile, isBare, innerOptions, hasThumbHole, holeSizing, ovalOf, doubleDrillOf, sectionsOf, inShapes, supportOf, areaOf, gripLift, gripSpec, validate, pick, isBlank
   };
 });

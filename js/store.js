@@ -42,6 +42,7 @@
     familyName: "", givenName: "", kanaFamily: "", kanaGiven: "", kana: "", code: "",
     handedness: "right", bowlingStyle: "oneHand", twoHandThumbUse: "yes",
     phone: "", email: "", notes: "",
+    appNo: "",        // お客様番号: set when the customer registered from the customer app (what they say at the counter)
     favLayout: null   // the bowler's favourite (default) layout {drill, pinPap, val}: new balls start from it
   };
   const CUSTOMER_KEYS = Object.keys(CUSTOMER_DEFAULTS);
@@ -273,7 +274,7 @@
       customers(q = "") {
         const t = String(q).trim().toLowerCase();
         return db.customers
-          .filter(c => !t || [displayName(c), c.familyName + c.givenName, c.kana, c.code, c.phone].some(v => String(v || "").toLowerCase().includes(t)))
+          .filter(c => !t || [displayName(c), c.familyName + c.givenName, c.kana, c.code, c.phone, c.appNo].some(v => String(v || "").toLowerCase().includes(t)))
           .sort((a, b) => (a.kana || displayName(a)).localeCompare(b.kana || displayName(b), "ja"));
       },
       customer: id => find("customers", id),
@@ -307,6 +308,23 @@
         releaseStock(u => u.customerId === id);
         db.arsenal = db.arsenal.filter(a => a.customerId !== id);
         commit();
+      },
+
+      /**
+       * The customer app's record (from) joined into an older record of the same person (into): balls, reserved or sold
+       * stock and measure sheets move, the お客様番号 goes with them, and the app record goes.
+       */
+      mergeCustomer(fromId, intoId) {
+        const from = find("customers", fromId), into = find("customers", intoId);
+        if (!from || !into || from === into) return null;
+        for (const a of db.arsenal) if (a.customerId === fromId) a.customerId = intoId;
+        for (const u of db.stock) if (u.customerId === fromId) u.customerId = intoId;
+        into.measures = into.measures.concat(from.measures.filter(m => !MS.isBlank(m)));   // a sheet nobody filled in stays behind
+        into.appNo = from.appNo || into.appNo;
+        into.updatedAt = nowIso();
+        into.history.push({ at: nowIso(), summary: `お客様アプリの記録（お客様番号 ${from.appNo || ""}）をまとめた`, reason: "" });
+        db.customers = db.customers.filter(c => c.id !== fromId);
+        commit(); return into;
       },
 
       // ======================================================= 2. measure sheets

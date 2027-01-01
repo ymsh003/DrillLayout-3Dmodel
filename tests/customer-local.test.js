@@ -69,11 +69,11 @@ test("trial customer app: code sign-in, registration choosing the center, auto-l
   assert.strictEqual(e.state, "new");
   await assert.rejects(cust.enter("taro@example.com", code), /期限/, "a code works once");
   await assert.rejects(cust.register({ ticket: e.ticket, shop: "local" }), /同意/);
-  const r = await cust.register({ ticket: e.ticket, shop: "local", agree: true });
-  assert.deepStrictEqual([r.result, r.main.state], ["waiting", "waiting"]);
-  assert.match(r.main.no, /^\d{4}$/);
+  await assert.rejects(cust.register({ ticket: e.ticket, shop: "local", agree: true }), /お名前/);
+  const r = await cust.register({ ticket: e.ticket, shop: "local", agree: true, familyName: "タロウ" });
+  assert.deepStrictEqual([r.result, r.main.state], ["pending", "pending"], "the shop's app links it as soon as it is open");
   await custX.flush(); await tick(); await new Promise((res) => setTimeout(res, 450));   // the shop's app handles it
-  assert.deepStrictEqual(autos, ["山田 太郎"], "the address on exactly one record: linked by the shop's app");
+  assert.deepStrictEqual(autos, ["山田 太郎"], "the address on exactly one record: linked to it by the shop's app");
   await shopX.flush(); await tick();
   const me = await cust.me();
   assert.deepStrictEqual([me.main.state, me.shops.length], ["linked", 1]);
@@ -83,22 +83,27 @@ test("trial customer app: code sign-in, registration choosing the center, auto-l
   store.updateCustomer(c1.id, { phone: "090-0000-1111" });
   await new Promise((res) => setTimeout(res, 450)); await shopX.flush(); await tick();
   assert.strictEqual((await cust.data()).customer.phone, "090-0000-1111");
-  // a customer with no matching record gets a 受付番号; no queue: the staff type it on the record at the counter
+  // no matching record: a new record with the name given and a お客様番号, linked at once; no check by the center
   t.now += 61000;
   const cust2 = side(custX, t, null);
   await cust2.start("jiro@example.com");
   const e2 = await cust2.enter("jiro@example.com", codeOf(cust2, "jiro@example.com"));
-  const r2 = await cust2.register({ ticket: e2.ticket, shop: "local", agree: true });
-  assert.match(r2.main.no, /^\d{4}$/);
-  await custX.flush(); await tick(); await new Promise((res) => setTimeout(res, 450));
-  assert.strictEqual(staff.requests, undefined, "no request list");
-  await assert.rejects(cust2.linkByNo(store.db.customers[1].id, r2.main.no), /スタッフ/);
-  await assert.rejects(staff.linkByNo(store.db.customers[1].id, "12"), /4 桁/);
-  const jiro = store.addCustomer({ familyName: "山田", givenName: "次郎" });
-  const ls = await staff.linkByNo(jiro.id, r2.main.no);
-  assert.ok(ls.linked);
-  await shopX.flush(); await tick();
-  assert.strictEqual((await cust2.me()).main.state, "linked");
+  await cust2.register({ ticket: e2.ticket, shop: "local", agree: true, familyName: "ジロー" });
+  await custX.flush(); await tick(); await new Promise((res) => setTimeout(res, 450)); await shopX.flush(); await tick(); await new Promise((res) => setTimeout(res, 450)); await shopX.flush(); await tick();
+  const made = store.db.customers.find((c) => c.familyName === "ジロー");
+  assert.ok(made); assert.match(made.appNo, /^\d{6}$/);
+  const m2 = await cust2.me();
+  assert.deepStrictEqual([m2.main.state, m2.main.appNo], ["linked", made.appNo]);
+  assert.strictEqual(custX.list("req.").length, 0, "the note with the name is gone");
+  assert.strictEqual(staff.requests, undefined, "nothing for the center to approve");
+  // optional: the staff join it into an older record
+  const old = store.addCustomer({ familyName: "山田", givenName: "次郎" });
+  store.mergeCustomer(made.id, old.id);
+  await staff.moveLink(made.id, old.id, "山田 次郎");
+  await assert.rejects(cust2.moveLink(made.id, old.id), /スタッフ/);
+  assert.strictEqual(store.db.customers.find((c) => c.id === old.id).appNo, made.appNo);
+  await new Promise((res) => setTimeout(res, 450)); await shopX.flush(); await tick();
+  assert.strictEqual((await cust2.data()).customer.id, old.id);
   // an invite code links at once
   const inv = await staff.invite(store.db.customers[1].id, "佐藤 花子");
   await shopX.flush(); await tick();
@@ -116,7 +121,7 @@ test("trial customer app: code sign-in, registration choosing the center, auto-l
   // kept small: apart from the trial mailbox (the customer's own inbox), no address, and no name outside a waiting request
   await custX.flush(); await tick();
   const kept = JSON.stringify(custX.list("").filter((x) => !x.id.startsWith("mail.") && !x.id.startsWith("view.")));
-  for (const w of ["@example.com", "次郎", "花子", "太郎"]) assert.ok(!kept.includes(w), `${w} is not kept`);
+  for (const w of ["@example.com", "ジロー", "タロウ"]) assert.ok(!kept.includes(w), `${w} is not kept`);
   assert.ok(custX.list("mail.").length <= 5, "the mailbox keeps 5");
   // the customer deletes the account: link and request go, the shop keeps its record
   await cust.deleteAccount();

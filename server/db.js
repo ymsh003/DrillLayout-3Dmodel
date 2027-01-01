@@ -12,7 +12,7 @@
  *                      (server/secrets.js; the address itself is not kept), when it was confirmed and last used, which
  *                      version of the customer terms was agreed to, the main center. No password, name or phone (the
  *                      columns of earlier releases stay empty). Deleted by the customer, or after 2 years unused
- *   customer_requests  the 受付番号 (no) a customer's app shows for their main center until the staff type it on the record
+ *   customer_requests  (earlier releases: a customer waiting for the center; no longer used, emptied at start)
  *                      (then deleted); 30 days at most (a new one is made when the app is opened). No name (the name columns
  *                      of an earlier release stay empty)
  *   customer_links     which customer record of which shop an account is (one per shop; a customer of two shops has two)

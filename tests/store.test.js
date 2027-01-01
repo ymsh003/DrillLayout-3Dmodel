@@ -333,3 +333,17 @@ test("permissions: fixing a drill layout and managing stock need the granted per
   assert.throws(() => st.markDrilled(it.id), /layout\.confirm/, "marking a planned ball drilled is the driller's");
   assert.throws(() => st.addStock({ ballKey: b.key }, { count: 1 }), /stock\.manage/);
 });
+
+test("a customer app record joined into an older one: balls, stock and filled-in sheets move, the blank first sheet stays behind", () => {
+  const s = S.createStore(S.memoryBackend());
+  const old = s.addCustomer({ familyName: "山田", givenName: "次郎" }), app = s.addCustomer({ familyName: "ジロー", appNo: "123456" });
+  assert.ok(MS.isBlank(s.currentMeasure(app)), "a new customer's first sheet is blank");
+  assert.ok(!MS.isBlank({ ...s.currentMeasure(app), middleSpan: 4.25 }));
+  const ball = s.addBall({ brand: "X", name: "Y" });
+  const item = s.addItem(app.id, ball.id);
+  s.mergeCustomer(app.id, old.id);
+  assert.strictEqual(s.customer(app.id), null);
+  assert.deepStrictEqual([s.customer(old.id).appNo, s.customer(old.id).measures.length], ["123456", 1]);
+  assert.strictEqual(s.arsenalOf(old.id).map((a) => a.id)[0], item.id);
+  assert.strictEqual(s.customers("123456")[0].id, old.id, "found by the お客様番号");
+});

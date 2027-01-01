@@ -105,7 +105,7 @@
       invite: (id) => api("POST", app(id)),
       appState: (id) => api("GET", app(id)),
       unlink: (id) => api("DELETE", app(id)),
-      linkByNo: (id, no) => api("PUT", app(id), { no }),
+      joinByNo: (id, no) => api("PUT", app(id), { no }),
       termsVersion: () => { const c = cfg(); return (c && c.customerTerms && c.customerTerms.version) || ""; },
       devMail: () => !!(cfg() && cfg().devMail),
       start: (email) => api("POST", "/api/c/code", { email }),

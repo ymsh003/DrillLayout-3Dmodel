@@ -1,26 +1,27 @@
 /*
  * The customer app's API (installed by server/app.js). A customer signs in with a 6-digit code mailed to their address
  * (no password: one step for signing in and for registering, as Shopify's customer accounts and Square's booking sign-in
- * do). A new address then registers (nothing more than agreeing to the terms) and chooses their main center (メインセンター).
- * When the proven address matches exactly one record of that center that is not in the app yet, they are linked at once
- * (the address is the identifier, as Mindbody and Square use it). Otherwise the app shows a 4-digit number (受付番号):
- * at the counter the staff type it on the customer's record, and it is linked. There is no queue for the center to work
- * through: the number waits on the customer's side, and the staff act only when the customer is in front of them. Until
- * then the customer sees no shop data. A one-time invite code from a center links at once (shop-led sign-ups, perks).
+ * do), and chooses their main center (メインセンター) with the name the center may call them (a nickname will do).
+ * There is no check by the center and no waiting: the app is ready at once. When the proven address is on exactly one
+ * record of that center that is not in the app yet, the account is linked to it; otherwise a new record is made at the
+ * center, with a 6-digit お客様番号 (appNo) the customer can say at the counter so the staff find them (a help for
+ * finding, not a proof). A customer who already had a record there (paper, or from before the app) can have it joined
+ * later by the staff — optional: PUT with the number on the old record moves the link there and brings the app record's
+ * balls and measure sheets along. A one-time invite code from a center links to a given record at once (perks).
  * One account per person; several centers can be linked.
  *
  *   staff   POST   /api/customers/:id/app          an invite code for this customer (7 days, once); earlier unused codes end
  *           GET    /api/customers/:id/app          is the customer linked (address, last sign-in)? an invite open?
  *           DELETE /api/customers/:id/app          unlink (the customer can no longer see this shop's record); open codes end
- *           PUT    /api/customers/:id/app          {no} link the customer whose app shows this 受付番号 to this record
+ *           PUT    /api/customers/:id/app          {no} join the app customer with this お客様番号 into this (older) record
  *   public  POST   /api/c/code                     {email} → a 6-digit code by mail (the same answer for every address)
  *           POST   /api/c/enter                    {email, code} → signed in ({state: "in"}), or {state: "new", ticket} for an
  *                                                   address with no account yet (the ticket lasts 30 minutes)
- *           POST   /api/c/register                 {ticket, shop?, code?, agree, termsVersion} → account + session (+ linked,
- *                                                   or a 受付番号 for that center)
+ *           POST   /api/c/register                 {ticket, shop?, familyName, givenName?, kanaFamily?, kanaGiven?, code?,
+ *                                                   agree, termsVersion} → account + session, linked to the center at once
  *           GET    /api/c/shops?q=                 centers by name or ID (for choosing the main center)
- *   customer GET   /api/c/me                       the account, its main center (linked / waiting, with the 受付番号) and linked shops
- *           POST   /api/c/main                     {shop} choose (or change) the main center
+ *   customer GET   /api/c/me                       the account, its main center (linked / unlinked), its お客様番号 there, linked shops
+ *           POST   /api/c/main                     {shop, familyName, …} choose (or change) the main center: linked at once
  *           DELETE /api/c/account                  delete the account (links, requests, sessions); the shops keep their records
  *           GET    /api/c/data?shop=code           this customer's own record and arsenal in that shop (staff notes left out)
  *           POST   /api/c/link                     {code} → link one more shop to the signed-in account
@@ -32,25 +33,25 @@
  * ending after 14 days without use. Customers can read only their own linked record and change nothing of it.
  *
  * Keeping as little as possible: the address is kept only as a keyed hash (emailKey, server/secrets.js) — a code is mailed
- * to the address typed each time, and a center's record is matched by hashing its address the same way. No name or phone
- * is asked at all (the center's record has the name). A 受付番号 lasts 30 days (a new one is made when the customer opens
- * the app again). Accounts unused for 2 years are deleted, and a customer can delete theirs at any time.
+ * to the address typed each time, and a center's record is matched by hashing its address the same way. The name goes
+ * only into the center's record (the center's own customer data), never onto the account; no phone is asked. Accounts
+ * unused for 2 years are deleted, and a customer can delete theirs at any time.
  */
 "use strict";
 const crypto = require("node:crypto");
 const A = require("../js/auth.js");
+const MS = require("../js/measure.js");
 
 const COOKIE = "lab_cs", IDLE_MS = 14 * 24 * 3600 * 1000, ABS_MS = 30 * 24 * 3600 * 1000;
 const C = A.CUSTOMER;
 
 function installCustomerApi(h) {
-  const { route, st, tx, readJson, HttpError, bad, audit, limitIp, clock, iso, sha, newId, cfg, mailer, originOf, TERMS, putRecord, emailKey } = h;
-  const REQUEST_MS = 30 * 24 * 3600 * 1000, UNUSED_MS = 730 * 24 * 3600 * 1000, APP = "お客様（アプリ）";
+  const { route, st, tx, readJson, HttpError, bad, audit, limitIp, clock, iso, sha, newId, cfg, mailer, originOf, TERMS, putRecord, setRecord, emailKey } = h;
+  const UNUSED_MS = 730 * 24 * 3600 * 1000, APP = "お客様（アプリ）";
   // earlier releases kept the address, name and phone on the account: now only the keyed hash
   for (const a of st("SELECT id, email FROM customer_accounts WHERE email LIKE '%@%'").all())
     st("UPDATE customer_accounts SET email = ?, family_name = '', given_name = '', kana_family = '', kana_given = '', phone = '' WHERE id = ?").run(emailKey(a.email), a.id);
-  st("UPDATE customer_requests SET family_name = '', given_name = '', kana_family = '', kana_given = '' WHERE family_name <> '' OR given_name <> ''");   // names of earlier releases
-  st("DELETE FROM customer_requests WHERE declined_at IS NOT NULL");
+  st("DELETE FROM customer_requests");   // requests of earlier releases: no longer used (the app links at once)
   st("DELETE FROM customer_codes WHERE email LIKE '%@%'"); st("DELETE FROM customer_signups WHERE email LIKE '%@%'");
   const CT = TERMS.customer || { version: "0" };
   const searches = new Map();   // center search, per IP (its own limit, apart from sign-in)
@@ -103,36 +104,36 @@ function installCustomerApi(h) {
     if (ids.length !== 1) return null;
     return st("SELECT 1 FROM customer_links WHERE shop_id = ? AND customer_id = ?").get(shopId, ids[0]) ? null : ids[0];
   }
-  /** A 受付番号 not used by another waiting request of the shop: what the customer says at the counter. */
-  function receptionNo(shopId) {
-    for (;;) { const n = String(crypto.randomInt(1000, 10000)); if (!st("SELECT 1 FROM customer_requests WHERE shop_id = ? AND no = ?").get(shopId, n)) return n; }
+  /** The name the center may call the customer (a nickname will do): it goes into the center's record only. */
+  function nameIn(b) {
+    const p = { familyName: txt(b.familyName, 40), givenName: txt(b.givenName, 40), kanaFamily: txt(b.kanaFamily, 40), kanaGiven: txt(b.kanaGiven, 40) };
+    if (!p.familyName) throw bad("センターで呼んでもらうお名前を入れてください（ニックネームでもかまいません）");
+    return p;
+  }
+  /** A お客様番号 not used by another record of the shop. */
+  function appNo(shopId) {
+    for (;;) { const n = String(crypto.randomInt(100000, 1000000)); if (!st("SELECT 1 FROM records WHERE shop_id = ? AND kind = 'customers' AND deleted = 0 AND json_extract(data, '$.appNo') = ?").get(shopId, n)) return n; }
   }
   /**
-   * The main center. Already linked: nothing to ask. The proven address matches exactly one free record: linked at once.
-   * Otherwise a request to the center (with a 受付番号); an earlier waiting request elsewhere ends. → "linked" | "auto" | "waiting"
+   * The main center, linked at once: already linked → "linked"; the proven address on exactly one free record → "auto";
+   * otherwise a new record at the center with the given name and a お客様番号 → "created".
    */
-  function setMain(accountId, shop) {
+  function setMain(accountId, shop, who) {
     st("UPDATE customer_accounts SET main_shop_id = ? WHERE id = ?").run(shop.id, accountId);
-    st("DELETE FROM customer_requests WHERE account_id = ? AND shop_id <> ?").run(accountId, shop.id);
-    if (st("SELECT 1 FROM customer_links WHERE account_id = ? AND shop_id = ?").get(accountId, shop.id)) { st("DELETE FROM customer_requests WHERE account_id = ?").run(accountId); return "linked"; }
+    if (st("SELECT 1 FROM customer_links WHERE account_id = ? AND shop_id = ?").get(accountId, shop.id)) return "linked";
     const acc = st("SELECT email FROM customer_accounts WHERE id = ?").get(accountId), cid = byEmail(shop.id, acc.email);
-    if (cid) {
-      link({ id: accountId }, { shop_id: shop.id, customer_id: cid }, APP, "お客様がアプリに登録（メールアドレスが記録と一致したため自動でつないだ）");
-      st("DELETE FROM customer_requests WHERE account_id = ?").run(accountId);
-      return "auto";
-    }
-    if (!st("SELECT 1 FROM customer_requests WHERE account_id = ? AND shop_id = ?").get(accountId, shop.id))
-      st("INSERT INTO customer_requests (account_id, shop_id, created, no) VALUES (?, ?, ?, ?)").run(accountId, shop.id, iso(), receptionNo(shop.id));
-    return "waiting";
+    if (cid) { link({ id: accountId }, { shop_id: shop.id, customer_id: cid }, APP, "お客様がアプリに登録（メールアドレスが記録と一致したため自動でつないだ）"); return "auto"; }
+    const p = nameIn(who || {}), at = iso(), id = newId("c");
+    putRecord(shop.id, "customers", { id, ...p, kana: `${p.kanaFamily} ${p.kanaGiven}`.trim(), appNo: appNo(shop.id), createdAt: at, updatedAt: at, measures: [],
+      history: [{ at, summary: "お客様アプリからの登録で作成", reason: "" }] }, APP);
+    link({ id: accountId }, { shop_id: shop.id, customer_id: id }, APP, "お客様がアプリに登録（新しいお客様として作成）");
+    return "created";
   }
-  /** The main center: linked, or waiting with its 受付番号 (an expired number is made again, and an address added to the record since links now). */
   function mainOf(acc) {
     if (!acc.main_shop_id) return null;
     const sh = st("SELECT id, code, name FROM shops WHERE id = ? AND disabled = 0").get(acc.main_shop_id); if (!sh) return null;
-    if (!links(acc.id).some((l) => l.code === sh.code)) tx(() => setMain(acc.id, sh));
-    const linked = links(acc.id).some((l) => l.code === sh.code);
-    const rq = linked ? null : st("SELECT no FROM customer_requests WHERE account_id = ? AND shop_id = ?").get(acc.id, acc.main_shop_id);
-    return { code: sh.code, name: sh.name, state: linked ? "linked" : "waiting", no: rq ? rq.no : "" };
+    const l = links(acc.id).find((x) => x.code === sh.code), c = l && record(l.shop_id, "customers", l.customer_id);
+    return { code: sh.code, name: sh.name, state: l ? "linked" : "unlinked", appNo: (c && c.appNo) || "" };
   }
 
   // ---------------------------------------------------------------- staff side
@@ -143,18 +144,32 @@ function installCustomerApi(h) {
     return { linked: l ? { since: l.created, lastLogin: l.last_login || "" } : null, invite: inv ? { expires: new Date(inv.expires).toISOString() } : null };
   }
   route("GET", /^\/api\/customers\/([\w.:-]+)\/app$/, ({ s, m }) => { customerIn(s, m[1]); return appState(s.shopId, m[1]); });
-  /** At the counter: the 受付番号 the customer's app shows → linked to this record. */
+  /**
+   * Optional: the customer already had a record here (paper, or before the app). The staff type the お客様番号 on that
+   * record: the link moves to it, the app record's balls and measure sheets come along, and the app record goes.
+   */
   route("PUT", /^\/api\/customers\/([\w.:-]+)\/app$/, async ({ req, s, m, ip }) => {
     const b = await readJson(req), no = String(b.no || "").replace(/\D/g, "");
-    if (no.length !== 4) throw bad("お客様アプリに出ている 4 桁の受付番号を入れてください");
-    const c = customerIn(s, m[1]);
+    if (no.length !== 6) throw bad("お客様アプリに出ている 6 桁のお客様番号を入れてください");
+    const target = customerIn(s, m[1]);
     tx(() => {
-      const r = st(`SELECT r.account_id FROM customer_requests r JOIN customer_accounts a ON a.id = r.account_id
-                    WHERE r.shop_id = ? AND r.no = ? AND a.disabled = 0 AND a.verified_at IS NOT NULL`).get(s.shopId, no);
-      if (!r) throw new HttpError(404, `受付番号 ${no} は見つかりません。お客様アプリのメインセンターがこの店になっているか、番号が合っているかを確かめてください`);
-      link({ id: r.account_id }, { shop_id: s.shopId, customer_id: m[1] }, s.user.name, "お客様アプリを受付番号でつなぐ");
-      st("DELETE FROM customer_requests WHERE account_id = ? AND shop_id = ?").run(r.account_id, s.shopId);
-      audit(s.shopId, s.user.name, "受付番号でアプリとつないだお客様", name(c), ip);
+      const src = st("SELECT id, data FROM records WHERE shop_id = ? AND kind = 'customers' AND deleted = 0 AND json_extract(data, '$.appNo') = ?").get(s.shopId, no);
+      if (!src) throw new HttpError(404, `お客様番号 ${no} は見つかりません。番号を確かめてください`);
+      if (src.id === m[1]) throw new HttpError(409, "この記録がそのお客様のアプリの記録です");
+      if (st("SELECT 1 FROM customer_links WHERE shop_id = ? AND customer_id = ?").get(s.shopId, m[1])) throw new HttpError(409, "この記録はすでに別のアプリのアカウントとつながっています");
+      const l = st("SELECT account_id FROM customer_links WHERE shop_id = ? AND customer_id = ?").get(s.shopId, src.id);
+      if (!l) throw new HttpError(404, `お客様番号 ${no} のお客様は、アプリとつながっていません`);
+      const from = JSON.parse(src.data), at = iso();
+      for (const r of st("SELECT kind, id, data FROM records WHERE shop_id = ? AND kind IN ('arsenal', 'stock') AND deleted = 0").all(s.shopId)) {   // balls, and stock reserved or sold to them
+        const a = JSON.parse(r.data); if (a.customerId === src.id) setRecord(s.shopId, r.kind, r.id, { ...a, customerId: m[1] }, s.user.name);
+      }
+      const measures = [...(target.measures || []), ...(from.measures || []).filter((x) => !MS.isBlank(x))];   // a sheet nobody filled in stays behind
+      setRecord(s.shopId, "customers", m[1], { ...target, appNo: no, measures, updatedAt: at,
+        history: [...(target.history || []), { at, summary: `お客様アプリの記録（お客様番号 ${no}）をまとめた`, reason: "" }] }, s.user.name);
+      setRecord(s.shopId, "customers", src.id, null, s.user.name);
+      st("UPDATE customer_links SET customer_id = ? WHERE shop_id = ? AND customer_id = ?").run(m[1], s.shopId, src.id);
+      st("DELETE FROM customer_invites WHERE shop_id = ? AND customer_id IN (?, ?)").run(s.shopId, src.id, m[1]);
+      audit(s.shopId, s.user.name, "お客様アプリの記録を以前の記録にまとめた", name(target), ip);
     });
     return appState(s.shopId, m[1]);
   });
@@ -247,7 +262,7 @@ function installCustomerApi(h) {
       st(`INSERT INTO customer_accounts (id, email, salt, hash, iter, verified_at, created, terms_version, terms_at) VALUES (?, ?, '', '', 0, ?, ?, ?, ?)`)
         .run(id, t.email, iso(), iso(), CT.version, iso());
       if (inv) { link({ id }, inv); setMain(id, { id: inv.shop_id }); return "invite"; }
-      return main ? setMain(id, main) : "none";
+      return main ? setMain(id, main, b) : "none";
     });
     newSession(res, id);
     return { ...meOf(id), result: r };
@@ -271,7 +286,7 @@ function installCustomerApi(h) {
   }, { auth: false });
   route("POST", /^\/api\/c\/main$/, async ({ req, res }) => {
     const s = needCustomer(req, res), b = await readJson(req), sh = shopBy(b.shop);
-    const r = tx(() => setMain(s.accountId, sh));
+    const r = tx(() => setMain(s.accountId, sh, b));
     return { ...meOf(s.accountId), result: r };
   }, { auth: false });
   route("DELETE", /^\/api\/c\/account$/, ({ req, res }) => {
@@ -318,7 +333,6 @@ function installCustomerApi(h) {
     st("DELETE FROM customer_tokens WHERE expires < ?").run(clock());
     st("DELETE FROM customer_codes WHERE expires < ? AND sends_from < ?").run(clock(), clock() - 3600000);
     st("DELETE FROM customer_signups WHERE expires < ?").run(clock());
-    st("DELETE FROM customer_requests WHERE created < ?").run(new Date(clock() - REQUEST_MS).toISOString());   // a 受付番号 lasts 30 days
     st("DELETE FROM customer_accounts WHERE coalesce(last_login, created) < ?").run(new Date(clock() - UNUSED_MS).toISOString());   // 2 years unused
     for (const [k, v] of searches) if (clock() > v.reset) searches.delete(k);
   };

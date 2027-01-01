@@ -38,7 +38,8 @@
     const name = S.displayName(c) || "お客様";
     $("mePreviewWho").textContent = `${name} 様`;
     const items = st.arsenalOf(c.id), owned = items.filter((a) => a.status === "owned"), planned = items.filter((a) => a.status === "planned"), retired = items.filter((a) => a.status === "retired");
-    const ms = Array.isArray(c.measures) ? c.measures : [], m = ms.length ? ms[ms.length - 1] : null;
+    // the newest sheet someone filled in (a new customer's blank first sheet is not a measurement)
+    const MSH = window.MeasureSheet, ms = (Array.isArray(c.measures) ? c.measures : []).filter((x) => !(MSH && MSH.isBlank(x))), m = ms.length ? ms[ms.length - 1] : null;
     const shop = (cust ? CA.shopName() : window.LabGate && window.LabGate.shopName()) || "";
     $("meBody").innerHTML = `
       <header class="me-hero">
@@ -115,7 +116,7 @@
       ["ブリッジ", fi(m.bridge)],
       ["サムホール", fi(m.thumbInner)],
       ["PAP", `${fi(Math.abs(m.papOver))} ${+m.papOver >= 0 ? "→" : "←"}・${fi(Math.abs(m.papUp))} ${+m.papUp >= 0 ? "↑" : "↓"}`]])
-      : `<p class="me-empty">まだメジャーシートがありません。</p>`;
+      : `<p class="me-empty">まだ測っていません。来店時に、お店で手を測ってメジャーシートを作ります。</p>`;
     return `<section class="me-sec me-card"><h2>プロフィール</h2>${me}</section>
       <section class="me-sec me-card"><h2>メジャーシート <small>最新</small></h2>${sheet}</section>
       <p class="me-sub">内容を変えたいときは、お店にお伝えください。</p>`;

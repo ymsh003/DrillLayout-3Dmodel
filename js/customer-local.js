@@ -6,17 +6,19 @@
  *   create({ exchange, staff, log, ... })   the interface the screens use (js/customer-app.js). On the shop's app, staff()
  *                                           is the signed-in staff member; on the customer app it is always null.
  *   attachShop({ exchange, store, ... })    the shop's app only: publishes the center's name and, for each customer in
- *                                           the app, what they may see (view.*); links a waiting registration whose
- *                                           address is on exactly one free record (as the server does at once). The
- *                                           customer app never reads the shop's data itself.
+ *                                           the app, what they may see (view.*); turns each registration note into a
+ *                                           link at once: the one free record with the same address, or a new record
+ *                                           (as the server does). The customer app never reads the shop's data itself.
  *
  * Sign-in: a 6-digit code to the address (10 minutes, 5 tries, 60 s between sends, 5 an hour); a new address gets a
  * ticket (30 minutes) to register. One center in the trial (this shop's app); its code is "local".
  *
- * No queue for the center, as on the server: a customer whose address is not on a record gets a 受付番号 (30 days), and
- * the staff type it on the record at the counter (linkByNo). Kept small: an account holds a hash of the address (SHA-256
- * here: the trial has no server secret), never the address, a name or a phone; the trial mailbox keeps the last 5 mails
- * (it stands for the customer's own inbox). The customer can delete the account.
+ * No check by the center, as on the server: choosing the center links at once — to the record with the same address,
+ * or to a new record made with the name given and a お客様番号. The customer app cannot write the shop's data, so in the
+ * trial it leaves a note (req.*) and the shop's app makes the record as soon as it is open (at once when both are open);
+ * the note, with the name on it, is then deleted. The staff may later join an older record (joinByNo). Kept small: an
+ * account holds a hash of the address (SHA-256 here: the trial has no server secret), never the address, a name or a
+ * phone; the trial mailbox keeps the last 5 mails (it stands for the customer's own inbox). The account can be deleted.
  */
 (function (root, factory) {
   const api = factory(root);
@@ -31,7 +33,7 @@
 
   const txt = (v, n) => String(v ?? "").normalize("NFKC").replace(/[\u0000-\u001f]/g, "").trim().slice(0, n);
   const fail = (m) => { throw new Error(m); };
-  const REQUEST_MS = 30 * 24 * 3600 * 1000;
+  const nameIn = (b) => ({ familyName: txt(b.familyName, 40), givenName: txt(b.givenName, 40), kanaFamily: txt(b.kanaFamily, 40), kanaGiven: txt(b.kanaGiven, 40) });
   /** The hash an account keeps in place of the address (the shop's app hashes its records' addresses the same way). */
   const emailKey = async (subtle, m) => "s1:" + hex(new Uint8Array(await subtle.digest("SHA-256", new TextEncoder().encode("lab/email:" + m))));
   const hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -53,24 +55,19 @@
       X.put({ id: `mail.${String(at).padStart(14, "0")}.${token().slice(0, 6)}`, at: now(), to, subject, text, code: code || "" });
       const all = X.list("mail."); for (const m of all.slice(0, Math.max(0, all.length - 5))) X.del(m.id);   // the mailbox keeps 5
     }
-    function receptionNo() {
-      const used = new Set(X.list("req.").map((r) => r.no));
-      for (;;) { const n = String(1000 + (random(2)[0] * 256 + random(2)[1]) % 9000); if (!used.has(n)) return n; }
-    }
-    /** The main center; linked → nothing to ask; otherwise a request with a 受付番号 (the shop's app may link it at once). */
-    function setMain(acc) {
+    /** The main center: linked at once when the shop's app is open (see the header) → "linked" | "pending". */
+    function setMain(acc, who) {
       if (acc.main !== SHOP) X.put({ ...acc, main: SHOP });
       if (linkOf(acc.id)) { X.del(`req.${acc.id}`); return "linked"; }
-      if (!reqOf(acc.id)) X.put({ id: `req.${acc.id}`, account: acc.id, shop: SHOP, created: now(), no: receptionNo() });
-      return "waiting";
+      const n = nameIn(who || {});
+      if (!n.familyName) fail("センターで呼んでもらうお名前を入れてください（ニックネームでもかまいません）");
+      X.put({ id: `req.${acc.id}`, account: acc.id, shop: SHOP, created: now(), ekey: acc.ekey, ...n });
+      return "pending";
     }
-    /** 受付番号 older than 30 days go (a new one is made when the app is opened). */
-    const purge = () => { const old = new Date(clock() - REQUEST_MS).toISOString(); for (const r of X.list("req.")) if (r.created < old) X.del(r.id); };
     function mainOf(acc) {
       if (acc.main !== SHOP) return null;
-      if (!linkOf(acc.id)) setMain(acc);
-      const linked = !!linkOf(acc.id), r = reqOf(acc.id);
-      return { code: SHOP, name: shopName(), state: linked ? "linked" : "waiting", no: !linked && r ? r.no : "" };
+      const l = linkOf(acc.id), v = l && X.get(`view.${SHOP}.${l.customerId}`);
+      return { code: SHOP, name: shopName(), state: l ? "linked" : reqOf(acc.id) ? "pending" : "unlinked", appNo: (v && v.customer && v.customer.appNo) || "" };
     }
     const meOf = (acc) => ({ account: { since: acc.created }, main: mainOf(acc), shops: linkOf(acc.id) ? [{ code: SHOP, name: shopName() }] : [], terms: { version: TERMS } });
     async function invite(code) {
@@ -120,16 +117,15 @@
         log(l ? "お客様のアプリ連携を解除" : "アプリの招待を取り消し", label || "");
         return stateOf(customerId);
       },
-      /** At the counter: the 受付番号 the customer's app shows → linked to this record. */
-      async linkByNo(customerId, no, label) {
-        needStaff(); purge();
-        const n = String(no || "").replace(/\D/g, "");
-        if (n.length !== 4) fail("お客様アプリに出ている 4 桁の受付番号を入れてください");
-        const r = X.list("req.").find((x) => x.shop === SHOP && x.no === n), a = r && X.get(r.account);
-        if (!a) fail(`受付番号 ${n} は見つかりません。お客様アプリのメインセンターがこの店になっているか、番号が合っているかを確かめてください`);
-        link(a.id, customerId, label || "", "お客様アプリを受付番号でつなぐ");
-        X.del(r.id);
-        return stateOf(customerId);
+      /** Optional: the app customer with this お客様番号 joined into an older record (the caller moves the shop's data, js/store.js mergeCustomer). */
+      async moveLink(fromId, intoId, label) {
+        needStaff();
+        const l = linkByCustomer(fromId);
+        if (!l) fail("このお客様番号のお客様は、アプリとつながっていません");
+        if (linkByCustomer(intoId)) fail("この記録はすでに別のアプリのアカウントとつながっています");
+        X.del(l.id); X.put({ ...l, customerId: intoId });
+        log("お客様アプリの記録を以前の記録にまとめた", label || "");
+        return stateOf(intoId);
       },
       // ---- customer
       termsVersion: () => TERMS,
@@ -159,10 +155,11 @@
         X.put({ id: `tkt.${await digest(ticket)}`, ekey: k, expires: clock() + TICKET_MS });
         return { state: "new", email: m, ticket };
       },
-      async register({ ticket, code, agree, shop }) {
+      async register({ ticket, code, agree, shop, ...who }) {
         if (agree !== true) fail("利用規約とプライバシーポリシーを確認し、同意してください");
         const inv = String(code || "").trim() ? await invite(code) : null;
         if (!inv && shop && shop !== SHOP) fail("センターが見つかりません。もう一度選んでください");
+        if (!inv && shop && !nameIn(who).familyName) fail("センターで呼んでもらうお名前を入れてください（ニックネームでもかまいません）");
         const tid = `tkt.${await digest(String(ticket || ""))}`, t = X.get(tid);
         if (!t || t.expires < clock()) fail("登録の受付時間が過ぎました。もう一度メールアドレスからやり直してください");
         if (accByKey(t.ekey)) fail("このメールアドレスはすでに登録されています。サインインしてください");
@@ -172,14 +169,14 @@
         X.put(acc);
         const rec = () => X.get(acc.id);
         let result = "none";
-        if (inv) { link(acc.id, inv.customerId, "お客様（アプリ）"); setMain(rec()); result = "invite"; }
-        else if (shop === SHOP) result = setMain(rec());
+        if (inv) { link(acc.id, inv.customerId, "お客様（アプリ）"); X.put({ ...rec(), main: SHOP }); result = "invite"; }
+        else if (shop === SHOP) result = setMain(rec(), who);
         me = { id: acc.id }; writeMe();
         return { ...meOf(rec()), result };
       },
       async logout() { me = null; writeMe(); },
-      async me() { purge(); const a = me && X.get(me.id); return a ? meOf(a) : null; },
-      async setMain(code) { const a = myAcc(); if (code !== SHOP) fail("センターが見つかりません。もう一度選んでください"); const r = setMain(a); return { ...meOf(X.get(a.id)), result: r }; },
+      async me() { const a = me && X.get(me.id); return a ? meOf(a) : null; },
+      async setMain(code, who) { const a = myAcc(); if (code !== SHOP) fail("センターが見つかりません。もう一度選んでください"); const r = setMain(a, who); return { ...meOf(X.get(a.id)), result: r }; },
       /** Deletes the account with its link and request (the shop keeps its record). */
       async deleteAccount() {
         const a = myAcc();
@@ -190,7 +187,7 @@
       async link(code) {
         const a = myAcc(), inv = await invite(code);
         link(a.id, inv.customerId, "お客様（アプリ）");
-        if (!a.main || a.main === SHOP) setMain(X.get(a.id));
+        if (!a.main || a.main === SHOP) X.put({ ...X.get(a.id), main: SHOP });
         return meOf(X.get(a.id));
       },
       /** What the customer may see of their record: published by the shop's app (null until it has). */
@@ -218,19 +215,26 @@
     async function sync() {
       const name = shopName() || "このセンター";
       if (!X.get(`shop.${SHOP}`) || X.get(`shop.${SHOP}`).name !== name) X.put({ id: `shop.${SHOP}`, code: SHOP, name });
-      // a waiting registration whose address is on exactly one record not yet in the app: linked (as the server does)
+      // each registration: linked to the one free record with its address, or to a new record (as the server does)
       const taken = new Set(X.list("lnk.").filter((l) => l.shop === SHOP).map((l) => l.customerId));
       const waiting = X.list("req.").filter((x) => x.shop === SHOP);
       const keys = waiting.length ? await Promise.all(store.db.customers.map((c) => (c.email ? emailKey(subtle, A.normEmail(c.email)) : null))) : [];
       for (const r of waiting) {
-        const a = X.get(r.account); if (!a || X.get(`lnk.${a.id}.${SHOP}`)) continue;
+        const a = X.get(r.account); if (!a || X.get(`lnk.${a.id}.${SHOP}`)) { X.del(r.id); continue; }
         const hits = store.db.customers.filter((c, i) => keys[i] && keys[i] === a.ekey);
-        if (hits.length !== 1 || taken.has(hits[0].id)) continue;   // none, or a family's address: the 受付番号 at the counter
-        const who = store.db.customers.find((c) => c.id === hits[0].id), n = `${who.familyName || ""} ${who.givenName || ""}`.trim();
-        X.put({ id: `lnk.${a.id}.${SHOP}`, account: a.id, shop: SHOP, customerId: hits[0].id, created: now() });
-        X.del(r.id); taken.add(hits[0].id);
-        log("お客様がアプリに登録（メールアドレスが記録と一致したため自動でつないだ）", n);
-        onAuto(n);
+        let cid, how;
+        if (hits.length === 1 && !taken.has(hits[0].id)) { cid = hits[0].id; how = "メールアドレスが記録と一致したため自動でつないだ"; }
+        else {   // a new record with the name given and a お客様番号 (what the customer can say at the counter)
+          const used = new Set(store.db.customers.map((c) => c.appNo).filter(Boolean));
+          let no; do { no = String(100000 + Math.floor(Math.random() * 900000)); } while (used.has(no));
+          cid = store.addCustomer({ familyName: r.familyName, givenName: r.givenName, kanaFamily: r.kanaFamily, kanaGiven: r.kanaGiven, appNo: no }).id;
+          how = "新しいお客様として作成";
+        }
+        const who = store.db.customers.find((c) => c.id === cid), n = `${who.familyName || ""} ${who.givenName || ""}`.trim();
+        X.put({ id: `lnk.${a.id}.${SHOP}`, account: a.id, shop: SHOP, customerId: cid, created: now() });
+        X.del(r.id); taken.add(cid);   // the note and the name on it go
+        log(`お客様がアプリに登録（${how}）`, n);
+        onAuto(n, how);
       }
       // what each customer in the app (or invited to it) may see; a view nobody needs goes
       const want = new Set([...taken, ...X.list("inv.").filter((i) => i.expires > clock()).map((i) => i.customerId)]);

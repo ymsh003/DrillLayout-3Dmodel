@@ -3,9 +3,9 @@
  * In the service this is the server (server/customer-api.js); in the trial it is a set of small records:
  *
  *   shop.<code>            the center's name (written by the shop's app)
- *   acc.<id>               a customer account (address, name, main center)
+ *   acc.<id>               a customer account (a hash of the address, main center)
  *   lnk.<account>.<shop>   which record of the shop the account is
- *   req.<account>          the account asks its main center to find its record (受付番号, declined)
+ *   req.<account>          a registration the shop's app turns into a record at once (with the name given), then deletes
  *   inv.<hash>             an invite code (only its SHA-256)
  *   code.<hash>            the last sign-in code mailed to an address (only its SHA-256), tkt.<hash> a signup ticket
  *   mail.<time>            the trial mailbox (what the service would mail)

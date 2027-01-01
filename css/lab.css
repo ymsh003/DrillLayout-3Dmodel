@@ -1241,8 +1241,8 @@ input.ca-codein::placeholder { letter-spacing: .2em; color: #8d91a5; }
 .app-link { display: flex; gap: 8px; }
 .app-link input { flex: 1; min-width: 0; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); font: inherit; font-size: 13px; }
 .app-no { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 4px 0 8px; }
-.app-no label { display: grid; gap: 4px; flex: 1 1 180px; font-weight: 600; }
-.app-no input { min-height: 48px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); font: inherit; font-size: 22px; letter-spacing: .25em; font-variant-numeric: tabular-nums; }
+.app-no label { display: grid; gap: 4px; flex: 1 1 180px; min-width: 0; font-weight: 600; }
+.app-no input { width: 100%; box-sizing: border-box; min-width: 0; min-height: 48px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); font: inherit; font-size: 22px; letter-spacing: .25em; font-variant-numeric: tabular-nums; }
 .app-more { margin-top: 10px; }
 .app-more summary { cursor: pointer; color: var(--brand); min-height: 44px; display: flex; align-items: center; }
 #appBody > .btn { margin: 0 8px 8px 0; }
@@ -1289,9 +1289,13 @@ html[data-app="customer"] #appbar { display: none; }
 html[data-app="customer"], html[data-app="customer"] body { background: #0a0d1a; color-scheme: dark; }
 .ca-otp { font-size: 26px !important; letter-spacing: .35em; text-align: center; font-variant-numeric: tabular-nums; }
 .ca-join { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: rgba(242,200,107,.1); border: 1px solid rgba(242,200,107,.45); }
-.ca-no { display: flex; align-items: baseline; gap: 14px; margin: 12px 0 4px; }
-.ca-no span { color: var(--muted); font-size: 14px; }
-.ca-no b { font-size: 40px; letter-spacing: .12em; color: #ffe7b0; font-variant-numeric: tabular-nums; line-height: 1; }
+/* the name the center may call the customer (registration, choosing a center) */
+.ca-name { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.ca-name label { display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: var(--muted); }
+.me .ca-name input { min-height: 48px; padding: 8px 14px; border: 1px solid rgba(255,255,255,.2); border-radius: 14px; background: rgba(0,0,0,.3); color: var(--text); font: inherit; font-size: 16px; }
+.me .ca-name input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.ca-hint { margin: 0; color: var(--muted); font-size: 13px; }
+.ca-appno { font-size: 22px; letter-spacing: .1em; color: #ffe7b0; font-variant-numeric: tabular-nums; }
 /* the shop's app: the customer app from the menu */
 .m-capp { display: flex; flex-direction: column; gap: 2px; margin: 12px 0 0; }
 .m-capp a { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand); font-weight: 600; }
