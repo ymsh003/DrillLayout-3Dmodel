@@ -222,7 +222,7 @@ docker compose exec lab node --disable-warning=ExperimentalWarning server/cli.js
 
 | 環境 | 起動 | 用途 |
 |---|---|---|
-| 手元のテスト環境 | `npm run testenv` → http://localhost:8080 | 開発・動作の確認。HTTP、店舗の登録は自由、データは `data/testenv`（`npm run testenv:reset` で消える） |
+| 手元のテスト環境（手順は [LOCAL.md](LOCAL.md)） | `npm run testenv` → http://localhost:8080（お客様アプリは `/?app=customer`、届いたメールは `/dev/mail`） | 開発・動作の確認。HTTP、店舗の登録は自由、データは `data/testenv`（`npm run testenv:reset` で消える） |
 | ステージング（サーバー） | `docker compose --profile staging up -d --build` | 店舗の人や関係者に試してもらう、本番に出す前の最終確認。本番と同じサーバー・同じ構成で、別のドメイン・別のデータ |
 | 自動テスト（CI） | GitHub に push・PR するたびに自動で実行 | 単体テスト（`npm test`）、ブラウザでの確認（`npm run e2e`）、Docker イメージを本番とテスト環境の設定で起動しての確認 |
 
@@ -230,7 +230,7 @@ docker compose exec lab node --disable-warning=ExperimentalWarning server/cli.js
 
 - すべての画面の上に「テスト環境：実在のお客様の情報は入れないでください」と出て、タブの名前に［テスト環境］が付く。文書にも確認用であることが出る。
 - 検索エンジンに載らない（`X-Robots-Tag: noindex`）。
-- デモ店がある：店舗 ID `demo`、管理者 `店長`／`demo-master`、スタッフ `スタッフ`／`demo-staff`。架空のお客様 2 人とボール（`tests/fixtures/demo-shop.json`）。ステージングでは毎日 `DEMO_RESET_HOUR` 時（既定 4 時）に初期状態に戻る。すぐ戻すには `docker compose exec lab-staging node --disable-warning=ExperimentalWarning server/cli.js demo:reset`。
+- デモ店がある：店舗 ID `demo`、管理者 `店長`／`demo-master`、スタッフ `スタッフ`／`demo-staff`。架空のお客様 2 人とボール（`tests/fixtures/demo-shop.json`）。見本 太郎には `taro@example.com` が記録してあり、お客様アプリでこのアドレスで登録すると、その記録につながります。ステージングでは毎日 `DEMO_RESET_HOUR` 時（既定 4 時）に初期状態に戻る。すぐ戻すには `docker compose exec lab-staging node --disable-warning=ExperimentalWarning server/cli.js demo:reset`。
 
 ステージングを立ち上げる手順
 

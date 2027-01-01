@@ -216,6 +216,12 @@
 
 <section id="wsHome" class="ws home" aria-label="ホーム" hidden>
   <div class="home-in">
+    <section class="h-pick" id="hPicker" aria-labelledby="hPickH">
+      <div class="h-head"><h2 id="hPickH">お客様を選ぶ</h2><span class="h-pacts"><button type="button" class="btn primary" id="hNewCust">＋ 新しいお客様を登録</button><button type="button" class="btn" id="hPickClose" hidden>やめる</button></span></div>
+      <input type="search" id="hCustQ" placeholder="名前・ふりがな・会員番号で探す" autocomplete="off" aria-label="お客様を探す">
+      <ul class="h-clist" id="hCustList" aria-label="お客様"></ul>
+      <button type="button" class="btn h-demo" id="hDemo" hidden>見本のデータで試す</button>
+    </section>
     <div class="h-flow" role="list" aria-label="お客様の作業">
       <section class="h-tile h-t-cust" role="listitem" aria-labelledby="hT0">
         <div class="h-top"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></svg></span><span class="h-tt"><b id="hT0">お客様</b><small>登録・選択</small></span></div>
@@ -235,12 +241,6 @@
         </div>
       </section>
     </div>
-    <section class="h-pick" id="hPicker" aria-labelledby="hPickH">
-      <div class="h-head"><h2 id="hPickH">お客様を選ぶ</h2><button type="button" class="btn primary" id="hNewCust">＋ 新しいお客様を登録</button></div>
-      <input type="search" id="hCustQ" placeholder="名前・ふりがな・会員番号で探す" autocomplete="off" aria-label="お客様を探す">
-      <ul class="h-clist" id="hCustList" aria-label="お客様"></ul>
-      <button type="button" class="btn h-demo" id="hDemo" hidden>見本のデータで試す</button>
-    </section>
   </div>
 </section>
 

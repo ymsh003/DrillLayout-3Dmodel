@@ -570,7 +570,7 @@ body[data-ws="login"] #appbar { display: none; }
 .msg.err { color: var(--bad, #ff9aa4); }
 
 /* home ①: choose the customer */
-.h-pick { margin-top: 18px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.h-pick { margin: 0 0 14px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 #hCustQ { width: 100%; min-height: 48px; margin-top: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); font: inherit; font-size: 16px; }
 #hCustQ:focus-visible { outline: 3px solid var(--brand); outline-offset: 1px; }
 .h-clist { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
@@ -1302,3 +1302,6 @@ details.how > p { margin: 2px 0 0; line-height: 1.6; }
 /* the signed-in customer's bar already names the shop */
 #meCBar:not([hidden]) ~ #meBody .me-brand { display: none; }
 .ca-del > summary { color: var(--bad-t) !important; }
+/* home without a customer: only the list (at the top of the page) */
+.home.no-cust .h-flow { display: none; }
+.h-pacts { display: flex; gap: 8px; flex-wrap: wrap; }

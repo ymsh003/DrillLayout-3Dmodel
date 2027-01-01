@@ -59,10 +59,13 @@
         + `<button type="button" class="btn" id="hcSwitch" aria-expanded="${switching}" aria-controls="hPicker">${switching ? "切り替えをやめる" : "別のお客様にする"}</button>`
         + `<button type="button" class="btn linkish" id="hcClear">選択を外す</button></div>`;
     } else {
-      $("hCur").innerHTML = `<p class="h-st">まだ選んでいません。下の一覧から選ぶか、新しく登録します。</p>`;
+      $("hCur").innerHTML = "";
     }
+    // no customer chosen: the list is the page (the work cards need a customer); switching: the list opens above them
+    $("wsHome").classList.toggle("no-cust", !cur);
     $("hPicker").hidden = !picking;
     $("hPickH").textContent = cur ? "別のお客様にする" : "お客様を選ぶ";
+    $("hPickClose").hidden = !cur;
     if (!picking) return;
     const list = q ? st.customers(q).filter((x) => ST.displayName(x)).slice(0, 30)
       : named.slice().sort((x, y) => String(y.updatedAt || "").localeCompare(String(x.updatedAt || ""))).slice(0, 12);
@@ -90,6 +93,7 @@
     if (e.target.closest("#hcSwitch")) { switching = !switching; renderPick(); const q = $("hCustQ"); if (switching && !q.hidden) q.focus(); else $("hcSwitch").focus(); return; }
     if (e.target.closest("#hcClear")) { switching = false; PS.selectCustomer(null); render(); const n = $("hCustList").querySelector("[data-cid]"); if (n) n.focus(); }
   });
+  $("hPickClose").addEventListener("click", () => { switching = false; renderPick(); const b = $("hcSwitch"); if (b) b.focus(); });
   $("hNewCust").addEventListener("click", () => {
     const PS = window.ProShop; if (!PS) return;
     const n = PS.store.addCustomer({}); PS.selectCustomer(n.id);
