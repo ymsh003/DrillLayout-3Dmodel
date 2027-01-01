@@ -218,6 +218,79 @@ test("mail: SMTP with STARTTLS refused when the server does not offer it; the me
   srv.close();
 });
 
+/** A software authenticator (ES256), as a browser's passkey would answer. */
+function authenticator(origin) {
+  const crypto = require("node:crypto"), b64 = (x) => Buffer.from(x).toString("base64url");
+  const rp = new URL(origin).hostname, rpHash = crypto.createHash("sha256").update(rp).digest();
+  const keys = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" }), id = b64(crypto.randomBytes(32));
+  let count = 0;
+  const ad = (flags, c) => { const b = Buffer.alloc(37); rpHash.copy(b); b[32] = flags; b.writeUInt32BE(c, 33); return b; };
+  const cd = (type, challenge, o = origin) => Buffer.from(JSON.stringify({ type, challenge, origin: o, crossOrigin: false }));
+  return {
+    id, keys,
+    create(opts, o) { return { id, clientDataJSON: b64(cd("webauthn.create", opts.publicKey.challenge, o)), authenticatorData: b64(ad(0x45, 0)), publicKey: b64(keys.publicKey.export({ format: "der", type: "spki" })), alg: -7 }; },
+    get(opts, { o, c = ++count, key = keys.privateKey, cid = id } = {}) {
+      const a = ad(0x05, c), j = cd("webauthn.get", opts.publicKey.challenge, o);
+      const sig = crypto.sign("sha256", Buffer.concat([a, crypto.createHash("sha256").update(j).digest()]), key);
+      return { id: cid, clientDataJSON: b64(j), authenticatorData: b64(a), signature: b64(sig) };
+    }
+  };
+}
+
+test("passkeys: made after a sign-in, then sign in without a mail; challenges work once; a wrong origin, key or counter is refused; delete", async () => {
+  const s = await start();
+  try {
+    await shopWithCustomer(s);
+    const c = browser(s.base), d = browser(s.base), auth = authenticator(s.base);
+    await register(s, c, "taro@example.com", { shop: "shop" });
+    assert.strictEqual((await d("POST", "/api/c/passkey/new")).status, 401, "only for a signed-in account");
+    const o = (await c("POST", "/api/c/passkey/new")).body;
+    assert.deepStrictEqual([o.publicKey.rp.id, o.publicKey.attestation, o.publicKey.authenticatorSelection.residentKey], ["127.0.0.1", "none", "required"]);
+    assert.strictEqual((await c("POST", "/api/c/passkey", auth.create(o, "https://evil.example"))).status, 400, "another origin");
+    const o2 = (await c("POST", "/api/c/passkey/new")).body;
+    const made = (await c("POST", "/api/c/passkey", auth.create(o2))).body;
+    assert.strictEqual(made.passkeys.length, 1);
+    assert.strictEqual((await c("POST", "/api/c/passkey", auth.create(o2))).status, 400, "a challenge works once");
+    assert.ok(!JSON.stringify(s.store.st("SELECT * FROM customer_passkeys").all()).includes("taro"), "only the key and dates");
+    // sign in on another browser: no mail
+    const before = s.mailer.recent().length;
+    const g = (await d("POST", "/api/c/passkey/begin")).body;
+    assert.deepStrictEqual(g.publicKey.allowCredentials, [], "no address asked: the device offers its passkeys");
+    assert.deepStrictEqual((await d("POST", "/api/c/passkey/enter", auth.get(g))).body, { state: "in" });
+    assert.strictEqual((await d("GET", "/api/c/me")).status, 200);
+    assert.strictEqual(s.mailer.recent().length, before, "no mail sent");
+    // refused: replayed challenge, wrong origin, wrong key, counter going back, unknown id
+    const e = browser(s.base);
+    assert.strictEqual((await e("POST", "/api/c/passkey/enter", auth.get(g))).status, 400, "replay");
+    let g2 = (await e("POST", "/api/c/passkey/begin")).body;
+    assert.strictEqual((await e("POST", "/api/c/passkey/enter", auth.get(g2, { o: "https://evil.example" }))).status, 400);
+    g2 = (await e("POST", "/api/c/passkey/begin")).body;
+    const other = require("node:crypto").generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey;
+    assert.strictEqual((await e("POST", "/api/c/passkey/enter", auth.get(g2, { key: other }))).status, 401, "signature by another key");
+    g2 = (await e("POST", "/api/c/passkey/begin")).body;
+    assert.strictEqual((await e("POST", "/api/c/passkey/enter", auth.get(g2, { c: 1 }))).status, 401, "the counter went back: a cloned key");
+    g2 = (await e("POST", "/api/c/passkey/begin")).body;
+    assert.strictEqual((await e("POST", "/api/c/passkey/enter", auth.get(g2, { cid: "A".repeat(43) }))).status, 401);
+    assert.strictEqual((await e("GET", "/api/c/me")).status, 401);
+    // the session lasts 30 days with no inactivity timeout (AAL1)
+    s.t.now += 20 * 24 * 3600 * 1000;
+    assert.strictEqual((await d("GET", "/api/c/me")).status, 200, "20 days without use: still signed in");
+    s.t.now += 11 * 24 * 3600 * 1000;
+    assert.strictEqual((await d("GET", "/api/c/me")).status, 401, "after 30 days: sign in again (one tap with the passkey)");
+    // delete the passkey; deleting the account removes them too
+    assert.strictEqual((await c("GET", "/api/c/me")).status, 401);
+    g2 = (await c("POST", "/api/c/passkey/begin")).body;
+    await c("POST", "/api/c/passkey/enter", auth.get(g2));
+    assert.strictEqual((await c("DELETE", `/api/c/passkey/${auth.id}`)).body.passkeys.length, 0);
+    g2 = (await e("POST", "/api/c/passkey/begin")).body;
+    assert.strictEqual((await e("POST", "/api/c/passkey/enter", auth.get(g2))).status, 401, "a deleted passkey no longer signs in");
+    const o3 = (await c("POST", "/api/c/passkey/new")).body;
+    await c("POST", "/api/c/passkey", auth.create(o3));
+    await c("DELETE", "/api/c/account");
+    assert.strictEqual(s.store.st("SELECT count(*) AS n FROM customer_passkeys").get().n, 0);
+  } finally { await s.close(); }
+});
+
 test("personal data: no address, name or phone on accounts; the customer can delete the account; unused accounts go; a deleted record's link goes; IPs masked", async () => {
   const s = await start();
   try {

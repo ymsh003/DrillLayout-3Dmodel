@@ -8,6 +8,10 @@
  *             to a given record — #join=CODE fills it in). Nothing waits for the center: the record is there at once (the
  *             one with the same address, or a new one), with a 6-digit お客様番号 to say at the counter. The account can be
  *             deleted from the page. Kept small: no phone is asked, the address is not kept (the server keeps a keyed hash).
+ *             Signing in again without a mail (the service): after a sign-in the page offers a passkey (Face ID, a
+ *             fingerprint, the screen lock); later 「パスキーでサインイン」 on #c, or the address field's autofill, signs in
+ *             in one step. The mailed code stays for registering and for a device without the passkey. Passkeys are
+ *             listed and removed under アカウント. Not offered where WebAuthn is not available (the trial's frame).
  *   staff     (the shop's app) お客様アプリ on the chosen customer: whether they are in the app and their お客様番号; optional:
  *             a customer who had a record before the app is joined into it by typing the number on the old record (balls
  *             and sheets come along); an invite code (7 days, once); unlink. Nothing for the staff to approve.
@@ -121,6 +125,30 @@
       } catch (err) { box.innerHTML = `<p class="ca-msg">${esc(err.message)}</p>`; }
     }, 250);
   });
+  // ---------------------------------------------------------------- passkeys (the service)
+  const PK = () => (C && C.passkey && C.passkey.supported() ? C.passkey : null);
+  const SKIP = "lab.pkSkip";
+  const skipped = () => { try { return !!localStorage.getItem(SKIP); } catch (e) { return false; } };
+  /** After a sign-in: make a passkey so that next time needs no mail (once per device, until made or declined). */
+  function offerHtml() {
+    if (!me || !PK() || (me.passkeys || []).length || skipped()) return "";
+    return `<section class="me-sec me-card ca-pk" aria-labelledby="caPkH"><h2 id="caPkH">次回から、メールなしでサインイン</h2>
+      <p class="me-sub">この端末の顔認証・指紋・画面ロックで、ワンタップでサインインできるようにします（パスキー）。指紋や顔の情報はこの端末から出ず、このサービスには届きません。</p>
+      <div class="ca-pk-act"><button type="button" class="ca-go ca-inline" data-cm="pk-make">パスキーを作る</button><button type="button" class="ca-sub" data-cm="pk-skip">今はしない</button></div>
+      <p class="ca-msg" id="caPkMsg" role="alert"></p></section>`;
+  }
+  function passkeysHtml() {
+    if (!PK()) return "";
+    const list = me.passkeys || [];
+    return `<details class="ca-more ca-pks"><summary>パスキー<small>${list.length ? `${list.length} 個・` : ""}メールなしでサインイン</small></summary>
+      <p class="me-sub">パスキーがあれば、この端末の顔認証・指紋・画面ロックでサインインでき、メールのコードはいりません。端末ごとに作れます（スマホとパソコンなど）。</p>
+      ${list.length ? `<ul class="ca-pklist">${list.map((p, i) => `<li><span>パスキー ${i + 1}<small>登録 ${esc(jpDate(p.created))}${p.lastUsed ? `・最後に使った日 ${esc(jpDate(p.lastUsed))}` : ""}</small></span><button type="button" class="ca-sub" data-cm="pk-del" data-pk="${esc(p.id)}" aria-label="パスキー ${i + 1} を削除">削除</button></li>`).join("")}</ul>` : ""}
+      <button type="button" class="ca-sub" data-cm="pk-make">${list.length ? "この端末のパスキーを作る" : "パスキーを作る"}</button><p class="ca-msg" id="caPksMsg" role="alert"></p></details>`;
+  }
+  async function makePasskey(out) {
+    try { me = await PK().make(); try { localStorage.removeItem(SKIP); } catch (e) { /* ignore */ } window.CustomerView.render(); toast("パスキーを作りました。次回からメールなしでサインインできます"); }
+    catch (err) { if (out) out.textContent = err && err.name === "NotAllowedError" ? "パスキーを作るのをやめました。もう一度押すと作れます" : err && err.name === "InvalidStateError" ? "この端末のパスキーはすでに登録されています" : err.message; }
+  }
   function accountHtml() {
     if (!me) return "";
     const m = me.main, others = me.shops.filter((x) => !m || x.code !== m.code);
@@ -130,7 +158,8 @@
         ${others.length ? `<dt>ほかのセンター</dt><dd>${others.map((x) => esc(x.name)).join("、")}</dd>` : ""}</dl>
       <details class="ca-more"><summary>メインセンターを変える</summary>${centerPick("caMainPick")}${nameFields("caMain")}${shareNote()}<button type="button" class="ca-sub" data-cm="main">このセンターをメインにする</button><p class="ca-msg" id="caMainMsg" role="alert"></p></details>
       <details class="ca-more"><summary>招待コードを入れる</summary>${linkForm()}</details>
-      <p class="me-sub">パスワードはありません。サインインのたびに、メールアドレスに届くコードを入れます。お名前などの記録はセンターが持っていて、直したいときはセンターにお伝えください。以前からセンターに記録がある方は、お客様番号を伝えると、スタッフがその記録にまとめます。</p>
+      ${passkeysHtml()}
+      <p class="me-sub">パスワードはありません。${PK() ? "パスキーか、" : ""}メールアドレスに届くコードでサインインします（サインインは 30 日続きます）。お名前などの記録はセンターが持っていて、直したいときはセンターにお伝えください。以前からセンターに記録がある方は、お客様番号を伝えると、スタッフがその記録にまとめます。</p>
       <p class="me-sub">このアプリが持っているのは、メールアドレスを元に戻せない形にしたもの・メインセンター・利用日だけです。2 年使わないと自動で消えます。</p>
       <details class="ca-more ca-del"><summary>アカウントを削除する</summary>
         <p class="me-sub">アプリのアカウントを消します。センターとのつながりも消え、元に戻せません。センターが持っているお客様の記録（ボールやメジャーシート）は消えません。消してほしいときはセンターにお伝えください。</p>
@@ -140,6 +169,13 @@
   const linkedMsg = (r) => (r && r.result === "linked") || (r && r.main && r.main.state === "linked") ? "センターの記録とつながりました" : "";
   $("meBody").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-cm]"); if (!b) return;
+    if (b.dataset.cm === "pk-make") { b.disabled = true; await makePasskey($("caPkMsg") || $("caPksMsg")); if (b.isConnected) b.disabled = false; return; }
+    if (b.dataset.cm === "pk-skip") { try { localStorage.setItem(SKIP, "1"); } catch (err) { /* ignore */ } window.CustomerView.render(); toast("アカウントの「パスキー」から、いつでも作れます"); return; }
+    if (b.dataset.cm === "pk-del") {
+      if (!confirm("このパスキーを削除しますか？その端末では、メールのコードでサインインすることになります。")) return;
+      try { me = await PK().remove(b.dataset.pk); window.CustomerView.render(); toast("パスキーを削除しました"); } catch (err) { const o = $("caPksMsg"); if (o) o.textContent = err.message; }
+      return;
+    }
     if (b.dataset.cm === "delete") {
       if (!confirm("アプリのアカウントを削除しますか？元に戻せません。")) return;
       b.disabled = true;
@@ -173,10 +209,13 @@
 
   const VIEWS = {
     email: () => ({ h: "サインイン・新規登録", body: `
-      <p class="ca-lead">メールアドレスを入れると、6 桁のコードが届きます。コードを入れるとサインインできます（はじめての方は、続けて登録します）。パスワードはいりません。</p>
       ${joinNote()}
+      ${PK() ? `<div class="ca-card ca-pkin"><button type="button" class="ca-go" data-ca="pk">パスキーでサインイン</button>
+        <p class="ca-lead">パスキーを作った方は、顔認証・指紋・画面ロックだけでサインインできます（メールは届きません）。</p>${msgP("caPkInMsg")}</div>
+        <p class="ca-or"><span>はじめての方・パスキーがない端末では</span></p>` : ""}
+      <p class="ca-lead">メールアドレスを入れると、6 桁のコードが届きます。コードを入れるとサインインできます（はじめての方は、続けて登録します）。パスワードはいりません。</p>
       <form class="ca-card" id="caEmailF" novalidate>
-        ${field("caEmail", "メールアドレス", `type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" value="${esc(pre.email)}"`)}
+        ${field("caEmail", "メールアドレス", `type="email" autocomplete="${PK() ? "username webauthn" : "email"}" inputmode="email" autocapitalize="none" spellcheck="false" value="${esc(pre.email)}"`)}
         <button type="submit" class="ca-go">コードを送る</button>
         ${msgP("caMsg")}
       </form>` }),
@@ -213,6 +252,23 @@
     $("caShop").textContent = "ボウリング ラボ お客様アプリ";
     $("caBody").innerHTML = (flash ? `<p class="ca-ok ca-flash" role="status">${esc(flash)}</p>` : "") + v.body;
     renderMail();
+    autofill();
+  }
+  /** The address field offers this device's passkeys in its autofill (conditional mediation), while #c shows the e-mail view. */
+  let acAbort = null;
+  function stopAutofill() { if (acAbort) { acAbort.abort(); acAbort = null; } }
+  async function autofill() {
+    stopAutofill();
+    if (mode !== "email" || !PK() || !(await PK().autofill())) return;
+    const ac = acAbort = new AbortController();
+    try { const r = await PK().enter({ conditional: true, signal: ac.signal }); if (r && acAbort === ac) { acAbort = null; flash = ""; await afterIn(); } }
+    catch (err) { if (acAbort === ac && err && err.name !== "AbortError" && err.name !== "NotAllowedError") { acAbort = null; const m = $("caPkInMsg"); if (m) m.textContent = err.message; } }
+  }
+  async function passkeyIn(b) {
+    stopAutofill();
+    const m = $("caPkInMsg"); if (m) m.textContent = ""; b.disabled = true;
+    try { const r = await PK().enter(); if (r) { flash = ""; await afterIn(); } }
+    catch (err) { if (m) m.textContent = err && err.name === "NotAllowedError" ? "パスキーでのサインインをやめました。パスキーがない場合は、下のメールアドレスからサインインしてください" : err.message; if (b.isConnected) b.disabled = false; autofill(); }
   }
   function setMode(m, opt = {}) {
     mode = m; flash = opt.flash || "";
@@ -272,6 +328,7 @@
   $("caBody").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-ca]"); if (!b) return;
     const k = b.dataset.ca;
+    if (k === "pk") { passkeyIn(b); return; }
     if (k === "resend") {
       b.disabled = true;
       try { await sendCode(); say(""); toast("コードを送り直しました"); render(); }
@@ -413,6 +470,6 @@
     window.LabCustomerLocal.attachShop({ exchange: C.exchange, store: P().store, shopName: () => (G.shopName && G.shopName()) || "",
       log: (a, d) => G.record(a, d), onAuto: (n) => { if (G.user()) toast(`${n} 様がお客様アプリに登録しました`); } });
   }
-  window.LabCustomer = { active, handle, render, boot, signOut, openApp, emptyHtml, accountHtml, shopName: () => (shop && shop.name) || "", profileName: () => "", mainName: () => (me && me.main ? me.main.name : ""), noRecord: () => noRecord };
+  window.LabCustomer = { active, handle, render, boot, signOut, openApp, emptyHtml, accountHtml, offerHtml, shopName: () => (shop && shop.name) || "", profileName: () => "", mainName: () => (me && me.main ? me.main.name : ""), noRecord: () => noRecord };
   if (APP && !SERVICE) boot().catch((e) => console.error(e));
 })();

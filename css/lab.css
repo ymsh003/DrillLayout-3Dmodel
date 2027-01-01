@@ -1301,3 +1301,17 @@ html[data-app="customer"], html[data-app="customer"] body { background: #0a0d1a;
 .m-capp a { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand); font-weight: 600; }
 .m-capp small { color: var(--muted); font-size: 12px; }
 [data-theme="light"] .m-capp a { color: #1d6b55; }
+/* passkeys in the customer app (the service) */
+.ca-pkin { gap: 10px; }
+.ca-pkin .ca-lead { margin: 0; }
+.ca-or { display: flex; align-items: center; gap: 12px; margin: 18px 0 10px; color: var(--muted); font-size: 13px; }
+.ca-or::before, .ca-or::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.16); }
+.ca-pk { border-color: rgba(242,200,107,.55); background: linear-gradient(160deg, rgba(242,200,107,.12), rgba(255,255,255,.02)); }
+.ca-pk-act { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+.ca-pk-act .ca-inline { width: auto; flex: 1 1 200px; margin-top: 0; }
+.ca-pks summary { flex-wrap: wrap; column-gap: 10px; }
+.ca-pks summary small { color: var(--muted); font-size: 13px; }
+.ca-pklist { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ca-pklist li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; }
+.ca-pklist li span { display: flex; flex-direction: column; gap: 2px; }
+.ca-pklist small { color: var(--muted); font-size: 12px; }

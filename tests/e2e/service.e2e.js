@@ -192,6 +192,53 @@ test("customer app: self-registration with a main center found by search is read
   await s.context().close(); await c.context().close();
 });
 
+test("customer app: after a sign-in the page offers a passkey; with it the next sign-in takes one tap and no mail (Chromium's virtual authenticator)", async () => {
+  const c = await page({ width: 390, height: 844 });
+  const cdp = await c.context().newCDPSession(c);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+  const host = base.replace("127.0.0.1", "localhost");   // an IP address cannot be a passkey's site
+  await c.goto(host + "/?app=customer");
+  await c.waitForSelector("[data-ca=pk]");
+  assert.strictEqual(await c.getAttribute("#caEmail", "autocomplete"), "username webauthn", "the address field offers passkeys in its autofill");
+  await codeIn(c, "pk@example.com");
+  await c.waitForSelector("#caRegF");
+  await c.fill("[data-shopq=caRegPick]", "demo");
+  await c.waitForSelector("input[name=caRegPick]:checked");
+  await c.fill("#caRegFam", "パス");
+  await c.check("#caAgree"); await c.click("#caRegF .ca-go");
+  await c.waitForSelector(".ca-pk");
+  assert.match(await c.textContent(".ca-pk"), /メールなしでサインイン/);
+  await c.click("[data-cm=pk-make]");
+  await c.waitForSelector(".ca-pk", { state: "detached" });
+  await c.click("[data-metab=info]");
+  assert.match(await c.textContent(".ca-pks summary"), /1 個/);
+  // sign out and in again, no mail: the address field's autofill (the virtual authenticator picks the passkey at once) …
+  const mails = mailer.recent().length;
+  const viaAutofill = c.waitForResponse((r) => r.url().endsWith("/api/c/passkey/enter") && r.ok());
+  await c.click("#meCOut");
+  await viaAutofill;
+  await c.waitForSelector("#meCOut", { state: "visible" });
+  assert.match(await c.textContent("#meH"), /パス/);
+  // … or the button, where the browser has no passkey autofill
+  await c.evaluate(() => { window.PublicKeyCredential.isConditionalMediationAvailable = async () => false; });
+  await c.click("#meCOut");
+  await c.waitForSelector("[data-ca=pk]", { state: "visible" });
+  const viaButton = c.waitForResponse((r) => r.url().endsWith("/api/c/passkey/enter") && r.ok());
+  await c.click("[data-ca=pk]");
+  await viaButton;
+  await c.waitForSelector("#meCOut", { state: "visible" });
+  assert.match(await c.textContent("#meH"), /パス/);
+  assert.strictEqual(mailer.recent().length, mails, "no mail was sent");
+  // the passkey can be removed; then the offer comes back
+  await c.click("[data-metab=info]");
+  await c.evaluate(() => { document.querySelector(".ca-pks").open = true; });
+  c.once("dialog", (d) => d.accept());
+  await c.click("[data-cm=pk-del]");
+  await c.waitForSelector(".ca-pk");
+  await c.context().close();
+});
+
 test("no page errors or content-security-policy refusals on any page", () => {
   assert.deepStrictEqual(problems, []);
 });

@@ -34,7 +34,7 @@
     const P = ps(); if (!P) return;
     const st = P.store, c = P.current().customer, CA = window.LabCustomer, cust = !!(CA && CA.active());
     $("mePreview").hidden = cust; $("meCBar").hidden = !cust;   // a signed-in customer: their own bar; staff: the preview bar
-    if (!c) { $("meBody").innerHTML = cust ? `<header class="me-hero"><div class="me-brand"><span class="me-logo" aria-hidden="true"></span><span>${esc(CA.mainName() || "ボウリング ラボ")}</span></div><p class="me-hello">ようこそ</p><h1 class="me-name" id="meH">${esc(CA.profileName() || "お客様")} <small>さん</small></h1></header>${CA.emptyHtml()}` : `<p class="me-empty">お客様を選ぶと、そのお客様の画面を確かめられます。</p>`; $("mePreviewWho").textContent = ""; return; }
+    if (!c) { $("meBody").innerHTML = cust ? `<header class="me-hero"><div class="me-brand"><span class="me-logo" aria-hidden="true"></span><span>${esc(CA.mainName() || "ボウリング ラボ")}</span></div><p class="me-hello">ようこそ</p><h1 class="me-name" id="meH">${esc(CA.profileName() || "お客様")} <small>さん</small></h1></header>${CA.offerHtml ? CA.offerHtml() : ""}${CA.emptyHtml()}` : `<p class="me-empty">お客様を選ぶと、そのお客様の画面を確かめられます。</p>`; $("mePreviewWho").textContent = ""; return; }
     const name = S.displayName(c) || "お客様";
     $("mePreviewWho").textContent = `${name} 様`;
     const items = st.arsenalOf(c.id), owned = items.filter((a) => a.status === "owned"), planned = items.filter((a) => a.status === "planned"), retired = items.filter((a) => a.status === "retired");
@@ -52,6 +52,7 @@
           <li><b>${m ? esc(String(m.date || "").replace(/-/g, "/")) : "—"}</b><span>最新のメジャー</span></li>
         </ul>
       </header>
+      ${cust && CA.offerHtml ? CA.offerHtml() : ""}
       <nav class="me-tabs" aria-label="お客様の画面">
         <button type="button" data-metab="arsenal" aria-pressed="${ui.tab === "arsenal"}">マイアーセナル</button>
         <button type="button" data-metab="info" aria-pressed="${ui.tab === "info"}">わたしの情報</button>

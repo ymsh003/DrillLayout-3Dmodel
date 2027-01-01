@@ -26,11 +26,21 @@
  *           GET    /api/c/data?shop=code           this customer's own record and arsenal in that shop (staff notes left out)
  *           POST   /api/c/link                     {code} → link one more shop to the signed-in account
  *           POST   /api/c/logout
+ *           POST   /api/c/passkey/new              options to make a passkey for the signed-in account
+ *           POST   /api/c/passkey                  {id, clientDataJSON, authenticatorData, publicKey, alg} → saved
+ *           DELETE /api/c/passkey/:id              remove one of the account's passkeys
+ *   passkey POST   /api/c/passkey/begin            options to sign in with a passkey (discoverable: no address asked)
+ *           POST   /api/c/passkey/enter            {id, clientDataJSON, authenticatorData, signature} → session
  *
  * Security: codes are random, only their SHA-256 is stored; a code lasts 10 minutes and allows 5 tries, a new code can be
  * sent after 60 s and at most 5 an hour per address; tickets and invite codes work once. Per-IP limits as for staff
- * sign-in. The session is its own cookie (lab_cs; HttpOnly, SameSite=Strict, Secure behind HTTPS), kept for 30 days and
- * ending after 14 days without use. Customers can read only their own linked record and change nothing of it.
+ * sign-in. The session is its own cookie (lab_cs; HttpOnly, SameSite=Strict, Secure behind HTTPS), kept for 30 days (NIST
+ * SP 800-63B-4 AAL1: a reauthentication timeout of no more than 30 days; an inactivity timeout is optional, so none).
+ * Signing in again need not be by mail: a customer may add a passkey (WebAuthn: Face ID, a fingerprint, the screen lock),
+ * and later sign in with it in one step — no address typed, no mail. The mailed code stays for registering and for a
+ * device without the passkey. Only the public key is stored; the signature is checked here with node:crypto (ES256 or
+ * RS256; attestation "none": we need to know the key, not the device maker). Customers can read only their own linked
+ * record and change nothing of it.
  *
  * Keeping as little as possible: the address is kept only as a keyed hash (emailKey, server/secrets.js) — a code is mailed
  * to the address typed each time, and a center's record is matched by hashing its address the same way. The name goes
@@ -42,7 +52,7 @@ const crypto = require("node:crypto");
 const A = require("../js/auth.js");
 const MS = require("../js/measure.js");
 
-const COOKIE = "lab_cs", IDLE_MS = 14 * 24 * 3600 * 1000, ABS_MS = 30 * 24 * 3600 * 1000;
+const COOKIE = "lab_cs", ABS_MS = 30 * 24 * 3600 * 1000, IDLE_MS = ABS_MS;   // no separate inactivity timeout (AAL1)
 const C = A.CUSTOMER;
 
 function installCustomerApi(h) {
@@ -203,6 +213,73 @@ function installCustomerApi(h) {
     st("UPDATE customer_accounts SET last_login = ? WHERE id = ?").run(iso(), accountId);
     res.setHeader("Set-Cookie", setCookie(t));
   };
+  // ---------------------------------------------------------------- passkeys (WebAuthn)
+  const b64u = (buf) => Buffer.from(buf).toString("base64url"), unb64u = (s) => Buffer.from(String(s || ""), "base64url");
+  const challenges = new Map();   // challenge → {kind, accountId, expires}: 5 minutes, once
+  function challenge(kind, accountId) {
+    const t = clock(); for (const [k, v] of challenges) if (v.expires < t) challenges.delete(k);
+    if (challenges.size > 10000) throw new HttpError(429, "混み合っています。しばらく待ってからもう一度お試しください");
+    const c = b64u(crypto.randomBytes(32)); challenges.set(c, { kind, accountId, expires: t + 5 * 60000 }); return c;
+  }
+  const rpOf = (req) => new URL(originOf(req)).hostname;
+  /** clientDataJSON and authenticatorData checked against what we asked: → {cd, ad, ch}. */
+  function checkClient(req, b, type) {
+    const raw = unb64u(b.clientDataJSON); let cd;
+    try { cd = JSON.parse(raw.toString("utf8")); } catch (e) { throw bad("パスキーの応答を読めませんでした"); }
+    const ch = challenges.get(cd.challenge); challenges.delete(cd.challenge);
+    if (cd.type !== type || !ch || ch.expires < clock() || ch.kind !== type) throw bad("パスキーの確認の期限が切れました。もう一度お試しください");
+    if (cd.origin !== originOf(req) || cd.crossOrigin === true) throw bad("このページからのパスキーではありません");
+    const ad = unb64u(b.authenticatorData);
+    if (ad.length < 37 || !ad.subarray(0, 32).equals(crypto.createHash("sha256").update(rpOf(req)).digest())) throw bad("このサイトのパスキーではありません");
+    if (!(ad[32] & 0x01)) throw bad("パスキーの確認が終わっていません");   // user present
+    return { raw, ad, ch };
+  }
+  route("POST", /^\/api\/c\/passkey\/new$/, ({ req, res }) => {
+    const s = needCustomer(req, res);
+    return { publicKey: {
+      challenge: challenge("webauthn.create", s.accountId), rp: { id: rpOf(req), name: serviceName() },
+      user: { id: b64u(Buffer.from(s.accountId)), name: "お客様アプリ", displayName: `${serviceName()} お客様アプリ` },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      authenticatorSelection: { residentKey: "required", requireResidentKey: true, userVerification: "preferred" },
+      excludeCredentials: st("SELECT id FROM customer_passkeys WHERE account_id = ?").all(s.accountId).map((r) => ({ type: "public-key", id: r.id })),
+      attestation: "none", timeout: 300000 } };
+  }, { auth: false });
+  route("POST", /^\/api\/c\/passkey$/, async ({ req, res }) => {
+    const s = needCustomer(req, res), b = await readJson(req), { ch } = checkClient(req, b, "webauthn.create");
+    if (ch.accountId !== s.accountId) throw bad("パスキーの確認の期限が切れました。もう一度お試しください");
+    const alg = +b.alg, id = String(b.id || "");
+    if (![-7, -257].includes(alg) || !/^[\w-]{16,1400}$/.test(id)) throw bad("このパスキーは使えません");
+    let key; try { key = crypto.createPublicKey({ key: unb64u(b.publicKey), format: "der", type: "spki" }); } catch (e) { throw bad("このパスキーは使えません"); }
+    if ((alg === -7) !== (key.asymmetricKeyType === "ec")) throw bad("このパスキーは使えません");
+    if (st("SELECT 1 FROM customer_passkeys WHERE id = ?").get(id)) throw new HttpError(409, "このパスキーはすでに登録されています");
+    if (st("SELECT count(*) AS n FROM customer_passkeys WHERE account_id = ?").get(s.accountId).n >= 10) throw bad("パスキーは 10 個まで登録できます。使わないものを削除してください");
+    st("INSERT INTO customer_passkeys (id, account_id, public_key, alg, sign_count, created) VALUES (?, ?, ?, ?, 0, ?)").run(id, s.accountId, b64u(key.export({ format: "der", type: "spki" })), alg, iso());
+    return meOf(s.accountId);
+  }, { auth: false });
+  route("DELETE", /^\/api\/c\/passkey\/([\w-]{16,1400})$/, ({ req, res, m }) => {
+    const s = needCustomer(req, res);
+    if (!st("DELETE FROM customer_passkeys WHERE id = ? AND account_id = ?").run(m[1], s.accountId).changes) throw new HttpError(404, "パスキーが見つかりません");
+    return meOf(s.accountId);
+  }, { auth: false });
+  route("POST", /^\/api\/c\/passkey\/begin$/, ({ req, ip }) => {
+    limitIp(ip);
+    return { publicKey: { challenge: challenge("webauthn.get", null), rpId: rpOf(req), userVerification: "preferred", allowCredentials: [], timeout: 300000 } };
+  }, { auth: false });
+  route("POST", /^\/api\/c\/passkey\/enter$/, async ({ req, res, ip }) => {
+    limitIp(ip);
+    const b = await readJson(req), { raw, ad } = checkClient(req, b, "webauthn.get");
+    const pk = st("SELECT p.*, a.disabled FROM customer_passkeys p JOIN customer_accounts a ON a.id = p.account_id WHERE p.id = ?").get(String(b.id || ""));
+    if (!pk || pk.disabled) throw new HttpError(401, "このパスキーは登録されていません。メールアドレスのコードでサインインしてください（アカウントを削除したか、パスキーを削除した場合）");
+    const data = Buffer.concat([ad, crypto.createHash("sha256").update(raw).digest()]);
+    let ok = false; try { ok = crypto.verify("sha256", data, crypto.createPublicKey({ key: unb64u(pk.public_key), format: "der", type: "spki" }), unb64u(b.signature)); } catch (e) { ok = false; }
+    if (!ok) throw new HttpError(401, "パスキーを確かめられませんでした。もう一度お試しください");
+    const count = ad.readUInt32BE(33);
+    if (count && pk.sign_count && count <= pk.sign_count) throw new HttpError(401, "このパスキーは使えません（複製された可能性があります）。メールアドレスのコードでサインインし、パスキーを作り直してください");
+    st("UPDATE customer_passkeys SET sign_count = ?, last_used = ? WHERE id = ?").run(count, iso(), pk.id);
+    newSession(res, pk.account_id);
+    return { state: "in" };
+  }, { auth: false });
+
   route("POST", /^\/api\/c\/code$/, async ({ req, ip }) => {
     limitIp(ip);
     const b = await readJson(req), mail = email(b.email), key = emailKey(mail), t = clock(), row = st("SELECT * FROM customer_codes WHERE email = ?").get(key);
@@ -275,7 +352,8 @@ function installCustomerApi(h) {
   }, { auth: false });
   function meOf(accountId) {
     const a = st("SELECT * FROM customer_accounts WHERE id = ?").get(accountId);
-    return { account: { since: a.created }, main: mainOf(a), shops: links(accountId).map((l) => ({ code: l.code, name: l.name })), terms: CT };
+    const passkeys = st("SELECT id, created, last_used FROM customer_passkeys WHERE account_id = ? ORDER BY created").all(accountId).map((p) => ({ id: p.id, created: p.created, lastUsed: p.last_used || "" }));
+    return { account: { since: a.created }, main: mainOf(a), shops: links(accountId).map((l) => ({ code: l.code, name: l.name })), passkeys, terms: CT };
   }
   route("GET", /^\/api\/c\/shops$/, ({ req, url, ip }) => {
     { const t = clock(), e = searches.get(ip); if (!e || t > e.reset) searches.set(ip, { n: 1, reset: t + 15 * 60000 }); else if (++e.n > 200) throw new HttpError(429, "検索が多すぎます。しばらく待ってからもう一度お試しください"); }

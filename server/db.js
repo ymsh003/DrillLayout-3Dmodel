@@ -21,6 +21,7 @@
  *   customer_signups   an address (its keyed hash) proven by a code but with no account yet: the ticket (SHA-256) to register
  *   customer_tokens    (no longer written: the earlier confirmation and reset links)
  *   customer_sessions  signed-in customer browsers (SHA-256 of the cookie token)
+ *   customer_passkeys  a customer's passkeys: the credential id and its public key (no biometric data ever reaches us)
  */
 "use strict";
 const { DatabaseSync } = require("node:sqlite");
@@ -80,6 +81,10 @@ CREATE TABLE IF NOT EXISTS customer_signups (
 CREATE TABLE IF NOT EXISTS customer_sessions (
   id TEXT PRIMARY KEY, account_id TEXT NOT NULL REFERENCES customer_accounts(id) ON DELETE CASCADE,
   created INTEGER NOT NULL, last_seen INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS customer_passkeys (
+  id TEXT PRIMARY KEY, account_id TEXT NOT NULL REFERENCES customer_accounts(id) ON DELETE CASCADE,
+  public_key TEXT NOT NULL, alg INTEGER NOT NULL, sign_count INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, last_used TEXT);
+CREATE INDEX IF NOT EXISTS customer_passkeys_a ON customer_passkeys (account_id);
 `;
 
 function open(file) {

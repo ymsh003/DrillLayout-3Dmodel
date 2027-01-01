@@ -95,6 +95,8 @@
     return self;
   }
 
+  const b64 = (buf) => { let t = ""; for (const x of new Uint8Array(buf)) t += String.fromCharCode(x); return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const unb64 = (str) => Uint8Array.from(atob(String(str).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(str).length + 3) % 4)), (ch) => ch.charCodeAt(0));
   /** The customer app on the server (server/customer-api.js): the same interface as js/customer-local.js (the trial). */
   function createCustomers(cfg) {
     const app = (id) => `/api/customers/${encodeURIComponent(id)}/app`;
@@ -122,6 +124,30 @@
       },
       data: (code) => api("GET", `/api/c/data?shop=${encodeURIComponent(code || "")}`),
       link: (code) => api("POST", "/api/c/link", { code }),
+      // passkeys (WebAuthn): Face ID, a fingerprint or the screen lock instead of a mailed code
+      passkey: {
+        /** Passkeys work here: a secure page, the browser has WebAuthn, and we are not in a frame that forbids it. */
+        supported: () => !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext),
+        async make() {
+          const o = (await api("POST", "/api/c/passkey/new")).publicKey;
+          const cred = await navigator.credentials.create({ publicKey: { ...o, challenge: unb64(o.challenge), user: { ...o.user, id: unb64(o.user.id) },
+            excludeCredentials: o.excludeCredentials.map((x) => ({ ...x, id: unb64(x.id) })) } });
+          const r = cred.response, pk = r.getPublicKey && r.getPublicKey();
+          if (!pk) throw new Error("この端末のパスキーは、このサービスでは使えません");
+          return api("POST", "/api/c/passkey", { id: cred.id, clientDataJSON: b64(r.clientDataJSON), authenticatorData: b64(r.getAuthenticatorData()), publicKey: b64(pk), alg: r.getPublicKeyAlgorithm() });
+        },
+        /** Sign in. conditional: offered in the address field's autofill (aborted with signal). */
+        async enter({ conditional = false, signal } = {}) {
+          const o = (await api("POST", "/api/c/passkey/begin")).publicKey;
+          const cred = await navigator.credentials.get({ publicKey: { ...o, challenge: unb64(o.challenge) }, ...(conditional ? { mediation: "conditional" } : {}), ...(signal ? { signal } : {}) });
+          if (!cred) return null;
+          const r = cred.response;
+          const out = await api("POST", "/api/c/passkey/enter", { id: cred.id, clientDataJSON: b64(r.clientDataJSON), authenticatorData: b64(r.authenticatorData), signature: b64(r.signature) });
+          hint(true); return out;
+        },
+        async autofill() { try { return !!(window.PublicKeyCredential && PublicKeyCredential.isConditionalMediationAvailable && await PublicKeyCredential.isConditionalMediationAvailable()); } catch (e) { return false; } },
+        remove: (id) => api("DELETE", `/api/c/passkey/${encodeURIComponent(id)}`)
+      },
       outbox: null
     };
   }
