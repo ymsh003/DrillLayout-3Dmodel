@@ -154,6 +154,17 @@ test("customer app: the proven address matching one record links at once (notes 
   try { assert.strictEqual((await fetch(p.base + "/dev/mail")).status, 404); } finally { await p.close(); }
 });
 
+test("a test environment reachable from outside (DEV_MAIL_KEY): the mails it would send open only with the key", async () => {
+  const s = await start({ devMailKey: "k".repeat(24) });
+  try {
+    await s.mailer.send({ to: "taro@example.com", subject: "【ラボ】サインインのコード 123456", text: "123456" });
+    const none = await fetch(s.base + "/dev/mail"), bad = await fetch(s.base + "/dev/mail?key=wrong"), ok = await fetch(s.base + "/dev/mail?key=" + "k".repeat(24));
+    assert.strictEqual(none.status, 401); assert.doesNotMatch(await none.text(), /123456/);
+    assert.strictEqual(bad.status, 403); assert.doesNotMatch(await bad.text(), /123456/);
+    assert.strictEqual(ok.status, 200); assert.match(await ok.text(), /123456/);
+  } finally { await s.close(); }
+});
+
 test("customer app: choosing a main center links at once — a new record at the center with a お客様番号, no check by the center; the staff may join an older record later", async () => {
   const s = await start();
   try {

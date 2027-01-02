@@ -522,7 +522,13 @@ function createApp({ store, root, config = {} }) {
   }
   const sweepCustomers = installCustomerApi({ route, st, tx, readJson, HttpError, bad, audit, limitIp, clock, iso, sha, newId, cfg, mailer, originOf: expectedOrigin, TERMS, putRecord, setRecord, emailKey });
   /** Test environments with MAIL=log: the mails the server would have sent, to follow the links by hand. */
-  function devMail(res) {
+  function devMail(res, url) {
+    // a public test environment (DEV_MAIL_KEY set): the page opens only with ?key=…, so a stranger cannot read sign-in codes
+    const want = cfg.devMailKey || "", got = url.searchParams.get("key") || "";
+    if (want && !(got.length === want.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want)))) {
+      res.writeHead(got ? 403 : 401, { "Content-Type": MIME[".html"], "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'", "X-Robots-Tag": "noindex" });
+      return res.end(`<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>送信メールの記録</title><style>body{font:16px/1.7 system-ui,sans-serif;max-width:420px;margin:40px auto;padding:0 16px}input,button{font:inherit;min-height:44px;padding:6px 10px;box-sizing:border-box}input{width:100%;margin:6px 0 10px}</style></head><body><h1>送信メールの記録</h1><p>${got ? "鍵が違います。" : ""}このテスト環境は外から開けるため、メールの記録を見るには鍵がいります（サーバーの設定 DEV_MAIL_KEY）。</p><form method="get" action="/dev/mail"><label>鍵<input name="key" type="password" autocomplete="current-password" required></label><button type="submit">開く</button></form></body></html>`);
+    }
     const rows = mailer.recent().map((m) => `<article><p class="h"><b>${esc(m.subject)}</b><br>宛先 ${esc(m.to)}・${esc(m.at)}</p><pre>${esc(m.text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>')}</pre></article>`).join("") || "<p>まだメールはありません。</p>";
     res.writeHead(200, { "Content-Type": MIME[".html"], "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'", "X-Robots-Tag": "noindex" });
     res.end(`<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>送信メールの記録（${ENV_LABEL}）</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:760px;margin:20px auto;padding:0 14px;color:#111}article{border:1px solid #ccc;border-radius:10px;padding:10px 14px;margin:12px 0}pre{white-space:pre-wrap;font:inherit}.note{background:#fff4d6;padding:8px 12px;border-radius:8px}</style></head><body><h1>送信メールの記録</h1><p class="note">${ENV_LABEL}のため、メールは送らずにここへ記録しています（新しい順・最大 100 件）。本番では送信されます。</p>${rows}</body></html>`);
@@ -536,7 +542,7 @@ function createApp({ store, root, config = {} }) {
     try {
       if (!url.pathname.startsWith("/api/")) {
         if (req.method !== "GET" && req.method !== "HEAD") throw new HttpError(405, "使えない方法です");
-        if (url.pathname === "/dev/mail" && ENV_LABEL && mailer.mode === "log") return devMail(res);
+        if (url.pathname === "/dev/mail" && ENV_LABEL && mailer.mode === "log") return devMail(res, url);
         return serveStatic(req, res, url);
       }
       const r = routes.find((x) => x.method === req.method && x.re.test(url.pathname));

@@ -1,0 +1,24 @@
+# A test environment on Render's free plan (docs/RENDER.md): the same Docker image as production, as a staging site.
+# Free web services sleep after 15 minutes without visits and keep no files between restarts, so the data starts again
+# from the demo shop each time. For real customers, use a server with a disk (docs/SERVICE.md).
+services:
+  - type: web
+    name: bowling-lab-test
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: claude/youthful-davinci-vqwmma
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV          # a test environment: a banner on every page, no search engines, the demo shop
+        value: staging
+      - key: DEMO_SEED        # the demo shop (店舗 ID demo) is made at every start
+        value: "1"
+      - key: SIGNUP           # nobody can register a new shop on the public address
+        value: closed
+      - key: DEV_MAIL_KEY     # /dev/mail (the mails it would send, with the sign-in codes) opens only with ?key=…
+        generateValue: true
+      - key: TRUST_PROXY      # Render ends HTTPS in front of the app
+        value: "1"

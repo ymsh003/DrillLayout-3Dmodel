@@ -24,6 +24,7 @@
  *   MAIL            smtp | log (default): how the customer app's mails (address confirmation, password reset) go out.
  *                   log sends nothing: mails go to DATA_DIR/outbox.jsonl and, in a test environment, to /dev/mail
  *   SMTP_URL        with MAIL=smtp: smtps://user:pass@host:465 or smtp://user:pass@host:587 (STARTTLS required)
+ *   DEV_MAIL_KEY    a test environment that can be reached from outside: /dev/mail opens only with ?key=<this>
  *   MAIL_FROM       the sender, e.g. "ボウリング ラボ <no-reply@lab.example.com>"
  */
 "use strict";
@@ -44,6 +45,7 @@ const config = {
   secureCookie: env.COOKIE_SECURE !== "0",
   trustProxy: env.TRUST_PROXY === "1",
   publicOrigin: env.PUBLIC_ORIGIN || "",
+  devMailKey: env.DEV_MAIL_KEY || "",
   env: ["staging", "development", "test"].includes(env.APP_ENV) ? env.APP_ENV : "production",
   backupDays: Math.max(1, +env.BACKUP_KEEP || 7),
   operator: Object.fromEntries([...Object.keys(OPERATOR_FIELDS), "SERVICE_NAME"].filter((k) => env[k]).map((k) => [k, env[k]]))

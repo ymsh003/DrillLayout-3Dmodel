@@ -74,6 +74,7 @@ docker compose exec lab node --disable-warning=ExperimentalWarning server/cli.js
 | `TRUST_PROXY` | 1（Docker） | 接続元の IP を X-Forwarded-For から取る。前に Caddy があるときだけ 1 にする |
 | `OPERATOR_NAME` ほか | — | 利用規約とプライバシーポリシーに入る運営者の情報（第 10 章）。未設定の項目は文書に〔未設定〕と出て、起動時に警告が出る |
 | `MAIL` / `SMTP_URL` / `MAIL_FROM` | log / — / — | お客様アプリのメール（サインインのコード）。`MAIL=smtp` で `SMTP_URL`（`smtps://ユーザー:パスワード@ホスト:465`、または STARTTLS 必須の `smtp://…:587`）から送る。`log` は送らずに `/data/outbox.jsonl` に宛先の一部と件名（コードは伏せる）だけを記録し（本文・アドレス・コードは残さない）、本番では起動時に警告が出る。テスト環境は既定で `log` にし、画面の `/dev/mail` で記録を見られる（本番では 404） |
+| `DEV_MAIL_KEY` | — | 外から開けるテスト環境で、`/dev/mail`（送るはずだったメール）を `?key=この値` のときだけ見せる。設定しないと誰でも見られるので、手元以外のテスト環境では必ず設定する（本番では `/dev/mail` 自体がない） |
 | `APP_ENV` | production | `staging` または `development` にするとテスト環境として動く（第 11 章） |
 | `DEMO_SEED` / `DEMO_RESET_HOUR` | — | テスト環境のデモ店を用意する（1）／毎日この時刻に初期状態に戻す。`production` では無視される |
 
@@ -223,6 +224,7 @@ docker compose exec lab node --disable-warning=ExperimentalWarning server/cli.js
 | 環境 | 起動 | 用途 |
 |---|---|---|
 | 手元のテスト環境（手順は [LOCAL.md](LOCAL.md)） | `npm run testenv` → http://localhost:8080（お客様アプリは `/?app=customer`、届いたメールは `/dev/mail`） | 開発・動作の確認。HTTP、店舗の登録は自由、データは `data/testenv`（`npm run testenv:reset` で消える） |
+| 無料のテスト環境（Render） | `render.yaml`（手順は [RENDER.md](RENDER.md)） | 外から https で試す。データは再起動で消え、デモ店に戻る。`/dev/mail` は `DEV_MAIL_KEY` の鍵つき |
 | ステージング（サーバー） | `docker compose --profile staging up -d --build` | 店舗の人や関係者に試してもらう、本番に出す前の最終確認。本番と同じサーバー・同じ構成で、別のドメイン・別のデータ |
 | 自動テスト（CI） | GitHub に push・PR するたびに自動で実行 | 単体テスト（`npm test`）、ブラウザでの確認（`npm run e2e`）、Docker イメージを本番とテスト環境の設定で起動しての確認 |
 

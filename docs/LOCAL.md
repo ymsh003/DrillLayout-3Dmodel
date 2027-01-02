@@ -100,4 +100,4 @@ npm run testenv:reset
 | パスキーのボタンが出ない・失敗する | `127.0.0.1` ではなく `localhost` で開く |
 | コードのメールが見当たらない | http://localhost:8080/dev/mail を再読み込み（新しい順） |
 
-本番のサーバーとして公開する手順は docs/SERVICE.md にあります。
+外からも開ける無料のテスト環境は docs/RENDER.md、本番のサーバーとして公開する手順は docs/SERVICE.md にあります。
